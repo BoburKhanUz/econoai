@@ -73,6 +73,70 @@ export interface ChatMessage {
   created_at: string;
 }
 
+export type SourceName = "openalex" | "crossref" | "semantic_scholar" | "arxiv" | "scopus";
+
+export interface SourceInfo {
+  source: SourceName;
+  status: "configured" | "not_configured";
+  detail: string | null;
+}
+
+export interface Work {
+  source_id: string;
+  title: string;
+  authors: { name: string; orcid: string | null }[];
+  year: number | null;
+  venue: string | null;
+  doi: string | null;
+  url: string | null;
+  abstract: string | null;
+  cited_by: number | null;
+  open_access_url: string | null;
+  type: string | null;
+  provenance: { source: SourceName; retrieved_at: string; request_url: string | null; cached: boolean; is_sample: boolean };
+}
+
+export interface SourceSummary {
+  source: SourceName;
+  status: "ok" | "not_configured" | "unauthorized" | "rate_limited" | "unavailable" | "error";
+  total: number | null;
+  returned: number;
+  cached: boolean;
+  seconds: number | null;
+  detail: string | null;
+}
+
+export interface SearchResult {
+  query: { text: string; year_from: number | null; year_to: number | null; limit: number };
+  sources: SourceSummary[];
+  works: { work: Work; sources: SourceName[] }[];
+}
+
+export interface BuiltQuery {
+  concepts: { name: string; synonyms_en: string[] }[];
+  years_from: number | null;
+  search_text: string;
+  scopus_query: string;
+  llm: { provider: string; model: string; locality: "local" | "cloud"; route_reason: string };
+  privacy_flags: string[];
+  note: string;
+}
+
+export interface DocumentInfo {
+  id: string;
+  title: string;
+  filename: string;
+  size_bytes: number;
+  status: "queued" | "parsing" | "ready" | "failed";
+  error: string | null;
+  pages: number | null;
+  chunks: number | null;
+  confidential: boolean;
+  confidential_reason: "user" | "sensitive_data" | null;
+  embedding_model: string | null;
+  created_at: string;
+}
+
 /** Error carrying the backend's Uzbek `detail` message and HTTP status. */
 export class ApiError extends Error {
   constructor(
@@ -84,6 +148,20 @@ export class ApiError extends Error {
   }
 }
 
+async function errorFrom(res: Response): Promise<ApiError> {
+  let detail = `HTTP ${res.status}`;
+  let code: string | undefined;
+  try {
+    const body = await res.json();
+    if (typeof body.detail === "string") detail = body.detail;
+    else if (Array.isArray(body.detail) && typeof body.detail[0]?.msg === "string") detail = body.detail[0].msg;
+    code = body.code;
+  } catch {
+    // non-JSON error body
+  }
+  return new ApiError(res.status, detail, code);
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, {
     cache: "no-store",
@@ -91,18 +169,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers,
   });
-  if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
-    let code: string | undefined;
-    try {
-      const body = await res.json();
-      if (typeof body.detail === "string") detail = body.detail;
-      code = body.code;
-    } catch {
-      // non-JSON error body
-    }
-    throw new ApiError(res.status, detail, code);
-  }
+  if (!res.ok) throw await errorFrom(res);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
@@ -134,4 +201,26 @@ export const api = {
   updateConversation: (id: string, patch: { title?: string; local_only?: boolean }) =>
     request<Conversation>(`/api/chat/conversations/${id}`, json("PATCH", patch)),
   deleteConversation: (id: string) => request<void>(`/api/chat/conversations/${id}`, { method: "DELETE" }),
+
+  searchSources: () => request<SourceInfo[]>("/api/search/sources"),
+  search: (body: { text: string; year_from?: number; year_to?: number; limit?: number; sources?: SourceName[] }) =>
+    request<SearchResult>("/api/search", json("POST", body)),
+  queryBuilder: (question: string) => request<BuiltQuery>("/api/search/query-builder", json("POST", { question })),
+
+  documents: () => request<DocumentInfo[]>("/api/documents"),
+  document: (id: string) => request<DocumentInfo>(`/api/documents/${id}`),
+  /** The PDF is sent as the raw request body (no multipart). */
+  uploadDocument: (file: File, confidential: boolean) => {
+    const q = new URLSearchParams({ filename: file.name, confidential: String(confidential) });
+    return request<DocumentInfo>(`/api/documents?${q}`, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": "application/pdf" },
+    });
+  },
+  updateDocument: (id: string, patch: { title?: string; confidential?: boolean }) =>
+    request<DocumentInfo>(`/api/documents/${id}`, json("PATCH", patch)),
+  deleteDocument: (id: string) => request<void>(`/api/documents/${id}`, { method: "DELETE" }),
 };
+
+export { errorFrom };

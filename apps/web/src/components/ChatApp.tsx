@@ -231,6 +231,10 @@ export function ChatApp() {
           <Link href="/" className="brand">
             {uz.appName}
           </Link>
+          <nav className="side-links">
+            <Link href="/search">{uz.nav.search}</Link>
+            <Link href="/documents">{uz.nav.documents}</Link>
+          </nav>
           <button type="button" onClick={startNew} disabled={streaming} data-testid="new-chat">
             {t.newChat}
           </button>
