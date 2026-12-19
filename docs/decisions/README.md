@@ -1,0 +1,14 @@
+# Arxitektura qarorlari (ADR)
+
+Har bir muhim texnik qaror qisqa fayl sifatida yoziladi: kontekst → qaror → oqibatlar.
+Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
+
+| ADR | Qaror | Holat |
+|---|---|---|
+| [001](ADR-001-single-python-backend.md) | MVP da Go yo‘q; Next.js + FastAPI | Qabul qilingan |
+| [002](ADR-002-pluggable-llm-providers.md) | Almashtiriladigan LLM provayderlari (Ollama + tashqi API) | Qabul qilingan |
+| [003](ADR-003-postgres-pgvector.md) | PostgreSQL + pgvector | Qabul qilingan |
+| [004](ADR-004-postgres-job-queue.md) | MVP da Redis o‘rniga Postgres navbati | Taklif |
+| [005](ADR-005-langgraph-scope.md) | LangGraph faqat real workflow uchun | Qabul qilingan |
+| [006](ADR-006-scopus-connector-provenance.md) | Scopus alohida connector; ma’lumot kelib chiqishi qoidasi | Qabul qilingan |
+| [007](ADR-007-local-first-deployment.md) | Avval lokal, keyin server | Qabul qilingan |

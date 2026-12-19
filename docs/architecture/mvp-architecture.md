@@ -1,0 +1,291 @@
+# EconoAI — MVP texnik arxitekturasi
+
+**Holat:** loyiha (draft v1), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
+**Qarorlar:** `docs/decisions/` (ADR-001 … ADR-007)
+
+> Bu hujjat MVP (2027-01-17 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
+
+---
+
+## 1. Tasdiqlangan qarorlar
+
+| # | Qaror | ADR |
+|---|---|---|
+| 1 | MVP da Go backend **ishlatilmaydi** | ADR-001 |
+| 2 | Frontend: Next.js + TypeScript | ADR-001 |
+| 3 | Backend: Python 3.11 + FastAPI (yagona backend) | ADR-001 |
+| 4 | AI provayderi almashtiriladigan: Ollama (lokal) va tashqi API lar bitta qatlamdan | ADR-002 |
+| 5 | PostgreSQL + pgvector (imkon qadar) | ADR-003 |
+| 6 | Redis — faqat zarur joyda; MVP da Postgres asosidagi navbat | ADR-004 |
+| 7 | LangGraph — faqat real ko‘p bosqichli workflow uchun | ADR-005 |
+| 8 | Scopus — alohida connector; ruxsatsiz mock natija haqiqiy deb ko‘rsatilmaydi | ADR-006 |
+| 9 | Avval lokal namoyish, keyin serverga ko‘chirish imkoniyati | ADR-007 |
+
+---
+
+## 2. Umumiy ko‘rinish
+
+```mermaid
+flowchart LR
+    U[Foydalanuvchi<br/>brauzer] --> W[web<br/>Next.js + TS]
+    W -->|REST + SSE<br/>/api/* rewrite| A[api<br/>FastAPI]
+    A --> PG[(PostgreSQL<br/>+ pgvector)]
+    A --> FS[(Fayl ombori<br/>lokal volume)]
+    A -->|job yozadi| PG
+    WK[worker<br/>Python, api bilan bir kod] -->|job oladi<br/>SKIP LOCKED| PG
+    WK --> FS
+    A --> LLM[LLM qatlami]
+    WK --> LLM
+    LLM --> OL[Ollama<br/>lokal]
+    LLM --> EXT[Tashqi API<br/>OpenAI-mos / Anthropic / ...]
+    WK --> CON[Connectorlar]
+    A --> CON
+    CON --> OA[OpenAlex]
+    CON --> CR[Crossref]
+    CON --> SS[Semantic Scholar]
+    CON --> AX[arXiv]
+    CON --> SC[Scopus<br/>ruxsat bo‘lsa]
+    CON --> WB[World Bank / IMF]
+    CON -.P1.-> SX[SearXNG]
+```
+
+**Servislar (Docker Compose):**
+
+| Servis | Image / kod | Majburiy | Izoh |
+|---|---|---|---|
+| `web` | `apps/web` | ha | Next.js; `/api/*` so‘rovlarini `api` ga rewrite qiladi (CORS kerak emas) |
+| `api` | `services/api` | ha | FastAPI, HTTP + SSE |
+| `worker` | `services/api` (boshqa entrypoint) | ha | uzoq vazifalar: Docling parse, embedding, tahlil, hisobot, deep research |
+| `postgres` | `pgvector/pgvector:pg16` | ha | ma’lumotlar + vektorlar + job navbati |
+| `ollama` | `ollama/ollama` | yo‘q (profile `ollama`) | Ollama hostda native o‘rnatilgan bo‘lsa, kerak emas |
+| `searxng` | `searxng/searxng` | yo‘q (profile `search`, P1) | o‘zgartirilmagan (AGPL) |
+| `caddy` | `caddy` | yo‘q (profile `server`) | faqat serverga joylashda HTTPS reverse proxy |
+
+---
+
+## 3. Repozitoriy tuzilmasi
+
+```
+econoai/
+├── CLAUDE.md · README.md · docker-compose.yml · .env.example · .gitignore
+├── .github/workflows/ci.yml           # lint + unit testlar (live testlarsiz)
+├── apps/web/                          # Next.js + TypeScript
+│   └── src/
+│       ├── app/                       # sahifalar: chat, qidiruv, hujjatlar, ma’lumotlar, hisobotlar
+│       ├── components/                # UI; manba belgisi (SourceBadge) shu yerda
+│       ├── lib/api/                   # backend klienti (tiplar OpenAPI dan generatsiya)
+│       └── i18n/uz.json               # barcha UI matnlari o‘zbekcha
+├── services/api/
+│   ├── pyproject.toml
+│   ├── app/
+│   │   ├── main.py                    # FastAPI
+│   │   ├── worker.py                  # job worker entrypoint
+│   │   ├── core/                      # config (pydantic-settings), auth, logging, errors
+│   │   ├── db/                        # SQLAlchemy modellar, Alembic migratsiyalar
+│   │   ├── jobs/                      # Postgres navbati (ADR-004)
+│   │   ├── storage/                   # Storage interfeysi: LocalStorage (S3Storage keyin)
+│   │   ├── llm/                       # ADR-002: provider interfeysi, adapterlar, routing, promptlar/uz
+│   │   ├── connectors/
+│   │   │   ├── academic/              # base.py, openalex.py, crossref.py, semantic_scholar.py, arxiv.py, scopus.py
+│   │   │   └── data/                  # worldbank.py, imf.py, stat_uz.py (spike bilan)
+│   │   ├── research/                  # qidiruv so‘rovi generatori, literature review (LangGraph — ADR-005)
+│   │   ├── documents/                 # Docling parse, chunking, embedding, RAG
+│   │   ├── analysis/                  # tools: descriptive, correlation, ols, panel, timeseries, forecast, charts
+│   │   ├── citations/                 # CSL formatlash (APA, GOST)
+│   │   ├── reports/                   # DOCX generatsiya
+│   │   └── api/                       # routerlar: auth, chat, search, documents, datasets, analyses, reports, system
+│   └── tests/
+│       ├── unit/                      # tarmoqsiz, CI da
+│       ├── integration/               # Postgres bilan
+│       ├── live/                      # haqiqiy API (kalit bo‘lsa), CI da o‘chirilgan
+│       ├── golden/                    # ekonometrik natijalar etalon bilan
+│       └── fixtures/                  # FAQAT testlar uchun soxta javoblar
+├── docs/{audit,architecture,decisions,user-guide-uz}
+└── samples/                           # litsenziyasi aniq namunaviy datasetlar (UI da "namuna" belgisi bilan)
+```
+
+---
+
+## 4. LLM provayder qatlami (ADR-002)
+
+### 4.1 Maqsad
+Bitta konfiguratsiya orqali Ollama (lokal) yoki istalgan tashqi API ga o‘tish; kod ichida provayder nomi yozilmaydi.
+
+### 4.2 Interfeys
+```python
+class LLMProvider(Protocol):
+    name: str
+    capabilities: Capabilities          # tools, streaming, json_mode, vision, max_context
+
+    async def chat(self, messages: list[Message], *, tools: list[ToolSpec] | None = None,
+                   temperature: float = 0.2, max_tokens: int | None = None) -> ChatResult: ...
+    def stream(self, messages: list[Message], **kw) -> AsyncIterator[ChatChunk]: ...
+
+class EmbeddingProvider(Protocol):
+    name: str
+    model: str
+    dimension: int
+    async def embed(self, texts: list[str]) -> list[list[float]]: ...
+```
+
+### 4.3 Adapterlar
+| Adapter | Qamrab oladi | MVP |
+|---|---|---|
+| `openai_compat` | Ollama (`/v1` OpenAI-mos endpoint), OpenAI, vLLM, LM Studio, OpenRouter, Gemini OpenAI-mos endpointi va boshqalar | **ha** |
+| `anthropic` | Anthropic Messages API (native tool use) | ha |
+| boshqa native | kerak bo‘lsa keyin | yo‘q |
+
+Ikkita adapter ko‘pchilik provayderni qoplaydi. Muqobil — LiteLLM kutubxonasi; spike da baholanadi
+(afzalligi: 100+ provayder; kamchiligi: katta qo‘shimcha dependency). Default — o‘zimizning yupqa qatlam.
+
+### 4.4 Vazifa bo‘yicha marshrutlash
+Konfiguratsiya (env yoki `llm.yaml`):
+
+```yaml
+profiles:
+  local:   { adapter: openai_compat, base_url: http://host.docker.internal:11434/v1, model: <tanlanadi> }
+  cloud:   { adapter: anthropic | openai_compat, model: <tanlanadi>, api_key_env: LLM_CLOUD_API_KEY }
+tasks:
+  chat:        cloud     # o‘zbekcha sifat muhim
+  extraction:  local     # tuzilgan ma’lumot ajratish
+  query_gen:   cloud
+  embeddings:  local
+privacy:
+  confidential_documents: local   # "maxfiy" belgili hujjat faqat lokal modelga boradi
+```
+
+- Har bir so‘rov log ga provayder, model, token, vaqt bilan yoziladi (Langfuse — keyin).
+- Ishga tushishda `GET /api/system/status` har profil uchun: `ok | unreachable | not_configured`.
+- Tool-calling ni qo‘llamaydigan model tool talab qiladigan vazifaga tayinlansa — ishga tushishda xato (yashirin degradatsiya yo‘q).
+
+### 4.5 Embeddinglar
+- pgvector ustuni o‘lchami modelga bog‘liq. Har chunk bilan `embedding_model` saqlanadi; model almashsa — qayta indekslash buyrug‘i.
+- Nomzodlar (spike): ko‘p tilli `bge-m3`, `multilingual-e5` (Ollama orqali). O‘zbek tilidagi sifat o‘lchanadi.
+
+### 4.6 Lokal cheklov (RTX 3060, 6 GB VRAM)
+Taxminan 7–8B modellar (4-bit kvantlash). O‘zbek tilida sifat past bo‘lishi mumkin — **spike: 30 ta o‘zbekcha savoldan iborat baholash to‘plami**
+bilan lokal va tashqi modellar solishtiriladi. Natijaga qarab `tasks` xaritasi to‘ldiriladi.
+
+---
+
+## 5. Connectorlar va ma’lumot kelib chiqishi (ADR-006)
+
+### 5.1 Umumiy kontrakt
+```python
+class AcademicConnector(Protocol):
+    source: Literal["openalex", "crossref", "semantic_scholar", "arxiv", "scopus"]
+    async def status(self) -> ConnectorStatus: ...        # not_configured | ok | unauthorized | rate_limited | error
+    async def search(self, q: SearchQuery) -> SearchPage: ...
+    async def get_work(self, id: str) -> Work | None: ...
+
+class Work(BaseModel):
+    title: str; authors: list[Author]; year: int | None; venue: str | None
+    doi: str | None; url: str | None; abstract: str | None
+    provenance: Provenance
+
+class Provenance(BaseModel):
+    source: str                 # qaysi API
+    retrieved_at: datetime
+    request_id: str | None
+    is_sample: bool = False     # True faqat samples/ dan kelsa
+```
+
+**Qoida:** UI har bir natijada `provenance.source` belgisini ko‘rsatadi. `is_sample=True` bo‘lsa — sariq "NAMUNA" belgisi.
+Production kod yo‘llarida fixture/mock import qilinmaydi (CI dagi lint qoidasi bilan tekshiriladi).
+
+### 5.2 Scopus connector
+- Konfiguratsiya: `SCOPUS_API_KEY`, ixtiyoriy `SCOPUS_INSTTOKEN`. Bo‘sh bo‘lsa — status `not_configured`.
+- `not_configured` holatda: Scopus qidiruvlarda **ishtirok etmaydi**, UI da "Scopus ulanmagan" yoziladi. Hech qanday namuna natija qaytarilmaydi.
+- Ishlatiladigan API lar (ruxsat bo‘lsa): Scopus Search, Abstract Retrieval, Serial Title (`view=CITESCORE`).
+- CiteScore ko‘rsatilsa — Scopus sarlavha sahifasiga havola (Elsevier talabi).
+- Javoblar keshlanadi (Postgres), Elsevier kvotalari hurmat qilinadi.
+- Testlar: `tests/unit` — fixture bilan (faqat parser tekshiruvi); `tests/live/test_scopus.py` — haqiqiy kalit bilan, aks holda `skip`.
+- Scraping yo‘q.
+
+### 5.3 Qidiruv so‘rovi generatori
+Kirish: o‘zbekcha savol → LLM tushunchalar va sinonimlarni ajratadi (tuzilgan JSON) → deterministik kod so‘rovlarni yig‘adi:
+- Scopus sintaksisi (`TITLE-ABS-KEY(...) AND PUBYEAR > ... AND SUBJAREA(ECON)`) — **matn sifatida** ko‘rsatiladi, foydalanuvchi nusxalab Scopus da ishlatishi mumkin; UI da "bu so‘rov matni, natija emas".
+- OpenAlex / Crossref / Semantic Scholar / arXiv filtrlari — darhol bajariladi.
+LLM to‘g‘ridan-to‘g‘ri so‘rov sintaksisini yozmaydi — sintaksis xatolari kod darajasida oldini olinadi.
+
+### 5.4 Iqtisodiy ma’lumot connectorlari
+World Bank (WDI) — P0; IMF — P1; stat.uz / data.egov.uz — spike (API mavjudligi va shartlari tekshiriladi).
+
+---
+
+## 6. Hujjatlar va RAG
+1. Yuklash → `files` jadvali + lokal ombor → `parse_document` job.
+2. Worker: Docling → struktura (sarlavha, jadval, sahifa raqami) → chunking (bo‘lim chegarasida) → embedding → `chunks` (pgvector).
+3. Savol: vektor + to‘liq matn (Postgres FTS) gibrid qidiruv → LLM javob, har da’vo `[hujjat, sahifa]` iqtibosi bilan.
+4. PaperQA2 — spike: agar o‘zbekcha javob va bizning saqlash qatlami bilan moslashsa, 3-qadamni almashtiradi; aks holda o‘z RAG.
+
+---
+
+## 7. Ma’lumot tahlili va ekonometrika
+- LLM **kod yozmaydi**. `analysis/tools/` da pydantic sxemali vositalar ro‘yxati:
+  `describe`, `clean`, `correlate`, `ols`, `panel_fe_re` (linearmodels), `iv_2sls`, `adf_test`, `arima_forecast`, `ets_forecast`, `var_granger` (P2), `chart`.
+- Har vosita natijasi: jadval (JSON), grafik (Plotly JSON), qisqa matnli xulosa uchun raqamlar. LLM faqat shu raqamlarni sharhlaydi.
+- Golden testlar: statsmodels/linearmodels hujjatlaridagi ma’lum natijalar (masalan Grunfeld) bilan solishtirish.
+- Natija `analyses` jadvalida saqlanadi → hisobotga qo‘shiladi.
+
+## 8. Agent oqimi (ADR-005)
+| Oqim | Usul |
+|---|---|
+| Chat + vosita chaqirish (qidiruv, tahlil, hujjat savoli) | oddiy tool-calling sikli, o‘z kodimiz (~100 qator) |
+| Literature review / deep research | **LangGraph** (reja → qidiruv → o‘qish → bo‘limlar → tekshiruv, sikllar va holat) |
+| Hisobot generatsiyasi | oddiy ketma-ket funksiyalar |
+
+LangGraph faqat `research/` ichida. Agar spike open_deep_research moslashuvi kutilganidan murakkab chiqsa — oddiy ketma-ket pipeline.
+
+## 9. Fon vazifalari (ADR-004)
+- `jobs` jadvali: `id, type, payload, status, attempts, run_after, locked_at, result, error`.
+- Worker: `SELECT … FOR UPDATE SKIP LOCKED`; qayta urinish, timeout.
+- Frontend holatni SSE orqali oladi.
+- Redis qo‘shiladigan holatlar (MVP dan keyin): bir nechta worker va yuqori yuklama, rate-limit, kesh.
+
+## 10. Ma’lumotlar modeli (asosiy jadvallar)
+`users`, `projects`, `conversations`, `messages`, `files`, `documents`, `chunks (vector)`, `datasets`, `analyses`,
+`works` (akademik natijalar keshi, provenance bilan), `reports`, `jobs`, `llm_calls` (log).
+
+## 11. API (asosiy endpointlar)
+| Endpoint | Vazifa |
+|---|---|
+| `POST /api/auth/login`, `/logout` | sessiya (httpOnly cookie) |
+| `POST /api/chat/{conversation_id}/messages` (SSE) | chat oqimi |
+| `POST /api/search/query-builder` | so‘rov generatori (matn + filtrlar) |
+| `POST /api/search` | akademik qidiruv (manbalar tanlovi bilan) |
+| `POST /api/files`, `GET /api/documents/{id}` | yuklash, parse holati |
+| `POST /api/documents/{id}/ask` | hujjat bo‘yicha savol |
+| `POST /api/datasets`, `POST /api/analyses` | ma’lumot va tahlil |
+| `POST /api/reports`, `GET /api/reports/{id}/docx` | DOCX hisobot |
+| `GET /api/jobs/{id}/events` (SSE) | vazifa holati |
+| `GET /api/system/status` | LLM profillari va connectorlar holati |
+
+## 12. Konfiguratsiya va maxfiylik
+- Barcha sozlamalar env orqali (`pydantic-settings`); `.env` — `.gitignore` da, faqat `.env.example` commit qilinadi.
+- Repozitoriy public: CI da secret scanning (gitleaks yoki GitHub secret scanning).
+- Foydalanuvchi fayllari faqat lokal omborda; tashqi LLM ga yuborilishi `privacy` qoidasiga bo‘ysunadi.
+
+## 13. Deploy (ADR-007)
+**Lokal (namoyish):** `docker compose up` → `http://localhost:3000`. Ollama hostda native (GPU uchun qulayroq) yoki `--profile ollama`.
+**Server (keyin):** xuddi shu compose + `--profile server` (Caddy, HTTPS), `.env` farqi bilan. Kodda lokalga xos yo‘l yoki host yozilmaydi.
+Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
+
+## 14. Test strategiyasi
+| Daraja | Nima | CI |
+|---|---|---|
+| unit | parserlar, so‘rov generatori, tahlil vositalari, LLM qatlami (soxta provayder bilan) | ha |
+| integration | API + Postgres + worker (docker) | ha |
+| golden | ekonometrik natijalar etalon bilan | ha |
+| live | haqiqiy OpenAlex/Crossref/Scopus/LLM | yo‘q (qo‘lda, kalit bilan) |
+| e2e | 3 ta namoyish senariysi (Playwright) | 4-bosqichda |
+| uz-eval | 30 ta o‘zbekcha savol, model solishtirish | qo‘lda |
+
+## 15. Spike bilan tasdiqlanadigan ochiq savollar
+1. Lokal model tanlovi va o‘zbekcha sifat (uz-eval).
+2. Embedding modeli (o‘zbek/rus/ingliz aralash matnlar).
+3. Docling — o‘zbek/kirill va skan PDF sifati; OCR sozlamalari.
+4. PaperQA2 moslashuvi va o‘z RAG solishtiruvi.
+5. LiteLLM va o‘z yupqa qatlami.
+6. stat.uz / data.egov.uz API mavjudligi.
+7. Scopus: universitet obunasi va API kaliti (tashqi, kutubxona orqali).

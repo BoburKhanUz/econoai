@@ -46,11 +46,18 @@ Uchinchi modul qo‘shilmaydi. Doirani kengaytirish faqat foydalanuvchi tasdig�
 - Scopus funksiyasi API kaliti va obuna tasdiqlanmaguncha "ishlaydi" deb e’lon qilinmaydi.
 - Ochiq manbalar: OpenAlex, Crossref, Semantic Scholar, arXiv — har birining foydalanish shartlari va limitlari hurmat qilinadi.
 
-## Arxitektura (tasdiqlanishi kutilmoqda — audit hisobotiga qarang)
+## Arxitektura (qabul qilingan — `docs/architecture/mvp-architecture.md`, `docs/decisions/`)
 - `apps/web` — Next.js + TypeScript (asosiy UI; Streamlit asosiy UI emas).
-- `services/ai` — Python 3.11 + FastAPI (AI, hujjatlar, statistika, ekonometrika, prognoz, hisobotlar).
-- PostgreSQL (+ pgvector taklif qilingan), Redis (fon vazifalari), LangGraph (agent oqimi), Docker Compose.
-- Go backend — MVP uchun tasdiqlanmagan (audit hisobotidagi tavsiyaga qarang).
+- `services/api` — Python 3.11 + FastAPI, yagona backend; `worker` jarayoni shu koddan.
+- **Go MVP da ishlatilmaydi** (ADR-001).
+- **LLM provayderi almashtiriladigan** (ADR-002): `app/llm/` interfeysi orqali; Ollama (lokal) va tashqi API lar bitta qatlamdan.
+  Kodda provayder yoki model nomini qattiq yozma — faqat konfiguratsiya.
+- PostgreSQL + pgvector (ADR-003). Redis — faqat o‘lchov bilan tasdiqlangan ehtiyojda; MVP navbati Postgres da (ADR-004).
+- LangGraph — faqat ko‘p bosqichli research workflow uchun, `research/` ichida (ADR-005).
+- Scopus — alohida connector; ruxsatsiz `not_configured`, namuna natija qaytarmaydi (ADR-006).
+- Har bir tashqi natijada `Provenance` (source, retrieved_at, is_sample) bo‘ladi.
+- Avval lokal namoyish (`docker compose up`), keyin serverga — faqat `.env` va compose profile farqi bilan (ADR-007).
+- Yangi muhim texnik qaror — `docs/decisions/` da yangi ADR.
 
 ## Branch strategiyasi
 - `main` — barqaror, sinovdan o‘tgan. `develop` — integratsiya. `feature/...` — alohida vazifa.
