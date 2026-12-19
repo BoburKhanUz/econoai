@@ -1,0 +1,518 @@
+"""The deep research StateGraph (ADR-016).
+
+plan → search → write → synthesize → check ⇄ revise (≤ MAX_REVISIONS rounds) → assemble
+
+- plan: the LLM splits the question into 2–4 sub-questions (JSON, validated, one repair request);
+- search: per sub-question academic search; only works with abstracts; deduplicated across sub-questions
+  by DOI or title+year; global numbering [1..n]; at most `per_sub` works per sub-question;
+- write: one section per sub-question, citing only that sub-question's sources;
+- synthesize: introduction and conclusion from the section drafts (they must cite too);
+- check: `check_review` per part (markers, uncited paragraphs, numbers against the sources' abstracts,
+  rule 10) plus markers to sources the part was not given;
+- revise: only failing parts, with the concrete problems; a revision with more problems than before is
+  dropped;
+- assemble: the result JSON. A part that still fails keeps `ok: false` — never reported as verified.
+
+The LLM never produces numbers that are reported as facts: numbers in the text are only checked against the
+sources and flagged when they do not occur there.
+"""
+
+import json
+import logging
+import re
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from typing import Any, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langsmith.run_helpers import tracing_context
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from app.connectors.types import Work
+from app.llm.complete import Completion, complete
+from app.llm.router import NoProviderAvailable
+from app.llm.runtime import LLMRuntime
+from app.llm.types import LLMError, Message
+from app.references.review import MARKER, Source
+from app.research.deep import prompts as P
+from app.research.deep.checks import check_part, context_texts, to_sources
+from app.search import query_builder as qb
+
+log = logging.getLogger(__name__)
+
+SearchFn = Callable[[str], Awaitable[list[Work]]]
+ProgressFn = Callable[[dict[str, Any]], None]
+
+NODES = ("plan", "search", "write", "synthesize", "check", "revise", "assemble")
+INTRO_HEADING, CONCLUSION_HEADING = "Kirish", "Xulosa"
+
+
+@dataclass(frozen=True)
+class Limits:
+    min_sub: int = 2
+    max_sub: int = 4
+    per_sub: int = 5
+    max_revisions: int = 2
+    plan_tokens: int = 600
+    section_tokens: int = 900
+    synthesis_tokens: int = 900
+
+
+@dataclass
+class Deps:
+    runtime: LLMRuntime
+    search: SearchFn
+    limits: Limits = field(default_factory=Limits)
+    tick: Callable[[], None] = lambda: None  # called after every LLM call / search (worker heartbeat)
+
+
+class DeepResearchError(Exception):
+    """A user-facing failure (Uzbek message)."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+class DeepState(TypedDict, total=False):
+    question: str
+    sub_questions: list[dict[str, str]]  # {question, search_text}
+    sources: list[dict[str, Any]]  # {n, work (Work JSON), sub_questions: [index]}
+    searches: list[dict[str, Any]]  # per sub-question: found, with_abstract, new, used [n]
+    parts: list[
+        dict[str, Any]
+    ]  # intro, sections, conclusion: {key, kind, heading, text, allowed, check, ...}
+    round: int
+    warnings: list[str]
+    llm: list[dict[str, str]]
+    result: dict[str, Any]
+
+
+# ---------------------------------------------------------------- plan parsing
+
+
+class SubQuestion(BaseModel):
+    question: str = Field(min_length=5, max_length=400)
+    search_text: str = Field(min_length=2, max_length=200)
+
+    @field_validator("question")
+    @classmethod
+    def _question(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("search_text")
+    @classmethod
+    def _search_text(cls, v: str) -> str:
+        cleaned = qb.clean_term(v)
+        if len(cleaned) < 2:
+            raise ValueError("empty search text")
+        return cleaned
+
+
+class Plan(BaseModel):
+    sub_questions: list[SubQuestion] = Field(min_length=1)
+
+
+def parse_plan(raw: str, limits: Limits) -> list[SubQuestion]:
+    """Bare JSON or JSON in ```json fences / surrounding text. Raises ValueError with an Uzbek reason."""
+    text = raw.strip()
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1)
+    else:
+        start, end = text.find("{"), text.rfind("}")
+        if start == -1 or end <= start:
+            raise ValueError("javobda JSON obyekti yo‘q")
+        text = text[start : end + 1]
+    try:
+        plan = Plan.model_validate(json.loads(text))
+    except json.JSONDecodeError as e:
+        raise ValueError("JSON sintaksisi noto‘g‘ri") from e
+    except ValidationError as e:
+        raise ValueError("JSON tuzilishi formatga mos emas") from e
+    out: list[SubQuestion] = []
+    seen: set[str] = set()
+    for sq in plan.sub_questions:
+        key = sq.search_text.casefold()
+        if key not in seen:
+            seen.add(key)
+            out.append(sq)
+    if len(out) < limits.min_sub:
+        raise ValueError(f"kamida {limits.min_sub} ta turli kichik savol kerak")
+    return out[: limits.max_sub]
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def work_keys(w: Work) -> list[str]:
+    title = re.sub(r"\W+", " ", w.title.casefold()).strip()
+    keys = [f"t:{title}|{w.year or ''}"]
+    if w.doi:
+        keys.insert(0, f"doi:{w.doi}")
+    return keys
+
+
+def problem_count(check: dict[str, Any]) -> int:
+    return (
+        (5 if check.get("no_citations") else 0)
+        + len(check.get("invalid_markers") or [])
+        + len(check.get("paragraphs_without_citation") or [])
+        + len((check.get("numbers") or {}).get("unverified") or [])
+        + int(bool(check.get("truncated")))
+    )
+
+
+_NOISE_LINE = re.compile(r"^\s*[*_\-\u2013\u2014\u2022]+\s*$")
+_APOSTROPHES = re.compile("[\u02bb\u02bc\u2018\u2019'`]")
+_SENTENCE_END = re.compile(r"[.!?\u2026][\u00bb\u201d)\]]*(?=\s|$)")
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[\W_]+", "", _APOSTROPHES.sub("", s).casefold())
+
+
+def _is_title(line: str, heading: str) -> bool:
+    """A model-written title line: the program adds the heading itself (prompt rule 6)."""
+    s = line.strip()
+    if re.match(r"^#{1,6}\s", s) or re.fullmatch(r"\*\*[^*]+\*\*:?", s):
+        return True
+    if heading and _norm(s.strip("*#: ")) == _norm(heading):
+        return True
+    # Every paragraph must cite (rule 3), so a short first line without a marker or a full stop is a title.
+    return len(s) < 150 and not MARKER.search(s) and not re.search(r"[.!?:;,]$", s)
+
+
+def clean_text(text: str, heading: str = "") -> str:
+    """Strip code fences, a repeated title line and stray Markdown markers (a lone '*' or '---')."""
+    t = text.strip()
+    m = re.fullmatch(r"```[a-zA-Z]*\s*(.*?)\s*```", t, re.DOTALL)
+    lines = [ln for ln in (m.group(1) if m else t).split("\n") if not _NOISE_LINE.match(ln)]
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    if len(lines) > 1 and _is_title(lines[0], heading):
+        lines.pop(0)
+    return "\n".join(lines).strip()
+
+
+def is_truncated(c: Completion, max_tokens: int) -> bool:
+    """The answer hit the output-token limit, so its last sentence is probably cut off."""
+    return c.output_tokens is not None and c.output_tokens >= max_tokens
+
+
+def cut_incomplete(text: str) -> str:
+    """Drop an unfinished last sentence (kept whole when no sentence end is found)."""
+    t = text.rstrip()
+    ends = list(_SENTENCE_END.finditer(t))
+    if not ends or ends[-1].end() == len(t):
+        return t
+    return t[: ends[-1].end()]
+
+
+def checked(part: dict[str, Any], n_sources: int, contexts: list[str]) -> dict[str, Any]:
+    check = check_part(part["text"], part["allowed"], n_sources, contexts)
+    if part.get("truncated"):
+        check["truncated"] = True
+        check["ok"] = False
+    return check
+
+
+def needs_revision(state: DeepState, limits: Limits) -> bool:
+    failing = any(not p["check"]["ok"] for p in state.get("parts", []))
+    return failing and state.get("round", 0) < limits.max_revisions
+
+
+def next_node(node: str, state: DeepState, limits: Limits) -> str | None:
+    if node == "check":
+        return "revise" if needs_revision(state, limits) else "assemble"
+    return {
+        "plan": "search",
+        "search": "write",
+        "write": "synthesize",
+        "synthesize": "check",
+        "revise": "check",
+    }.get(node)
+
+
+def _add_llm(state: DeepState, c: Completion) -> list[dict[str, str]]:
+    item = {"provider": c.provider, "model": c.model, "locality": c.locality}
+    used = list(state.get("llm", []))
+    if item not in used:
+        used.append(item)
+    return used
+
+
+# ---------------------------------------------------------------- graph
+
+
+def build_graph(deps: Deps):
+    limits = deps.limits
+
+    async def llm(messages: list[Message], max_tokens: int) -> Completion:
+        try:
+            result = await complete(
+                deps.runtime,
+                messages,
+                local_only=False,
+                sensitive_detected=False,
+                max_output_tokens=max_tokens,
+            )
+        except NoProviderAvailable as e:
+            raise DeepResearchError(
+                "no_provider", "Til modeli hozir mavjud emas. Birozdan keyin qayta urinib ko‘ring."
+            ) from e
+        except LLMError as e:
+            raise DeepResearchError(
+                "llm_interrupted", f"Til modeli javobi uzilib qoldi ({e.provider}). Qayta urinib ko‘ring."
+            ) from e
+        deps.tick()
+        return result
+
+    def sources_of(state: DeepState) -> list[Source]:
+        return to_sources(state.get("sources", []))
+
+    def contexts(state: DeepState) -> list[str]:
+        return context_texts(state["question"], state.get("sub_questions", []), sources_of(state))
+
+    def part_messages(state: DeepState, part: dict[str, Any]) -> list[Message]:
+        sources = sources_of(state)
+        if part["kind"] == "section":
+            allowed = set(part["allowed"])
+            given = [s for s in sources if s.n in allowed]
+            return P.section_messages(state["question"], part["heading"], given)
+        sections = [(p["heading"], p["text"]) for p in state["parts"] if p["kind"] == "section"]
+        return P.synthesis_messages(part["kind"], state["question"], sections, sources)
+
+    async def plan(state: DeepState) -> DeepState:
+        messages = P.plan_messages(state["question"])
+        first = await llm(messages, limits.plan_tokens)
+        used = _add_llm(state, first)
+        try:
+            subs = parse_plan(first.text, limits)
+        except ValueError as e:
+            log.info("deep_research: plan repair (%s)", e)
+            second = await llm([*messages, *P.plan_repair(first.text, str(e))], limits.plan_tokens)
+            used = _add_llm({"llm": used}, second)
+            try:
+                subs = parse_plan(second.text, limits)
+            except ValueError as e2:
+                raise DeepResearchError(
+                    "plan_failed",
+                    "Model savolni kichik savollarga bo‘la olmadi. "
+                    "Savolni aniqroq yozib qayta urinib ko‘ring.",
+                ) from e2
+        return {"sub_questions": [sq.model_dump() for sq in subs], "llm": used}
+
+    async def search(state: DeepState) -> DeepState:
+        sources: list[dict[str, Any]] = []
+        index: dict[str, int] = {}
+        searches: list[dict[str, Any]] = []
+        warnings = list(state.get("warnings", []))
+        for i, sq in enumerate(state["sub_questions"]):
+            works = await deps.search(sq["search_text"])
+            deps.tick()
+            with_abstract = [w for w in works if (w.abstract or "").strip()]
+            used: list[int] = []
+            new = 0
+            for w in with_abstract:
+                if len(used) >= limits.per_sub:
+                    break
+                keys = work_keys(w)
+                n = next((index[k] for k in keys if k in index), None)
+                if n is None:
+                    n = len(sources) + 1
+                    sources.append({"n": n, "work": w.model_dump(mode="json"), "sub_questions": [i]})
+                    new += 1
+                elif n in used:
+                    continue
+                else:
+                    sources[n - 1]["sub_questions"].append(i)
+                for k in keys:
+                    index.setdefault(k, n)
+                used.append(n)
+            searches.append(
+                {"found": len(works), "with_abstract": len(with_abstract), "new": new, "used": used}
+            )
+            if not used:
+                warnings.append(
+                    f"«{sq['question']}» bo‘yicha annotatsiyasi bor manba topilmadi — bu bo‘lim yozilmadi."
+                )
+        if not sources:
+            raise DeepResearchError(
+                "no_sources",
+                "Ilmiy bazalarda annotatsiyasi bor manba topilmadi yoki qidiruv manbalari javob bermadi. "
+                "Savolni boshqacha yozib ko‘ring.",
+            )
+        return {"sources": sources, "searches": searches, "warnings": warnings}
+
+    async def write(state: DeepState) -> DeepState:
+        parts: list[dict[str, Any]] = []
+        used = list(state.get("llm", []))
+        for i, (sq, found) in enumerate(zip(state["sub_questions"], state["searches"], strict=True)):
+            if not found["used"]:
+                continue
+            part = {
+                "key": f"s{i + 1}",
+                "kind": "section",
+                "heading": sq["question"],
+                "search_text": sq["search_text"],
+                "allowed": found["used"],
+                "text": "",
+                "revisions": 0,
+            }
+            c = await llm(part_messages(state, part), limits.section_tokens)
+            used = _add_llm({"llm": used}, c)
+            part["text"] = clean_text(c.text, part["heading"])
+            part["truncated"] = is_truncated(c, limits.section_tokens)
+            parts.append(part)
+        return {"parts": parts, "llm": used}
+
+    async def synthesize(state: DeepState) -> DeepState:
+        everything = [s["n"] for s in state["sources"]]
+        used = list(state.get("llm", []))
+        out: dict[str, dict[str, Any]] = {}
+        for kind, heading in (("intro", INTRO_HEADING), ("conclusion", CONCLUSION_HEADING)):
+            part = {"key": kind, "kind": kind, "heading": heading, "allowed": everything, "revisions": 0}
+            c = await llm(part_messages(state, part), limits.synthesis_tokens)
+            used = _add_llm({"llm": used}, c)
+            part["text"] = clean_text(c.text, heading)
+            part["truncated"] = is_truncated(c, limits.synthesis_tokens)
+            out[kind] = part
+        return {"parts": [out["intro"], *state["parts"], out["conclusion"]], "llm": used}
+
+    async def check(state: DeepState) -> DeepState:
+        n, ctx = len(state["sources"]), contexts(state)
+        parts = [{**p, "check": checked(p, n, ctx)} for p in state["parts"]]
+        return {"parts": parts, "round": state.get("round", 0)}
+
+    async def revise(state: DeepState) -> DeepState:
+        n, ctx = len(state["sources"]), contexts(state)
+        used = list(state.get("llm", []))
+        parts = []
+        for p in state["parts"]:
+            if p["check"]["ok"]:
+                parts.append(p)
+                continue
+            found = P.problems(p["check"], p["allowed"])
+            messages = P.revise_messages(part_messages(state, p), p["text"], found)
+            max_tokens = limits.section_tokens if p["kind"] == "section" else limits.synthesis_tokens
+            c = await llm(messages, max_tokens)
+            used = _add_llm({"llm": used}, c)
+            text = clean_text(c.text, p["heading"])
+            candidate = {**p, "text": text, "truncated": is_truncated(c, max_tokens)}
+            new_check = checked(candidate, n, ctx)
+            p = {**p, "revisions": p["revisions"] + 1}
+            if candidate["text"] and problem_count(new_check) <= problem_count(p["check"]):
+                p.update(text=candidate["text"], truncated=candidate["truncated"], check=new_check)
+            else:
+                p["rejected_revisions"] = p.get("rejected_revisions", 0) + 1
+            parts.append(p)
+        return {"parts": parts, "round": state.get("round", 0) + 1, "llm": used}
+
+    async def assemble(state: DeepState) -> DeepState:
+        return {"result": assemble_result(state)}
+
+    g = StateGraph(DeepState)
+    for name, fn in (
+        ("plan", plan),
+        ("search", search),
+        ("write", write),
+        ("synthesize", synthesize),
+        ("check", check),
+        ("revise", revise),
+        ("assemble", assemble),
+    ):
+        g.add_node(name, fn)
+    g.add_edge(START, "plan")
+    g.add_edge("plan", "search")
+    g.add_edge("search", "write")
+    g.add_edge("write", "synthesize")
+    g.add_edge("synthesize", "check")
+    g.add_conditional_edges(
+        "check",
+        lambda s: "revise" if needs_revision(s, limits) else "assemble",
+        {"revise": "revise", "assemble": "assemble"},
+    )
+    g.add_edge("revise", "check")
+    g.add_edge("assemble", END)
+    return g.compile()
+
+
+TRUNCATED_WARNING = (
+    "«{heading}» qismi javob uzunligi chegarasida uzilib qoldi; matn oxirgi to‘liq gapgacha qisqartirildi."
+)
+
+
+def assemble_result(state: DeepState) -> dict[str, Any]:
+    truncated = [p["heading"] for p in state["parts"] if p.get("truncated")]
+    parts = [
+        {
+            "key": p["key"],
+            "kind": p["kind"],
+            "heading": p["heading"],
+            "text": cut_incomplete(p["text"]) if p.get("truncated") else p["text"],
+            "sources": p["allowed"],
+            "check": p["check"],
+            "revisions": p["revisions"],
+            **({"search_text": p["search_text"]} if p["kind"] == "section" else {}),
+        }
+        for p in state["parts"]
+    ]
+    cited = {n for p in parts for n in p["check"]["cited"]}
+    failed = [p["heading"] for p in parts if not p["check"]["ok"]]
+    return {
+        "question": state["question"],
+        "sub_questions": state["sub_questions"],
+        "parts": parts,
+        "sources": state["sources"],
+        "text": "\n\n".join(f"## {p['heading']}\n\n{p['text']}" for p in parts),
+        "check": {
+            "ok": not failed,
+            "failed_parts": failed,
+            "revision_rounds": state.get("round", 0),
+            "invalid_markers": list(dict.fromkeys(m for p in parts for m in p["check"]["invalid_markers"])),
+            "unverified_numbers": list(
+                dict.fromkeys(x for p in parts for x in p["check"]["numbers"]["unverified"])
+            ),
+            "uncited_sources": [s["n"] for s in state["sources"] if s["n"] not in cited],
+        },
+        "searches": [
+            {**sq, **found} for sq, found in zip(state["sub_questions"], state["searches"], strict=True)
+        ],
+        "warnings": [*state.get("warnings", []), *(TRUNCATED_WARNING.format(heading=h) for h in truncated)],
+        "llm": state.get("llm", []),
+    }
+
+
+def progress_of(node: str, state: DeepState, completed: list[str], limits: Limits) -> dict[str, Any]:
+    parts = state.get("parts", [])
+    return {
+        "node": node,
+        "next": next_node(node, state, limits),
+        "completed": completed,
+        "sub_questions": [sq["question"] for sq in state.get("sub_questions", [])],
+        "sources": len(state.get("sources", [])),
+        "sections": sum(1 for p in parts if p["kind"] == "section"),
+        "revision_round": state.get("round", 0),
+        "failing_parts": sum(1 for p in parts if "check" in p and not p["check"]["ok"]),
+    }
+
+
+async def run_deep_research(
+    question: str, deps: Deps, on_progress: ProgressFn | None = None
+) -> dict[str, Any]:
+    """Run the graph; `on_progress` gets a summary after every node. Raises DeepResearchError.
+
+    LangSmith tracing is forced off: the question and sources never leave for a tracing service (ADR-016)."""
+    graph = build_graph(deps)
+    state: DeepState = {"question": question, "round": 0, "warnings": [], "llm": []}
+    completed: list[str] = []
+    with tracing_context(enabled=False):
+        async for chunk in graph.astream(state, stream_mode="updates"):
+            for node, update in chunk.items():
+                state.update(update or {})
+                completed.append(node)
+                if on_progress is not None:
+                    on_progress(progress_of(node, state, list(completed), deps.limits))
+    return state["result"]

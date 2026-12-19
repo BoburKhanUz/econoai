@@ -265,7 +265,9 @@ class AnalysisRun(Base):
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
-    origin: Mapped[str] = mapped_column(String(16), server_default="manual")  # manual | assistant
+    origin: Mapped[str] = mapped_column(
+        String(16), server_default="manual"
+    )  # manual | assistant | hypothesis
     question: Mapped[str | None] = mapped_column(Text)
     interpretation: Mapped[str | None] = mapped_column(Text)
     interpretation_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # provider, model, checks
@@ -295,4 +297,31 @@ class SavedWork(Base):
     __table_args__ = (
         Index("ux_saved_works_user_key", "user_id", "key", unique=True),
         Index("ix_saved_works_user_created", "user_id", "created_at"),
+    )
+
+
+RESEARCH_RUN_STATUSES = ("queued", "running", "done", "failed")
+
+
+class ResearchRun(Base):
+    """A deep research run (S5-4, ADR-016): executed by the worker job `deep_research`."""
+
+    __tablename__ = "research_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    question: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), server_default="queued")
+    # current node, sub-questions, counts (updated after every graph node)
+    progress: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(f"status IN {RESEARCH_RUN_STATUSES}", name="research_runs_status_check"),
+        Index("ix_research_runs_user_created", "user_id", "created_at"),
     )

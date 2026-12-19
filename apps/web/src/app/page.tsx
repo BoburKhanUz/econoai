@@ -16,6 +16,7 @@ export default function Home() {
             {uz.nav.chat}
           </Link>
           <Link href="/search">{uz.nav.search}</Link>
+          <Link href="/research">{uz.nav.research}</Link>
           <Link href="/documents">{uz.nav.documents}</Link>
           <Link href="/analysis">{uz.nav.analysis}</Link>
           <Link href="/reports">{uz.nav.reports}</Link>

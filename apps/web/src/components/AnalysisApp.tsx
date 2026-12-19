@@ -146,6 +146,34 @@ export function AnalysisApp() {
     };
   }, [user]);
 
+  // Deep link from other pages (e.g. a hypothesis test on /research): /analysis?dataset=<id>#run-<n>.
+  const [focusRun, setFocusRun] = useState<number | null>(null);
+  const scrolledTo = useRef<number | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    const id = new URLSearchParams(window.location.search).get("dataset");
+    if (!id) return;
+    const run = /^#run-(\d+)$/.exec(window.location.hash);
+    let ignore = false;
+    Promise.all([api.dataset(id), api.runs(id)])
+      .then(([ds, rs]) => {
+        if (ignore) return;
+        setCurrent(ds);
+        setRuns(rs);
+        if (run) setFocusRun(Number(run[1]));
+      })
+      .catch((e) => !ignore && fail(e));
+    return () => {
+      ignore = true;
+    };
+  }, [user]);
+  useEffect(() => {
+    if (focusRun !== null && scrolledTo.current !== focusRun && runs.some((r) => r.id === focusRun)) {
+      scrolledTo.current = focusRun;
+      document.getElementById(`run-${focusRun}`)?.scrollIntoView({ block: "start" });
+    }
+  }, [focusRun, runs]);
+
   async function open(id: string) {
     setError(null);
     setAsk(null);
@@ -388,7 +416,7 @@ export function AnalysisApp() {
               ) : (
                 <div className="runs">
                   {runs.map((r) => (
-                    <RunCard key={r.id} run={r} live={live[r.id]} busy={busy} onInterpret={(run) => void interpret(run)} onDelete={(run) => void removeRun(run)} />
+                    <RunCard key={r.id} run={r} live={live[r.id]} busy={busy} focused={r.id === focusRun} onInterpret={(run) => void interpret(run)} onDelete={(run) => void removeRun(run)} />
                   ))}
                 </div>
               )}

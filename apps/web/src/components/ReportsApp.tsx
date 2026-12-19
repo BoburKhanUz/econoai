@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { CheckSummary } from "@/components/CheckSummary";
 import { Highlighted } from "@/components/analysis/RunCard";
 import { uz } from "@/i18n/uz";
 import {
@@ -15,10 +16,13 @@ import {
   type ReviewCheck,
   type SavedWork,
 } from "@/lib/api";
+import { deepApi, type DeepRunSummary } from "@/lib/deepResearch";
 import { streamReview, type ReviewEvent } from "@/lib/reviewStream";
 
 const t = uz.reports;
 const STORAGE_KEY = "econoai.report.v1";
+/** /reports?research=<run id> (from the deep research tab) adds that run as a section. */
+const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type Saved = {
   title: string;
@@ -70,38 +74,6 @@ function Formatted({ segments }: { segments: [string, boolean][] }) {
   );
 }
 
-function CheckSummary({ check }: { check: ReviewCheck }) {
-  const unverified = check.numbers.unverified;
-  return (
-    <div className="review-check" data-testid="review-check">
-      {check.no_citations && (
-        <p className="warning" role="alert">
-          {t.checkNoCitations}
-        </p>
-      )}
-      {check.invalid_markers.length > 0 && (
-        <p className="warning" role="alert">
-          {t.checkInvalid(check.invalid_markers.join(", "))}
-        </p>
-      )}
-      {check.paragraphs_without_citation.length > 0 && (
-        <p className="warning" role="alert">
-          {t.checkUncited(check.paragraphs_without_citation.length)}
-        </p>
-      )}
-      {unverified.length > 0 && (
-        <p className="warning" role="alert">
-          {t.checkNumbers(unverified.join(", "))}
-        </p>
-      )}
-      {check.ok && <p className="ok small">✓ {t.checkOk}</p>}
-      {check.uncited_sources.length > 0 && (
-        <p className="muted small">{t.checkUnused(check.uncited_sources.map((n) => `[${n}]`).join(", "))}</p>
-      )}
-    </div>
-  );
-}
-
 export function ReportsApp() {
   const { user, failed } = useRequireUser();
   const [style, setStyle] = useState<CitationStyle>("apa");
@@ -126,18 +98,34 @@ export function ReportsApp() {
   const [downloading, setDownloading] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
+  const [deepRuns, setDeepRuns] = useState<Record<string, DeepRunSummary> | null>(null);
+  const [builderNote, setBuilderNote] = useState<string | null>(null);
 
   // Restore the builder from localStorage once, then keep it saved.
   useEffect(() => {
     const s = loadSaved();
+    let restoredSections: ReportSection[] = s && Array.isArray(s.sections) ? s.sections : [];
     if (s) {
       setTitle(s.title ?? "");
       setAuthor(s.author ?? "");
       setStyle(s.style ?? "apa");
-      setSections(Array.isArray(s.sections) ? s.sections : []);
       setIncludeSoftware(s.includeSoftware ?? true);
       setSelected(Array.isArray(s.selected) ? s.selected : []);
     }
+    const researchId = new URLSearchParams(window.location.search).get("research");
+    if (researchId !== null) {
+      if (RUN_ID.test(researchId)) {
+        if (!restoredSections.some((x) => x.kind === "research" && x.run_id === researchId)) {
+          restoredSections = [...restoredSections, { kind: "research", run_id: researchId, heading: "" }];
+          // Persist now: the param is removed below, so a re-run of this effect must find the section stored.
+          const base: Saved = s ?? { title: "", author: "", style: "apa", sections: [], includeSoftware: true, selected: [] };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...base, sections: restoredSections }));
+        }
+        setBuilderNote(t.researchAdded);
+      }
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+    setSections(restoredSections);
     setRestored(true);
   }, []);
   useEffect(() => {
@@ -165,6 +153,10 @@ export function ReportsApp() {
       .datasets()
       .then((ds) => setDatasets(Object.fromEntries(ds.map((d) => [d.id, d]))))
       .catch(() => setDatasets({}));
+    deepApi
+      .list()
+      .then((rs) => setDeepRuns(Object.fromEntries(rs.map((r) => [r.id, r]))))
+      .catch(() => setDeepRuns(null));
   }, [user]);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -485,6 +477,11 @@ export function ReportsApp() {
           </div>
 
           <h3 className="subhead">{t.sections}</h3>
+          {builderNote && (
+            <p className="ok small" role="status">
+              ✓ {builderNote}
+            </p>
+          )}
           {sections.length === 0 && <p className="muted small">{t.noSections}</p>}
           <ol className="sections" data-testid="sections">
             {sections.map((s, i) => (
@@ -494,7 +491,7 @@ export function ReportsApp() {
                   <input
                     value={s.heading}
                     onChange={(e) => updateSection(i, { heading: e.target.value })}
-                    placeholder={s.kind === "run" ? runLabel[s.run_id] : t.heading}
+                    placeholder={s.kind === "run" ? runLabel[s.run_id] : s.kind === "research" ? t.researchHeading : t.heading}
                     aria-label={t.heading}
                     maxLength={300}
                     className="grow"
@@ -543,6 +540,13 @@ export function ReportsApp() {
                 )}
                 {s.kind === "review" && (
                   <p className="muted small review-preview">{s.text.slice(0, 280)}{s.text.length > 280 ? "…" : ""}</p>
+                )}
+                {s.kind === "research" && deepRuns && (
+                  <p className="muted small review-preview" data-testid="research-preview">
+                    {deepRuns[s.run_id]
+                      ? `${deepRuns[s.run_id].question}${deepRuns[s.run_id].status === "done" ? "" : ` — ${t.researchNotDone}`}`
+                      : t.researchUnknown}
+                  </p>
                 )}
               </li>
             ))}

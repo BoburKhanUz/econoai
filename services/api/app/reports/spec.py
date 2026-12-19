@@ -37,7 +37,16 @@ class ReviewSection(BaseModel):
     work_ids: list[uuid.UUID] = Field(min_length=1, max_length=20, description="sources [1]..[n] in order")
 
 
-Section = Annotated[TextSection | RunSection | ReviewSection, Field(discriminator="kind")]
+class ResearchSection(BaseModel):
+    """A finished deep research run (S5-4). Its text and sources come from the stored run; the check is
+    recomputed at build time."""
+
+    kind: Literal["research"] = "research"
+    run_id: uuid.UUID
+    heading: str = Field(default="", max_length=300, description="empty = the research question")
+
+
+Section = Annotated[TextSection | RunSection | ReviewSection | ResearchSection, Field(discriminator="kind")]
 
 
 class ReportSpec(BaseModel):
@@ -82,10 +91,26 @@ class ReviewBlock:
 
 
 @dataclass
+class ResearchPart:
+    heading: str
+    text: str  # markers already converted to the report's citation style
+    check: dict[str, Any]
+    highlight: list[str] = field(default_factory=list)
+
+
+@dataclass
+class ResearchBlock:
+    heading: str
+    parts: list[ResearchPart]
+    ok: bool  # every part passed the check
+    warnings: list[str] = field(default_factory=list)  # e.g. sub-questions without sources
+
+
+@dataclass
 class ReportData:
     title: str
     author: str
     style: Style
     created: date
-    blocks: list[TextBlock | RunBlock | ReviewBlock] = field(default_factory=list)
+    blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock] = field(default_factory=list)
     references: list[Formatted] = field(default_factory=list)

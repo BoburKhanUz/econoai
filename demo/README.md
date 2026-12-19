@@ -1,7 +1,9 @@
 # Namoyish materiallari (demo)
 
-MVP namoyishining uchta senariysi uchun fayllar. Senariylar `scripts/demo_scenarios.py` bilan avtomatik,
+MVP namoyishi senariylari uchun fayllar. Senariylar `scripts/demo_scenarios.py` bilan avtomatik,
 `docs/user-guide/namoyish-senariylari.md` bo‘yicha esa qo‘lda (brauzerda) bajariladi.
+4-senariy (tadqiqot yordamchisi, 5-bosqich) ham `hududlar_panel_2010_2025.xlsx` dan foydalanadi: gipoteza
+`ln_YHM` ~ `ln_Investitsiya` (panel, `Hudud`/`Yil`) shu faylda tekshiriladi. Bu senariy hali sinalmagan.
 
 ## `data/` — haqiqiy rasmiy statistika
 

@@ -1,0 +1,108 @@
+"""Research assistants (stage 5, login required): topics (A1), methodology and hypotheses (A5/A6),
+recommendations (B10).
+
+Streams are SSE."""
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse, StreamingResponse
+from sqlalchemy.orm import Session
+
+from app.auth.deps import CurrentUser
+from app.chat.sse import SSE_HEADERS
+from app.connectors.base import HttpConnector
+from app.connectors.types import SourceName
+from app.core.config import get_settings
+from app.datasets.service import DatasetError
+from app.db.session import get_session, get_sessionmaker
+from app.llm.privacy import detect_sensitive
+from app.llm.runtime import LLMRuntime, get_llm_runtime
+from app.research import methodology, recommendations, topics
+from app.research.methods_kb import METHODS
+from app.search.deps import get_connectors
+
+router = APIRouter(prefix="/api/research", tags=["research"])
+ConnectorsDep = Annotated[dict[SourceName, HttpConnector], Depends(get_connectors)]
+RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def _err(status: int, detail: str) -> JSONResponse:
+    return JSONResponse({"detail": detail}, status_code=status)
+
+
+def reject_sensitive(*texts: str | None) -> None:
+    """Text that leaves the server (OpenAlex, external LLM) must carry no personal data."""
+    findings = [f for t in texts if t for f in detect_sensitive(t)]
+    if findings:
+        labels = ", ".join(dict.fromkeys(f.label_uz for f in findings))
+        raise HTTPException(
+            status_code=422,
+            detail=f"So‘rov tashqi ilmiy bazaga yuboriladi, unda maxfiy ma’lumot bor: {labels}. "
+            "Uni olib tashlang.",
+        )
+
+
+@router.post("/topics", response_model=None)
+def research_topics(
+    body: topics.TopicsIn, user: CurrentUser, connectors: ConnectorsDep, runtime: RuntimeDep
+) -> Any:
+    """Topic proposals from OpenAlex trends and most cited works (SSE):
+    stage, query, meta {trend, sources}, start, delta, done {check, llm} / error."""
+    reject_sensitive(body.area, body.search_text)
+    openalex = connectors.get("openalex")
+    if openalex is None or not openalex.configured():
+        raise HTTPException(status_code=503, detail="OpenAlex manbasi yoqilmagan.")
+    settings = get_settings()
+    return StreamingResponse(
+        topics.stream_topics(body, runtime, openalex, get_sessionmaker(), settings.search_cache_ttl_hours),
+        media_type="text/event-stream",
+        headers=SSE_HEADERS,
+    )
+
+
+@router.get("/methods")
+def list_methods(user: CurrentUser) -> list[dict[str, Any]]:
+    """Curated method catalogue (descriptions and verified references; `available` = EconoAI computes it)."""
+    return [m.as_dict() for m in METHODS.values()]
+
+
+@router.post("/methodology", response_model=None)
+async def research_methodology(
+    body: methodology.MethodologyIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+) -> Any:
+    """Methods from the catalogue, research questions and hypotheses (validated against the dataset)."""
+    try:
+        ds, sensitive, findings = methodology.prepare(db, user.id, body)
+        return await methodology.suggest(runtime, body.question.strip(), ds, sensitive, findings)
+    except DatasetError as e:
+        return _err(e.status, e.detail)
+    except methodology.MethodologyError as e:
+        return _err(e.status, e.detail)
+
+
+@router.post("/hypotheses/test", response_model=None)
+def research_hypothesis_test(body: methodology.HypothesisTestIn, user: CurrentUser, db: SessionDep) -> Any:
+    """Run the tool for one hypothesis and give a deterministic verdict on the sign and p-value of x_main."""
+    try:
+        return methodology.run_hypothesis_test(db, user.id, body)
+    except DatasetError as e:
+        return _err(e.status, e.detail)
+    except methodology.MethodologyError as e:
+        return _err(e.status, e.detail)
+
+
+@router.post("/recommendations", response_model=None)
+def research_recommendations(
+    body: recommendations.RecommendationsIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+) -> Any:
+    """Evidence-based recommendations from an analysis run [R] and saved works [n] (SSE):
+    meta, start, delta, done {check, llm} / error."""
+    try:
+        prepared = recommendations.prepare(db, user.id, body)
+    except recommendations.RecommendationsError as e:
+        return _err(e.status, e.detail)
+    return StreamingResponse(
+        recommendations.stream(prepared, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )

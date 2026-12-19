@@ -32,6 +32,7 @@ export function useRequireUser(): { user: User | null; failed: boolean } {
 const LINKS = [
   { href: "/chat", label: uz.nav.chatShort },
   { href: "/search", label: uz.nav.search },
+  { href: "/research", label: uz.nav.research },
   { href: "/documents", label: uz.nav.documents },
   { href: "/analysis", label: uz.nav.analysis },
   { href: "/reports", label: uz.nav.reports },

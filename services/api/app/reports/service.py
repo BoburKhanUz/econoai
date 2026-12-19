@@ -21,6 +21,9 @@ from app.reports.spec import (
     MAX_RUN_SECTIONS,
     ReportData,
     ReportSpec,
+    ResearchBlock,
+    ResearchPart,
+    ResearchSection,
     ReviewBlock,
     ReviewSection,
     RunBlock,
@@ -28,6 +31,8 @@ from app.reports.spec import (
     TextBlock,
     TextSection,
 )
+from app.research.deep import checks as deep_checks
+from app.research.deep import runs as deep_runs
 
 WDI_URL = "https://databank.worldbank.org/source/world-development-indicators"
 
@@ -149,9 +154,15 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
             except review_mod.ReviewError as e:
                 raise ReportError(e.status, e.detail) from e
 
-    # Reference list: chosen works + reviewed works + data source + software actually used.
+    research: dict[int, tuple[dict[str, Any], list[review_mod.Source]]] = {}
+    for i, s in enumerate(spec.sections):
+        if isinstance(s, ResearchSection):
+            research[i] = _load_research(db, user_id, s)
+
+    # Reference list: chosen works + reviewed / researched works + data source + software actually used.
     refs: list[Reference] = [library.reference_of(r) for r in saved]
     refs += [src.reference for sources in reviews.values() for src in sources]
+    refs += [src.reference for _, sources in research.values() for src in sources]
     wb_dates = [
         str((d.provenance or {}).get("retrieved_at", ""))[:10]
         for d in datasets.values()
@@ -171,7 +182,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     number_of = {_ref_key(r): i for i, r in enumerate(refs, start=1)}
     wb_cite = _in_text(wb_ref, number_of[_ref_key(wb_ref)], spec.style) if wb_ref else None
 
-    blocks: list[TextBlock | RunBlock | ReviewBlock] = []
+    blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock] = []
     for i, s in enumerate(spec.sections):
         if isinstance(s, TextSection):
             blocks.append(TextBlock(heading=s.heading.strip(), body=s.body))
@@ -189,6 +200,10 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
                     highlight=[*check["invalid_markers"], *check["numbers"]["unverified"]],
                 )
             )
+            continue
+        if isinstance(s, ResearchSection):
+            result, sources = research[i]
+            blocks.append(_research_block(s, result, sources, number_of, spec.style))
             continue
         run = runs[s.run_id]
         ds = datasets[run.dataset_id]
@@ -225,6 +240,52 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
         references=formatted,
     )
     return build_docx(data)
+
+
+def _load_research(
+    db: Session, user_id: int, s: ResearchSection
+) -> tuple[dict[str, Any], list[review_mod.Source]]:
+    try:
+        run = deep_runs.get_owned(db, user_id, s.run_id)
+    except deep_runs.RunError as e:
+        raise ReportError(404, f"Chuqur tadqiqot topilmadi: {s.run_id}.") from e
+    if run.status != "done" or not run.result:
+        raise ReportError(422, "Chuqur tadqiqot hali tugamagan yoki xato bilan tugagan.")
+    return run.result, deep_checks.to_sources(run.result.get("sources") or [])
+
+
+def _research_block(
+    s: ResearchSection,
+    result: dict[str, Any],
+    sources: list[review_mod.Source],
+    number_of: dict[str, int],
+    style: Style,
+) -> ResearchBlock:
+    """Parts of a deep research run, re-checked from the stored text (a stored "ok" is never trusted).
+
+    Markers are converted only for the sources that part was given; any other marker stays as written and is
+    highlighted as invalid."""
+    contexts = deep_checks.context_texts(result["question"], result.get("sub_questions") or [], sources)
+    refs = {src.n: src.reference for src in sources}
+    parts = []
+    for p in result.get("parts") or []:
+        allowed = [n for n in p.get("sources") or [] if n in refs]
+        check = deep_checks.check_part(p["text"], allowed, len(sources), contexts)
+        local = {n: refs[n] for n in allowed}
+        parts.append(
+            ResearchPart(
+                heading=p["heading"],
+                text=convert_markers(p["text"], local, number_of, style),
+                check=check,
+                highlight=[*check["invalid_markers"], *check["numbers"]["unverified"]],
+            )
+        )
+    return ResearchBlock(
+        heading=s.heading.strip() or result["question"],
+        parts=parts,
+        ok=all(p.check["ok"] for p in parts),
+        warnings=list(result.get("warnings") or []),
+    )
 
 
 def _dedupe(refs: list[Reference]) -> list[Reference]:
