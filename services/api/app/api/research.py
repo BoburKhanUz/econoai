@@ -1,24 +1,34 @@
-"""Research assistants (stage 5, login required): topics (A1). Streams are SSE."""
+"""Research assistants (stage 5, login required): topics (A1), methodology and hypotheses (A5/A6).
+
+Streams are SSE."""
 
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser
 from app.chat.sse import SSE_HEADERS
 from app.connectors.base import HttpConnector
 from app.connectors.types import SourceName
 from app.core.config import get_settings
-from app.db.session import get_sessionmaker
+from app.datasets.service import DatasetError
+from app.db.session import get_session, get_sessionmaker
 from app.llm.privacy import detect_sensitive
 from app.llm.runtime import LLMRuntime, get_llm_runtime
-from app.research import topics
+from app.research import methodology, topics
+from app.research.methods_kb import METHODS
 from app.search.deps import get_connectors
 
 router = APIRouter(prefix="/api/research", tags=["research"])
 ConnectorsDep = Annotated[dict[SourceName, HttpConnector], Depends(get_connectors)]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def _err(status: int, detail: str) -> JSONResponse:
+    return JSONResponse({"detail": detail}, status_code=status)
 
 
 def reject_sensitive(*texts: str | None) -> None:
@@ -49,3 +59,34 @@ def research_topics(
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )
+
+
+@router.get("/methods")
+def list_methods(user: CurrentUser) -> list[dict[str, Any]]:
+    """Curated method catalogue (descriptions and verified references; `available` = EconoAI computes it)."""
+    return [m.as_dict() for m in METHODS.values()]
+
+
+@router.post("/methodology", response_model=None)
+async def research_methodology(
+    body: methodology.MethodologyIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+) -> Any:
+    """Methods from the catalogue, research questions and hypotheses (validated against the dataset)."""
+    try:
+        ds, sensitive, findings = methodology.prepare(db, user.id, body)
+        return await methodology.suggest(runtime, body.question.strip(), ds, sensitive, findings)
+    except DatasetError as e:
+        return _err(e.status, e.detail)
+    except methodology.MethodologyError as e:
+        return _err(e.status, e.detail)
+
+
+@router.post("/hypotheses/test", response_model=None)
+def research_hypothesis_test(body: methodology.HypothesisTestIn, user: CurrentUser, db: SessionDep) -> Any:
+    """Run the tool for one hypothesis and give a deterministic verdict on the sign and p-value of x_main."""
+    try:
+        return methodology.run_hypothesis_test(db, user.id, body)
+    except DatasetError as e:
+        return _err(e.status, e.detail)
+    except methodology.MethodologyError as e:
+        return _err(e.status, e.detail)
