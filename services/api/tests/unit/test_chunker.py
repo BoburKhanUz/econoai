@@ -35,3 +35,21 @@ def test_empty_blocks_produce_nothing():
 def test_normalize_unifies_uzbek_apostrophes():
     variants = ["O‘zbekiston", "O'zbekiston", "Oʻzbekiston", "O`zbekiston", "O’zbekiston"]
     assert {normalize_for_search(v) for v in variants} == {"ozbekiston"}
+
+
+def test_promote_headings_only_short_unpunctuated_lines_before_body():
+    from app.documents.chunker import promote_headings
+
+    blocks = [
+        Block("heading", "Sarlavha", 1),
+        Block("text", "Kirish", 1),
+        Block("text", "Bu odatiy paragraf, u nuqta bilan tugaydi.", 1),
+        Block("text", "Qisqa gap tugadi.", 1),
+        Block("text", "2.1 Ma’lumotlar", 2),
+        Block("table", "| a |", 2),
+        Block("text", "kichik harf bilan boshlangan", 2),
+        Block("text", "Oxirgi qator", 2),
+    ]
+    out = promote_headings(blocks)
+    assert [b.kind for b in out] == ["heading", "heading", "text", "text", "heading", "table", "text", "text"]
+    assert [b.text for b in out] == [b.text for b in blocks]

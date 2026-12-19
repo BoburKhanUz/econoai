@@ -31,6 +31,29 @@ def normalize_for_search(text: str) -> str:
     return _NON_WORD.sub(" ", _APOSTROPHES.sub("", text.lower()))
 
 
+_HEADING_END = re.compile(r"[.,;:!?…)\]»\"]$")
+
+
+def promote_headings(blocks: list[Block], max_chars: int = 80, max_words: int = 8) -> list[Block]:
+    """Docling sometimes labels short section titles as plain text. Treat a short line that starts with a
+    capital letter or a number, has no sentence punctuation at the end and is followed by body text
+    or a table as a heading. Existing headings and the text itself are never changed."""
+    out = list(blocks)
+    for i, b in enumerate(blocks):
+        if b.kind != "text" or i + 1 >= len(blocks) or blocks[i + 1].kind == "heading":
+            continue
+        t = b.text.strip()
+        if (
+            0 < len(t) <= max_chars
+            and len(t.split()) <= max_words
+            and (t[0].isupper() or t[0].isdigit())
+            and not _HEADING_END.search(t)
+            and any(ch.isalpha() for ch in t)
+        ):
+            out[i] = Block("heading", t, b.page)
+    return out
+
+
 def _split_long(text: str, max_chars: int, overlap: int) -> list[str]:
     if len(text) <= max_chars:
         return [text]

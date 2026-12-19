@@ -26,3 +26,6 @@ def test_docling_extracts_text_tables_and_pages():
     assert "o'tkazmalari" in text.replace("‘", "'") and "g'alla" in text.replace("‘", "'")
     chunks = chunk_blocks(parsed.blocks)
     assert {c.page_from for c in chunks} >= {1, 2}
+    # section titles end up as chunk headings, so answers can point to a section as well as a page
+    assert {"Kirish", "Metodologiya"} <= {c.heading for c in chunks}
+    assert next(c for c in chunks if c.kind == "table").page_from == 2

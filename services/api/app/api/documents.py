@@ -5,25 +5,42 @@ from typing import Annotated, Any
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser
+from app.chat.sse import SSE_HEADERS
 from app.core.config import get_settings
 from app.db.models import Document
 from app.db.session import get_session
 from app.documents import service
+from app.documents.embeddings import OllamaEmbedder
+from app.documents.qa import prepare_ask, stream_ask
 from app.documents.service import DocumentError
+from app.llm.runtime import LLMRuntime, get_llm_runtime
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 SessionDep = Annotated[Session, Depends(get_session)]
+RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
+
+
+def get_embedder() -> OllamaEmbedder | None:
+    return service.embedder_from_settings(get_settings())
+
+
+EmbedderDep = Annotated[OllamaEmbedder | None, Depends(get_embedder)]
 
 
 class DocumentPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
     confidential: bool | None = None
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=2, max_length=4000)
+    document_ids: list[uuid.UUID] | None = Field(default=None, max_length=50)
 
 
 def _err(e: DocumentError) -> JSONResponse:
@@ -101,3 +118,17 @@ def delete_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -
     except DocumentError as e:
         return _err(e)
     return None
+
+
+@router.post("/ask", response_model=None)
+def ask(body: AskIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep, embedder: EmbedderDep) -> Any:
+    """Answer from the user's ready documents with [n] citations (SSE). Answers are not stored (MVP)."""
+    try:
+        prepared = prepare_ask(
+            db, runtime, user.id, body.question, body.document_ids, get_settings().docs_retrieval_k, embedder
+        )
+    except DocumentError as e:
+        return _err(e)
+    return StreamingResponse(
+        stream_ask(prepared, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )

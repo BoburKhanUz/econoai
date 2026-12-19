@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from app.documents.chunker import Block
+from app.documents.chunker import Block, promote_headings
 
 
 @dataclass
@@ -53,4 +53,4 @@ def parse_pdf(path: Path, *, ocr: bool = False) -> ParsedDocument:
             if str(getattr(item, "label", "")) in ("page_header", "page_footer"):
                 continue
             blocks.append(Block("text", item.text, page))
-    return ParsedDocument(pages=len(doc.pages), blocks=blocks)
+    return ParsedDocument(pages=len(doc.pages), blocks=promote_headings(blocks))

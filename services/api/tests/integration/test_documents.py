@@ -191,3 +191,144 @@ def test_documents_migration_downgrade_and_upgrade(migrated_db, alembic_cfg):
     with migrated_db.connect() as conn:
         assert conn.execute(text("SELECT to_regclass('documents')")).scalar() is None
     command.upgrade(alembic_cfg, "head")
+
+
+# --- question answering with citations ----------------------------------------------------------
+
+
+def _runtime(*providers):
+    from app.core.config import Settings
+    from app.llm.router import ProviderHealthBook
+    from app.llm.runtime import LLMRuntime
+
+    return LLMRuntime(
+        settings=Settings(_env_file=None),
+        providers={p.name: p for p in providers},
+        book=ProviderHealthBook(60, 30),
+    )
+
+
+def _client(email, rt, embedder=None):
+    from app.api.documents import get_embedder
+    from app.llm.runtime import get_llm_runtime
+
+    app = create_app()
+    app.dependency_overrides[get_llm_runtime] = lambda: rt
+    app.dependency_overrides[get_embedder] = lambda: embedder
+    c = TestClient(app)
+    assert c.post("/api/auth/login", json={"email": email, "password": PW}).status_code == 200
+    return c
+
+
+def _ready_doc(env, c, blocks=BLOCKS, embedder=None, **params):
+    d = upload(c, **params).json()
+    service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(blocks), embedder=embedder)
+    return d
+
+
+def ask(c, question, **kw):
+    from tests.integration.test_chat import parse_sse
+
+    with c.stream("POST", "/api/documents/ask", json={"question": question, **kw}) as r:
+        if r.status_code != 200:
+            r.read()
+            return r.status_code, r.json()
+        return 200, parse_sse(r.read().decode())
+
+
+def test_ask_answers_with_numbered_sources_and_pages(env):
+    from tests.fakes import FakeProvider
+
+    emb = FakeEmbedder()
+    local = FakeProvider("ollama", "local", text="Hausman testi qo‘llanadi [1].")
+    c = _client("d1@uni.uz", _runtime(local), emb)
+    _ready_doc(env, c, embedder=emb)
+    status, events = ask(c, "Qaysi test qo‘llanadi? Hausman")
+    assert status == 200
+    kinds = [e for e, _ in events]
+    assert kinds[0] == "meta" and kinds[1] == "start" and kinds[-1] == "done"
+    meta = events[0][1]
+    assert meta["retrieval"] == "hybrid" and meta["persisted"] is False and meta["local_only"] is False
+    first = meta["sources"][0]
+    assert first["n"] == 1 and first["heading"] == "Metodologiya" and first["page_label"] == "2-bet"
+    # the prompt carries numbered sources with section and page
+    prompt = local.calls[0][-1].content
+    assert "[1] «test hujjat», bo‘lim: Metodologiya, 2-bet" in prompt and "Savol:" in prompt
+    done = events[-1][1]
+    assert done["cited"] == [1] and done["uncited"] is False
+
+
+def test_ask_flags_answers_without_citations(env):
+    from tests.fakes import FakeProvider
+
+    c = _client("d1@uni.uz", _runtime(FakeProvider("ollama", "local", text="Javob [9].")))
+    _ready_doc(env, c)
+    _, events = ask(c, "Hausman testi")
+    assert events[0][1]["retrieval"] == "fulltext"
+    assert events[-1][1]["cited"] == [] and events[-1][1]["uncited"] is True  # [9] is not a real source
+
+
+def test_ask_confidential_document_never_goes_to_cloud(env):
+    from tests.fakes import FakeProvider
+
+    cloud = FakeProvider("anthropic", "cloud", text="bulut")
+    c = _client("d1@uni.uz", _runtime(cloud))
+    _ready_doc(env, c, confidential="true")
+    _, events = ask(c, "Hausman testi")
+    assert events[0][1]["local_only"] is True and events[0][1]["route_reason"] == "conversation_local_only"
+    assert events[-1][0] == "error" and events[-1][1]["code"] == "local_required"
+    assert cloud.calls == []
+
+
+def test_ask_sensitive_question_is_local_only(env):
+    from tests.fakes import FakeProvider
+
+    cloud, local = FakeProvider("anthropic", "cloud"), FakeProvider("ollama", "local", text="ok [1]")
+    c = _client("d1@uni.uz", _runtime(cloud, local))
+    _ready_doc(env, c)
+    _, events = ask(c, "Hausman testi, pasport AA1234567")
+    assert events[0][1]["route_reason"] == "privacy_sensitive_data" and events[0][1]["privacy_findings"]
+    assert cloud.calls == [] and len(local.calls) == 1
+
+
+def test_ask_without_match_does_not_call_llm(env):
+    from tests.fakes import FakeProvider
+
+    local = FakeProvider("ollama", "local")
+    c = _client("d1@uni.uz", _runtime(local))
+    _ready_doc(env, c)
+    _, events = ask(c, "kriptovalyuta blokcheyn")
+    assert [e for e, _ in events] == ["meta", "delta", "done"]
+    assert events[-1][1]["no_sources"] is True and local.calls == []
+
+
+def test_ask_requires_ready_owned_documents(env):
+    from tests.fakes import FakeProvider
+
+    rt = _runtime(FakeProvider("ollama", "local"))
+    a = _client("d1@uni.uz", rt)
+    status, body = ask(a, "Hausman testi")
+    assert status == 409 and "PDF yuklang" in body["detail"]
+    d = _ready_doc(env, a)
+    b = _client("d2@uni.uz", rt)
+    assert ask(b, "Hausman testi", document_ids=[d["id"]])[0] == 404
+    assert ask(b, "Hausman testi")[0] == 409
+    assert TestClient(create_app()).post("/api/documents/ask", json={"question": "xx"}).status_code == 401
+
+
+def test_ask_falls_back_to_fulltext_when_embedder_fails(env):
+    from app.documents.embeddings import EmbeddingError
+    from tests.fakes import FakeProvider
+
+    class Broken(FakeEmbedder):
+        def embed(self, texts):
+            if self.calls:
+                raise EmbeddingError("down")
+            return super().embed(texts)
+
+    emb = Broken()
+    c = _client("d1@uni.uz", _runtime(FakeProvider("ollama", "local", text="ok [1]")), emb)
+    _ready_doc(env, c, embedder=emb)
+    _, events = ask(c, "Hausman testi")
+    assert events[0][1]["retrieval"] == "fulltext" and events[0][1]["notes"]
+    assert events[-1][1]["cited"] == [1]
