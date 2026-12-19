@@ -63,4 +63,6 @@
 - Yangi tashqi xizmat yo‘q: qidiruv mavjud connectorlar orqali, LLM mavjud marshrutlash (ADR-009) orqali.
 - Lokal modelda 4 ta kichik savolli tadqiqot bir necha daqiqa davom etadi; foydalanuvchi `progress` orqali bosqichni ko‘radi.
 - Graf testlari soxta LLM va soxta qidiruv funksiyasi bilan (tarmoqsiz), integratsiya testlari haqiqiy Postgres bilan.
-- Haqiqiy lokal model bilan sifat (reja va bo‘limlar sifati) alohida baholanishi kerak — bu ADR doirasida sinalmagan.
+- Haqiqiy lokal model (`gemma4:e4b`, CPU) bilan 2026-12-19 da 2 marta sinaldi: grafik oxirigacha ishlaydi (26–46 daqiqa),
+  topilgan kamchiliklar (takroriy sarlavha, token chegarasida uzilgan matn) tuzatildi — natijalar va qolgan cheklovlar
+  `docs/audit/2026-12-19-stage5-verification.md` da.

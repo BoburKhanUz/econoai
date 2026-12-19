@@ -10,7 +10,8 @@ Stage 3: dataset upload, OLS and forecast, SVG chart, AI interpretation with num
 Stage 4: reference library (save, APA/GOST formatting), AI literature review with citation check,
 DOCX report (run section with chart, references) downloaded through the proxy.
 Stage 5: method catalogue, deterministic hypothesis test, methodology, evidence-based recommendations,
-topic proposals from OpenAlex trends (network; unreachable OpenAlex is only a warning).
+topic proposals from OpenAlex trends (network; unreachable OpenAlex is only a warning), deep research API
+and worker job wiring (queue, list, read, delete; the full run is in demo_scenarios.py --deep).
 Real academic APIs are tested separately (`pytest -m live`, CI job live-connectors).
 
 A temporary user is created and deleted again with `docker compose exec api python -m app.cli`.
@@ -517,6 +518,20 @@ else:
     if args.expect_llm and meta and meta["sources"]:
         check("topic proposals streamed and checked", kinds[-1] == "done", kinds)
 
+
+# Deep research API + worker wiring only (a full run takes many LLM calls; see demo_scenarios.py --deep).
+status, _, _ = call("/api/research/deep", "POST", {"question": "JSHSHIR 31234567890123 bo‘yicha iqtisodiy tahlil"})
+check("deep research: a question with personal data is refused", status == 422, status)
+status, run, _ = call("/api/research/deep", "POST", {"question": "Pul o‘tkazmalari uy xo‘jaliklari iste’moliga qanday ta’sir qiladi?"})
+check("deep research queued as a worker job", status == 201 and run.get("status") == "queued", (status, run))
+_, listed, _ = call("/api/research/deep")
+check("deep research run listed", any(r["id"] == run["id"] for r in listed), listed)
+status, detail, _ = call(f"/api/research/deep/{run['id']}")
+check("deep research run readable with progress", status == 200 and "progress" in detail, (status, detail))
+status, _, _ = call(f"/api/research/deep/{run['id']}", "DELETE")
+check("deep research run deleted (also while queued or running)", status == 204, status)
+status, _, _ = call(f"/api/research/deep/{run['id']}")
+check("deleted deep research run is gone", status == 404, status)
 
 for item_id in saved_ids:
     call(f"/api/library/{item_id}", "DELETE")

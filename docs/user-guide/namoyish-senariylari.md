@@ -113,9 +113,11 @@ yoki GOST uslubida tayyor bo‘ladi.
 
 ## 4-senariy. Tadqiqot yordamchisi (5-bosqich)
 
-> **Holat:** bu senariy hali **qabul sinovidan o‘tmagan** va `scripts/demo_scenarios.py` dagi 4-senariy compose
-> stekida hali ishga tushirilmagan. Namoyishdan oldin kamida bir marta to‘liq bajarib ko‘ring.
-> Chuqur tadqiqot haqiqiy model bilan hali sinalmagan, uning web tabi esa jarayonda.
+> **Holat:** `scripts/demo_scenarios.py --expect-llm --render --deep` lokal `gemma4:e4b` (CPU) bilan compose stekida
+> 2 marta o‘tgan (2605 s va 3763 s; ikkinchisida 1 ogohlantirish — chuqur tadqiqotning «Kirish» qismi tekshiruvdan
+> o‘tmagan deb belgilangan). Qabul mezoni (3 marta ketma-ket) uchun hali yetarli emas. Chuqur tadqiqot CPU da
+> 26–46 daqiqa oladi — namoyishda uni oldindan ishga tushirib qo‘ying. Web tablar haqiqiy server bilan brauzerda
+> sinalmagan.
 
 **Mavzu:** «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish». Ma’lumotlar — 2-senariydagi hududlar
 paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
@@ -191,5 +193,5 @@ dasturdan yoki OpenAlex dan, har bir da’vo manbaga yoki [R] ga bog‘langan, t
 |---|---|
 | DOCX Word/LibreOffice da to‘g‘ri ochiladi | LibreOffice da tekshirildi (`--render`, PDF ga aylantirish). Microsoft Word da **sinalmagan** |
 | 1–3-senariylar boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
-| 4-senariy (Tadqiqot yordamchisi) | ⏳ **sinalmagan**: skript yozilgan, compose stekida hali ishga tushirilmagan. Alohida qismlari: metodologiya, gipoteza testi va tavsiyalar `gemma4:e4b` (CPU) bilan smoke testda o‘tgan; mavzu — OpenAlex dan ma’lumot olish jonli tekshirilgan; chuqur tadqiqot haqiqiy model bilan sinalmagan |
+| 4-senariy (Tadqiqot yordamchisi) | 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan). 3 marta ketma-ket hali bajarilmagan. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
 | Kichik model (`qwen2.5:0.5b`) bilan | ❌ hujjat javoblarida [n] iqtibos bermaydi — namoyish uchun yaramaydi (faqat CI texnik sinovi uchun) |

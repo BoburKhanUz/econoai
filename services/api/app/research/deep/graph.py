@@ -33,7 +33,7 @@ from app.llm.complete import Completion, complete
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
 from app.llm.types import LLMError, Message
-from app.references.review import Source
+from app.references.review import MARKER, Source
 from app.research.deep import prompts as P
 from app.research.deep.checks import check_part, context_texts, to_sources
 from app.search import query_builder as qb
@@ -55,7 +55,7 @@ class Limits:
     max_revisions: int = 2
     plan_tokens: int = 600
     section_tokens: int = 900
-    synthesis_tokens: int = 600
+    synthesis_tokens: int = 900
 
 
 @dataclass
@@ -160,14 +160,62 @@ def problem_count(check: dict[str, Any]) -> int:
         + len(check.get("invalid_markers") or [])
         + len(check.get("paragraphs_without_citation") or [])
         + len((check.get("numbers") or {}).get("unverified") or [])
+        + int(bool(check.get("truncated")))
     )
 
 
-def clean_text(text: str) -> str:
-    """Strip code fences and surrounding blank lines a model may add."""
+_NOISE_LINE = re.compile(r"^\s*[*_\-\u2013\u2014\u2022]+\s*$")
+_APOSTROPHES = re.compile("[\u02bb\u02bc\u2018\u2019'`]")
+_SENTENCE_END = re.compile(r"[.!?\u2026][\u00bb\u201d)\]]*(?=\s|$)")
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[\W_]+", "", _APOSTROPHES.sub("", s).casefold())
+
+
+def _is_title(line: str, heading: str) -> bool:
+    """A model-written title line: the program adds the heading itself (prompt rule 6)."""
+    s = line.strip()
+    if re.match(r"^#{1,6}\s", s) or re.fullmatch(r"\*\*[^*]+\*\*:?", s):
+        return True
+    if heading and _norm(s.strip("*#: ")) == _norm(heading):
+        return True
+    # Every paragraph must cite (rule 3), so a short first line without a marker or a full stop is a title.
+    return len(s) < 150 and not MARKER.search(s) and not re.search(r"[.!?:;,]$", s)
+
+
+def clean_text(text: str, heading: str = "") -> str:
+    """Strip code fences, a repeated title line and stray Markdown markers (a lone '*' or '---')."""
     t = text.strip()
     m = re.fullmatch(r"```[a-zA-Z]*\s*(.*?)\s*```", t, re.DOTALL)
-    return (m.group(1) if m else t).strip()
+    lines = [ln for ln in (m.group(1) if m else t).split("\n") if not _NOISE_LINE.match(ln)]
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    if len(lines) > 1 and _is_title(lines[0], heading):
+        lines.pop(0)
+    return "\n".join(lines).strip()
+
+
+def is_truncated(c: Completion, max_tokens: int) -> bool:
+    """The answer hit the output-token limit, so its last sentence is probably cut off."""
+    return c.output_tokens is not None and c.output_tokens >= max_tokens
+
+
+def cut_incomplete(text: str) -> str:
+    """Drop an unfinished last sentence (kept whole when no sentence end is found)."""
+    t = text.rstrip()
+    ends = list(_SENTENCE_END.finditer(t))
+    if not ends or ends[-1].end() == len(t):
+        return t
+    return t[: ends[-1].end()]
+
+
+def checked(part: dict[str, Any], n_sources: int, contexts: list[str]) -> dict[str, Any]:
+    check = check_part(part["text"], part["allowed"], n_sources, contexts)
+    if part.get("truncated"):
+        check["truncated"] = True
+        check["ok"] = False
+    return check
 
 
 def needs_revision(state: DeepState, limits: Limits) -> bool:
@@ -315,7 +363,8 @@ def build_graph(deps: Deps):
             }
             c = await llm(part_messages(state, part), limits.section_tokens)
             used = _add_llm({"llm": used}, c)
-            part["text"] = clean_text(c.text)
+            part["text"] = clean_text(c.text, part["heading"])
+            part["truncated"] = is_truncated(c, limits.section_tokens)
             parts.append(part)
         return {"parts": parts, "llm": used}
 
@@ -327,13 +376,14 @@ def build_graph(deps: Deps):
             part = {"key": kind, "kind": kind, "heading": heading, "allowed": everything, "revisions": 0}
             c = await llm(part_messages(state, part), limits.synthesis_tokens)
             used = _add_llm({"llm": used}, c)
-            part["text"] = clean_text(c.text)
+            part["text"] = clean_text(c.text, heading)
+            part["truncated"] = is_truncated(c, limits.synthesis_tokens)
             out[kind] = part
         return {"parts": [out["intro"], *state["parts"], out["conclusion"]], "llm": used}
 
     async def check(state: DeepState) -> DeepState:
         n, ctx = len(state["sources"]), contexts(state)
-        parts = [{**p, "check": check_part(p["text"], p["allowed"], n, ctx)} for p in state["parts"]]
+        parts = [{**p, "check": checked(p, n, ctx)} for p in state["parts"]]
         return {"parts": parts, "round": state.get("round", 0)}
 
     async def revise(state: DeepState) -> DeepState:
@@ -346,15 +396,15 @@ def build_graph(deps: Deps):
                 continue
             found = P.problems(p["check"], p["allowed"])
             messages = P.revise_messages(part_messages(state, p), p["text"], found)
-            c = await llm(
-                messages, limits.section_tokens if p["kind"] == "section" else limits.synthesis_tokens
-            )
+            max_tokens = limits.section_tokens if p["kind"] == "section" else limits.synthesis_tokens
+            c = await llm(messages, max_tokens)
             used = _add_llm({"llm": used}, c)
-            text = clean_text(c.text)
-            new_check = check_part(text, p["allowed"], n, ctx)
+            text = clean_text(c.text, p["heading"])
+            candidate = {**p, "text": text, "truncated": is_truncated(c, max_tokens)}
+            new_check = checked(candidate, n, ctx)
             p = {**p, "revisions": p["revisions"] + 1}
-            if text and problem_count(new_check) <= problem_count(p["check"]):
-                p.update(text=text, check=new_check)
+            if candidate["text"] and problem_count(new_check) <= problem_count(p["check"]):
+                p.update(text=candidate["text"], truncated=candidate["truncated"], check=new_check)
             else:
                 p["rejected_revisions"] = p.get("rejected_revisions", 0) + 1
             parts.append(p)
@@ -389,13 +439,19 @@ def build_graph(deps: Deps):
     return g.compile()
 
 
+TRUNCATED_WARNING = (
+    "«{heading}» qismi javob uzunligi chegarasida uzilib qoldi; matn oxirgi to‘liq gapgacha qisqartirildi."
+)
+
+
 def assemble_result(state: DeepState) -> dict[str, Any]:
+    truncated = [p["heading"] for p in state["parts"] if p.get("truncated")]
     parts = [
         {
             "key": p["key"],
             "kind": p["kind"],
             "heading": p["heading"],
-            "text": p["text"],
+            "text": cut_incomplete(p["text"]) if p.get("truncated") else p["text"],
             "sources": p["allowed"],
             "check": p["check"],
             "revisions": p["revisions"],
@@ -424,7 +480,7 @@ def assemble_result(state: DeepState) -> dict[str, Any]:
         "searches": [
             {**sq, **found} for sq, found in zip(state["sub_questions"], state["searches"], strict=True)
         ],
-        "warnings": state.get("warnings", []),
+        "warnings": [*state.get("warnings", []), *(TRUNCATED_WARNING.format(heading=h) for h in truncated)],
         "llm": state.get("llm", []),
     }
 
