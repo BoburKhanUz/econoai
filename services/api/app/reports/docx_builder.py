@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 from app.analysis.types import Table
 from app.reports import labels as L
-from app.reports.spec import ReportData, RunBlock, TextBlock
+from app.reports.spec import ReportData, ReviewBlock, RunBlock, TextBlock
 
 WARN = RGBColor(0xB0, 0x2A, 0x2A)
 MUTED = RGBColor(0x59, 0x59, 0x59)
@@ -277,6 +277,27 @@ class _Builder:
             self.para(L.AI_NO_NUMBERS, color=MUTED, size=10)
         self.para(L.AI_DISCLAIMER, italic=True, color=MUTED, size=10)
 
+    def review_block(self, n: int, b: ReviewBlock) -> None:
+        self.doc.add_heading(f"{n}. {b.heading}", level=1)
+        self.para(L.REVIEW_LABEL, italic=True, color=MUTED, size=10)
+        self.body_text(b.text, highlight=b.highlight)
+        c = b.check
+        warnings = []
+        if c.get("invalid_markers"):
+            warnings.append(L.REVIEW_INVALID.format(items=", ".join(c["invalid_markers"])))
+        if c.get("paragraphs_without_citation"):
+            warnings.append(L.REVIEW_UNCITED.format(n=len(c["paragraphs_without_citation"])))
+        unverified = (c.get("numbers") or {}).get("unverified") or []
+        if unverified:
+            warnings.append(L.REVIEW_NUMBERS.format(nums=", ".join(unverified)))
+        for w in warnings:
+            self.para(w, bold=True, color=WARN)
+        if not warnings:
+            self.para(L.REVIEW_OK, color=MUTED, size=10)
+        if c.get("uncited_sources"):
+            self.para(L.REVIEW_UNUSED.format(n=len(c["uncited_sources"])), color=MUTED, size=10)
+        self.para(L.REVIEW_DISCLAIMER, italic=True, color=MUTED, size=10)
+
     def references(self) -> None:
         if not self.data.references:
             return
@@ -296,6 +317,8 @@ class _Builder:
         for n, block in enumerate(self.data.blocks, start=1):
             if isinstance(block, RunBlock):
                 self.run_block(n, block)
+            elif isinstance(block, ReviewBlock):
+                self.review_block(n, block)
             else:
                 self.text_block(n, block)
         self.references()

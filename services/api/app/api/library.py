@@ -4,15 +4,18 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser
+from app.chat.sse import SSE_HEADERS
 from app.connectors.crossref import CrossrefConnector
 from app.connectors.types import Work
 from app.core.config import get_settings
 from app.db.session import get_session
+from app.llm.runtime import LLMRuntime, get_llm_runtime
+from app.references import review as review_mod
 from app.references import service
 from app.references.deps import get_crossref
 from app.references.service import LibraryError
@@ -21,6 +24,7 @@ from app.references.styles import Style
 router = APIRouter(prefix="/api/library", tags=["library"])
 SessionDep = Annotated[Session, Depends(get_session)]
 CrossrefDep = Annotated[CrossrefConnector, Depends(get_crossref)]
+RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 
 
 class SaveWorkIn(BaseModel):
@@ -29,6 +33,11 @@ class SaveWorkIn(BaseModel):
 
 class SaveDoiIn(BaseModel):
     doi: str = Field(min_length=4, max_length=300)
+
+
+class ReviewIn(BaseModel):
+    work_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+    topic: str = Field(default="", max_length=500)
 
 
 def _err(e: LibraryError) -> JSONResponse:
@@ -80,6 +89,18 @@ async def save_doi(
     except LibraryError as e:
         return _err(e)
     return _saved(row, created, style)
+
+
+@router.post("/review", response_model=None)
+def literature_review(body: ReviewIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep) -> Any:
+    """AI literature review from saved works (SSE): meta, start, delta, done {check} / error."""
+    try:
+        prepared = review_mod.prepare(db, user.id, body.work_ids, body.topic)
+    except review_mod.ReviewError as e:
+        return JSONResponse({"detail": e.detail}, status_code=e.status)
+    return StreamingResponse(
+        review_mod.stream_review(prepared, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )
 
 
 @router.delete("/{item_id}", status_code=204, response_model=None)

@@ -241,6 +241,20 @@ def format_reference(ref: Reference, style: Style) -> Formatted:
     return format_apa(ref) if style == "apa" else format_gost(ref)
 
 
+def apa_in_text(ref: Reference) -> str:
+    """Parenthetical citation body: 'Sul, 2019', 'Combes & Ebeke, 2011', 'Pesaran et al., 2015'."""
+    fam = [a.family for a in ref.authors]
+    if not fam:
+        lead = ref.organization or ref.full_title()
+    elif len(fam) == 1:
+        lead = fam[0]
+    elif len(fam) == 2:
+        lead = f"{fam[0]} & {fam[1]}"
+    else:
+        lead = f"{fam[0]} et al."
+    return f"{lead}, {ref.year or 'n.d.'}"
+
+
 def sort_key(ref: Reference) -> tuple[str, int, str]:
     """Alphabetical by first author (or organization / title), then year: the order of both lists."""
     lead = ref.authors[0].family if ref.authors else (ref.organization or ref.title)

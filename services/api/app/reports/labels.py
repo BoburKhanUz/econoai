@@ -163,3 +163,14 @@ CHART_NAMES = {
     "coefficients": "Koeffitsientlar va 95% ishonch oralig‘i",
 }
 PAGE = "Sahifa"
+REVIEW_LABEL = "AI yaratgan adabiyotlar sharhi (tanlangan manbalar sarlavha va annotatsiyalari asosida)"
+REVIEW_OK = (
+    "Iqtiboslar tekshirildi: barcha [n] belgilari ro‘yxatdagi manbalarga mos, har bir xatboshida manba bor."
+)
+REVIEW_INVALID = "Diqqat: ro‘yxatda yo‘q manbaga ishora (sariq rang bilan belgilangan): {items}"
+REVIEW_UNCITED = "Diqqat: {n} ta xatboshida manbaga ishora yo‘q — bu da’volarni manba bilan tekshiring."
+REVIEW_NUMBERS = (
+    "Diqqat: quyidagi raqamlar manbalar annotatsiyasida yo‘q (sariq rang bilan belgilangan): {nums}"
+)
+REVIEW_UNUSED = "Sharhda ishlatilmagan manbalar soni: {n}."
+REVIEW_DISCLAIMER = "AI sharhi xato bo‘lishi mumkin; da’volarni asl manbalardan tekshiring."

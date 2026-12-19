@@ -27,7 +27,17 @@ class RunSection(BaseModel):
     include_interpretation: bool = True
 
 
-Section = Annotated[TextSection | RunSection, Field(discriminator="kind")]
+class ReviewSection(BaseModel):
+    """An AI literature review (from POST /api/library/review). Its check is recomputed at build time."""
+
+    kind: Literal["review"] = "review"
+    heading: str = Field(default="Adabiyotlar sharhi", max_length=300)
+    text: str = Field(min_length=1, max_length=30_000)
+    topic: str = Field(default="", max_length=500, description="the topic the review was asked for")
+    work_ids: list[uuid.UUID] = Field(min_length=1, max_length=20, description="sources [1]..[n] in order")
+
+
+Section = Annotated[TextSection | RunSection | ReviewSection, Field(discriminator="kind")]
 
 
 class ReportSpec(BaseModel):
@@ -64,10 +74,18 @@ class RunBlock:
 
 
 @dataclass
+class ReviewBlock:
+    heading: str
+    text: str  # markers already converted to the report's citation style
+    check: dict[str, Any]
+    highlight: list[str] = field(default_factory=list)  # unverified numbers and invalid markers
+
+
+@dataclass
 class ReportData:
     title: str
     author: str
     style: Style
     created: date
-    blocks: list[TextBlock | RunBlock] = field(default_factory=list)
+    blocks: list[TextBlock | RunBlock | ReviewBlock] = field(default_factory=list)
     references: list[Formatted] = field(default_factory=list)

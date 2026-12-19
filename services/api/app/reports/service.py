@@ -11,12 +11,23 @@ from app.analysis.runs import RunError, get_owned_run
 from app.analysis.types import AnalysisResult
 from app.datasets.service import load_frame
 from app.db.models import AnalysisRun, Dataset
+from app.references import review as review_mod
 from app.references import service as library
 from app.references.model import Name, Reference
-from app.references.styles import Formatted, Style, format_reference, sort_key
+from app.references.styles import Formatted, Style, apa_in_text, format_reference, sort_key
 from app.reports import labels as L
 from app.reports.docx_builder import build_docx
-from app.reports.spec import MAX_RUN_SECTIONS, ReportData, ReportSpec, RunBlock, RunSection, TextBlock
+from app.reports.spec import (
+    MAX_RUN_SECTIONS,
+    ReportData,
+    ReportSpec,
+    ReviewBlock,
+    ReviewSection,
+    RunBlock,
+    RunSection,
+    TextBlock,
+    TextSection,
+)
 
 WDI_URL = "https://databank.worldbank.org/source/world-development-indicators"
 
@@ -81,10 +92,29 @@ def _chart_name(tool: str, params: dict[str, Any]) -> str:
 
 
 def _in_text(ref: Reference, number: int, style: Style) -> str:
-    if style == "gost":
-        return f"[{number}]"
-    lead = ref.authors[0].family if ref.authors else (ref.organization or ref.title)
-    return f"({lead}, {ref.year or 'n.d.'})"
+    return f"[{number}]" if style == "gost" else f"({apa_in_text(ref)})"
+
+
+def _ref_key(r: Reference) -> str:
+    return f"doi:{r.doi}" if r.doi else f"t:{r.title.casefold()}|{r.year}"
+
+
+def convert_markers(text: str, local: dict[int, Reference], number_of: dict[str, int], style: Style) -> str:
+    """Review markers [n] (local numbering) -> '[global n]' (GOST) or '(Author, year)' (APA).
+
+    Markers pointing outside the review's sources are left untouched (and flagged by the check)."""
+
+    def sub(m) -> str:
+        nums = list(dict.fromkeys(review_mod.expand_marker(m.group(1))))
+        if not nums or any(n not in local for n in nums):
+            return m.group(0)
+        if style == "gost":
+            return (
+                "[" + ", ".join(str(g) for g in sorted({number_of[_ref_key(local[n])] for n in nums})) + "]"
+            )
+        return "(" + "; ".join(dict.fromkeys(apa_in_text(local[n]) for n in nums)) + ")"
+
+    return review_mod.MARKER.sub(sub, text)
 
 
 def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None = None) -> bytes:
@@ -111,8 +141,17 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     except library.LibraryError as e:
         raise ReportError(e.status, e.detail) from e
 
-    # Reference list: chosen works + data source + software actually used.
+    reviews: dict[int, list[review_mod.Source]] = {}
+    for i, s in enumerate(spec.sections):
+        if isinstance(s, ReviewSection):
+            try:
+                reviews[i] = review_mod.load_sources(db, user_id, s.work_ids)
+            except review_mod.ReviewError as e:
+                raise ReportError(e.status, e.detail) from e
+
+    # Reference list: chosen works + reviewed works + data source + software actually used.
     refs: list[Reference] = [library.reference_of(r) for r in saved]
+    refs += [src.reference for sources in reviews.values() for src in sources]
     wb_dates = [
         str((d.provenance or {}).get("retrieved_at", ""))[:10]
         for d in datasets.values()
@@ -129,12 +168,27 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     refs = _dedupe(refs)
     refs.sort(key=sort_key)
     formatted: list[Formatted] = [format_reference(r, spec.style) for r in refs]
-    wb_cite = _in_text(wb_ref, refs.index(wb_ref) + 1, spec.style) if wb_ref else None
+    number_of = {_ref_key(r): i for i, r in enumerate(refs, start=1)}
+    wb_cite = _in_text(wb_ref, number_of[_ref_key(wb_ref)], spec.style) if wb_ref else None
 
-    blocks: list[TextBlock | RunBlock] = []
-    for s in spec.sections:
-        if not isinstance(s, RunSection):
+    blocks: list[TextBlock | RunBlock | ReviewBlock] = []
+    for i, s in enumerate(spec.sections):
+        if isinstance(s, TextSection):
             blocks.append(TextBlock(heading=s.heading.strip(), body=s.body))
+            continue
+        if isinstance(s, ReviewSection):
+            sources = reviews[i]
+            prepared = review_mod.PreparedReview(topic=s.topic, sources=sources, sensitive=False)
+            check = review_mod.check_review(s.text, len(sources), review_mod.context_texts(prepared))
+            local = {src.n: src.reference for src in sources}
+            blocks.append(
+                ReviewBlock(
+                    heading=s.heading.strip() or "Adabiyotlar sharhi",
+                    text=convert_markers(s.text, local, number_of, spec.style),
+                    check=check,
+                    highlight=[*check["invalid_markers"], *check["numbers"]["unverified"]],
+                )
+            )
             continue
         run = runs[s.run_id]
         ds = datasets[run.dataset_id]
@@ -177,7 +231,7 @@ def _dedupe(refs: list[Reference]) -> list[Reference]:
     seen: set[str] = set()
     out = []
     for r in refs:
-        key = f"doi:{r.doi}" if r.doi else f"t:{r.title.casefold()}|{r.year}"
+        key = _ref_key(r)
         if key not in seen:
             seen.add(key)
             out.append(r)

@@ -59,6 +59,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `POST /api/library` | `{work}` (qidiruv natijasi) → saqlash; DOI bo‘lsa Crossref’dan to‘liq metama’lumot |
 | `POST /api/library/doi` | `{doi}` → Crossref orqali qo‘shish (404 — topilmadi, 503 — Crossref javob bermadi) |
 | `DELETE /api/library/{id}` | manbani o‘chirish |
+| `POST /api/library/review` | `{work_ids (2–20), topic?}` → AI adabiyotlar sharhi, **SSE**: `meta` (raqamlangan manbalar), `start`, `delta`, `done` (`check`) / `error` |
 | `POST /api/reports/docx` | `{title, author?, style, sections: [text\|run], references}` → `.docx` fayl (holatsiz) |
 | `GET /api/docs` | OpenAPI hujjati |
 
@@ -153,9 +154,14 @@ uv run python -m app.worker
 - Uslublar o‘zimizniki (`app/references/styles.py`): APA 7 va GOST R 7.0.100-2018. Sarlavha registri manbadagidek
   qoladi. GOST yorliqlari manba tiliga qarab (kirill: Т., №, С.; lotin: Vol., No., P.); murojaat sanasi —
   "murojaat sanasi". Testlar Crossref’ning yozib olingan javoblarida (`tests/fixtures/references/`).
+- Adabiyotlar sharhi (`app/references/review.py`): LLM faqat raqamlangan sarlavha va annotatsiyalardan yozadi.
+  Kod tekshiradi: har bir `[n]` ro‘yxatdagi manbaga mosmi, har bir mazmunli xatboshida manba bormi, raqamlar
+  annotatsiyalarda bormi. Sharh hisobotga `kind: review` bo‘limi bo‘lib kiradi; tekshiruv o‘sha paytda qayta
+  hisoblanadi, `[n]` belgilari APA da «(Muallif, yil)», GOST da umumiy ro‘yxat raqamiga aylanadi.
+  Annotatsiyasi yo‘q manbalargina tanlansa — 422. Mavzuda shaxsiy ma’lumot bo‘lsa — faqat lokal model.
 
 ## DOCX hisobot (ADR-014)
-- Bo‘limlar: matn (`kind: text`) va tahlil natijasi (`kind: run`). Natija bo‘limida ma’lumot manbai (provenance,
+- Bo‘limlar: matn (`kind: text`), tahlil natijasi (`kind: run`) va adabiyotlar sharhi (`kind: review`). Natija bo‘limida ma’lumot manbai (provenance,
   World Bank uchun ko‘rsatkich/mamlakat/yil va CC BY 4.0), parametrlar, jadvallar, PNG grafik, izohlar va AI sharhi bor.
 - AI sharhi «avtomatik yaratilgan» deb belgilanadi; tasdiqlanmagan raqamlar sariq, tekshiruvsiz sharh «tekshirilmagan».
 - Adabiyotlar: tanlangan manbalar + World Bank WDI (ishlatilgan bo‘lsa) + statsmodels/linearmodels; APA (alifbo,
