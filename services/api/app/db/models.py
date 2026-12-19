@@ -265,7 +265,9 @@ class AnalysisRun(Base):
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error: Mapped[str | None] = mapped_column(Text)
-    origin: Mapped[str] = mapped_column(String(16), server_default="manual")  # manual | assistant
+    origin: Mapped[str] = mapped_column(
+        String(16), server_default="manual"
+    )  # manual | assistant | hypothesis
     question: Mapped[str | None] = mapped_column(Text)
     interpretation: Mapped[str | None] = mapped_column(Text)
     interpretation_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # provider, model, checks

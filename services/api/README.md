@@ -16,6 +16,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `app/datasets/` | CSV/XLSX o‘qish va tozalash (hisobot bilan), saqlash, maxfiylik tekshiruvi |
 | `app/datasources/` | World Bank WDI: v2 API, Data360 zaxirasi, Postgres kesh |
 | `app/reports/` | DOCX hisobot: natijalar, PNG grafiklar, AI sharhi va tekshiruvi, adabiyotlar (ADR-014) |
+| `app/research/` | tadqiqot yordamchilari: mavzu (A1), metodologiya va gipotezalar (A5/A6, `methods_kb.py`), gipoteza testi, tavsiyalar (B10) |
 | `app/research/deep/` | chuqur tadqiqot: LangGraph grafi, `research_runs`, `deep_research` vazifasi (ADR-016) |
 | `app/references/` | manbalar kutubxonasi: Crossref DOI metama’lumoti, APA 7 va GOST R 7.0.100-2018 formatlash |
 | `app/analysis/` | ekonometrika vositalari (`tools.py` registri), SVG grafiklar, natijalarni saqlash, AI yordamchi, raqam tekshiruvi |
@@ -62,6 +63,11 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `DELETE /api/library/{id}` | manbani o‘chirish |
 | `POST /api/library/review` | `{work_ids (2–20), topic?}` → AI adabiyotlar sharhi, **SSE**: `meta` (raqamlangan manbalar), `start`, `delta`, `done` (`check`) / `error` |
 | `POST /api/reports/docx` | `{title, author?, style, sections: [text\|run], references}` → `.docx` fayl (holatsiz) |
+| `POST /api/research/topics` | `{area, year_from?, search_text?}` → **SSE**: `stage`, `query`, `meta` (OpenAlex trend, manbalar), `start`, `delta`, `done` (`check`) / `error` |
+| `GET /api/research/methods` | usullar katalogi (Crossref da tekshirilgan DOI; `available` — EconoAI hisoblaydimi) |
+| `POST /api/research/methodology` | `{question, dataset_id?}` → katalogdan usullar, tadqiqot savollari, ustunlarga tekshirilgan gipotezalar |
+| `POST /api/research/hypotheses/test` | gipoteza (`y, x_main, controls, expected_sign, tool, entity?, time?, time_effects?, alpha?`) → vosita natijasi + deterministik xulosa |
+| `POST /api/research/recommendations` | `{run_id, work_ids?, question?}` → **SSE**: `meta`, `start`, `delta`, `done` (`check`: [R]/[n] dalil, raqamlar) / `error` |
 | `POST /api/research/deep` | `{question}` (10–1000 belgi) → `201 {id, status}`; tadqiqot worker da (`deep_research`) |
 | `GET /api/research/deep`, `GET/DELETE /api/research/deep/{id}` | chuqur tadqiqotlar (faqat egasiga): `progress`, `result`, `error` |
 | `GET /api/docs` | OpenAPI hujjati |

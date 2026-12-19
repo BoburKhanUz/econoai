@@ -150,8 +150,10 @@ paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
    **Tekshirish** → dastur panel modelini hisoblaydi, Hausman testi bo‘yicha FE yoki RE ni tanlaydi va xulosa
    chiqaradi: koeffitsiyent, p-qiymat va «Gipoteza qo‘llab-quvvatlandi / Rad etildi / Tasdiqlanmadi». Xulosani AI
    emas, dastur chiqarishini ta’kidlang. Natija havolasi orqali uni «Ma’lumot tahlili» sahifasida oching.
-   - Diqqat: bu testda vaqt effektlari yo‘q, 2-senariyda esa bor — koeffitsiyentlar farq qiladi. Bu farqni
-     tushuntiring (joriy narxlardagi umumiy o‘sish vaqt effektlarisiz koeffitsiyentga qo‘shiladi).
+   - Veb sahifadagi «Tekshirish» vaqt effektlarisiz hisoblaydi, 2-senariyda esa ular bor — koeffitsiyentlar farq
+     qiladi. Bu farqni tushuntiring (joriy narxlardagi umumiy o‘sish vaqt effektlarisiz koeffitsiyentga
+     qo‘shiladi). `demo_scenarios.py` 4-senariysi 2-senariydagi modelni (Mehnat_ulushi, vaqt effektlari) API orqali
+     tekshiradi.
 4. **Tavsiyalar**:
    - tahlil natijasi: 3-qadamdagi gipoteza testi;
    - masala: «Hududlarda investitsiyalar samaradorligini oshirish uchun qanday choralar ko‘rish mumkin?»;

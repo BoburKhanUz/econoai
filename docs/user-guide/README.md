@@ -245,9 +245,10 @@ sahifasidagi tugmasi esa hali yo‘q (jarayonda).
     OpenAlex da yo‘q ishlar hisobga olinmaydi.
   - Kichik lokal modellar zaifroq matn yozadi: iqtibos tushib qoladi, raqam xato bo‘ladi. Dastur tekshiruvi buni
     belgilaydi, lekin matnni o‘zi tuzatmaydi.
-  - Panel gipoteza testida vaqt effektlari kiritilmaydi. Joriy narxlardagi ko‘rsatkichlar (umumiy o‘sish va
-    inflyatsiya) uchun natija «Ma’lumot tahlili» dagi vaqt effektli modeldan farq qilishi mumkin — muhim xulosani
-    o‘sha yerda vaqt effektlari bilan ham tekshiring.
+  - AI taklif qilgan panel gipotezalari vaqt effektlarisiz tekshiriladi (API da `time_effects` bilan yoqiladi,
+    veb sahifada hozircha tugma yo‘q). Joriy narxlardagi ko‘rsatkichlar (umumiy o‘sish va inflyatsiya) uchun natija
+    «Ma’lumot tahlili» dagi vaqt effektli modeldan farq qilishi mumkin — muhim xulosani o‘sha yerda vaqt
+    effektlari bilan ham tekshiring.
   - Gipoteza xulosasi faqat bitta koeffitsiyentning ishorasi va p-qiymatiga qaraydi; model to‘g‘riligini
     (tanlangan o‘zgaruvchilar, endogenlik, statsionarlik) tadqiqotchi o‘zi baholaydi.
   - Holat: barcha imkoniyatlar soxta model bilan avtomatik testlangan. Mavzu bo‘limida OpenAlex dan ma’lumot

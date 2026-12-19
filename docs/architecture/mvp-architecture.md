@@ -43,7 +43,7 @@
 | Namoyish: 3 senariy skripti, o‘zbekcha qo‘llanma | ✅ amalga oshirilgan (`scripts/demo_scenarios.py`, `docs/user-guide/`) |
 | Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi. OpenAlex dan ma’lumot olish jonli tekshirilgan; mavzu matnini haqiqiy model bilan yozish sinalmagan |
 | Metodologiya (A5) va gipotezalar (A6): usullar katalogi (Crossref da tekshirilgan DOI), LLM faqat id/ustun tanlaydi, H0/H1 va parametrlar kodda | ✅ amalga oshirilgan; katalogdagi 4 usul EconoAI da hisoblanmaydi (birlik ildiz, kointegratsiya, VAR/Granger, DiD) — UI da shunday ko‘rsatiladi. Compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
-| Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan (AI ishtirok etmaydi); compose stekidagi smoke sinovida tekshirilgan; panel testida vaqt effektlari yo‘q |
+| Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan (AI ishtirok etmaydi); compose stekidagi smoke sinovida tekshirilgan; panel testida vaqt effektlari ixtiyoriy (`time_effects`, veb UI da tugma yo‘q) |
 | Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan; compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
 | Chuqur tadqiqot (Deep Research): LangGraph grafi (`app/research/deep/`), `research_runs` (migratsiya `0008`), worker vazifasi `deep_research`, DOCX bo‘lim turi `research` (ADR-016) | 🟡 amalga oshirilgan, soxta LLM va soxta qidiruv bilan testlangan (pytest, haqiqiy Postgres); haqiqiy model bilan **hali ishga tushirilmagan** |
 | Web: `/research` — «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» tablari | ✅ amalga oshirilgan; «Chuqur tadqiqot» tabi ⏳ jarayonda (backend tayyor) |
@@ -121,7 +121,7 @@ econoai/
 │       ├── app/                       # sahifalar: chat, qidiruv, hujjatlar, ma’lumotlar, hisobotlar
 │       ├── components/                # UI; manba belgisi (SourceBadge) shu yerda
 │       ├── lib/api.ts                 # backend klienti (hozir qo‘lda yozilgan; OpenAPI dan generatsiya — keyin)
-│       └── i18n/uz.json               # barcha UI matnlari o‘zbekcha
+│       └── i18n/uz.ts                 # barcha UI matnlari o‘zbekcha
 ├── services/api/
 │   ├── pyproject.toml
 │   ├── app/

@@ -55,8 +55,8 @@ ASSISTANT_SEARCH = "regional investment economic growth Uzbekistan"
 ASSISTANT_QUESTION = "Hududlarda aholi jon boshiga investitsiyalar yalpi hududiy mahsulotga qanday ta’sir qiladi?"
 HYPOTHESIS = {
     "statement": "Aholi jon boshiga investitsiyalar hududlar YHMini oshiradi",
-    "y": "ln_YHM", "x_main": "ln_Investitsiya", "controls": [], "expected_sign": "+",
-    "tool": "panel", "entity": "Hudud", "time": "Yil",
+    "y": "ln_YHM", "x_main": "ln_Investitsiya", "controls": ["Mehnat_ulushi"], "expected_sign": "+",
+    "tool": "panel", "entity": "Hudud", "time": "Yil", "time_effects": True,  # same model as scenario 2
 }
 RECOMMENDATION_QUESTION = "Hududlarda investitsiyalar samaradorligini oshirish uchun qanday choralar ko‘rish mumkin?"
 DEEP_QUESTION = "O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?"

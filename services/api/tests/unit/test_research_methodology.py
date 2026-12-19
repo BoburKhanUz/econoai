@@ -46,7 +46,9 @@ def test_h0_h1_and_params_are_built_by_code():
     )  # fmt: skip
     assert tool_params(h) == {
         "y": "YHM", "x": ["Investitsiya", "Mehnat"], "entity": "Hudud", "time": "Yil", "model": "compare",
+        "time_effects": False,
     }  # fmt: skip
+    assert tool_params(h.model_copy(update={"time_effects": True}))["time_effects"] is True
 
 
 def test_validate_answer_keeps_catalogue_methods_and_resolves_columns():

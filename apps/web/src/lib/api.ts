@@ -297,6 +297,7 @@ export interface HypothesisSpec {
   tool: "ols" | "panel";
   entity: string | null;
   time: string | null;
+  time_effects?: boolean;
 }
 
 export interface Hypothesis {
