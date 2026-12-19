@@ -1,10 +1,12 @@
 """Deep research API and worker job on real PostgreSQL; OpenAlex via MockTransport, a fake LLM (rule 6)."""
 
+import io
 import json
 import re
 
 import httpx
 import pytest
+from docx.enum.text import WD_COLOR_INDEX
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
@@ -284,3 +286,88 @@ def test_user_deletion_cascades(make_client, openalex, session):
     session.execute(text("DELETE FROM users WHERE email = 't@uni.uz'"))
     session.commit()
     assert session.execute(text("SELECT count(*) FROM research_runs")).scalar() == 0
+
+
+# ---------------------------------------------------------------- DOCX report section "research"
+
+
+def _finished_run(c, openalex) -> str:
+    run_id = c.post("/api/research/deep", json={"question": QUESTION}).json()["id"]
+    runs.run_job({"run_id": run_id}, runtime=fake_runtime(), connectors={"openalex": openalex})
+    assert c.get(f"/api/research/deep/{run_id}").json()["status"] == "done"
+    return run_id
+
+
+def _report(c, run_id: str, style: str = "apa", heading: str = ""):
+    spec = {
+        "title": "Chuqur tadqiqot hisoboti",
+        "style": style,
+        "sections": [{"kind": "research", "run_id": run_id, "heading": heading}],
+    }
+    return c.post("/api/reports/docx", json=spec)
+
+
+def _paragraphs(r) -> list:
+    from docx import Document
+
+    assert r.status_code == 200, r.text
+    return Document(io.BytesIO(r.content)).paragraphs
+
+
+def test_research_section_in_docx_report(make_client, openalex, session):
+    c = make_client({"openalex": openalex})
+    run_id = _finished_run(c, openalex)
+
+    paras = _paragraphs(_report(c, run_id))
+    texts = [p.text for p in paras]
+    h1 = [p.text for p in paras if p.style.name == "Heading 1"]
+    h2 = [p.text for p in paras if p.style.name == "Heading 2"]
+    assert h1 == [f"1. {QUESTION}", "Foydalanilgan adabiyotlar"]
+    assert h2 == [
+        "Kirish",
+        "Pul o‘tkazmalari iste’molga qanday ta’sir qiladi?",
+        "Pul o‘tkazmalari kambag‘allikni kamaytiradimi?",
+        "Xulosa",
+    ]
+    body = "\n".join(texts)
+    assert "AI yaratgan chuqur tadqiqot" in body and "Barcha qismlar tekshirildi" in body
+    # APA: [n] markers become (Author, year); every source is in the reference list
+    section = texts[texts.index(h2[1]) + 1]
+    assert "[" not in section and "(Karimov1, 2019)" in section
+    refs = texts[texts.index("Foydalanilgan adabiyotlar") + 1 :]
+    assert len([x for x in refs if x]) == 3
+    assert any("https://doi.org/10.1000/shared" in x for x in refs)
+
+    # GOST: global numbers of the bibliography; custom heading
+    gost = [p.text for p in _paragraphs(_report(c, run_id, "gost", heading="Adabiyotlar tahlili"))]
+    assert "1. Adabiyotlar tahlili" in gost
+    assert any(re.search(r"\[\d\]", t) for t in gost[gost.index("Kirish") : gost.index("Xulosa")])
+
+
+def test_research_section_check_is_recomputed_from_stored_text(make_client, openalex, session):
+    c = make_client({"openalex": openalex})
+    run_id = _finished_run(c, openalex)
+    # a stored text edited afterwards (invented number, marker to another part's source) is never trusted
+    session.execute(
+        text(
+            "UPDATE research_runs SET result = jsonb_set(result, '{parts,1,text}', "
+            "to_jsonb('Iste’mol 99.9 foizga oshgan [1]. Kambag‘allik kamaygan [3].'::text))"
+        )
+    )
+    session.commit()
+    paras = _paragraphs(_report(c, run_id))
+    body = "\n".join(p.text for p in paras)
+    assert "ba’zi qismlar tekshiruvdan o‘tmadi" in body
+    assert "99.9" in body and "bu qismga berilmagan manbaga ishora (sariq rangda): [3]" in body
+    highlighted = [r.text for p in paras for r in p.runs if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
+    assert highlighted == ["99.9", "[3]"]
+
+
+def test_research_section_errors(make_client, openalex):
+    c = make_client({"openalex": openalex})
+    queued = c.post("/api/research/deep", json={"question": QUESTION}).json()["id"]
+    r = _report(c, queued)
+    assert r.status_code == 422 and "tugamagan" in r.json()["detail"]
+    other = make_client({"openalex": openalex}, email="boshqa@uni.uz")
+    assert _report(other, queued).status_code == 404
+    assert _report(c, "00000000-0000-0000-0000-000000000000").status_code == 404

@@ -1,10 +1,12 @@
-"""Deep research runs: storage in `research_runs`, the API operations and the worker job `deep_research`."""
+"""Deep research runs: storage in `research_runs`, the API operations and the worker job `deep_research`.
+
+The graph (LangGraph) is imported only inside the job, so the API and reports do not load it."""
 
 import asyncio
 import logging
 import uuid
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
@@ -17,7 +19,9 @@ from app.core.config import Settings, get_settings
 from app.db.models import ResearchRun
 from app.jobs import queue
 from app.llm.runtime import LLMRuntime, build_runtime
-from app.research.deep.graph import DeepResearchError, Deps, Limits, SearchFn, run_deep_research
+
+if TYPE_CHECKING:
+    from app.research.deep.graph import Limits
 
 log = logging.getLogger(__name__)
 JOB_TYPE = "deep_research"
@@ -110,7 +114,7 @@ def connector_search(
     connectors: dict[SourceName, HttpConnector],
     session_factory: Callable[[], Session] | None,
     settings: Settings,
-) -> SearchFn:
+) -> Callable[[str], Awaitable[list[Work]]]:
     """All enabled connectors through the Postgres cache (`run_search`); works keep their own provenance."""
 
     async def search(search_text: str) -> list[Work]:
@@ -158,10 +162,11 @@ def run_job(
     runtime: LLMRuntime | None = None,
     connectors: dict[SourceName, HttpConnector] | None = None,
     session_factory: Callable[[], Session] | None = None,
-    limits: Limits | None = None,
+    limits: "Limits | None" = None,
 ) -> dict[str, Any]:
     """Execute one run. A failure is recorded on the run (Uzbek message), not re-raised: the job is done."""
     from app.db.session import get_sessionmaker
+    from app.research.deep.graph import DeepResearchError, Deps, Limits, run_deep_research
 
     settings = get_settings()
     factory = session_factory or get_sessionmaker()

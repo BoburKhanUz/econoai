@@ -12,14 +12,8 @@ from app.core.config import Settings
 from app.llm.router import ProviderHealthBook
 from app.llm.runtime import LLMRuntime
 from app.research.deep import prompts as P
-from app.research.deep.graph import (
-    DeepResearchError,
-    Deps,
-    Limits,
-    check_part,
-    parse_plan,
-    run_deep_research,
-)
+from app.research.deep.checks import check_part
+from app.research.deep.graph import DeepResearchError, Deps, Limits, parse_plan, run_deep_research
 from tests.fakes import FakeProvider
 
 QUESTION = "Pul o‘tkazmalari O‘zbekistonda uy xo‘jaliklari iste’moli va kambag‘allikka qanday ta’sir qiladi?"
