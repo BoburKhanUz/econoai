@@ -15,6 +15,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `app/documents/` | PDF saqlash, Docling parser (lazy), bo‘laklash, embeddinglar, gibrid retrieval, iqtibosli Q&A |
 | `app/datasets/` | CSV/XLSX o‘qish va tozalash (hisobot bilan), saqlash, maxfiylik tekshiruvi |
 | `app/datasources/` | World Bank WDI: v2 API, Data360 zaxirasi, Postgres kesh |
+| `app/references/` | manbalar kutubxonasi: Crossref DOI metama’lumoti, APA 7 va GOST R 7.0.100-2018 formatlash |
 | `app/analysis/` | ekonometrika vositalari (`tools.py` registri), SVG grafiklar, natijalarni saqlash, AI yordamchi, raqam tekshiruvi |
 | `app/cli.py` | admin CLI: `create-user`, `delete-user` |
 | `app/db/` | SQLAlchemy modellar, sessiya |
@@ -53,6 +54,10 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `GET /api/analysis/runs/{id}/chart.svg` | grafik (prognoz + ishonch oralig‘i, scatter, koeffitsientlar, korrelyatsiya) |
 | `POST /api/analysis/ask` | `{dataset_id, question}` yoki `{tool, params}` → **SSE**: `meta`, `plan`, `result`, `start`, `delta`, `done` (`check`) / `error` |
 | `POST /api/analysis/runs/{id}/interpret` | mavjud natijani AI sharhlashi (**SSE**), raqam tekshiruvi saqlanadi |
+| `GET /api/library?style=apa\|gost` | saqlangan manbalar, tanlangan uslubda formatlangan |
+| `POST /api/library` | `{work}` (qidiruv natijasi) → saqlash; DOI bo‘lsa Crossref’dan to‘liq metama’lumot |
+| `POST /api/library/doi` | `{doi}` → Crossref orqali qo‘shish (404 — topilmadi, 503 — Crossref javob bermadi) |
+| `DELETE /api/library/{id}` | manbani o‘chirish |
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
@@ -138,6 +143,14 @@ uv run python -m app.worker
   sharhdagi har bir raqam natija bilan solishtiriladi (`app/analysis/numbers.py`); tasdiqlanmaganlari foydalanuvchiga ko‘rsatiladi.
 - Maxfiy to‘plam yoki savolda shaxsiy ma’lumot → faqat lokal model. LLM bo‘lmasa vositalar qo‘lda ishlaydi.
 - World Bank: kalit kerak emas; kesh `WORLDBANK_CACHE_TTL_HOURS` (168). SIAT (stat.uz) — shartlari tekshirilmagan, qo‘shilmagan.
+
+## Manbalar kutubxonasi (4-bosqich)
+- Qidiruv natijasi saqlanganda DOI bo‘lsa Crossref `/works/{doi}` dan jild, son, sahifa, nashriyot olinadi
+  (`meta_provenance.basis = crossref_doi`); Crossref javob bermasa qidiruv natijasining o‘z ma’lumoti ishlatiladi
+  (`basis = search_result`, `enrichment_error`). Javob `connector_cache` da saqlanadi.
+- Uslublar o‘zimizniki (`app/references/styles.py`): APA 7 va GOST R 7.0.100-2018. Sarlavha registri manbadagidek
+  qoladi. GOST yorliqlari manba tiliga qarab (kirill: Т., №, С.; lotin: Vol., No., P.); murojaat sanasi —
+  "murojaat sanasi". Testlar Crossref’ning yozib olingan javoblarida (`tests/fixtures/references/`).
 
 ## Testlar
 Integratsiya testlari `TEST_DATABASE_URL` dagi bazadan foydalanadi

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 
 from app import __version__
-from app.api import analysis, auth, chat, datasets, documents, health, search, system
+from app.api import analysis, auth, chat, datasets, documents, health, library, search, system
 from app.core.config import get_settings
 from app.core.csrf import CSRFOriginMiddleware
 from app.core.logging import setup_logging
@@ -17,6 +17,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(chat.router)
     app.include_router(search.router)
+    app.include_router(library.router)
     app.include_router(documents.router)
     app.include_router(datasets.router)
     app.include_router(analysis.router)
