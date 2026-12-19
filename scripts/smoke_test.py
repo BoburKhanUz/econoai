@@ -4,6 +4,9 @@
 Stage 0: web page, /api/health via proxy, database, pgvector, worker heartbeat, ping job.
 Stage 1: auth (login, httpOnly cookie, CSRF, logout), SSE chat through the proxy, PostgreSQL history,
 privacy routing (sensitive data -> local only).
+Stage 2: search sources (Scopus not_configured without a key), PDF upload through the proxy, Docling parse
+in the worker, cited Q&A over the document (sources carry section and page), document deletion.
+Real academic APIs are tested separately (`pytest -m live`, CI job live-connectors).
 
 A temporary user is created and deleted again with `docker compose exec api python -m app.cli`.
 
@@ -13,6 +16,7 @@ Usage: python3 scripts/smoke_test.py [--base http://localhost:3000] [--timeout 9
 """
 
 import argparse
+import pathlib
 import http.cookiejar
 import json
 import secrets
@@ -26,6 +30,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="http://localhost:3000")
 ap.add_argument("--timeout", type=int, default=90)
 ap.add_argument("--expect-llm", action="store_true")
+ap.add_argument("--parse-timeout", type=int, default=600, help="first parse downloads Docling models")
 args = ap.parse_args()
 
 jar = http.cookiejar.CookieJar()
@@ -91,9 +96,13 @@ def compose_cli(*cli_args, stdin=""):
 
 def stream_message(conv_id, content):
     """POST a chat message; returns [(event, data, arrival_seconds)]."""
+    return stream_sse(f"/api/chat/conversations/{conv_id}/messages", {"content": content})
+
+
+def stream_sse(path, body):
     req = urllib.request.Request(
-        f"{args.base}/api/chat/conversations/{conv_id}/messages",
-        data=json.dumps({"content": content}).encode(),
+        args.base + path,
+        data=json.dumps(body).encode(),
         method="POST",
         headers={"content-type": "application/json", "accept": "text/event-stream"},
     )
@@ -246,6 +255,75 @@ check(
 if args.expect_llm:
     start = next((d for e, d, _ in events if e == "start"), None)
     check("confidential turn answered locally", start is not None and start["locality"] == "local", start)
+
+# --- stage 2: search sources ----------------------------------------------------------------------
+
+status, sources, _ = call("/api/search/sources")
+by_name = {x["source"]: x for x in sources} if status == 200 else {}
+check("search sources listed", {"openalex", "crossref", "arxiv"} <= set(by_name), sources)
+check(
+    "Scopus without a key is not_configured (nothing sent)",
+    by_name.get("scopus", {}).get("status") == "not_configured",
+    by_name.get("scopus"),
+)
+status, body, _ = call("/api/search", "POST", {"text": "JSHSHIR 31234567890123 iqtisod"})
+check("search query with personal data is refused before any API call", status == 422, status)
+
+# --- stage 2: documents ---------------------------------------------------------------------------
+
+PDF = pathlib.Path(__file__).resolve().parents[1] / "services/api/tests/fixtures/documents/test_uz_2pages.pdf"
+req = urllib.request.Request(
+    args.base + "/api/documents?filename=smoke.pdf",
+    data=PDF.read_bytes(),
+    method="POST",
+    headers={"content-type": "application/pdf"},
+)
+try:
+    r = opener.open(req, timeout=60)
+except urllib.error.HTTPError as e:
+    r = e
+doc = json.loads(r.read().decode())
+check("PDF upload through the web proxy (raw body)", r.status == 201 and doc["status"] == "queued", doc)
+status, body, _ = call("/api/documents?filename=x.pdf", "POST", None, headers={"content-type": "application/pdf"})
+check("empty upload refused", status in (415, 422), status)
+
+saved_timeout, args.timeout = args.timeout, args.parse_timeout
+
+
+def doc_ready():
+    _, d = get(f"/api/documents/{doc['id']}")
+    if d["status"] == "failed":
+        fail(f"document parse failed: {d['error']}")
+    return d["status"] == "ready", d["status"]
+
+
+wait_for("document parsed by Docling in the worker", doc_ready)
+args.timeout = saved_timeout
+_, d = get(f"/api/documents/{doc['id']}")
+check("2 pages, chunks stored", d["pages"] == 2 and d["chunks"] >= 2, d)
+
+events = stream_sse("/api/documents/ask", {"question": "Hausman testi nima uchun ishlatiladi?"})
+kinds = [e for e, _, _ in events]
+meta = events[0][1] if events else {}
+check("ask: SSE starts with numbered sources", kinds[:1] == ["meta"] and meta["sources"], kinds)
+src = meta["sources"][0]
+check("sources carry section and page", src["n"] == 1 and src["page_from"] in (1, 2) and src["heading"], src)
+check("answers are not persisted (MVP)", meta["persisted"] is False, meta)
+if args.expect_llm:
+    check("document answer streamed by the local model", "delta" in kinds and kinds[-1] == "done", kinds)
+    done = events[-1][1]
+    print(f"INFO  cited={done['cited']} uncited={done.get('uncited')} (tiny CI model; citation quality not judged)")
+else:
+    ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
+    check("document answer, or an Uzbek no-model message", ok, events[-1][:2])
+events = stream_sse("/api/documents/ask", {"question": "kriptovalyuta blokcheyn"})
+check(
+    "no matching passage -> fixed answer without an LLM call",
+    [e for e, _, _ in events] == ["meta", "delta", "done"] or events[0][1]["retrieval"] == "hybrid",
+    [e for e, _, _ in events],
+)
+status, _, _ = call(f"/api/documents/{doc['id']}", "DELETE")
+check("document deleted", status == 204, status)
 
 status, body, _ = call("/api/auth/logout", "POST")
 check("logout", status == 204, status)

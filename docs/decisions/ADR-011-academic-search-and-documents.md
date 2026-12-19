@@ -1,6 +1,6 @@
 # ADR-011: Ilmiy qidiruv connectorlari va PDF hujjatlar (2-bosqich)
 
-**Holat:** Qabul qilingan (2-bosqich). Docker/worker integratsiyasi alohida qadamda tekshiriladi.
+**Holat:** Qabul qilingan (2-bosqich). Docker Compose da smoke test bilan tekshirilgan.
 
 **Kontekst:** 2-bosqichda ikkita ish bor:
 - ochiq ilmiy manbalarda qidiruv;
@@ -47,6 +47,8 @@ Shartlar:
     - Bunday hujjat bo‘yicha javoblar faqat lokal LLM da beriladi.
 
 ## Oqibatlar
-- Worker image katta: ~1.7 GB Python paketlari, birinchi tahlilda Docling modellari yuklanadi.
+- Worker image katta: ~2.9 GB (venv ~2.0 GB, shundan torch ~0.8 GB); api image ~370 MB.
+  Docling modellari birinchi tahlilda Hugging Face dan yuklanadi va `appdata` volume da (`HF_HOME=/data/hf-cache`) qoladi.
+- Real API testlari (`pytest -m live`, 5 ta golden so‘rov) va Docling testi (`-m docling`) alohida CI job larda.
 - FTS da o‘zak ajratish (stemming) yo‘q; prefiks so‘rov qisman o‘rnini bosadi.
 - Semantic Scholar va Scopus kalit va obuna bo‘lmaguncha «ishlaydi» deb ko‘rsatilmaydi.

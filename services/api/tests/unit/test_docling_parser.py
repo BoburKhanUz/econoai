@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.docling
 pytest.importorskip("docling")
 
 from app.documents.chunker import chunk_blocks  # noqa: E402

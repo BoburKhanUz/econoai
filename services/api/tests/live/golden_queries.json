@@ -1,0 +1,10 @@
+{
+  "_note": "Stage-2 acceptance: each query must return works with a DOI from the real APIs. Keywords: at least one must appear in the title of some returned work (checks relevance, not exact ranking).",
+  "queries": [
+    {"text": "remittances household consumption", "keywords": ["remittance"]},
+    {"text": "inflation targeting emerging economies", "keywords": ["inflation"]},
+    {"text": "foreign direct investment economic growth Central Asia", "keywords": ["investment", "fdi"]},
+    {"text": "agricultural productivity cotton Uzbekistan", "keywords": ["uzbekistan", "cotton", "agricultur"]},
+    {"text": "panel data fixed effects regional economic growth", "keywords": ["growth", "regional", "panel"]}
+  ]
+}

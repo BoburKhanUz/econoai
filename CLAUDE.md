@@ -65,13 +65,14 @@ Uchinchi modul qo‘shilmaydi. Doirani kengaytirish faqat foydalanuvchi tasdig�
 
 ## Buyruqlar
 Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring), so‘ng
-- `docker compose up -d --build --wait` — ishga tushirish; `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
+- `docker compose up -d --build --wait` — ishga tushirish (worker image Docling bilan, ~2.9 GB); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
 - `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish
 - LLM: model nomi faqat `.env` da (`LLM_OLLAMA_MODEL`, ...); bulut default o‘chiq (`LLM_CLOUD_ENABLED`); ADR-009
 - `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)
 
 Backend (`services/api`, uv kerak):
 - `uv sync` · `uv run pytest -q` (integratsiya testlari `TEST_DATABASE_URL` dagi Postgres+pgvector bilan)
+- `uv run pytest -q -m live` — haqiqiy ilmiy API lar; `uv sync --extra docs && uv run pytest -q -m docling` — Docling
 - `uv run ruff check . && uv run ruff format --check .`
 - `uv run alembic upgrade head` · `uv run alembic revision -m "..."` (migratsiyani qo‘lda yozing, downgrade bilan)
 

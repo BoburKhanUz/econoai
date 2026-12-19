@@ -37,6 +37,13 @@ x-app-env: &app-env
   SEMANTIC_SCHOLAR_API_KEY: ${SEMANTIC_SCHOLAR_API_KEY:-}
   SCOPUS_API_KEY: ${SCOPUS_API_KEY:-}
   SCOPUS_INSTTOKEN: ${SCOPUS_INSTTOKEN:-}
+  # Documents (ADR-011): uploads live in the shared `appdata` volume; parsing runs in the worker.
+  UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-50}
+  DOCS_OCR_ENABLED: ${DOCS_OCR_ENABLED:-false}
+  DOCS_RETRIEVAL_K: ${DOCS_RETRIEVAL_K:-6}
+  # Embeddings only through the local Ollama (empty = full-text search only). Recommended: bge-m3 (ADR-010).
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+  EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
 
 services:
   postgres:
@@ -58,6 +65,8 @@ services:
     build: ./services/api
     image: econoai-api:local
     environment: *app-env
+    volumes:
+      - appdata:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"  # reach a natively installed Ollama on Linux
     depends_on:
@@ -74,9 +83,17 @@ services:
     restart: unless-stopped
 
   worker:
-    image: econoai-api:local
+    # Same Dockerfile with the `docs` extra (Docling + CPU torch). Docling layout/table models are
+    # downloaded on the first parse into /data/hf-cache and kept in the volume.
+    build:
+      context: ./services/api
+      args:
+        EXTRAS: docs
+    image: econoai-worker:local
     command: ["python", "-m", "app.worker"]
     environment: *app-env
+    volumes:
+      - appdata:/data
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -118,4 +135,5 @@ services:
 
 volumes:
   pgdata:
+  appdata:
   ollama-models:
