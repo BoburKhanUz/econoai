@@ -1,0 +1,25 @@
+{
+  "model": "embeddinggemma",
+  "dim": 768,
+  "seconds": 2.99,
+  "recall@1": 0.42,
+  "recall@3": 0.58,
+  "mrr": 0.57,
+  "by_passage_lang": {
+    "uz": {
+      "n": 4,
+      "r1": 2,
+      "r3": 3
+    },
+    "ru": {
+      "n": 4,
+      "r1": 1,
+      "r3": 1
+    },
+    "en": {
+      "n": 4,
+      "r1": 2,
+      "r3": 3
+    }
+  }
+}
