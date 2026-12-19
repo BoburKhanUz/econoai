@@ -1,0 +1,41 @@
+category	repo	last_commit	license	test_files	file_count	streamlit_refs	packaging
+academic	J535D165/pyalex	2026-02-23	MIT	2	15	0	 pyproject.toml
+academic	sckott/habanero	2026-11-20	MIT	130	199	0	 pyproject.toml
+agent	LangConfig/langconfig	2026-10-01	MIT	55	689	0	 package.json docker-compose.yml
+agent	hrsh-c0de/agent-orchestrator	2026-10-22	NONE	6	28	1	 requirements.txt Dockerfile docker-compose.yml
+agent	langchain-ai/langgraph	2026-12-18	MIT	269	714	0	
+data	MYQ-2311/insight-agent	2026-07-19	NONE	2	12	1	 requirements.txt
+data	Methods-Lab/Data-Analyst-Agent	2026-06-20	NONE	1	31	1	 requirements.txt
+data	Sinaptik-AI/pandas-ai	2025-10-28	MIT	96	331	0	 pyproject.toml docker-compose.yml
+data	Talal-asif07/insightpilot	2026-11-17	MIT	7	39	2	 pyproject.toml requirements.txt
+doc	Unstructured-IO/unstructured	2026-12-18	Apache-2.0	175	1385	0	 pyproject.toml Dockerfile
+doc	docling-project/docling	2026-12-18	MIT	1423	2106	0	 pyproject.toml Dockerfile
+doc	opendatalab/MinerU	2026-12-14	Apache-2.0+additional-terms	327	1521	0	 pyproject.toml
+doc	samsgates/doc-parse	2026-08-04	Apache-2.0	7	91	0	 pyproject.toml Dockerfile docker-compose.yml
+econ	bashtage/linearmodels	2026-12-14	MIT	204	402	0	 pyproject.toml requirements.txt
+econ	facebook/prophet	2026-12-05	MIT	25	400	0	 Dockerfile docker-compose.yml
+econ	scikit-learn/scikit-learn	2026-12-18	BSD	408	1809	0	 pyproject.toml
+econ	scipy/scipy	2026-12-18	BSD	893	3546	0	 pyproject.toml
+econ	sktime/sktime	2026-12-18	BSD	586	2271	0	 pyproject.toml
+econ	statsmodels/statsmodels	2026-12-19	BSD	1079	3717	0	 pyproject.toml
+research	Future-House/paper-qa	2026-10-25	Apache-2.0	90	184	0	 pyproject.toml
+research	NoahW99/genai-research-assistant	2026-06-27	NONE	0	67	0	 requirements.txt
+research	Tediuos/deep-research	2026-09-09	MIT	8	30	1	 pyproject.toml
+research	VarunSarna/multi-agent-research-system	2026-05-13	NONE	0	8	1	 requirements.txt
+research	cheryl-coding/researchpilot	2026-10-23	NONE	3	54	1	 pyproject.toml requirements.txt
+research	langchain-ai/open_deep_research	2026-08-10	MIT	12	45	0	 pyproject.toml
+research	langtusuytu/ai-research-assistant	2026-08-21	NONE	124	497	0	 requirements.txt
+research	monk1337/resp	2026-07-07	Apache-2.0	2	18	0	 pyproject.toml
+research	stanford-oval/storm	2025-09-30	MIT	0	74	6	 setup.py requirements.txt
+search	88plug/searxng-mcp	2026-09-24	FSL-1.1-ALv2	9	73	0	 pyproject.toml Dockerfile docker-compose.yml
+search	DasDigitaleMomentum/searxNcrawl	2026-11-10	MIT	21	101	0	 pyproject.toml Dockerfile docker-compose.yml
+search	RustXNG/RustXNG	2026-12-19	AGPL-3.0	85	773	0	 Cargo.toml Dockerfile
+search	blueewhitee/agent-web-search	2026-08-01	NONE	9	45	0	 pyproject.toml Dockerfile docker-compose.yml
+search	brcrusoe72/agent-search	2026-11-04	MIT	36	124	0	 pyproject.toml requirements.txt Dockerfile docker-compose.yml
+search	bumbaRasch/searxng-mcp-server	2026-11-22	MIT	34	124	0	 package.json Dockerfile docker-compose.yml
+search	cedarsaam/agent-search	2026-07-07	MIT	1	40	0	 pyproject.toml requirements.txt Dockerfile docker-compose.yml
+search	ihor-sokoliuk/mcp-searxng	2026-12-15	MIT	0	152	0	 package.json Dockerfile docker-compose.yml
+search	llmmllab/mcp-server-web	2026-06-10	NONE	12	39	0	 pyproject.toml Dockerfile
+search	saimintech/webfetch-mcp	2026-10-04	MIT	0	6	0	 package.json Dockerfile
+search	searxng/searxng	2026-12-18	AGPL-3.0	49	1017	0	 setup.py requirements.txt package.json go.mod
+search	vakovalskii/searcharvester	2026-09-30	AGPL-3.0	21	145	0	
