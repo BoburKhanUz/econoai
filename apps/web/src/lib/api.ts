@@ -244,7 +244,8 @@ export interface ReviewCheck {
 export type ReportSection =
   | { kind: "text"; heading: string; body: string }
   | { kind: "run"; run_id: number; heading: string; include_interpretation: boolean }
-  | { kind: "review"; heading: string; text: string; topic: string; work_ids: string[] };
+  | { kind: "review"; heading: string; text: string; topic: string; work_ids: string[] }
+  | { kind: "research"; run_id: string; heading: string };
 
 export interface ReportSpec {
   title: string;
