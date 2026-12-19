@@ -141,11 +141,14 @@ uv run python -m app.worker
 
 ## Ma’lumot tahlili (ADR-012, ADR-013)
 - Raqamlar faqat statsmodels/linearmodels hisobidan. Golden testlar: NIST Longley (OLS), Grunfeld (Baltagi FE/RE/pooled).
+- Panel `time_effects=true`: FE da linearmodels vaqt effektlari, pooled va RE da davr dummy o‘zgaruvchilari
+  (jadvalda ko‘rsatilmaydi) — Hausman bir xil spetsifikatsiyani solishtiradi (golden: statsmodels `C(year)`, LSDV).
 - Tozalash: o‘nlik vergul/nuqta, `%`, NA belgilari, bo‘sh qator/ustunlar — har biri hisobotda yoziladi, jimgina o‘zgartirilmaydi.
 - AI yordamchi: LLM faqat `{tool, params}` tanlaydi (registr va ustunlar bo‘yicha tekshiriladi), hisobni kod bajaradi,
   sharhdagi har bir raqam natija bilan solishtiriladi (`app/analysis/numbers.py`); tasdiqlanmaganlari foydalanuvchiga ko‘rsatiladi.
 - Maxfiy to‘plam yoki savolda shaxsiy ma’lumot → faqat lokal model. LLM bo‘lmasa vositalar qo‘lda ishlaydi.
-- World Bank: kalit kerak emas; kesh `WORLDBANK_CACHE_TTL_HOURS` (168). SIAT (stat.uz) — shartlari tekshirilmagan, qo‘shilmagan.
+- World Bank: kalit kerak emas; kesh `WORLDBANK_CACHE_TTL_HOURS` (168). SIAT (stat.uz, CC BY 4.0) — connector yo‘q,
+  faqat namoyish ma’lumotlari `scripts/make_demo_data.py` orqali (ADR-015).
 
 ## Manbalar kutubxonasi (4-bosqich)
 - Qidiruv natijasi saqlanganda DOI bo‘lsa Crossref `/works/{doi}` dan jild, son, sahifa, nashriyot olinadi

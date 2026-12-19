@@ -19,3 +19,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [012](ADR-012-analysis-engine.md) | Tahlil dvigateli: statsmodels, linearmodels, golden testlar (3-bosqich) | Qabul qilingan |
 | [013](ADR-013-datasets-charts-assistant.md) | Ma’lumotlar to‘plami, World Bank, tahlil natijalari, SVG grafiklar, AI tahlil yordamchisi (3-bosqich) | Qabul qilingan |
 | [014](ADR-014-docx-reports-references.md) | DOCX hisobot (python-docx), manbalar kutubxonasi, APA/GOST uslublari (4-bosqich) | Qabul qilingan |
+| [015](ADR-015-demo-data-siat.md) | Namoyish ma’lumotlari: SIAT ochiq statistikasi (CC BY 4.0), o‘quv PDF lari (4-bosqich) | Qabul qilingan |

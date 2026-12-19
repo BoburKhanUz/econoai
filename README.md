@@ -3,7 +3,7 @@
 **Economic Intelligence & Research Platform** — iqtisodiy ilmiy tadqiqotlar va iqtisodiy muammolarni
 professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanvar**.
 
-> Holat: **3-bosqich — ma’lumot tahlili va ekonometrika** (`feature/analysis`), 1–2-bosqichlar ustiga.
+> Holat: **4-bosqich — hisobotlar, iqtiboslar, adabiyotlar sharhi, namoyish** (`feature/reports`), 1–3-bosqichlar ustiga.
 > Ishlaydi:
 > - email/parol bilan kirish, o‘zbekcha SSE chat, local-first marshrutlash, maxfiy ma’lumot bulutga yuborilmaydi;
 > - **ochiq ilmiy bazalar**: OpenAlex, Crossref, arXiv bo‘yicha qidiruv (DOI, manba belgisi, kesh);
@@ -12,7 +12,11 @@ professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanv
 > - PDF yuklash → Docling (worker) → parchalar (bo‘lim, sahifa) → savolga [n] iqtiboslar bilan javob;
 > - **ma’lumot tahlili**: CSV/XLSX yuklash va aniq tozalash hisoboti, World Bank WDI importi (CC BY 4.0);
 >   tavsifiy statistika, korrelyatsiya, OLS, panel FE/RE + Hausman, ARIMA/ETS prognoz (ishonch oralig‘i bilan);
->   SVG grafiklar; AI yordamchi vosita tanlaydi va natijani sharhlaydi — sharhdagi har bir raqam hisob bilan tekshiriladi.
+>   SVG grafiklar; AI yordamchi vosita tanlaydi va natijani sharhlaydi — sharhdagi har bir raqam hisob bilan tekshiriladi;
+> - **shaxsiy manbalar kutubxonasi** (Crossref bilan boyitish), APA 7 va GOST R 7.0.100-2018 iqtiboslari;
+>   AI adabiyotlar sharhi ([n] iqtiboslar, manbasiz xatboshi va raqamlar tekshiriladi);
+>   **DOCX hisobot** (jadvallar, grafiklar, AI sharhi, bibliografiya; LibreOffice da tekshirilgan, MS Word da sinalmagan);
+> - namoyish: haqiqiy SIAT ma’lumotlari (`demo/`), 3 senariy skripti, [foydalanuvchi qo‘llanmasi](docs/user-guide/README.md).
 > **Model `.env` da beriladi.** Spike 5 (CPU) taklifi: `LLM_OLLAMA_MODEL=gemma4:e4b`, embedding `bge-m3` (ADR-010). RTX 3060 dagi tezlik hali tekshirilmagan.
 
 ## Tez boshlash (lokal, Docker)
@@ -46,10 +50,13 @@ docker compose exec api python -m app.cli create-user --email siz@example.uz --n
 python3 scripts/smoke_test.py
 ```
 
-- Web: http://localhost:3000 (chat: `/chat`, ilmiy qidiruv: `/search`, hujjatlar: `/documents`)
+- Web: http://localhost:3000 (chat: `/chat`, ilmiy qidiruv: `/search`, hujjatlar: `/documents`,
+  tahlil: `/analysis`, kutubxona va hisobotlar: `/reports`)
 - API hujjati: http://localhost:8000/api/docs
 - Smoke test vaqtinchalik foydalanuvchi yaratib, oxirida o‘chiradi. Model sozlangan bo‘lsa, `--expect-llm` bilan
   haqiqiy javobni ham talab qiladi.
+- Namoyish senariylari (3 ta, takror bilan): `python3 scripts/demo_scenarios.py --repeat 3 --expect-llm --render`
+  — qarang [docs/user-guide/namoyish-senariylari.md](docs/user-guide/namoyish-senariylari.md).
 
 Hujjatlar: `worker` image Docling va CPU torch bilan alohida quriladi (~2.9 GB). Birinchi PDF tahlilida
 Docling modellari Hugging Face dan yuklanadi va `appdata` volume da saqlanadi (internet kerak). Semantik qidiruv
@@ -70,7 +77,9 @@ docker compose down
 |---|---|
 | `apps/web/` | Next.js + TypeScript frontend ([README](apps/web/README.md)) |
 | `services/api/` | Python + FastAPI backend va worker ([README](services/api/README.md)) |
-| `scripts/` | yordamchi skriptlar (smoke test) |
+| `scripts/` | smoke test, namoyish senariylari, namoyish ma’lumotlarini yaratish |
+| `demo/` | namoyish ma’lumotlari (SIAT, CC BY 4.0) va o‘quv PDF lari ([README](demo/README.md)) |
+| `docs/user-guide/` | o‘zbekcha foydalanuvchi qo‘llanmasi va namoyish senariylari |
 | `spikes/` | texnologiya sinovlari (production kod emas) |
 | `docs/audit/` | repozitoriy auditi, spike natijalari |
 | `docs/architecture/` | MVP arxitekturasi |
