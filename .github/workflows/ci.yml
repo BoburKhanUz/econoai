@@ -74,7 +74,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils
       - run: pip install "uv>=0.9,<1"
       - run: uv sync --frozen
-      - name: Generated APA and GOST reports convert to PDF (acceptance: opens in LibreOffice)
+      - name: "Generated APA and GOST reports convert to PDF (acceptance: opens in LibreOffice)"
         run: uv run pytest -q -m docx_render -p no:cacheprovider
 
   live-connectors:
