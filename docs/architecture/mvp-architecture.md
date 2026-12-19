@@ -8,7 +8,7 @@
 > **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
 > RTX 3060 dagi tezlik va bulutli API bilan solishtirish **hali o‘lchanmagan**.
 
-## 0. Joriy holat (1-bosqich, `feature/llm-auth-chat`)
+## 0. Joriy holat (2-bosqich, `feature/search-pdf`)
 
 | Qism | Holat |
 |---|---|
@@ -23,7 +23,13 @@
 | Compose profili `ollama` (CPU) | ✅ amalga oshirilgan (CI da kichik model bilan) |
 | Compose profillari `search`, `server` (Caddy) | ⏳ rejalashtirilgan, hali yo‘q |
 | Model tanlovi | 🟡 Spike 5 (CPU): taklif `gemma4:e4b` + `bge-m3` (ADR-010); GPU tekshiruvi kutilmoqda; model `.env` da beriladi |
-| Connectorlar, hujjatlar, tahlil, hisobotlar | ⏳ 2–4-bosqichlar |
+| Connectorlar: OpenAlex, Crossref, arXiv (kalitsiz), Postgres kesh, DOI bo‘yicha birlashtirish (ADR-011) | ✅ amalga oshirilgan (real API testlari: `pytest -m live`) |
+| Semantic Scholar | 🟡 kod bor, kalit bilan sinalmagan (kalitsiz 429) |
+| Scopus | 🟡 faqat holat (`not_configured`); qidiruv kalit va obuna tasdiqlangach |
+| So‘rov generatori (LLM tushunchalar → kod so‘rovlar) | ✅ amalga oshirilgan |
+| PDF → Docling (worker image) → bo‘laklar (bo‘lim, sahifa) → FTS + pgvector → [n] iqtibosli javob | ✅ amalga oshirilgan; OCR o‘chiq; embedding `EMBEDDING_MODEL` bilan |
+| Web: `/search`, `/documents` | ✅ amalga oshirilgan |
+| Tahlil (ekonometrika), hisobotlar | ⏳ 3–4-bosqichlar |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 

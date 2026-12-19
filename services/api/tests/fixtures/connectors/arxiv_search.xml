@@ -1,0 +1,60 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/Gt89ocuHn9aMxVjWEotmFiYMNQA</id>
+  <title>arXiv Query: search_query=all:"inflation targeting" AND (cat:econ.GN OR cat:q-fin.GN)&amp;id_list=&amp;start=0&amp;max_results=3</title>
+  <updated>2026-12-19T12:30:52Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22inflation+targeting%22+AND+(cat:econ.GN+OR+cat:q-fin.GN)&amp;start=0&amp;max_results=3&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>3</opensearch:itemsPerPage>
+  <opensearch:totalResults>18</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2305.17474v1</id>
+    <title>Macroeconomic Effects of Inflation Targeting: A Survey of the Empirical Literature</title>
+    <updated>2023-05-27T13:26:15Z</updated>
+    <link href="https://arxiv.org/abs/2305.17474v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2305.17474v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>This paper surveys the empirical literature of inflation targeting. The main findings from our review are the following: there is robust empirical evidence that larger and more developed countries are more likely to adopt the IT regime; the introduction of this regime is conditional on previous disinflation, greater exchange rate flexibility, central bank independence, and higher level of financial development; the empirical evidence has failed to provide convincing evidence that IT itself may serve as an effective tool for stabilizing inflation expectations and for reducing inflation persistence; the empirical research focused on advanced economies has failed to provide convincing evidence on the beneficial effects of IT on inflation performance, while there is some evidence that the gains from the IT regime may have been more prevalent in the emerging market economies; there is not convincing evidence that IT is associated with either higher output growth or lower output variability; the empirical research suggests that IT may have differential effects on exchange-rate volatility in advanced economies versus EMEs; although the empirical evidence on the impact of IT on fiscal policy is quite limited, it supports the idea that IT indeed improves fiscal discipline; the empirical support to the proposition that IT is associated with lower disinflation costs seems to be rather weak. Therefore, the accumulated empirical literature implies that IT does not produce superior macroeconomic benefits in comparison with the alternative monetary strategies or, at most, they are quite modest.</summary>
+    <category term="econ.GN" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-05-27T13:26:15Z</published>
+    <arxiv:comment>109 pages, a survey of the empirical literature on macroeconomic effects of inflation targeting</arxiv:comment>
+    <arxiv:primary_category term="econ.GN"/>
+    <author>
+      <name>Goran Petrevski</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2301.11207v1</id>
+    <title>Inflation targeting strategy and its credibility</title>
+    <updated>2023-01-26T16:33:08Z</updated>
+    <link href="https://arxiv.org/abs/2301.11207v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2301.11207v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The money supply is endogenous if the monetary policy strategy is the so called Inflation and Interest Rate Targeting, IRT. With that and perfect credibility, the theory of the price level and inflation only needs the Fisher equation, but it interprets causality in a new sense: if the monetary authority raises the policy rate, it will raise the inflation target, and vice versa, given the natural interest rate. If credibility is not perfect or if expectations are not completely rational, the theory needs something more. Here I present a model corresponding to this theory that includes both the steady state case and the recovery dynamics after a supply shock, with and without policy reactions to such a shock. But, under the finite horizon assumption for IRT, at some future point in time the money supply must become exogenous. This creates the incentive for agents to examine, as of today, statistics on monetary aggregates and form their forecasts of money supply growth and inflation rates. Additionally, inflation models of the small open economy allow us to deduce that the IRT in this case is much more powerful than otherwise, and for the same degree of credibility. But things are not necessarily easier for the monetary authority: it must monitor not only internal indicators, but also external inflation and its determinants, and it must, in certain circumstances, make more intense adjustments to the interest rate.</summary>
+    <category term="econ.GN" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-01-26T16:33:08Z</published>
+    <arxiv:comment>16 pages, 4 figures</arxiv:comment>
+    <arxiv:primary_category term="econ.GN"/>
+    <author>
+      <name>Carlos Esteban Posada</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1805.11562v1</id>
+    <title>Justifying the Adoption and Relevance of Inflation Targeting Framework: A Time-Varying Evidence from Ghana</title>
+    <updated>2018-05-29T16:17:19Z</updated>
+    <link href="https://arxiv.org/abs/1805.11562v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1805.11562v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>This paper scrutinizes the rationale for the adoption of inflation targeting (IT) by Bank of Ghana in 2002. In this case, we determine the stability or otherwise of the relationship between money supply and inflation in Ghana over the period 1970M1-2016M3 using battery of econometric methods. The empirical results show an unstable link between inflation and monetary growth in Ghana, while the final state coefficient of inflation elasticity to money growth is positive but statistically insignificant. We find that inflation elasticity to monetary growth has continued to decline since the 1970s, showing a waning impact of money growth on inflation in Ghana. Notably, there is also evidence of negative inflation elasticity to monetary growth between 2001 and 2004, lending support to the adoption of IT framework in Ghana in 2002. We emphasized that the unprecedented 31-months of single-digit inflation (June 2010-December 2012), despite the observed inflationary shocks in 2010 and 2012, reinforces the immense contribution of the IT framework in anchoring inflation expectations, with better inflation outcomes and inflation variability in Ghana. The paper therefore recommends the continuous pursuance and strengthening of the IT framework in Ghana, as it embodies a more eclectic approach to policy formulation and implementation.</summary>
+    <category term="econ.GN" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2018-05-29T16:17:19Z</published>
+    <arxiv:primary_category term="econ.GN"/>
+    <author>
+      <name>Nana Kwame Akosah</name>
+    </author>
+    <author>
+      <name>Francis W. Loloh</name>
+    </author>
+    <author>
+      <name>Maurice Omane-Adjepong</name>
+    </author>
+  </entry>
+</feed>

@@ -1,0 +1,342 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { uz } from "@/i18n/uz";
+import { api, ApiError, type DocumentInfo } from "@/lib/api";
+import { splitCitations, streamAsk, type AskEvent, type AskSource } from "@/lib/askStream";
+
+const t = uz.documents;
+const POLL_MS = 3000;
+
+function formatSize(bytes: number): string {
+  return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
+
+type Answer = {
+  question: string;
+  text: string;
+  sources: AskSource[];
+  cited: number[];
+  done: boolean;
+  uncited: boolean;
+  localOnly: boolean;
+  retrieval: string | null;
+  notes: string[];
+  provider: string | null;
+  locality: "local" | "cloud" | null;
+  error: string | null;
+};
+
+function AnswerView({ a }: { a: Answer }) {
+  const parts = splitCitations(a.text, a.sources.length);
+  return (
+    <article className="answer" data-testid="answer">
+      <p className="msg-who">{a.question}</p>
+      <div className="msg-body">
+        {a.text
+          ? parts.map((p, i) =>
+              typeof p === "number" ? (
+                <a key={i} href={`#src-${p}`} className="cite" data-testid="cite">
+                  [{p}]
+                </a>
+              ) : (
+                <span key={i}>{p}</span>
+              ),
+            )
+          : !a.done && !a.error && <span className="muted">{t.thinking}</span>}
+      </div>
+      {a.error && (
+        <p className="error" role="alert">
+          {a.error}
+        </p>
+      )}
+      <div className="msg-meta">
+        {a.locality && (
+          <span className={`badge badge-${a.locality}`}>{a.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>
+        )}
+        {a.provider && <span>{a.provider}</span>}
+        {a.localOnly && <span>{t.localOnly}</span>}
+        {a.retrieval === "fulltext" && <span>{t.fulltextOnly}</span>}
+        {a.notes.map((n) => (
+          <span key={n}>{n}</span>
+        ))}
+      </div>
+      {a.done && a.uncited && a.sources.length > 0 && (
+        <p className="notice" role="status">
+          {t.uncited}
+        </p>
+      )}
+      {a.sources.length > 0 && (
+        <details open className="sources">
+          <summary>{t.sources}</summary>
+          <ol>
+            {a.sources.map((s) => (
+              <li key={s.n} id={`src-${s.n}`} className={a.cited.includes(s.n) ? "cited" : undefined} data-testid="source">
+                <strong>
+                  [{s.n}] {s.document_title}
+                </strong>
+                {s.heading && ` — ${t.section}: ${s.heading}`}
+                {s.page_label && `, ${s.page_label}`}
+                {s.kind === "table" && ` (${t.table})`}
+                <blockquote className={s.kind === "table" ? "table-excerpt" : undefined}>{s.excerpt}</blockquote>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </article>
+  );
+}
+
+export function DocumentsApp() {
+  const { user, failed } = useRequireUser();
+  const [docs, setDocs] = useState<DocumentInfo[]>([]);
+  const [confidentialUpload, setConfidentialUpload] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [scope, setScope] = useState<string>("all");
+  const [question, setQuestion] = useState("");
+  const [answers, setAnswers] = useState<Answer[]>([]);
+  const [asking, setAsking] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setDocs(await api.documents());
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : uz.chat.loadError);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let ignore = false;
+    api
+      .documents()
+      .then((d) => !ignore && setDocs(d))
+      .catch((e) => !ignore && setError(e instanceof ApiError ? e.message : uz.chat.loadError));
+    return () => {
+      ignore = true;
+    };
+  }, [user]);
+
+  const pending = docs.some((d) => d.status === "queued" || d.status === "parsing");
+  useEffect(() => {
+    if (!pending) return;
+    const id = setInterval(() => void reload(), POLL_MS);
+    return () => clearInterval(id);
+  }, [pending, reload]);
+
+  async function upload(file: File) {
+    setUploading(true);
+    setError(null);
+    try {
+      await api.uploadDocument(file, confidentialUpload);
+      await reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : uz.chat.loadError);
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
+
+  async function markConfidential(d: DocumentInfo) {
+    if (!window.confirm(t.confirmConfidential)) return;
+    try {
+      await api.updateDocument(d.id, { confidential: true });
+      await reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : uz.chat.loadError);
+    }
+  }
+
+  async function remove(d: DocumentInfo) {
+    if (!window.confirm(t.confirmDelete)) return;
+    try {
+      await api.deleteDocument(d.id);
+      if (scope === d.id) setScope("all");
+      await reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : uz.chat.loadError);
+    }
+  }
+
+  async function ask() {
+    const q = question.trim();
+    if (q.length < 2) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setAsking(true);
+    setQuestion("");
+    const blank: Answer = {
+      question: q, text: "", sources: [], cited: [], done: false, uncited: false, localOnly: false,
+      retrieval: null, notes: [], provider: null, locality: null, error: null,
+    };
+    setAnswers((prev) => [blank, ...prev]);
+    const patch = (f: (a: Answer) => Answer) => setAnswers((prev) => [f(prev[0]), ...prev.slice(1)]);
+    try {
+      await streamAsk(
+        q,
+        scope === "all" ? null : [scope],
+        (e: AskEvent) => {
+          if (e.type === "meta")
+            patch((a) => ({ ...a, sources: e.sources, localOnly: !!e.local_only, retrieval: e.retrieval, notes: e.notes }));
+          else if (e.type === "start") patch((a) => ({ ...a, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
+          else if (e.type === "delta") patch((a) => ({ ...a, text: a.text + e.text }));
+          else if (e.type === "done") patch((a) => ({ ...a, done: true, cited: e.cited, uncited: !!e.uncited }));
+          else if (e.type === "error") patch((a) => ({ ...a, done: true, error: e.message }));
+        },
+        controller.signal,
+      );
+    } catch (e) {
+      const msg = controller.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : uz.chat.loadError;
+      patch((a) => ({ ...a, done: true, error: msg }));
+    } finally {
+      setAsking(false);
+      abortRef.current = null;
+    }
+  }
+
+  if (!user) return <PageState failed={failed} />;
+  const ready = docs.filter((d) => d.status === "ready");
+
+  return (
+    <>
+      <AppNav user={user} />
+      <main className="container wide">
+        <header>
+          <h1>{t.title}</h1>
+          <p className="muted">{t.intro}</p>
+        </header>
+
+        <section className="card">
+          <div className="row">
+            <label className="button file-button">
+              {uploading ? t.uploading : t.upload}
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                disabled={uploading}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void upload(f);
+                }}
+                data-testid="upload-input"
+              />
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={confidentialUpload} onChange={(e) => setConfidentialUpload(e.target.checked)} />
+              {t.confidentialUpload}
+            </label>
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {docs.length === 0 ? (
+            <p className="muted">{t.empty}</p>
+          ) : (
+            <ul className="doc-list">
+              {docs.map((d) => (
+                <li key={d.id} data-testid="doc">
+                  <div>
+                    <strong>{d.title}</strong>{" "}
+                    <span className={`badge doc-${d.status}`} data-testid="doc-status">
+                      {t.statuses[d.status]}
+                    </span>{" "}
+                    {d.confidential && (
+                      <span className="badge badge-local" title={d.confidential_reason ? t.confidentialReasons[d.confidential_reason] : undefined}>
+                        🔒 {t.confidentialBadge}
+                      </span>
+                    )}
+                    <div className="muted small">
+                      {[
+                        d.filename,
+                        formatSize(d.size_bytes),
+                        d.pages !== null && t.pages(d.pages),
+                        d.chunks !== null && t.chunks(d.chunks),
+                        d.status === "ready" && !d.embedding_model && t.noEmbeddings,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                    {d.error && <div className="error small">{d.error}</div>}
+                  </div>
+                  <div className="chat-actions">
+                    {!d.confidential && (
+                      <button type="button" className="secondary" onClick={() => void markConfidential(d)}>
+                        {t.markConfidential}
+                      </button>
+                    )}
+                    <button type="button" className="secondary danger" onClick={() => void remove(d)}>
+                      {t.delete}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card">
+          <h2>{t.askTitle}</h2>
+          {ready.length === 0 ? (
+            <p className="muted">{t.noReady}</p>
+          ) : (
+            <form
+              className="composer"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void ask();
+              }}
+            >
+              <label className="scope">
+                {t.askScope}
+                <select value={scope} onChange={(e) => setScope(e.target.value)}>
+                  <option value="all">{t.allReady}</option>
+                  {ready.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <textarea
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder={t.askPlaceholder}
+                aria-label={t.askTitle}
+                rows={2}
+                maxLength={4000}
+                data-testid="ask-input"
+              />
+              {asking ? (
+                <button type="button" onClick={() => abortRef.current?.abort()}>
+                  {t.stop}
+                </button>
+              ) : (
+                <button type="submit" disabled={question.trim().length < 2} data-testid="ask-submit">
+                  {t.ask}
+                </button>
+              )}
+            </form>
+          )}
+          <p className="muted small">
+            {t.disclaimer} {t.notPersisted}
+          </p>
+          <div className="answers" aria-live="polite">
+            {answers.map((a, i) => (
+              <AnswerView key={answers.length - i} a={a} />
+            ))}
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}

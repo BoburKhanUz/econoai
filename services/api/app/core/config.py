@@ -1,6 +1,6 @@
 """Application settings, read from environment variables (see repository .env.example).
 
-No model name is hard-coded anywhere (ADR-002, Spike 5 not done yet): an empty model means the
+No model name is hard-coded anywhere (ADR-002, ADR-010): an empty model means the
 provider is `not_configured` and is never called.
 """
 
@@ -65,6 +65,33 @@ class Settings(BaseSettings):
     llm_read_timeout_seconds: float = 120.0
     llm_health_ttl_seconds: float = 30.0
     llm_failure_cooldown_seconds: float = 60.0
+
+    # --- Academic search connectors (ADR-006, stage 2) ---
+    search_sources: str = Field(
+        default="openalex,crossref,arxiv,semantic_scholar,scopus",
+        description="comma-separated sources for POST /api/search; unconfigured ones report not_configured",
+    )
+    search_timeout_seconds: float = 20.0
+    search_cache_ttl_hours: float = 72.0
+    search_user_agent: str = "EconoAI/0.1 (research prototype)"
+    openalex_api_key: SecretStr = SecretStr("")
+    crossref_mailto: str = Field(default="", description="contact address for Crossref polite pool")
+    semantic_scholar_api_key: SecretStr = SecretStr("")
+    scopus_api_key: SecretStr = SecretStr("")
+    scopus_insttoken: SecretStr = SecretStr("")
+
+    # --- Documents (stage 2, ADR-011) ---
+    storage_dir: str = Field(default="./data", description="uploaded files live under <storage_dir>/uploads")
+    upload_max_mb: int = 50
+    docs_ocr_enabled: bool = Field(default=False, description="OCR for scanned pages (beta, slow; ADR-011)")
+    docs_chunk_chars: int = 1500
+    docs_chunk_overlap_chars: int = 200
+    docs_retrieval_k: int = 6
+    # Embeddings always run on the local Ollama server (never a cloud API). Empty model = no vectors;
+    # document questions then use full-text search only. Spike 5 recommendation: bge-m3 (ADR-010).
+    embedding_model: str = ""
+    embedding_base_url: str = Field(default="", description="empty = LLM_OLLAMA_BASE_URL")
+    embedding_batch_size: int = 16
 
     # --- Chat ---
     chat_history_messages: int = 20

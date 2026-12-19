@@ -3,9 +3,13 @@
 **Economic Intelligence & Research Platform** — iqtisodiy ilmiy tadqiqotlar va iqtisodiy muammolarni
 professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanvar**.
 
-> Holat: **1-bosqich — autentifikatsiya va AI chat** (`feature/llm-auth-chat`).
-> Ishlaydi: email/parol bilan kirish, o‘zbekcha SSE chat, tarix PostgreSQL da, local-first marshrutlash
-> (Ollama / OpenAI / Anthropic), maxfiy ma’lumotni bulutga yubormaslik.
+> Holat: **2-bosqich — ilmiy qidiruv va PDF hujjatlar** (`feature/search-pdf`), 1-bosqich ustiga.
+> Ishlaydi:
+> - email/parol bilan kirish, o‘zbekcha SSE chat, local-first marshrutlash, maxfiy ma’lumot bulutga yuborilmaydi;
+> - **ochiq ilmiy bazalar**: OpenAlex, Crossref, arXiv bo‘yicha qidiruv (DOI, manba belgisi, kesh);
+>   Semantic Scholar — faqat kalit bilan; Scopus — faqat institutsional kalit bilan (hozir `not_configured`);
+> - AI so‘rov generatori (tushunchalarni AI ajratadi, so‘rovni kod tuzadi);
+> - PDF yuklash → Docling (worker) → parchalar (bo‘lim, sahifa) → savolga [n] iqtiboslar bilan javob.
 > **Model `.env` da beriladi.** Spike 5 (CPU) taklifi: `LLM_OLLAMA_MODEL=gemma4:e4b`, embedding `bge-m3` (ADR-010). RTX 3060 dagi tezlik hali tekshirilmagan.
 
 ## Tez boshlash (lokal, Docker)
@@ -39,10 +43,15 @@ docker compose exec api python -m app.cli create-user --email siz@example.uz --n
 python3 scripts/smoke_test.py
 ```
 
-- Web: http://localhost:3000 (chat: http://localhost:3000/chat)
+- Web: http://localhost:3000 (chat: `/chat`, ilmiy qidiruv: `/search`, hujjatlar: `/documents`)
 - API hujjati: http://localhost:8000/api/docs
 - Smoke test vaqtinchalik foydalanuvchi yaratib, oxirida o‘chiradi. Model sozlangan bo‘lsa, `--expect-llm` bilan
   haqiqiy javobni ham talab qiladi.
+
+Hujjatlar: `worker` image Docling va CPU torch bilan alohida quriladi (~2.9 GB). Birinchi PDF tahlilida
+Docling modellari Hugging Face dan yuklanadi va `appdata` volume da saqlanadi (internet kerak). Semantik qidiruv
+uchun hostdagi Ollama ga embedding modelini yuklang (`ollama pull bge-m3`) va `.env` da `EMBEDDING_MODEL=bge-m3`
+deb yozing; bo‘sh bo‘lsa, faqat matnli qidiruv ishlaydi.
 
 Bulutli API lar (OpenAI, Anthropic) default holatda **o‘chiq**. Yoqish: `.env` da `LLM_CLOUD_ENABLED=true`,
 model va kalit. Maxfiy suhbatlar baribir faqat lokal modelda qoladi (ADR-009).

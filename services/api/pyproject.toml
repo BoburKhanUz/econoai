@@ -14,6 +14,17 @@ dependencies = [
     "argon2-cffi>=25.1,<26",
 ]
 
+[project.optional-dependencies]
+# Document parsing (worker image only, ADR-011). Heavy: pulls CPU torch and layout models.
+docs = [
+    "docling>=2.159,<2.160",
+    "onnxruntime>=1.32,<1.33",
+    # torchvision is needed by the layout model image processor; the newest CPU build (0.29) is compiled
+    # against torch 2.14, so both are pinned together from the PyTorch CPU index.
+    "torch>=2.14,<2.15",
+    "torchvision>=0.29,<0.30",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=9.2,<10",
@@ -22,6 +33,15 @@ dev = [
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 110
@@ -39,4 +59,8 @@ ignore = ["S101"]  # assert is fine in tests
 testpaths = ["tests"]
 markers = [
     "integration: needs a running PostgreSQL with pgvector (DATABASE_URL)",
+    "live: calls real external APIs (OpenAlex, Crossref, arXiv, ...); run with `pytest -m live`",
+    "docling: needs the `docs` extra (Docling + torch); run with `uv sync --extra docs && pytest -m docling`",
 ]
+# Live API and Docling tests are deselected by default (not skipped) and run in their own CI jobs.
+addopts = "-m 'not live and not docling'"

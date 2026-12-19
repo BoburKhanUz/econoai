@@ -10,6 +10,9 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `app/auth/` | email/parol, argon2id, server tomondagi sessiyalar |
 | `app/llm/` | LLM adapterlari (Ollama, OpenAI, Anthropic), maxfiylik detektori, marshrutlash |
 | `app/chat/` | chat xizmati: SSE oqimi, tarix, tizim prompti |
+| `app/connectors/` | OpenAlex, Crossref, Semantic Scholar, arXiv, Scopus (holat); Postgres kesh, birlashtirish |
+| `app/search/` | so‘rov generatori: LLM tushunchalarni ajratadi, so‘rovlarni kod yig‘adi |
+| `app/documents/` | PDF saqlash, Docling parser (lazy), bo‘laklash, embeddinglar, gibrid retrieval, iqtibosli Q&A |
 | `app/cli.py` | admin CLI: `create-user`, `delete-user` |
 | `app/db/` | SQLAlchemy modellar, sessiya |
 | `app/jobs/` | Postgres navbati (ADR-004), handlerlar |
@@ -18,6 +21,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `migrations/` | Alembic migratsiyalar |
 | `tests/unit` | tarmoq/DB siz testlar |
 | `tests/integration` | haqiqiy PostgreSQL + pgvector bilan testlar |
+| `tests/live` | haqiqiy tashqi API lar (`-m live`), 5 ta golden so‘rov |
 
 ## Endpointlar
 | Endpoint | Vazifa |
@@ -31,6 +35,12 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `POST /api/auth/register` · `login` · `logout`, `GET /api/auth/me` | autentifikatsiya (httpOnly cookie) |
 | `GET/POST /api/chat/conversations`, `GET/PATCH/DELETE /api/chat/conversations/{id}` | suhbatlar (faqat egasiga) |
 | `POST /api/chat/conversations/{id}/messages` | xabar yuborish, javob **SSE**: `meta`, `start`, `delta`, `done` / `error` |
+| `GET /api/search/sources` | manbalar: `configured` / `not_configured` (sababi bilan) |
+| `POST /api/search` | `{text, year_from?, year_to?, limit?, sources?}` → har manba holati + birlashtirilgan natijalar (`provenance` bilan) |
+| `POST /api/search/query-builder` | tadqiqot savoli → tushunchalar, qidiruv matni, Scopus so‘rov **matni** |
+| `POST /api/documents?filename=&title=&confidential=` | PDF yuklash (xom body, `application/pdf`); tahlil worker da |
+| `GET /api/documents`, `GET/PATCH/DELETE /api/documents/{id}` | hujjatlar (faqat egasiga); `confidential` faqat yoqiladi |
+| `POST /api/documents/ask` | `{question, document_ids?}` → **SSE**: `meta` (raqamlangan manbalar, bo‘lim, sahifa), `start`, `delta`, `done` (`cited`) / `error`. Saqlanmaydi (MVP) |
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
@@ -53,6 +63,30 @@ ishlamasa, xato qaytadi va so‘rov bulutga **yuborilmaydi**.
 
 GPU (RTX 3060) uchun Ollama ni hostga native o‘rnatish tavsiya etiladi. Konteynerdagi Ollama
 (`docker compose --profile ollama`) faqat CPU da ishlaydi.
+
+## Ilmiy qidiruv (ADR-006, ADR-011)
+| O‘zgaruvchi | Ma’nosi |
+|---|---|
+| `SEARCH_SOURCES` | yoqilgan manbalar ro‘yxati |
+| `SEARCH_CACHE_TTL_HOURS`, `SEARCH_TIMEOUT_SECONDS` | Postgres kesh muddati, bitta manba uchun vaqt chegarasi |
+| `OPENALEX_API_KEY` | ixtiyoriy; kalitsiz kunlik byudjet kichik |
+| `CROSSREF_MAILTO` | Crossref «polite pool» uchun institutsional email (yuboriladi, saqlanmaydi) |
+| `SEMANTIC_SCHOLAR_API_KEY` | kalitsiz manba `not_configured` (kalitsiz so‘rovlar 429 qaytardi) |
+| `SCOPUS_API_KEY`, `SCOPUS_INSTTOKEN` | faqat kutubxona orqali; hozir faqat holat tekshiriladi, qidiruv amalga oshirilmagan |
+
+Natijada har bir ish faqat **bitta** manbadan olinadi (maydonlar aralashtirilmaydi), DOI dublikatlari
+`sources` ro‘yxatiga qo‘shiladi. Qidiruv matnida shaxsiy ma’lumot bo‘lsa, so‘rov tashqariga yuborilmaydi (422).
+
+## Hujjatlar (ADR-011)
+- PDF `STORAGE_DIR/uploads/` ga saqlanadi; `parse_document` vazifasi worker da Docling bilan ishlaydi.
+  Docling faqat `docs` extra da: `uv sync --extra docs` (CPU torch, ~1.7 GB).
+- Bo‘laklar sarlavha va sahifa raqamini saqlaydi. Docling ba’zan bo‘lim nomini oddiy matn deb belgilaydi —
+  qisqa, tinish belgisisiz qator sarlavha deb olinadi (`promote_headings`).
+- Qidiruv: Postgres FTS + (bo‘lsa) pgvector, RRF bilan. Embedding faqat lokal Ollama orqali (`EMBEDDING_MODEL`).
+- Maxfiy ma’lumot topilgan yoki belgilangan hujjat bo‘yicha javob faqat lokal modelda.
+- OCR o‘chiq (`DOCS_OCR_ENABLED=false`): skan PDF «matn topilmadi» xatosi bilan tugaydi.
+- Cheklov: worker bitta oqimda ishlaydi; juda katta PDF (CPU da 10 daqiqadan uzoq) tahlili paytida
+  worker heartbeat yangilanmaydi va boshqa vazifalar kutadi.
 
 ## Foydalanuvchilar
 ```bash
@@ -93,6 +127,16 @@ tarmoqqa chiqmaydi.
 
 ```bash
 uv run pytest -q
+```
+
+Real tashqi API testlari va Docling testi default holatda tanlanmaydi (skip emas — deselect), CI da alohida job:
+
+```bash
+uv run pytest -q -m live
+```
+
+```bash
+uv sync --extra docs && uv run pytest -q -m docling
 ```
 
 ```bash

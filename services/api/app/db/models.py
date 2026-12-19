@@ -141,3 +141,73 @@ class ChatMessage(Base):
         CheckConstraint(f"status IN {MESSAGE_STATUSES}", name="messages_status_check"),
         Index("ix_messages_conversation", "conversation_id", "id"),
     )
+
+
+class ConnectorCache(Base):
+    """Cached successful connector responses (normalized works), keyed without secrets (ADR-006)."""
+
+    __tablename__ = "connector_cache"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)  # sha256 of source + request
+    source: Mapped[str] = mapped_column(String(32))
+    request_url: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+DOCUMENT_STATUSES = ("queued", "parsing", "ready", "failed")
+
+
+class Document(Base):
+    """Uploaded document (stage 2: PDF). The file itself lives under STORAGE_DIR."""
+
+    __tablename__ = "documents"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(300))
+    filename: Mapped[str] = mapped_column(String(300))
+    mime: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[str] = mapped_column(String(64))
+    storage_path: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), server_default="queued")
+    error: Mapped[str | None] = mapped_column(Text)
+    pages: Mapped[int | None] = mapped_column(Integer)
+    chunks: Mapped[int | None] = mapped_column(Integer)
+    # Confidential documents are only ever answered by local models (set by the user or by detection).
+    confidential: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    confidential_reason: Mapped[str | None] = mapped_column(String(32))  # user | sensitive_data
+    privacy_flags: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    embedding_model: Mapped[str | None] = mapped_column(String(200))
+    job_id: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    parsed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint(f"status IN {DOCUMENT_STATUSES}", name="documents_status_check"),
+        Index("ix_documents_user_created", "user_id", "created_at"),
+    )
+
+
+class DocumentChunk(Base):
+    """A retrievable piece of a document. `embedding` (pgvector) and `tsv` are handled in raw SQL."""
+
+    __tablename__ = "document_chunks"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE")
+    )
+    ord: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(16))  # text | table
+    heading: Mapped[str] = mapped_column(Text, server_default="")
+    content: Mapped[str] = mapped_column(Text)
+    page_from: Mapped[int | None] = mapped_column(Integer)
+    page_to: Mapped[int | None] = mapped_column(Integer)
+    fts_text: Mapped[str] = mapped_column(Text)  # normalized (lower-case, apostrophes removed) for FTS
+
+    __table_args__ = (Index("ix_document_chunks_doc_ord", "document_id", "ord"),)

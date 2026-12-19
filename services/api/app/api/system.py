@@ -12,14 +12,16 @@ from app.core.config import get_settings
 from app.db.session import get_session
 from app.jobs import queue
 from app.llm.runtime import LLMRuntime, get_llm_runtime
+from app.search.deps import get_connectors
 
 router = APIRouter(tags=["system"])
 SessionDep = Annotated[Session, Depends(get_session)]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
+ConnectorsDep = Annotated[dict, Depends(get_connectors)]
 
 
 @router.get("/api/system/status")
-def system_status(session: SessionDep) -> dict[str, Any]:
+def system_status(session: SessionDep, connectors: ConnectorsDep) -> dict[str, Any]:
     settings = get_settings()
     out: dict[str, Any] = {"version": __version__, "env": settings.app_env}
     try:
@@ -43,6 +45,9 @@ def system_status(session: SessionDep) -> dict[str, Any]:
     except SQLAlchemyError as e:
         session.rollback()
         out["database"] = {"status": "error", "detail": type(e).__name__}
+    out["connectors"] = {
+        name: ("configured" if c.configured() else "not_configured") for name, c in connectors.items()
+    }
     return out
 
 

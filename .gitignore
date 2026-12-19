@@ -27,3 +27,6 @@ spikes/05_llm_eval/results/*.tmp
 .DS_Store
 .idea/
 .vscode/
+
+# Local document storage (uploaded PDFs; STORAGE_DIR default ./data)
+services/api/data/

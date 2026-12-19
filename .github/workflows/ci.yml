@@ -44,6 +44,39 @@ jobs:
       - name: Tests (unit + integration; integration must not be skipped in CI)
         run: uv run pytest -q -rs -p no:cacheprovider 2>&1 | tee pytest.log; test ${PIPESTATUS[0]} -eq 0 && ! grep -q SKIPPED pytest.log
 
+  documents:
+    name: Document parsing (Docling, `docs` extra)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install "uv>=0.9,<1"
+      - run: uv sync --frozen --extra docs
+      - name: Real Docling parse of the synthetic test PDF (downloads layout models from Hugging Face)
+        run: uv run pytest -q -m docling -p no:cacheprovider
+
+  live-connectors:
+    name: Academic APIs (real calls, 5 golden queries)
+    runs-on: ubuntu-latest
+    # Real external services: a rate-limited/unavailable source is skipped with its status, so a
+    # provider outage does not hide a real parsing or contract failure (which still fails the job).
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install "uv>=0.9,<1"
+      - run: uv sync --frozen
+      - run: uv run pytest -q -rs -m live -p no:cacheprovider
+
   frontend:
     name: Frontend (lint + typecheck + build)
     runs-on: ubuntu-latest
@@ -78,7 +111,7 @@ jobs:
   e2e:
     name: Docker Compose end-to-end smoke test
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    needs: [backend, frontend, documents]
     env:
       # Tiny model, only to prove the plumbing end to end (local model -> SSE -> proxy -> history).
       # It says nothing about answer quality: model choice waits for Spike 5.
@@ -102,7 +135,7 @@ jobs:
       - run: docker compose --profile ollama up -d --build --wait --wait-timeout 300
       - name: Pull the CI model into the Ollama container
         run: docker compose exec -T ollama ollama pull "$CI_OLLAMA_MODEL"
-      - run: python3 scripts/smoke_test.py --timeout 120 --expect-llm
+      - run: python3 scripts/smoke_test.py --timeout 120 --parse-timeout 900 --expect-llm
       - name: Logs on failure
         if: failure()
         run: docker compose --profile ollama logs --no-color --tail 200

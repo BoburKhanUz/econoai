@@ -15,6 +15,8 @@ export default function Home() {
           <Link className="button" href="/chat">
             {uz.nav.chat}
           </Link>
+          <Link href="/search">{uz.nav.search}</Link>
+          <Link href="/documents">{uz.nav.documents}</Link>
           <Link href="/login">{uz.nav.login}</Link>
         </nav>
       </header>

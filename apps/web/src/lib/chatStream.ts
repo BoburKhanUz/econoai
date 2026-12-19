@@ -24,8 +24,8 @@ export type ChatEvent =
   | { type: "error"; code: string; message: string; message_id: number | null };
 
 /** Parse complete SSE blocks from `buffer`; returns events and the unparsed remainder. */
-export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } {
-  const events: ChatEvent[] = [];
+export function parseSse<E = ChatEvent>(buffer: string): { events: E[]; rest: string } {
+  const events: E[] = [];
   const blocks = buffer.split("\n\n");
   const rest = blocks.pop() ?? "";
   for (const block of blocks) {
@@ -36,7 +36,7 @@ export function parseSse(buffer: string): { events: ChatEvent[]; rest: string } 
       if (line.startsWith("event:")) name = line.slice(6).trim();
       else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
     }
-    if (data.length) events.push({ type: name, ...JSON.parse(data.join("\n")) } as ChatEvent);
+    if (data.length) events.push({ type: name, ...JSON.parse(data.join("\n")) } as E);
   }
   return { events, rest };
 }
@@ -70,7 +70,7 @@ export async function streamChat(
     const { value, done } = await reader.read();
     if (done) break;
     buffer += value.replace(/\r\n/g, "\n");
-    const parsed = parseSse(buffer);
+    const parsed = parseSse<ChatEvent>(buffer);
     buffer = parsed.rest;
     parsed.events.forEach(onEvent);
   }
