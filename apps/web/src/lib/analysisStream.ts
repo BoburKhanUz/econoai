@@ -23,7 +23,8 @@ export type AnalysisEvent =
   | { type: "done"; run_id: number; check: NumberCheck; latency_ms: number }
   | { type: "error"; code: string; message: string };
 
-async function stream(url: string, body: unknown, onEvent: (e: AnalysisEvent) => void, signal: AbortSignal) {
+/** POST a JSON body and dispatch the SSE events of the response (shared by the AI streaming endpoints). */
+export async function postSse<E>(url: string, body: unknown, onEvent: (e: E) => void, signal: AbortSignal) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
@@ -38,11 +39,14 @@ async function stream(url: string, body: unknown, onEvent: (e: AnalysisEvent) =>
     const { value, done } = await reader.read();
     if (done) break;
     buffer += value.replace(/\r\n/g, "\n");
-    const parsed = parseSse<AnalysisEvent>(buffer);
+    const parsed = parseSse<E>(buffer);
     buffer = parsed.rest;
     parsed.events.forEach(onEvent);
   }
 }
+
+const stream = (url: string, body: unknown, onEvent: (e: AnalysisEvent) => void, signal: AbortSignal) =>
+  postSse<AnalysisEvent>(url, body, onEvent, signal);
 
 export const streamAnalysisAsk = (
   body: { dataset_id: string; question: string },

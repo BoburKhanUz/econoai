@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><title>Pul massasi va inflyatsiya: nazariy asoslar</title>
+<style>
+body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 12pt; line-height: 1.45; }
+h1 { font-size: 16pt; text-align: center; } h2 { font-size: 13pt; margin-top: 14pt; }
+.banner { border: 1px solid #999; padding: 6pt; font-size: 10pt; text-align: center; }
+.formula { text-align: center; font-style: italic; margin: 8pt 0; }
+li { margin-bottom: 4pt; }
+</style></head><body>
+<p class="banner">NAMOYISH UCHUN O‘QUV MATN. EconoAI jamoasi tomonidan platformani sinash uchun tayyorlangan;
+ilmiy nashr emas va unda yangi empirik natija yo‘q. Da’volar oxiridagi manbalarga bog‘langan.</p>
+
+<h1>Pul massasi va inflyatsiya: nazariy asoslar</h1>
+<p style="text-align:center">O‘quv eslatma (1-namoyish hujjati)</p>
+
+<h2>1. Miqdoriy pul nazariyasi</h2>
+<p>Pul massasi va narxlar darajasi o‘rtasidagi bog‘liqlikni tushuntirishda eng ko‘p qo‘llaniladigan sxema —
+almashinuv tenglamasi. Unda M — pul massasi, V — pulning aylanish tezligi, P — narxlar darajasi,
+Y — real ishlab chiqarish hajmi:</p>
+<p class="formula">M · V = P · Y</p>
+<p>Tenglama o‘sish sur’atlarida yozilsa, inflyatsiya taxminan pul massasining o‘sishi va aylanish tezligining
+o‘zgarishi yig‘indisidan real o‘sishni ayirganiga teng bo‘ladi: π ≈ m + v − y. Agar aylanish tezligi barqaror
+deb faraz qilinsa, uzoq muddatda real o‘sishdan tez sur’atda pul chiqarish narxlar o‘sishiga olib keladi.
+Bu tenglama o‘z-o‘zidan sabab-oqibatni isbotlamaydi: u ayniyat bo‘lib, sababiy talqin qo‘shimcha
+farazlarga (V barqarorligi, Y ning puldan mustaqilligi) tayanadi.</p>
+
+<h2>2. Empirik dalillar: uzoq muddatli bog‘liqlik</h2>
+<p>Ko‘p mamlakatlar ma’lumotlari bo‘yicha o‘tkazilgan tadqiqotlar uzoq muddatda pul massasi o‘sishi va
+inflyatsiya o‘rtasida juda yuqori korrelyatsiya borligini ko‘rsatadi; pul o‘sishi bilan real ishlab chiqarish
+o‘sishi o‘rtasida esa bunday barqaror bog‘liqlik topilmagan [1]. Qisqa muddatda bog‘liqlik ancha zaif va
+beqaror bo‘lishi mumkin, chunki aylanish tezligi, pulga talab va kutilmalar o‘zgaradi.</p>
+
+<h2>3. Pul-kredit siyosatining transmissiya kanallari</h2>
+<ul>
+<li><b>Foiz kanali:</b> qisqa muddatli stavka o‘zgarishi kredit narxi, investitsiya va iste’molga ta’sir qiladi.</li>
+<li><b>Kredit kanali:</b> banklarning kredit berish imkoniyati va qarz oluvchilarning moliyaviy holati.</li>
+<li><b>Valyuta kursi kanali:</b> kurs o‘zgarishi import narxlari orqali ichki narxlarga o‘tadi.</li>
+<li><b>Kutilmalar kanali:</b> markaziy bank bayonotlari va ishonchliligi inflyatsion kutilmalarni shakllantiradi.</li>
+</ul>
+
+<h2>4. Ekonometrik tadqiqotda e’tibor beriladigan masalalar</h2>
+<p><b>Stasionarlik.</b> Makroiqtisodiy qatorlar ko‘pincha birlik ildizga ega; regressiyadan oldin kengaytirilgan
+Dickey–Fuller testi bilan tekshirish tavsiya etiladi [2]. Nostasionar qatorlar o‘rtasidagi oddiy regressiya
+soxta (spurious) natija berishi mumkin.</p>
+<p><b>Kointegratsiya.</b> Agar pul massasi va narxlar indeksi nostasionar bo‘lsa ham, ular o‘rtasida uzoq muddatli
+muvozanat (kointegratsiya) bo‘lishi mumkin. Buni Engle–Granger ikki bosqichli usuli [3] yoki Johansen
+usuli [4] bilan tekshirish mumkin; kointegratsiya topilsa, xatoni tuzatish modeli (ECM) qisqa va uzoq muddatli
+ta’sirni ajratadi.</p>
+<p><b>Sababiylik va dinamika.</b> Granger sababiyligi testi bir qatorning o‘tgan qiymatlari ikkinchisini bashorat
+qilishga yordam beradimi-yo‘qligini tekshiradi [5]; bu iqtisodiy sabab-oqibatning to‘liq isboti emas.
+Vektor avtoregressiya (VAR) modellari bir nechta o‘zgaruvchining o‘zaro dinamik ta’sirini birga baholaydi [6].</p>
+<p><b>Endogenlik.</b> Markaziy bank inflyatsiyaga javoban pul taklifini o‘zgartirsa, bog‘liqlik ikki tomonlama
+bo‘ladi. Shuning uchun natijalar ehtiyotkorlik bilan, sabab-oqibat da’vosisiz talqin qilinadi.</p>
+
+<h2>5. Tadqiqotchi uchun amaliy savollar</h2>
+<ul>
+<li>Qaysi pul agregati (M0, M1, M2) va qaysi narx ko‘rsatkichi (ISI, deflyator) olinadi?</li>
+<li>Davr va chastota (oylik, choraklik, yillik) qanday? Tarkibiy siljishlar bormi?</li>
+<li>Valyuta kursi, pul o‘tkazmalari va dollarlashuv kabi omillar nazorat qilinganmi?</li>
+</ul>
+
+<h2>Manbalar</h2>
+<ol>
+<li>McCandless, G. T., &amp; Weber, W. E. (1995). Some monetary facts. <i>Quarterly Review</i> (Federal Reserve Bank of Minneapolis), 19(3). https://doi.org/10.21034/qr.1931</li>
+<li>Dickey, D. A., &amp; Fuller, W. A. (1979). Distribution of the estimators for autoregressive time series with a unit root. <i>Journal of the American Statistical Association</i>. https://doi.org/10.1080/01621459.1979.10482531</li>
+<li>Engle, R. F., &amp; Granger, C. W. J. (1987). Co-integration and error correction: Representation, estimation, and testing. <i>Econometrica</i>. https://doi.org/10.2307/1913236</li>
+<li>Johansen, S. (1988). Statistical analysis of cointegration vectors. <i>Journal of Economic Dynamics and Control</i>. https://doi.org/10.1016/0165-1889(88)90041-3</li>
+<li>Granger, C. W. J. (1969). Investigating causal relations by econometric models and cross-spectral methods. <i>Econometrica</i>. https://doi.org/10.2307/1912791</li>
+<li>Sims, C. A. (1980). Macroeconomics and reality. <i>Econometrica</i>. https://doi.org/10.2307/1912017</li>
+</ol>
+</body></html>

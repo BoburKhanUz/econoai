@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
@@ -14,7 +15,21 @@ function stateClass(status: string): string {
   return "error";
 }
 
-function WorkCard({ work, sources }: { work: Work; sources: string[] }) {
+export const workKey = (w: Work) => (w.doi ? `doi:${w.doi}` : `${w.provenance.source}:${w.source_id}`);
+
+type SaveState = "idle" | "saving" | "saved" | "failed";
+
+function WorkCard({
+  work,
+  sources,
+  saveState,
+  onSave,
+}: {
+  work: Work;
+  sources: string[];
+  saveState: SaveState;
+  onSave: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const authors = work.authors.slice(0, 4).map((a) => a.name).join(", ") + (work.authors.length > 4 ? " va boshq." : "");
   const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
@@ -57,6 +72,21 @@ function WorkCard({ work, sources }: { work: Work; sources: string[] }) {
             {t.showAbstract}
           </button>
         )}
+        {saveState === "saved" ? (
+          <span className="badge badge-ok" data-testid="saved">
+            ✓ {t.saved}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="secondary small-button"
+            onClick={onSave}
+            disabled={saveState === "saving"}
+            data-testid="save-work"
+          >
+            {saveState === "saving" ? t.saving : saveState === "failed" ? `${t.saveFailed} — ${t.save}` : t.save}
+          </button>
+        )}
       </div>
       {open && work.abstract && <p className="abstract">{work.abstract}</p>}
     </article>
@@ -79,10 +109,29 @@ export function SearchApp() {
   const [built, setBuilt] = useState<BuiltQuery | null>(null);
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
 
   useEffect(() => {
-    if (user) api.searchSources().then(setSources).catch(() => setSources([]));
+    if (!user) return;
+    api.searchSources().then(setSources).catch(() => setSources([]));
+    api
+      .library("apa")
+      .then((lib) =>
+        setSaveStates(Object.fromEntries(lib.items.filter((i) => i.doi).map((i) => [`doi:${i.doi}`, "saved" as const]))),
+      )
+      .catch(() => undefined);
   }, [user]);
+
+  async function save(work: Work) {
+    const key = workKey(work);
+    setSaveStates((s) => ({ ...s, [key]: "saving" }));
+    try {
+      await api.saveWork(work);
+      setSaveStates((s) => ({ ...s, [key]: "saved" }));
+    } catch {
+      setSaveStates((s) => ({ ...s, [key]: "failed" }));
+    }
+  }
 
   async function runSearch(q = text, from = yearFrom) {
     if (q.trim().length < 2) return;
@@ -260,10 +309,21 @@ export function SearchApp() {
         )}
         {result && (
           <section aria-live="polite">
-            <p className="muted">{result.works.length ? t.found(result.works.length) : t.noResults}</p>
+            <p className="muted">
+              {result.works.length ? t.found(result.works.length) : t.noResults}{" "}
+              <Link href="/reports" className="small">
+                {t.libraryLink}
+              </Link>
+            </p>
             <div className="works">
               {result.works.map((w) => (
-                <WorkCard key={`${w.work.provenance.source}:${w.work.source_id}`} work={w.work} sources={w.sources} />
+                <WorkCard
+                  key={`${w.work.provenance.source}:${w.work.source_id}`}
+                  work={w.work}
+                  sources={w.sources}
+                  saveState={saveStates[workKey(w.work)] ?? "idle"}
+                  onSave={() => void save(w.work)}
+                />
               ))}
             </div>
           </section>

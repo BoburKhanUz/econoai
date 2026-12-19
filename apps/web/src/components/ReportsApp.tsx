@@ -1,0 +1,607 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { Highlighted } from "@/components/analysis/RunCard";
+import { uz } from "@/i18n/uz";
+import {
+  api,
+  ApiError,
+  type AnalysisRun,
+  type CitationStyle,
+  type DatasetInfo,
+  type ReportSection,
+  type ReviewCheck,
+  type SavedWork,
+} from "@/lib/api";
+import { streamReview, type ReviewEvent } from "@/lib/reviewStream";
+
+const t = uz.reports;
+const STORAGE_KEY = "econoai.report.v1";
+
+type Saved = {
+  title: string;
+  author: string;
+  style: CitationStyle;
+  sections: ReportSection[];
+  includeSoftware: boolean;
+  selected: string[];
+};
+
+type ReviewState = {
+  running: boolean;
+  text: string;
+  sources: Extract<ReviewEvent, { type: "meta" }>["sources"];
+  localOnly: boolean;
+  model: string | null;
+  check: ReviewCheck | null;
+  error: string | null;
+  workIds: string[];
+  topic: string;
+};
+
+const EMPTY_REVIEW: ReviewState = {
+  running: false,
+  text: "",
+  sources: [],
+  localOnly: false,
+  model: null,
+  check: null,
+  error: null,
+  workIds: [],
+  topic: "",
+};
+
+function loadSaved(): Saved | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Saved) : null;
+  } catch {
+    return null;
+  }
+}
+
+function Formatted({ segments }: { segments: [string, boolean][] }) {
+  return (
+    <>
+      {segments.map(([text, italic], i) => (italic ? <em key={i}>{text}</em> : <span key={i}>{text}</span>))}
+    </>
+  );
+}
+
+function CheckSummary({ check }: { check: ReviewCheck }) {
+  const unverified = check.numbers.unverified;
+  return (
+    <div className="review-check" data-testid="review-check">
+      {check.no_citations && (
+        <p className="warning" role="alert">
+          {t.checkNoCitations}
+        </p>
+      )}
+      {check.invalid_markers.length > 0 && (
+        <p className="warning" role="alert">
+          {t.checkInvalid(check.invalid_markers.join(", "))}
+        </p>
+      )}
+      {check.paragraphs_without_citation.length > 0 && (
+        <p className="warning" role="alert">
+          {t.checkUncited(check.paragraphs_without_citation.length)}
+        </p>
+      )}
+      {unverified.length > 0 && (
+        <p className="warning" role="alert">
+          {t.checkNumbers(unverified.join(", "))}
+        </p>
+      )}
+      {check.ok && <p className="ok small">✓ {t.checkOk}</p>}
+      {check.uncited_sources.length > 0 && (
+        <p className="muted small">{t.checkUnused(check.uncited_sources.map((n) => `[${n}]`).join(", "))}</p>
+      )}
+    </div>
+  );
+}
+
+export function ReportsApp() {
+  const { user, failed } = useRequireUser();
+  const [style, setStyle] = useState<CitationStyle>("apa");
+  const [items, setItems] = useState<SavedWork[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [doi, setDoi] = useState("");
+  const [libBusy, setLibBusy] = useState(false);
+  const [libNote, setLibNote] = useState<string | null>(null);
+  const [libError, setLibError] = useState<string | null>(null);
+
+  const [topic, setTopic] = useState("");
+  const [review, setReview] = useState<ReviewState>(EMPTY_REVIEW);
+  const abort = useRef<AbortController | null>(null);
+
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [sections, setSections] = useState<ReportSection[]>([]);
+  const [includeSoftware, setIncludeSoftware] = useState(true);
+  const [runs, setRuns] = useState<AnalysisRun[]>([]);
+  const [datasets, setDatasets] = useState<Record<string, DatasetInfo>>({});
+  const [runChoice, setRunChoice] = useState("");
+  const [downloading, setDownloading] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
+
+  // Restore the builder from localStorage once, then keep it saved.
+  useEffect(() => {
+    const s = loadSaved();
+    if (s) {
+      setTitle(s.title ?? "");
+      setAuthor(s.author ?? "");
+      setStyle(s.style ?? "apa");
+      setSections(Array.isArray(s.sections) ? s.sections : []);
+      setIncludeSoftware(s.includeSoftware ?? true);
+      setSelected(Array.isArray(s.selected) ? s.selected : []);
+    }
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored) return;
+    const s: Saved = { title, author, style, sections, includeSoftware, selected };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  }, [restored, title, author, style, sections, includeSoftware, selected]);
+
+  useEffect(() => {
+    if (!user || !restored) return;
+    api
+      .library(style)
+      .then((lib) => {
+        setItems(lib.items);
+        const ids = new Set(lib.items.map((i) => i.id));
+        setSelected((sel) => sel.filter((id) => ids.has(id)));
+      })
+      .catch(() => setLibError(t.loadError));
+  }, [user, style, restored]);
+
+  useEffect(() => {
+    if (!user) return;
+    api.allRuns().then(setRuns).catch(() => setRuns([]));
+    api
+      .datasets()
+      .then((ds) => setDatasets(Object.fromEntries(ds.map((d) => [d.id, d]))))
+      .catch(() => setDatasets({}));
+  }, [user]);
+
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const runLabel = useMemo(() => {
+    const m: Record<number, string> = {};
+    for (const r of runs) {
+      const ds = datasets[r.dataset_id]?.title ?? "";
+      m[r.id] = `${t.runLabel(r.id, uz.analysis.tools[r.tool] ?? r.tool, r.created_at.slice(0, 10))}${ds ? ` · ${ds}` : ""}`;
+    }
+    return m;
+  }, [runs, datasets]);
+
+  function toggle(id: string) {
+    setSelected((sel) => (sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]));
+  }
+
+  async function addDoi() {
+    setLibBusy(true);
+    setLibError(null);
+    setLibNote(null);
+    try {
+      const saved = await api.saveDoi(doi.trim(), style);
+      if (saved.created) {
+        setItems((xs) => [saved, ...xs]);
+        setDoi("");
+      } else {
+        setLibNote(t.already);
+      }
+    } catch (e) {
+      setLibError(e instanceof ApiError ? e.message : t.loadError);
+    } finally {
+      setLibBusy(false);
+    }
+  }
+
+  async function remove(id: string) {
+    try {
+      await api.deleteSaved(id);
+      setItems((xs) => xs.filter((x) => x.id !== id));
+      setSelected((sel) => sel.filter((x) => x !== id));
+    } catch (e) {
+      setLibError(e instanceof ApiError ? e.message : t.loadError);
+    }
+  }
+
+  async function runReview() {
+    const workIds = items.filter((i) => selected.includes(i.id)).map((i) => i.id);
+    abort.current?.abort();
+    const ctrl = new AbortController();
+    abort.current = ctrl;
+    setReview({ ...EMPTY_REVIEW, running: true, workIds, topic: topic.trim() });
+    try {
+      await streamReview(
+        { work_ids: workIds, topic: topic.trim() },
+        (e) => {
+          setReview((r) => {
+            switch (e.type) {
+              case "meta":
+                return { ...r, sources: e.sources, localOnly: e.local_only };
+              case "start":
+                return { ...r, model: `${e.provider} · ${e.model}` };
+              case "delta":
+                return { ...r, text: r.text + e.text };
+              case "done":
+                return { ...r, check: e.check, running: false };
+              case "error":
+                return { ...r, error: e.message, running: false };
+              default:
+                return r;
+            }
+          });
+        },
+        ctrl.signal,
+      );
+    } catch (e) {
+      if (!ctrl.signal.aborted) setReview((r) => ({ ...r, error: e instanceof ApiError ? e.message : t.loadError }));
+    } finally {
+      setReview((r) => ({ ...r, running: false }));
+    }
+  }
+
+  function addSection(s: ReportSection) {
+    setSections((xs) => [...xs, s]);
+  }
+
+  function updateSection(i: number, patch: Partial<ReportSection>) {
+    setSections((xs) => xs.map((s, j) => (j === i ? ({ ...s, ...patch } as ReportSection) : s)));
+  }
+
+  function move(i: number, d: -1 | 1) {
+    setSections((xs) => {
+      const j = i + d;
+      if (j < 0 || j >= xs.length) return xs;
+      const out = [...xs];
+      [out[i], out[j]] = [out[j], out[i]];
+      return out;
+    });
+  }
+
+  async function download() {
+    setDownloading(true);
+    setReportError(null);
+    try {
+      const references = items.filter((i) => selected.includes(i.id)).map((i) => i.id);
+      const { blob, filename } = await api.reportDocx({
+        title: title.trim(),
+        author: author.trim(),
+        style,
+        sections,
+        references,
+        include_software: includeSoftware,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setReportError(e instanceof ApiError ? e.message : t.loadError);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  if (!user) return <PageState failed={failed} />;
+
+  const chosen = items.filter((i) => selected.includes(i.id));
+  const canReview = chosen.length >= 2 && chosen.length <= 20 && !review.running;
+  const flagged = review.check ? [...review.check.invalid_markers, ...review.check.numbers.unverified] : [];
+
+  return (
+    <>
+      <AppNav user={user} />
+      <main className="container wide">
+        <header>
+          <h1>{t.title}</h1>
+          <p className="muted">{t.intro}</p>
+        </header>
+
+        <section className="card" aria-labelledby="lib-title">
+          <div className="card-header">
+            <h2 id="lib-title">{t.libraryTitle}</h2>
+            <label className="field">
+              {t.style}
+              <select value={style} onChange={(e) => setStyle(e.target.value as CitationStyle)} data-testid="style">
+                {(["apa", "gost"] as const).map((s) => (
+                  <option key={s} value={s}>
+                    {t.styles[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <form
+            className="row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void addDoi();
+            }}
+          >
+            <input
+              value={doi}
+              onChange={(e) => setDoi(e.target.value)}
+              placeholder={t.doiPlaceholder}
+              aria-label={t.addDoi}
+              maxLength={300}
+              className="grow"
+              data-testid="doi-input"
+            />
+            <button type="submit" disabled={libBusy || doi.trim().length < 4}>
+              {libBusy ? t.adding : t.addDoi}
+            </button>
+          </form>
+          {libNote && <p className="muted small">{libNote}</p>}
+          {libError && (
+            <p className="error" role="alert">
+              {libError}
+            </p>
+          )}
+          {items.length === 0 ? (
+            <p className="muted">{t.libraryEmpty}</p>
+          ) : (
+            <>
+              <p className="muted small">
+                <button
+                  type="button"
+                  className="link small"
+                  onClick={() => setSelected(selected.length === items.length ? [] : items.map((i) => i.id))}
+                >
+                  {t.selectAll}
+                </button>{" "}
+                · {t.selected(chosen.length)}
+              </p>
+              <ol className="library" data-testid="library">
+                {items.map((it) => (
+                  <li key={it.id}>
+                    <label className="lib-item">
+                      <input type="checkbox" checked={selected.includes(it.id)} onChange={() => toggle(it.id)} />
+                      <span className="ref" data-testid="ref">
+                        <Formatted segments={it.formatted.segments} />
+                      </span>
+                    </label>
+                    <div className="lib-meta">
+                      <span className="badge">{t.basis[it.meta_provenance.basis] ?? it.meta_provenance.basis}</span>
+                      {it.meta_provenance.enrichment_error && (
+                        <span className="muted small" title={it.meta_provenance.enrichment_error}>
+                          {t.enrichmentFailed}
+                        </span>
+                      )}
+                      {!it.has_abstract && <span className="muted small">{t.noAbstract}</span>}
+                      <button type="button" className="link small danger-link" onClick={() => void remove(it.id)}>
+                        {t.remove}
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+        </section>
+
+        <section className="card" aria-labelledby="review-title">
+          <h2 id="review-title">{t.reviewTitle}</h2>
+          <p className="muted small">{t.reviewIntro}</p>
+          <div className="row">
+            <input
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder={t.topicPlaceholder}
+              aria-label={t.topic}
+              maxLength={500}
+              className="grow"
+            />
+            {review.running ? (
+              <button type="button" className="secondary" onClick={() => abort.current?.abort()}>
+                {t.stop}
+              </button>
+            ) : (
+              <button type="button" disabled={!canReview} onClick={() => void runReview()} data-testid="review-run">
+                {t.reviewRun}
+              </button>
+            )}
+          </div>
+          {!canReview && !review.running && <p className="muted small">{t.reviewNeed}</p>}
+          {review.localOnly && <p className="notice">{uz.analysis.localOnly}</p>}
+          {review.running && !review.text && <p className="muted">{t.reviewWorking}</p>}
+          {review.error && (
+            <p className="error" role="alert">
+              {review.error}
+            </p>
+          )}
+          {(review.text || review.check) && (
+            <div className="interpretation" data-testid="review">
+              {review.model && <p className="muted small">Model: {review.model}</p>}
+              <div className="review-text">
+                <Highlighted text={review.text} unverified={flagged} title={() => t.checkNumbers("")} />
+              </div>
+              {review.sources.length > 0 && (
+                <details className="sources">
+                  <summary>{t.sourcesUsed}</summary>
+                  <ol>
+                    {review.sources.map((s) => (
+                      <li key={s.n} className={review.check?.cited.includes(s.n) ? "cited" : undefined}>
+                        [{s.n}] {s.title} {s.year ? `(${s.year})` : ""}{" "}
+                        {!s.has_abstract && <span className="muted small">— {t.noAbstract}</span>}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+              {review.check && <CheckSummary check={review.check} />}
+              <p className="muted small">{t.aiDisclaimer}</p>
+              {review.check && !review.running && review.text && (
+                <div>
+                  <button
+                    type="button"
+                    className="secondary"
+                    data-testid="review-add"
+                    onClick={() =>
+                      addSection({
+                        kind: "review",
+                        heading: uz.reports.kind.review,
+                        text: review.text,
+                        topic: review.topic,
+                        work_ids: review.workIds,
+                      })
+                    }
+                  >
+                    {t.addReview}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="card" aria-labelledby="builder-title">
+          <h2 id="builder-title">{t.builderTitle}</h2>
+          <div className="tool-form">
+            <label className="field">
+              {t.reportTitle}
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t.reportTitlePlaceholder}
+                maxLength={300}
+                data-testid="report-title"
+              />
+            </label>
+            <label className="field">
+              {t.author}
+              <input value={author} onChange={(e) => setAuthor(e.target.value)} maxLength={300} />
+            </label>
+          </div>
+
+          <h3 className="subhead">{t.sections}</h3>
+          {sections.length === 0 && <p className="muted small">{t.noSections}</p>}
+          <ol className="sections" data-testid="sections">
+            {sections.map((s, i) => (
+              <li key={i} className="section-item">
+                <div className="section-head">
+                  <span className="badge">{t.kind[s.kind]}</span>
+                  <input
+                    value={s.heading}
+                    onChange={(e) => updateSection(i, { heading: e.target.value })}
+                    placeholder={s.kind === "run" ? runLabel[s.run_id] : t.heading}
+                    aria-label={t.heading}
+                    maxLength={300}
+                    className="grow"
+                  />
+                  <button type="button" className="link small" onClick={() => move(i, -1)} disabled={i === 0} aria-label={t.up}>
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="link small"
+                    onClick={() => move(i, 1)}
+                    disabled={i === sections.length - 1}
+                    aria-label={t.down}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="link small danger-link"
+                    onClick={() => setSections((xs) => xs.filter((_, j) => j !== i))}
+                  >
+                    {t.remove}
+                  </button>
+                </div>
+                {s.kind === "text" && (
+                  <textarea
+                    value={s.body}
+                    onChange={(e) => updateSection(i, { body: e.target.value })}
+                    aria-label={t.body}
+                    rows={4}
+                    maxLength={20000}
+                  />
+                )}
+                {s.kind === "run" && (
+                  <div className="row">
+                    <span className="muted small">{runLabel[s.run_id] ?? `#${s.run_id}`}</span>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={s.include_interpretation}
+                        onChange={(e) => updateSection(i, { include_interpretation: e.target.checked })}
+                      />
+                      {t.includeInterpretation}
+                    </label>
+                  </div>
+                )}
+                {s.kind === "review" && (
+                  <p className="muted small review-preview">{s.text.slice(0, 280)}{s.text.length > 280 ? "…" : ""}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+          <div className="row">
+            <button type="button" className="secondary" onClick={() => addSection({ kind: "text", heading: "", body: "" })}>
+              + {t.addText}
+            </button>
+            {runs.length === 0 ? (
+              <span className="muted small">{t.noRuns}</span>
+            ) : (
+              <>
+                <select value={runChoice} onChange={(e) => setRunChoice(e.target.value)} aria-label={t.addRun} data-testid="run-select">
+                  <option value="">{t.chooseRun}</option>
+                  {runs.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {runLabel[r.id]}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!runChoice}
+                  data-testid="run-add"
+                  onClick={() => {
+                    addSection({ kind: "run", run_id: Number(runChoice), heading: "", include_interpretation: true });
+                    setRunChoice("");
+                  }}
+                >
+                  + {t.addRun}
+                </button>
+              </>
+            )}
+          </div>
+
+          <p className="muted small">{t.references(chosen.length)}</p>
+          <label className="check">
+            <input type="checkbox" checked={includeSoftware} onChange={(e) => setIncludeSoftware(e.target.checked)} />
+            {t.includeSoftware}
+          </label>
+          <div className="row">
+            <button
+              type="button"
+              onClick={() => void download()}
+              disabled={downloading || !title.trim() || sections.length === 0}
+              data-testid="download"
+            >
+              {downloading ? t.downloading : `${t.download} (${t.styles[style]})`}
+            </button>
+            {(!title.trim() || sections.length === 0) && <span className="muted small">{t.needTitle}</span>}
+          </div>
+          {reportError && (
+            <p className="error" role="alert">
+              {reportError}
+            </p>
+          )}
+        </section>
+      </main>
+    </>
+  );
+}

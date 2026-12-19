@@ -195,3 +195,23 @@ select { font: inherit; color: var(--fg); background: var(--bg); border: 1px sol
 .interpretation { border-left: 3px solid var(--accent); padding-left: 12px; display: grid; gap: 6px; }
 mark.unverified { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; border-bottom: 2px solid var(--warn); }
 .ask-state { margin-top: 10px; display: grid; gap: 4px; }
+
+/* Library, review and report builder (stage 4) */
+.grow { flex: 1; min-width: 220px; }
+.small-button { font-size: 0.8rem; padding: 2px 10px; }
+.badge-ok { color: var(--ok); border-color: var(--ok); }
+button.danger-link { color: var(--error); }
+.library { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.library li { border-top: 1px solid var(--border); padding-top: 8px; display: grid; gap: 4px; }
+.lib-item { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.lib-item input { margin-top: 5px; }
+.ref { font-size: 0.92rem; overflow-wrap: anywhere; }
+.lib-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-left: 24px; }
+.review-text { white-space: pre-wrap; font-size: 0.95rem; }
+.review-check { display: grid; gap: 6px; }
+.subhead { font-size: 1rem; margin: 16px 0 6px; }
+.sections { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.section-item { border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
+.section-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.section-item textarea { width: 100%; }
+.review-preview { margin: 0; white-space: pre-wrap; }

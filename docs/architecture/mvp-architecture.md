@@ -8,7 +8,7 @@
 > **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
 > RTX 3060 dagi tezlik va bulutli API bilan solishtirish **hali o‘lchanmagan**.
 
-## 0. Joriy holat (3-bosqich, `feature/analysis`)
+## 0. Joriy holat (4-bosqich, `feature/reports`)
 
 | Qism | Holat |
 |---|---|
@@ -35,8 +35,12 @@
 | SVG grafiklar (matplotlib, server tomonida) | ✅ amalga oshirilgan |
 | AI tahlil yordamchisi: JSON reja → hisob → sharh → raqam tekshiruvi | ✅ amalga oshirilgan; `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU), CI da kichik model |
 | Web: `/analysis` | ✅ amalga oshirilgan |
-| SIAT (stat.uz) | ⏳ foydalanish shartlari tekshirilmagan — qo‘shilmagan |
-| Hisobotlar (DOCX) | ⏳ 4-bosqich |
+| SIAT (stat.uz) | 🟡 faqat namoyish ma’lumotlari: `scripts/make_demo_data.py` ochiq SDMX JSON fayllaridan (CC BY 4.0, ADR-015); connector yo‘q |
+| Manbalar kutubxonasi, Crossref bilan boyitish, APA 7 / GOST R 7.0.100-2018 (ADR-014) | ✅ amalga oshirilgan |
+| DOCX hisobot: jadval, grafik (PNG), AI sharhi, bibliografiya (ADR-014) | ✅ amalga oshirilgan; LibreOffice da tekshirilgan (CI `reports`), MS Word da sinalmagan |
+| AI adabiyotlar sharhi: tanlangan manbalar annotatsiyasi → [n] iqtiboslar → tekshiruv | ✅ amalga oshirilgan (oddiy funksiya, LangGraph emas); `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU, ~15 daqiqa) |
+| Web: `/reports` (kutubxona, sharh, hisobot) | ✅ amalga oshirilgan |
+| Namoyish: 3 senariy skripti, o‘zbekcha qo‘llanma | ✅ amalga oshirilgan (`scripts/demo_scenarios.py`, `docs/user-guide/`) |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 
@@ -306,7 +310,8 @@ LangGraph faqat `research/` ichida. Agar spike open_deep_research moslashuvi kut
 | `POST /api/files`, `GET /api/documents/{id}` | yuklash, parse holati |
 | `POST /api/documents/{id}/ask` | hujjat bo‘yicha savol |
 | `POST /api/datasets`, `POST /api/analyses` | ma’lumot va tahlil |
-| `POST /api/reports`, `GET /api/reports/{id}/docx` | DOCX hisobot |
+| `GET/POST /api/library`, `POST /api/library/doi`, `POST /api/library/review` (SSE) | kutubxona, iqtiboslar, adabiyotlar sharhi |
+| `POST /api/reports/docx` | DOCX hisobot (saqlanmaydi, darhol yuklab olinadi) |
 | `GET /api/jobs/{id}/events` (SSE) | vazifa holati |
 | `GET /api/system/status` | LLM profillari va connectorlar holati |
 

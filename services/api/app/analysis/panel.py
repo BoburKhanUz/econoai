@@ -49,6 +49,23 @@ def _panel_data(df: pd.DataFrame, p: PanelParams) -> tuple[pd.DataFrame, int]:
     return data, dropped
 
 
+TIME_PREFIX = "_vaqt_"
+
+
+def _exog(data: pd.DataFrame, p: PanelParams) -> pd.DataFrame:
+    """const + x, plus period dummies (first period dropped) when time effects are requested.
+
+    PanelOLS absorbs time effects itself; pooled and random effects get the same period dummies so that all
+    models — and the Hausman comparison — share one specification.
+    """
+    exog = data[["const", *p.x]]
+    if not p.time_effects:
+        return exog
+    periods = pd.Series(data.index.get_level_values(1), index=data.index)
+    dummies = pd.get_dummies(periods, prefix=TIME_PREFIX, prefix_sep="", drop_first=True, dtype=float)
+    return pd.concat([exog, dummies], axis=1)
+
+
 def _fit(kind: str, data: pd.DataFrame, p: PanelParams, cov: str):
     y = data[p.y]
     kw = (
@@ -59,8 +76,8 @@ def _fit(kind: str, data: pd.DataFrame, p: PanelParams, cov: str):
     if kind == "fe":
         return PanelOLS(y, data[p.x], entity_effects=True, time_effects=p.time_effects).fit(**kw)
     if kind == "re":
-        return RandomEffects(y, data[["const", *p.x]]).fit(**kw)
-    return PooledOLS(y, data[["const", *p.x]]).fit(**kw)
+        return RandomEffects(y, _exog(data, p)).fit(**kw)
+    return PooledOLS(y, _exog(data, p)).fit(**kw)
 
 
 def hausman(fe, re, x: list[str]) -> tuple[float, int, float] | None:
@@ -100,10 +117,19 @@ def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
             fits[k] = _fit(k, data, p, p.cov)
     except (ValueError, np.linalg.LinAlgError) as e:
         raise AnalysisError(f"Panel modelni baholab bo‘lmadi: {e}") from e
-    tables = [
-        coef_table(r.params, r.std_errors, r.tstats, r.pvalues, r.conf_int(), name=f"coefficients_{k}")
-        for k, r in fits.items()
-    ]
+    tables = []
+    for k, r in fits.items():
+        keep = [t for t in r.params.index if not str(t).startswith(TIME_PREFIX)]
+        tables.append(
+            coef_table(
+                r.params[keep],
+                r.std_errors[keep],
+                r.tstats[keep],
+                r.pvalues[keep],
+                r.conf_int().loc[keep],
+                name=f"coefficients_{k}",
+            )
+        )
     summary: dict = {
         "entities": int(data.index.get_level_values(0).nunique()),
         "periods": int(data.index.get_level_values(1).nunique()),
@@ -119,6 +145,11 @@ def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
                 summary["f_pooled_stat"] = clean_float(f_pool.stat)
                 summary["f_pooled_p"] = clean_float(f_pool.pval)
     notes = [re_note] if re_note else []
+    if p.time_effects:
+        notes.append(
+            "Vaqt effektlari barcha modellarga kiritildi (pooled va random effects da davr dummy "
+            "o‘zgaruvchilari sifatida); ularning koeffitsiyentlari jadvalda ko‘rsatilmagan."
+        )
     if p.cov == "clustered":
         notes.append("Standart xatolar obyektlar bo‘yicha klasterlangan.")
     if "fe" in fits and "re" in fits:

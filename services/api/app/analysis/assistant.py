@@ -25,13 +25,14 @@ from app.analysis.numbers import check_numbers
 from app.analysis.tools import TOOLS
 from app.analysis.types import AnalysisResult, result_numbers
 from app.chat import prompts as chat_prompts
-from app.chat.sse import SSE_PING, sse_event
+from app.chat.sse import sse_event
 from app.datasets.service import get_owned
 from app.db.models import AnalysisRun, Dataset
 from app.db.session import get_sessionmaker
 from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
-from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route, stream_routed
+from app.llm.relay import relay
+from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, LLMError, Message
 
@@ -41,7 +42,6 @@ PLAN_MAX_TOKENS = 400
 MAX_TABLE_ROWS = 40
 HISTORY_TAIL = 15
 COLUMN_FIELDS = ("y", "x", "columns", "entity", "time", "value")
-_END = object()
 
 PLAN_PROMPT = """Siz EconoAI tahlil rejalashtiruvchisisiz. Foydalanuvchi savoli uchun quyidagi vositalardan
 BITTASINI tanlab, parametrlarini belgilaysiz. Hisob-kitobni o‘zingiz qilmaysiz.
@@ -69,7 +69,9 @@ Qoidalar:
 3. Statistik ahamiyatni p-qiymat bo‘yicha (0.05 darajasida) tushuntiring.
 4. Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.
 5. Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.
-6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing."""
+6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.
+7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\times) va formulalar ishlatmang. Juda kichik p-qiymatni
+   natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing."""
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",
@@ -349,31 +351,9 @@ async def _plan(runtime: LLMRuntime, p: Prepared, ds: Dataset) -> tuple[str | No
 
 
 async def _relay(plan: RoutePlan, messages: list[Message], runtime: LLMRuntime) -> AsyncIterator[Any]:
-    """Routed stream with keep-alive pings (yields SSE_PING strings, Started, ChatChunk or an exception)."""
-    queue: asyncio.Queue[Any] = asyncio.Queue()
-
-    async def produce() -> None:
-        try:
-            async for item in stream_routed(plan, messages, runtime.params(), runtime.book):
-                queue.put_nowait(item)
-        except Exception as e:  # noqa: BLE001 - forwarded to the consumer
-            queue.put_nowait(e)
-            return
-        queue.put_nowait(_END)
-
-    task = asyncio.create_task(produce())
-    try:
-        while True:
-            try:
-                item = await asyncio.wait_for(queue.get(), timeout=KEEPALIVE_SECONDS)
-            except TimeoutError:
-                yield SSE_PING
-                continue
-            if item is _END:
-                return
-            yield item
-    finally:
-        task.cancel()
+    """Routed stream with keep-alive pings (see app.llm.relay)."""
+    async for item in relay(plan, messages, runtime, KEEPALIVE_SECONDS):
+        yield item
 
 
 async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: Dataset) -> AsyncIterator[str]:

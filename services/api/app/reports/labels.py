@@ -1,0 +1,179 @@
+"""Uzbek text of DOCX reports. Mirrors the analysis labels of apps/web/src/i18n/uz.ts (keep in sync)."""
+
+TOOLS = {
+    "describe": "Tavsifiy statistika",
+    "correlation": "Korrelyatsiya",
+    "ols": "OLS regressiya",
+    "panel": "Panel regressiya (FE/RE)",
+    "forecast": "Prognoz (ARIMA/ETS)",
+}
+
+TABLES = {
+    "numeric": "Sonli ustunlar",
+    "categorical": "Matnli ustunlar",
+    "correlation": "Korrelyatsiya koeffitsientlari",
+    "p_values": "p-qiymatlar",
+    "coefficients": "Koeffitsientlar",
+    "coefficients_pooled": "Koeffitsientlar — Pooled OLS",
+    "coefficients_fe": "Koeffitsientlar — Fixed effects",
+    "coefficients_re": "Koeffitsientlar — Random effects",
+    "hausman": "Hausman testi",
+    "forecast": "Prognoz",
+    "holdout": "Tarixiy tekshiruv (holdout)",
+}
+
+COLUMNS = {
+    "column": "Ustun",
+    "count": "Soni",
+    "missing": "Bo‘sh",
+    "mean": "O‘rtacha",
+    "std": "Std. og‘ish",
+    "min": "Min",
+    "p25": "25%",
+    "median": "Mediana",
+    "p75": "75%",
+    "max": "Maks",
+    "unique": "Noyob",
+    "top": "Eng ko‘p",
+    "top_count": "Eng ko‘p (soni)",
+    "term": "O‘zgaruvchi",
+    "coef": "Koeffitsient",
+    "std_err": "Std. xato",
+    "t": "t",
+    "z": "z",
+    "p_value": "p",
+    "ci_low": "95% quyi",
+    "ci_high": "95% yuqori",
+    "statistic": "Statistika",
+    "df": "Erkinlik darajasi",
+    "period": "Davr",
+    "forecast": "Prognoz",
+    "lower": "Quyi chegara",
+    "upper": "Yuqori chegara",
+    "model": "Model",
+    "mae": "MAE",
+}
+
+SUMMARY = {
+    "dependent": "Bog‘liq o‘zgaruvchi",
+    "f_p_value": "F p-qiymati",
+    "method": "Usul",
+    "r_squared": "R²",
+    "adj_r_squared": "Tuzatilgan R²",
+    "f_statistic": "F-statistika",
+    "aic": "AIC",
+    "bic": "BIC",
+    "durbin_watson": "Durbin-Watson",
+    "strongest_pair": "Eng kuchli bog‘liqlik",
+    "strongest_r": "r",
+    "strongest_p": "p",
+    "entities": "Obyektlar",
+    "periods": "Davrlar",
+    "n_obs": "Kuzatuvlar",
+    "cov_type": "Kovariatsiya",
+    "r2_pooled": "R² (pooled)",
+    "r2_fe": "R² (FE)",
+    "r2_within_fe": "R² within (FE)",
+    "r2_re": "R² (RE)",
+    "f_pooled_stat": "F (pooled effektlar)",
+    "f_pooled_p": "F p-qiymati",
+    "hausman_stat": "Hausman statistikasi",
+    "hausman_df": "Hausman erkinlik darajasi",
+    "hausman_p": "Hausman p-qiymati",
+    "model": "Model",
+    "horizon": "Gorizont",
+    "holdout": "Tekshiruv davrlari",
+    "mae_model": "MAE (model)",
+    "mae_naive": "MAE (naive)",
+    "better_than_naive": "Naive’dan yaxshiroq",
+    "confidence": "Ishonch darajasi",
+    "rows": "Qatorlar",
+}
+
+PARAMS = {
+    "columns": "ustunlar",
+    "method": "usul",
+    "y": "bog‘liq o‘zgaruvchi",
+    "x": "mustaqil o‘zgaruvchilar",
+    "robust": "standart xatolar",
+    "log_y": "log(y)",
+    "entity": "obyekt",
+    "time": "vaqt",
+    "model": "model",
+    "time_effects": "vaqt effektlari",
+    "value": "prognoz qilinadigan ustun",
+    "horizon": "gorizont",
+    "confidence": "ishonch darajasi",
+    "cov": "kovariatsiya",
+    "constant": "konstanta",
+}
+
+MONTHS = [
+    "yanvar",
+    "fevral",
+    "mart",
+    "aprel",
+    "may",
+    "iyun",
+    "iyul",
+    "avgust",
+    "sentabr",
+    "oktabr",
+    "noyabr",
+    "dekabr",
+]
+
+YES, NO = "ha", "yo‘q"
+GENERATED_BY = "EconoAI — Iqtisodiy tahlil va ilmiy tadqiqot platformasi"
+METHOD_NOTE = (
+    "Barcha raqamlar statsmodels/linearmodels hisob-kitobidan olingan. AI sharhlaridagi raqamlar "
+    "hisob natijasi bilan avtomatik solishtirilgan; tasdiqlanmaganlari sariq rang bilan belgilangan."
+)
+SOURCE = "Ma’lumot manbai"
+PARAMETERS = "Parametrlar"
+SUMMARY_TITLE = "Asosiy ko‘rsatkichlar"
+INDICATOR, VALUE = "Ko‘rsatkich", "Qiymat"
+NOTES = "Izohlar"
+OBS = "Kuzatuvlar soni"
+DROPPED = "bo‘sh qiymat sababli chiqarilgan qatorlar"
+AI_TITLE = "AI sharhi (avtomatik yaratilgan)"
+AI_DISCLAIMER = "AI sharhi xato bo‘lishi mumkin; raqamlarni yuqoridagi jadvallardan tekshiring."
+AI_VERIFIED = "Sharhdagi {n} ta raqamning barchasi hisob natijasi bilan tasdiqlandi."
+AI_UNVERIFIED = (
+    "Diqqat: sharhdagi quyidagi raqamlar hisob natijasida yo‘q — ularga ishonmang (sariq rang bilan "
+    "belgilangan): {nums}"
+)
+AI_UNCHECKED = "Bu sharhdagi raqamlar tekshirilmagan."
+AI_NO_NUMBERS = "Sharhda tekshiriladigan raqam yo‘q."
+REFERENCES = "Foydalanilgan adabiyotlar"
+SAMPLE = "NAMUNA MA’LUMOT — haqiqiy kuzatuv emas"
+UPLOAD = "Foydalanuvchi yuklagan fayl: {filename}"
+WORLDBANK = "World Bank, World Development Indicators ({license})"
+INDICATORS = "Ko‘rsatkichlar"
+COUNTRIES = "Mamlakatlar"
+YEARS = "Yillar"
+RETRIEVED = "Olingan sana"
+ROWS = "{rows} qator"
+TABLE_CAPTION = "{n}-jadval. {name}"
+FIGURE_CAPTION = "{n}-rasm. {name}"
+CHART_NAMES = {
+    "forecast": "Prognoz va ishonch oralig‘i",
+    "correlation": "Korrelyatsiya matritsasi",
+    "ols_scatter": "Kuzatuvlar va OLS chizig‘i",
+    "coefficients": "Koeffitsientlar va 95% ishonch oralig‘i",
+}
+PAGE = "Sahifa"
+REVIEW_LABEL = "AI yaratgan adabiyotlar sharhi (tanlangan manbalar sarlavha va annotatsiyalari asosida)"
+REVIEW_OK = (
+    "Iqtiboslar tekshirildi: barcha [n] belgilari ro‘yxatdagi manbalarga mos, har bir xatboshida manba bor."
+)
+REVIEW_NO_CITATIONS = (
+    "Diqqat: sharhda birorta ham manbaga ishora yo‘q — da’volarni manbalarga bog‘lab bo‘lmaydi."
+)
+REVIEW_INVALID = "Diqqat: ro‘yxatda yo‘q manbaga ishora (sariq rang bilan belgilangan): {items}"
+REVIEW_UNCITED = "Diqqat: {n} ta xatboshida manbaga ishora yo‘q — bu da’volarni manba bilan tekshiring."
+REVIEW_NUMBERS = (
+    "Diqqat: quyidagi raqamlar manbalar annotatsiyasida yo‘q (sariq rang bilan belgilangan): {nums}"
+)
+REVIEW_UNUSED = "Sharhda ishlatilmagan manbalar soni: {n}."
+REVIEW_DISCLAIMER = "AI sharhi xato bo‘lishi mumkin; da’volarni asl manbalardan tekshiring."

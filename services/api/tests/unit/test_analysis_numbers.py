@@ -67,3 +67,11 @@ def test_scientific_notation_p_values():
     assert tokens("p = 1.99e-97 va 2,5E+3") == ["1.99e-97", "2,5E+3"]
     assert check_numbers("p-qiymati 1.99e-97, p < 0.001", [1.9873e-97]).unverified == []
     assert check_numbers("p-qiymati 3.1e-5", [1.9873e-97]).unverified == ["3.1e-5"]
+
+
+def test_times_ten_power_notation():
+    # Seen with gemma4:e4b in a panel interpretation: "$p = 3.50 \\times 10^{-24}$" for p = 3.50e-24.
+    assert tokens("p = 3.50 \\times 10^{-24}, q = 2,1 × 10^-3") == ["3.50 \\times 10^{-24}", "2,1 × 10^-3"]
+    assert check_numbers("Hausman p = 3.50 \\times 10^{-24}", [3.5029e-24]).unverified == []
+    assert check_numbers("p = 4.1 × 10^-3", [3.5029e-24]).unverified == ["4.1 × 10^-3"]
+    assert tokens("10^3 va 2 × 5") == ["10", "3", "2", "5"]  # not scientific notation: read as written

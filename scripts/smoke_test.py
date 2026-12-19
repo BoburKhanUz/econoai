@@ -6,6 +6,9 @@ Stage 1: auth (login, httpOnly cookie, CSRF, logout), SSE chat through the proxy
 privacy routing (sensitive data -> local only).
 Stage 2: search sources (Scopus not_configured without a key), PDF upload through the proxy, Docling parse
 in the worker, cited Q&A over the document (sources carry section and page), document deletion.
+Stage 3: dataset upload, OLS and forecast, SVG chart, AI interpretation with number check.
+Stage 4: reference library (save, APA/GOST formatting), AI literature review with citation check,
+DOCX report (run section with chart, references) downloaded through the proxy.
 Real academic APIs are tested separately (`pytest -m live`, CI job live-connectors).
 
 A temporary user is created and deleted again with `docker compose exec api python -m app.cli`.
@@ -388,6 +391,81 @@ if args.expect_llm:
 else:
     ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
     check("interpretation, or an Uzbek no-model message (result still stored)", ok, events[-1][:2])
+# --- stage 4: library, literature review, DOCX report ----------------------------------------------
+
+# Two real, published works (metadata as a search result would carry it). With a DOI the API asks Crossref
+# for full metadata; without network access it keeps these fields and records why (basis=search_result).
+WORKS = [
+    {
+        "source_id": "smoke-1", "title": "Remittances and Household Consumption Instability in Developing Countries",
+        "authors": [{"name": "Jean-Louis Combes"}, {"name": "Christian Ebeke"}], "year": 2011,
+        "venue": "World Development", "doi": "10.1016/j.worlddev.2010.10.006", "type": "journal-article",
+        "abstract": "This paper studies whether remittances reduce household consumption instability.",
+        "provenance": {"source": "crossref", "retrieved_at": "2026-12-19T00:00:00Z"},
+    },
+    {
+        "source_id": "smoke-2", "title": "Panel Data Econometrics", "authors": [{"name": "Donggyu Sul"}],
+        "year": 2019, "doi": "10.4324/9780429423765", "type": "book",
+        "abstract": "A textbook on panel data models with common factors.",
+        "provenance": {"source": "crossref", "retrieved_at": "2026-12-19T00:00:00Z"},
+    },
+]
+saved_ids = []
+for w in WORKS:
+    status, item, _ = call("/api/library", "POST", {"work": w}, timeout=60)
+    check(f"library: saved «{w['title'][:40]}…» ({item.get('meta_provenance', {}).get('basis')})",
+          status in (200, 201) and item["formatted"]["text"], item)
+    saved_ids.append(item["id"])
+status, lib, _ = call("/api/library?style=gost")
+check("library listed in GOST style", status == 200 and any("//" in i["formatted"]["text"] or "–" in i["formatted"]["text"]
+      for i in lib["items"]), lib)
+
+events = stream_sse("/api/library/review", {"work_ids": saved_ids, "topic": "Pul o‘tkazmalari"})
+kinds = [e for e, _, _ in events]
+check("review: SSE starts with numbered sources", kinds[:1] == ["meta"] and len(events[0][1]["sources"]) == 2, kinds)
+review_text = "".join(d["text"] for e, d, _ in events if e == "delta")
+if args.expect_llm:
+    check("review streamed by the local model and checked", "delta" in kinds and kinds[-1] == "done", kinds)
+    rc = events[-1][1]["check"]
+    print(f"INFO  review check: cited={rc['cited']} invalid={rc['invalid_markers']} "
+          f"uncited_paragraphs={len(rc['paragraphs_without_citation'])} (tiny CI model; quality not judged)")
+else:
+    ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
+    check("review, or an Uzbek no-model message", ok, events[-1][:2])
+
+sections = [
+    {"kind": "text", "heading": "Kirish", "body": "Smoke test hisoboti (sinov ma’lumotlari)."},
+    {"kind": "run", "run_id": fc["id"]},
+]
+if review_text.strip():
+    sections.append({"kind": "review", "text": review_text, "work_ids": saved_ids})
+req = urllib.request.Request(
+    args.base + "/api/reports/docx",
+    data=json.dumps({"title": "Smoke hisobot", "style": "apa", "sections": sections, "references": saved_ids}).encode(),
+    method="POST",
+    headers={"content-type": "application/json"},
+)
+try:
+    r = opener.open(req, timeout=120)
+except urllib.error.HTTPError as e:
+    r = e
+docx = r.read()
+check(
+    "DOCX report downloaded through the web proxy",
+    r.status == 200 and docx[:2] == b"PK" and len(docx) > 20_000
+    and "attachment" in r.headers.get("content-disposition", ""),
+    f"{r.status} {r.headers.get('content-type')} {len(docx)} bytes",
+)
+import io
+import zipfile
+
+with zipfile.ZipFile(io.BytesIO(docx)) as z:
+    xml = z.read("word/document.xml").decode()
+    media = [n for n in z.namelist() if n.startswith("word/media/")]
+check("report has the chart image and the reference list", media and "Foydalanilgan adabiyotlar" in xml, media)
+for item_id in saved_ids:
+    call(f"/api/library/{item_id}", "DELETE")
+
 status, _, _ = call(f"/api/datasets/{ds['id']}", "DELETE")
 check("dataset and its runs deleted", status == 204, status)
 

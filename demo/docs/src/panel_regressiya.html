@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><title>Panel ma’lumotlar bilan regressiya: metodik eslatma</title>
+<style>
+body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 12pt; line-height: 1.45; }
+h1 { font-size: 16pt; text-align: center; } h2 { font-size: 13pt; margin-top: 14pt; }
+.banner { border: 1px solid #999; padding: 6pt; font-size: 10pt; text-align: center; }
+.formula { text-align: center; font-style: italic; margin: 8pt 0; }
+li { margin-bottom: 4pt; }
+</style></head><body>
+<p class="banner">NAMOYISH UCHUN O‘QUV MATN. EconoAI jamoasi tomonidan platformani sinash uchun tayyorlangan;
+ilmiy nashr emas va unda yangi empirik natija yo‘q. Da’volar oxiridagi manbalarga bog‘langan.</p>
+
+<h1>Panel ma’lumotlar bilan regressiya: metodik eslatma</h1>
+<p style="text-align:center">O‘quv eslatma (2-namoyish hujjati)</p>
+
+<h2>1. Panel ma’lumot nima?</h2>
+<p>Panel ma’lumot bir xil obyektlarni (hududlar, korxonalar, mamlakatlar) bir necha davr davomida kuzatishdan
+hosil bo‘ladi. Har bir kuzatuv (obyekt, davr) juftligi bilan aniqlanadi va bu juftlik yagona bo‘lishi kerak.
+Masalan, 14 hudud 16 yil davomida kuzatilsa, muvozanatlangan panelda 224 ta kuzatuv bo‘ladi.
+Panel ma’lumotlar bo‘yicha asosiy darslik sifatida Baltagi [1] tavsiya etiladi.</p>
+
+<h2>2. Asosiy modellar</h2>
+<p class="formula">y<sub>it</sub> = α + β·x<sub>it</sub> + u<sub>i</sub> + ε<sub>it</sub></p>
+<p>Bu yerda i — obyekt, t — davr, u<sub>i</sub> — obyektning vaqt bo‘yicha o‘zgarmaydigan, kuzatilmaydigan
+xususiyati (masalan, hududning geografiyasi yoki tabiiy resurslari).</p>
+<ul>
+<li><b>Birlashtirilgan (pooled) OLS:</b> u<sub>i</sub> e’tiborga olinmaydi. Agar u<sub>i</sub> regressorlar bilan
+bog‘liq bo‘lsa, baholar siljigan bo‘ladi.</li>
+<li><b>Fiksirlangan ta’sirlar (fixed effects, FE):</b> har bir obyekt uchun alohida o‘zgarmas had; baholash
+obyekt ichidagi (within) o‘zgarishlarga tayanadi. u<sub>i</sub> regressorlar bilan bog‘liq bo‘lsa ham izchil.</li>
+<li><b>Tasodifiy ta’sirlar (random effects, RE):</b> u<sub>i</sub> regressorlar bilan bog‘liq emas deb faraz
+qilinadi; bu farazda FE dan samaraliroq. Mundlak [2] RE modeliga regressorlarning obyekt bo‘yicha o‘rtachalarini
+qo‘shish orqali bu farazni yumshatish mumkinligini ko‘rsatgan.</li>
+</ul>
+
+<h2>3. Hausman testi</h2>
+<p>FE va RE dan qaysi birini tanlash Hausman spetsifikatsiya testi bilan tekshiriladi [3]. Nol gipotezada
+ikkala baholovchi ham izchil, RE esa samaraliroq; muqobil gipotezada faqat FE izchil. Test statistikasi ikki
+baholar vektori orasidagi farqqa asoslanadi va xi-kvadrat taqsimotiga ega. Amaliy qoida: p-qiymat 0,05 dan
+kichik bo‘lsa, fiksirlangan ta’sirlar modeli afzal; aks holda tasodifiy ta’sirlar modeli ham izchil hisoblanadi.
+Test faqat taqqoslanadigan koeffitsiyentlar uchun hisoblanadi (o‘zgarmas had kiritilmaydi).</p>
+
+<h2>4. Standart xatolar va vaqt ta’sirlari</h2>
+<p>Bir obyektning turli yillardagi xatolari odatda o‘zaro bog‘liq bo‘ladi. Shuning uchun standart xatolarni
+obyektlar bo‘yicha klasterlash tavsiya etiladi. Barcha obyektlarga bir vaqtda ta’sir qiluvchi omillar (masalan,
+umumiy narxlar darajasi, makroiqtisodiy shoklar) bo‘lsa, modelga vaqt ta’sirlari (har yil uchun alohida had)
+qo‘shiladi. Joriy narxlardagi ko‘rsatkichlar bilan ishlaganda vaqt ta’sirlari umumiy inflyatsiyani ham
+o‘zlashtiradi.</p>
+
+<h2>5. Logarifmik spetsifikatsiya</h2>
+<p>Agar bog‘liq va mustaqil o‘zgaruvchilar natural logarifmda olinsa, koeffitsiyent elastiklik sifatida
+talqin qilinadi: x 1 foizga o‘zgarsa, y taxminan β foizga o‘zgaradi. Bu talqin sabab-oqibat emas, balki
+model doirasidagi shartli bog‘liqlikdir.</p>
+
+<h2>6. Tekshiruv ro‘yxati</h2>
+<ul>
+<li>(obyekt, davr) juftliklari takrorlanmaydimi? Bo‘sh qiymatlar qancha?</li>
+<li>O‘lchov birliklari va narxlar (joriy yoki taqqoslama) bir xilmi?</li>
+<li>Hausman testi natijasi va klasterlangan standart xatolar hisobotda ko‘rsatilganmi?</li>
+<li>Ma’lumot manbasi, yuklab olingan sana va litsenziya qayd etilganmi?</li>
+</ul>
+
+<h2>Manbalar</h2>
+<ol>
+<li>Baltagi, B. H. (2021). <i>Econometric Analysis of Panel Data</i> (6th ed.). Springer. https://doi.org/10.1007/978-3-030-53953-5</li>
+<li>Mundlak, Y. (1978). On the pooling of time series and cross section data. <i>Econometrica</i>. https://doi.org/10.2307/1913646</li>
+<li>Hausman, J. A. (1978). Specification tests in econometrics. <i>Econometrica</i>. https://doi.org/10.2307/1913827</li>
+</ol>
+</body></html>

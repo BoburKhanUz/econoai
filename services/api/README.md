@@ -15,6 +15,8 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `app/documents/` | PDF saqlash, Docling parser (lazy), bo‘laklash, embeddinglar, gibrid retrieval, iqtibosli Q&A |
 | `app/datasets/` | CSV/XLSX o‘qish va tozalash (hisobot bilan), saqlash, maxfiylik tekshiruvi |
 | `app/datasources/` | World Bank WDI: v2 API, Data360 zaxirasi, Postgres kesh |
+| `app/reports/` | DOCX hisobot: natijalar, PNG grafiklar, AI sharhi va tekshiruvi, adabiyotlar (ADR-014) |
+| `app/references/` | manbalar kutubxonasi: Crossref DOI metama’lumoti, APA 7 va GOST R 7.0.100-2018 formatlash |
 | `app/analysis/` | ekonometrika vositalari (`tools.py` registri), SVG grafiklar, natijalarni saqlash, AI yordamchi, raqam tekshiruvi |
 | `app/cli.py` | admin CLI: `create-user`, `delete-user` |
 | `app/db/` | SQLAlchemy modellar, sessiya |
@@ -53,6 +55,12 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `GET /api/analysis/runs/{id}/chart.svg` | grafik (prognoz + ishonch oralig‘i, scatter, koeffitsientlar, korrelyatsiya) |
 | `POST /api/analysis/ask` | `{dataset_id, question}` yoki `{tool, params}` → **SSE**: `meta`, `plan`, `result`, `start`, `delta`, `done` (`check`) / `error` |
 | `POST /api/analysis/runs/{id}/interpret` | mavjud natijani AI sharhlashi (**SSE**), raqam tekshiruvi saqlanadi |
+| `GET /api/library?style=apa\|gost` | saqlangan manbalar, tanlangan uslubda formatlangan |
+| `POST /api/library` | `{work}` (qidiruv natijasi) → saqlash; DOI bo‘lsa Crossref’dan to‘liq metama’lumot |
+| `POST /api/library/doi` | `{doi}` → Crossref orqali qo‘shish (404 — topilmadi, 503 — Crossref javob bermadi) |
+| `DELETE /api/library/{id}` | manbani o‘chirish |
+| `POST /api/library/review` | `{work_ids (2–20), topic?}` → AI adabiyotlar sharhi, **SSE**: `meta` (raqamlangan manbalar), `start`, `delta`, `done` (`check`) / `error` |
+| `POST /api/reports/docx` | `{title, author?, style, sections: [text\|run], references}` → `.docx` fayl (holatsiz) |
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
@@ -133,11 +141,36 @@ uv run python -m app.worker
 
 ## Ma’lumot tahlili (ADR-012, ADR-013)
 - Raqamlar faqat statsmodels/linearmodels hisobidan. Golden testlar: NIST Longley (OLS), Grunfeld (Baltagi FE/RE/pooled).
+- Panel `time_effects=true`: FE da linearmodels vaqt effektlari, pooled va RE da davr dummy o‘zgaruvchilari
+  (jadvalda ko‘rsatilmaydi) — Hausman bir xil spetsifikatsiyani solishtiradi (golden: statsmodels `C(year)`, LSDV).
 - Tozalash: o‘nlik vergul/nuqta, `%`, NA belgilari, bo‘sh qator/ustunlar — har biri hisobotda yoziladi, jimgina o‘zgartirilmaydi.
 - AI yordamchi: LLM faqat `{tool, params}` tanlaydi (registr va ustunlar bo‘yicha tekshiriladi), hisobni kod bajaradi,
   sharhdagi har bir raqam natija bilan solishtiriladi (`app/analysis/numbers.py`); tasdiqlanmaganlari foydalanuvchiga ko‘rsatiladi.
 - Maxfiy to‘plam yoki savolda shaxsiy ma’lumot → faqat lokal model. LLM bo‘lmasa vositalar qo‘lda ishlaydi.
-- World Bank: kalit kerak emas; kesh `WORLDBANK_CACHE_TTL_HOURS` (168). SIAT (stat.uz) — shartlari tekshirilmagan, qo‘shilmagan.
+- World Bank: kalit kerak emas; kesh `WORLDBANK_CACHE_TTL_HOURS` (168). SIAT (stat.uz, CC BY 4.0) — connector yo‘q,
+  faqat namoyish ma’lumotlari `scripts/make_demo_data.py` orqali (ADR-015).
+
+## Manbalar kutubxonasi (4-bosqich)
+- Qidiruv natijasi saqlanganda DOI bo‘lsa Crossref `/works/{doi}` dan jild, son, sahifa, nashriyot olinadi
+  (`meta_provenance.basis = crossref_doi`); Crossref javob bermasa qidiruv natijasining o‘z ma’lumoti ishlatiladi
+  (`basis = search_result`, `enrichment_error`). Javob `connector_cache` da saqlanadi.
+- Uslublar o‘zimizniki (`app/references/styles.py`): APA 7 va GOST R 7.0.100-2018. Sarlavha registri manbadagidek
+  qoladi. GOST yorliqlari manba tiliga qarab (kirill: Т., №, С.; lotin: Vol., No., P.); murojaat sanasi —
+  "murojaat sanasi". Testlar Crossref’ning yozib olingan javoblarida (`tests/fixtures/references/`).
+- Adabiyotlar sharhi (`app/references/review.py`): LLM faqat raqamlangan sarlavha va annotatsiyalardan yozadi.
+  Kod tekshiradi: har bir `[n]` ro‘yxatdagi manbaga mosmi, har bir mazmunli xatboshida manba bormi, raqamlar
+  annotatsiyalarda bormi. Sharh hisobotga `kind: review` bo‘limi bo‘lib kiradi; tekshiruv o‘sha paytda qayta
+  hisoblanadi, `[n]` belgilari APA da «(Muallif, yil)», GOST da umumiy ro‘yxat raqamiga aylanadi.
+  Annotatsiyasi yo‘q manbalargina tanlansa — 422. Mavzuda shaxsiy ma’lumot bo‘lsa — faqat lokal model.
+
+## DOCX hisobot (ADR-014)
+- Bo‘limlar: matn (`kind: text`), tahlil natijasi (`kind: run`) va adabiyotlar sharhi (`kind: review`). Natija bo‘limida ma’lumot manbai (provenance,
+  World Bank uchun ko‘rsatkich/mamlakat/yil va CC BY 4.0), parametrlar, jadvallar, PNG grafik, izohlar va AI sharhi bor.
+- AI sharhi «avtomatik yaratilgan» deb belgilanadi; tasdiqlanmagan raqamlar sariq, tekshiruvsiz sharh «tekshirilmagan».
+- Adabiyotlar: tanlangan manbalar + World Bank WDI (ishlatilgan bo‘lsa) + statsmodels/linearmodels; APA (alifbo,
+  osma xatboshi) yoki GOST (raqamlangan). Matnda: «(World Bank, 2026)» yoki «[n]».
+- `uv run pytest -q -m docx_render` — LibreOffice (`soffice`) va `pdftotext` bilan PDF ga aylantirish testi (CI `reports`).
+  Microsoft Word’da ochilishi lokal sinalmagan (muhitda Word yo‘q).
 
 ## Testlar
 Integratsiya testlari `TEST_DATABASE_URL` dagi bazadan foydalanadi

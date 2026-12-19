@@ -272,3 +272,27 @@ class AnalysisRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (Index("ix_analysis_runs_dataset_created", "dataset_id", "created_at"),)
+
+
+class SavedWork(Base):
+    """A work in the user's reference library (stage 4). `reference` is the normalized citation record."""
+
+    __tablename__ = "saved_works"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    key: Mapped[str] = mapped_column(String(400))  # doi:<doi> or <source>:<source_id>; unique per user
+    doi: Mapped[str | None] = mapped_column(String(300))
+    reference: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # The search result as shown (title, abstract, its own provenance); null when added by DOI only.
+    work: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Where `reference` came from: crossref lookup (source, retrieved_at, request_url) or the search result.
+    meta_provenance: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        Index("ux_saved_works_user_key", "user_id", "key", unique=True),
+        Index("ix_saved_works_user_created", "user_id", "created_at"),
+    )

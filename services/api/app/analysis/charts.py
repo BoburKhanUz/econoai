@@ -1,6 +1,7 @@
-"""Server-side charts (matplotlib → SVG) drawn only from a stored AnalysisResult (+ the dataset for scatter).
+"""Server-side charts (matplotlib: SVG for the web, PNG for DOCX) drawn only from a stored AnalysisResult
+(+ the dataset for scatter).
 
-The same renderer will serve the stage-4 DOCX report, so a chart in the UI and in a report is identical.
+The same figure is used by the DOCX report (stage 4), so a chart in the UI and in a report is identical.
 Static images: light surface, validated categorical slots 1–3, blue↔gray↔red diverging scale; identity is
 never colour-only (legend + direct labels), and the result tables in the UI are the table view.
 """
@@ -8,7 +9,7 @@ never colour-only (legend + direct labels), and the result tables in the UI are 
 import io
 import math
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal
 
 import matplotlib
 
@@ -46,6 +47,9 @@ matplotlib.rcParams.update(
 )
 
 
+ChartFormat = Literal["svg", "png"]
+
+
 class NoChart(Exception):
     """This result has nothing to draw (e.g. descriptive statistics)."""
 
@@ -59,10 +63,13 @@ def _figure(width: float = 7.5, height: float = 4.2) -> tuple[Figure, Any]:
     return fig, ax
 
 
-def _svg(fig: Figure) -> bytes:
+def _encode(fig: Figure, fmt: ChartFormat) -> bytes:
     fig.tight_layout()
     buf = io.BytesIO()
-    fig.savefig(buf, format="svg", metadata={"Date": None, "Creator": "EconoAI"})
+    if fmt == "png":  # raster for DOCX reports: same figure, 200 dpi
+        fig.savefig(buf, format="png", dpi=200, metadata={"Software": "EconoAI"})
+    else:
+        fig.savefig(buf, format="svg", metadata={"Date": None, "Creator": "EconoAI"})
     return buf.getvalue()
 
 
@@ -79,7 +86,7 @@ def _tick_positions(n: int, max_ticks: int = 12) -> list[int]:
     return list(range(0, n, step))
 
 
-def forecast_chart(r: AnalysisResult) -> bytes:
+def forecast_chart(r: AnalysisResult) -> Figure:
     hist = next((s for s in r.series if s.name == "history"), None)
     fc = next((s for s in r.series if s.name == "forecast"), None)
     if hist is None or fc is None:
@@ -115,10 +122,10 @@ def forecast_chart(r: AnalysisResult) -> bytes:
     ax.set_xticks(ticks, [labels[i] for i in ticks], rotation=0 if len(labels) <= 14 else 45)
     ax.legend(frameon=False, loc="best", fontsize=9)
     ax.set_title("Prognoz va ishonch oralig‘i", loc="left", fontsize=11, color=TEXT)
-    return _svg(fig)
+    return fig
 
 
-def coefficient_chart(r: AnalysisResult) -> bytes:
+def coefficient_chart(r: AnalysisResult) -> Figure:
     tables = [t for t in r.tables if t.name.startswith("coefficients")]
     if not tables:
         raise NoChart
@@ -160,10 +167,10 @@ def coefficient_chart(r: AnalysisResult) -> bytes:
     if len(tables) > 1:
         ax.legend(frameon=False, fontsize=9, loc="best")
     ax.set_title("Regressiya koeffitsientlari", loc="left", fontsize=11, color=TEXT)
-    return _svg(fig)
+    return fig
 
 
-def scatter_chart(r: AnalysisResult, params: dict[str, Any], frame: pd.DataFrame) -> bytes:
+def scatter_chart(r: AnalysisResult, params: dict[str, Any], frame: pd.DataFrame) -> Figure:
     """y vs the single regressor with the fitted line from the stored coefficients."""
     x_name, y_name = params["x"][0], params["y"]
     coefs = {
@@ -188,10 +195,10 @@ def scatter_chart(r: AnalysisResult, params: dict[str, Any], frame: pd.DataFrame
     ax.set_ylabel(f"log({y_name})" if params.get("log_y") else y_name)
     ax.legend(frameon=False, fontsize=9, loc="best")
     ax.set_title(f"{y_name} va {x_name}", loc="left", fontsize=11, color=TEXT)
-    return _svg(fig)
+    return fig
 
 
-def correlation_chart(r: AnalysisResult) -> bytes:
+def correlation_chart(r: AnalysisResult) -> Figure:
     t = _table(r, "correlation")
     if t is None:
         raise NoChart
@@ -222,13 +229,12 @@ def correlation_chart(r: AnalysisResult) -> bytes:
     cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
     cb.outline.set_visible(False)
     ax.set_title("Korrelyatsiya matritsasi", loc="left", fontsize=11, color=TEXT)
-    return _svg(fig)
+    return fig
 
 
-def render_chart(
+def build_figure(
     tool: str, result: dict[str, Any], params: dict[str, Any], load_frame: Callable[[], pd.DataFrame]
-) -> bytes:
-    """SVG bytes for a stored run; raises NoChart when the tool has no chart."""
+) -> Figure:
     r = AnalysisResult.model_validate(result)
     if tool == "forecast":
         return forecast_chart(r)
@@ -241,6 +247,17 @@ def render_chart(
     if tool == "panel":
         return coefficient_chart(r)
     raise NoChart
+
+
+def render_chart(
+    tool: str,
+    result: dict[str, Any],
+    params: dict[str, Any],
+    load_frame: Callable[[], pd.DataFrame],
+    fmt: ChartFormat = "svg",
+) -> bytes:
+    """SVG (web) or PNG (DOCX) bytes for a stored run; raises NoChart when the tool has no chart."""
+    return _encode(build_figure(tool, result, params, load_frame), fmt)
 
 
 def has_chart(tool: str) -> bool:

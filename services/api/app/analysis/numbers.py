@@ -22,6 +22,10 @@ _NUM = re.compile(
     re.UNICODE,
 )
 _SCI = re.compile(r"^(\d+)(?:[.,](\d+))?[eE]([-+\u2212]?\d+)$")
+# "3.50 × 10^-24", "3.50 \times 10^{-24}" (LaTeX), "3,5·10^-4": one number in scientific notation.
+_SCI_TIMES = re.compile(
+    r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(?:×|\*|·|\\times|\\cdot)\s*10\s*\^\s*\{?\s*([-+\u2212]?\d+)\s*\}?"
+)
 CONVENTIONAL = (0.001, 0.01, 0.05, 0.1)
 SMALL_INT_MAX = 10
 
@@ -64,12 +68,19 @@ def _parse(token: str) -> tuple[tuple[float, int], ...]:
 
 
 def extract_numbers(text: str) -> list[Number]:
-    out = []
-    for m in _NUM.finditer(text or ""):
+    text = text or ""
+    found: list[tuple[int, Number]] = []
+    for m in _SCI_TIMES.finditer(text):
+        cands = _parse(f"{m.group(1)}e{m.group(2)}")
+        if cands:
+            found.append((m.start(), Number(m.group(0), cands)))
+    # Blank the "a × 10^b" spans so their parts are not read again as separate numbers.
+    rest = _SCI_TIMES.sub(lambda m: " " * len(m.group(0)), text)
+    for m in _NUM.finditer(rest):
         cands = _parse(m.group(0))
         if cands:
-            out.append(Number(m.group(0), cands))
-    return out
+            found.append((m.start(), Number(m.group(0), cands)))
+    return [n for _, n in sorted(found, key=lambda x: x[0])]
 
 
 def _matches(value: float, decimals: int, allowed: Iterable[float]) -> bool:
