@@ -15,8 +15,10 @@ def _clear_caches():
     from app.core.config import get_settings
     from app.db.session import get_engine
     from app.llm.runtime import get_llm_runtime
+    from app.search.deps import get_connectors
 
     get_settings.cache_clear()
     get_engine.cache_clear()
     get_llm_runtime.cache_clear()
+    get_connectors.cache_clear()
     yield
