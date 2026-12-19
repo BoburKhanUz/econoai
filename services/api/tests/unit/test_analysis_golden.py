@@ -79,3 +79,32 @@ def test_panel_matches_baltagi_grunfeld(grunfeld_df):
     assert res.summary["entities"] == 10 and res.summary["periods"] == 20 and res.n_obs == 200
     # Hausman: computed, valid range. (No published reference value is asserted here.)
     assert res.summary["hausman_df"] == 2 and 0 <= res.summary["hausman_p"] <= 1
+
+
+def test_panel_time_effects_in_every_model(grunfeld_df):
+    """time_effects=True: pooled and RE get period dummies too, so FE/RE/Hausman compare one specification.
+
+    Reference: statsmodels OLS with year dummies (pooled) and with firm + year dummies (two-way FE, LSDV).
+    """
+    res = run_tool(
+        "panel",
+        grunfeld_df,
+        {
+            "y": "invest",
+            "x": ["value", "capital"],
+            "entity": "firm",
+            "time": "year",
+            "model": "compare",
+            "time_effects": True,
+        },
+    )
+    pooled = sm.OLS.from_formula("invest ~ value + capital + C(year)", grunfeld_df).fit()
+    lsdv = sm.OLS.from_formula("invest ~ value + capital + C(firm) + C(year)", grunfeld_df).fit()
+    got_pooled, got_fe = coefs(res, "coefficients_pooled"), coefs(res, "coefficients_fe")
+    for term in ("value", "capital"):
+        assert got_pooled[term][0] == pytest.approx(pooled.params[term], rel=1e-8)
+        assert got_fe[term][0] == pytest.approx(lsdv.params[term], rel=1e-8)
+    assert set(coefs(res, "coefficients_re")) == {"const", "value", "capital"}  # dummies not shown
+    assert set(got_pooled) == {"const", "value", "capital"}
+    assert res.summary["hausman_df"] == 2 and 0 <= res.summary["hausman_p"] <= 1
+    assert any("Vaqt effektlari barcha modellarga" in n for n in res.notes)
