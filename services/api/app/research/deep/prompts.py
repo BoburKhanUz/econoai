@@ -93,6 +93,11 @@ def synthesis_messages(
 def problems(check: dict[str, Any], allowed: list[int]) -> list[str]:
     """Concrete, deterministic list of what the checker found (fed back to the model in revise)."""
     out: list[str] = []
+    if check.get("truncated"):
+        out.append(
+            "Matn javob uzunligi chegarasida uzilib qoldi. "
+            "Qisqaroq yozing va oxirgi gapni oxirigacha tugating."
+        )
     if check.get("no_citations"):
         out.append("Matnda birorta ham manbaga ishora yo‘q.")
     if check.get("invalid_markers"):

@@ -13,7 +13,15 @@ from app.llm.router import ProviderHealthBook
 from app.llm.runtime import LLMRuntime
 from app.research.deep import prompts as P
 from app.research.deep.checks import check_part
-from app.research.deep.graph import DeepResearchError, Deps, Limits, parse_plan, run_deep_research
+from app.research.deep.graph import (
+    DeepResearchError,
+    Deps,
+    Limits,
+    clean_text,
+    cut_incomplete,
+    parse_plan,
+    run_deep_research,
+)
 from tests.fakes import FakeProvider
 
 QUESTION = "Pul o‘tkazmalari O‘zbekistonda uy xo‘jaliklari iste’moli va kambag‘allikka qanday ta’sir qiladi?"
@@ -310,6 +318,77 @@ def test_worse_revision_is_dropped():
     result, _ = run(Script(section=section, revise=lambda m: worse))
     for p in (p for p in result["parts"] if p["kind"] == "section"):
         assert "47.3" in p["text"] and p["revisions"] == 2 and not p["check"]["ok"]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "Kirish\n\nMatn [1].",
+        "## Kirish\nMatn [1].",
+        "**Kirish**\n\nMatn [1].",
+        "Turli Sektorlardagi Investitsiyalarning Ta’siri\n\nMatn [1].",
+        "*\nKirish\nMatn [1].\n\n---",
+    ],
+)
+def test_clean_text_drops_repeated_title_and_stray_markers(raw):
+    assert clean_text(raw, "Kirish") == "Matn [1]."
+
+
+def test_clean_text_matches_heading_across_apostrophe_variants():
+    heading = "Investitsiyalarning umumiy taʼsiri qanday baholanadi?"
+    raw = "Investitsiyalarning umumiy ta’siri qanday baholanadi?\nMatn [1]."
+    assert clean_text(raw, heading) == "Matn [1]."
+
+
+def test_clean_text_keeps_real_first_paragraphs():
+    for raw in (
+        "Iste’mol oshgan [1].\nIkkinchi gap [2].",
+        "Quyidagi omillar muhim:\n- investitsiya [1]",
+        "Bitta qatorli matn",
+    ):
+        assert clean_text(raw, "Kirish") == raw
+
+
+def test_cut_incomplete_drops_an_unfinished_last_sentence():
+    assert (
+        cut_incomplete("Birinchi gap [1]. Ikkinchi gap tugadi [2].")
+        == "Birinchi gap [1]. Ikkinchi gap tugadi [2]."
+    )
+    assert cut_incomplete("Birinchi gap [1]. Ochiq savol sifatida, invest") == "Birinchi gap [1]."
+    assert cut_incomplete("Nuqtasiz matn") == "Nuqtasiz matn"
+
+
+CUT = "Ushbu hisobot pul o‘tkazmalarining ta’sirini ko‘rib chiqadi [1, 2]. Ochiq savol sifatida, invest"
+
+
+def test_truncated_part_is_revised_with_a_concrete_problem():
+    # FakeProvider reports len(text) output tokens, so a reply of >= 60 characters hits the limit
+    limits = Limits(synthesis_tokens=len(CUT))
+    script = Script(
+        synthesis=lambda kind: CUT if kind == "conclusion" else "Qisqa kirish [1].",
+        revise=lambda m: "Qisqa xulosa [2].",
+    )
+    result, llm = run(script, limits=limits)
+    conclusion = result["parts"][-1]
+    assert conclusion["revisions"] == 1 and conclusion["check"]["ok"] is True
+    assert conclusion["text"] == "Qisqa xulosa [2]."
+    assert result["check"]["ok"] is True
+    assert len(result["warnings"]) == 1 and "Markaziy Osiyoda" in result["warnings"][0]
+    revise_prompt = [c for c in llm.calls if c[-1].content.startswith("Tekshiruv matnda")][0][-1].content
+    assert "uzilib qoldi" in revise_prompt
+
+
+def test_part_that_stays_truncated_is_cut_and_flagged():
+    limits = Limits(synthesis_tokens=len(CUT))
+    script = Script(
+        synthesis=lambda kind: CUT if kind == "conclusion" else "Qisqa kirish [1].", revise=lambda m: CUT
+    )
+    result, _ = run(script, limits=limits)
+    conclusion = result["parts"][-1]
+    assert conclusion["text"] == "Ushbu hisobot pul o‘tkazmalarining ta’sirini ko‘rib chiqadi [1, 2]."
+    assert conclusion["check"]["truncated"] is True and conclusion["check"]["ok"] is False
+    assert result["check"]["ok"] is False and result["check"]["failed_parts"] == ["Xulosa"]
+    assert any("«Xulosa» qismi" in w and "uzilib qoldi" in w for w in result["warnings"])
 
 
 def test_marker_to_another_sub_questions_source_is_invalid():
