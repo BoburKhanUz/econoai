@@ -9,6 +9,8 @@ in the worker, cited Q&A over the document (sources carry section and page), doc
 Stage 3: dataset upload, OLS and forecast, SVG chart, AI interpretation with number check.
 Stage 4: reference library (save, APA/GOST formatting), AI literature review with citation check,
 DOCX report (run section with chart, references) downloaded through the proxy.
+Stage 5: method catalogue, deterministic hypothesis test, methodology, evidence-based recommendations,
+topic proposals from OpenAlex trends (network; unreachable OpenAlex is only a warning).
 Real academic APIs are tested separately (`pytest -m live`, CI job live-connectors).
 
 A temporary user is created and deleted again with `docker compose exec api python -m app.cli`.
@@ -463,6 +465,59 @@ with zipfile.ZipFile(io.BytesIO(docx)) as z:
     xml = z.read("word/document.xml").decode()
     media = [n for n in z.namelist() if n.startswith("word/media/")]
 check("report has the chart image and the reference list", media and "Foydalanilgan adabiyotlar" in xml, media)
+# --- stage 5: research assistants -------------------------------------------------------------------
+
+status, methods, _ = call("/api/research/methods")
+check("method catalogue with verified DOIs", status == 200 and all(m["refs"] for m in methods)
+      and any(m["available"] for m in methods), methods)
+status, ht, _ = call(
+    "/api/research/hypotheses/test", "POST",
+    {"dataset_id": ds["id"], "statement": "Pul massasi inflyatsiyani oshiradi", "y": "Inflyatsiya",
+     "x_main": "Pul massasi", "expected_sign": "+", "tool": "ols"},
+    timeout=60,
+)
+check("hypothesis test: verdict computed from the OLS coefficient",
+      status == 200 and ht["verdict"]["status"] == "supported" and ht["run"]["origin"] == "hypothesis", ht)
+status, meth, _ = call(
+    "/api/research/methodology", "POST",
+    {"question": "Pul massasi inflyatsiyaga qanday ta’sir qiladi?", "dataset_id": ds["id"]}, timeout=300,
+)
+if status == 200:
+    check("methodology: catalogue methods and validated hypotheses",
+          all(m["refs"] for m in meth["methods"]) and all(h["h0"] for h in meth["hypotheses"]), meth)
+elif args.expect_llm and status == 502:
+    print("WARN  methodology: the model's JSON was unusable after one repair (tiny CI model; quality not judged)")
+else:
+    check("methodology, or an Uzbek no-model message", not args.expect_llm and status == 503, (status, meth))
+
+events = stream_sse("/api/research/recommendations",
+                    {"run_id": run["id"], "work_ids": saved_ids, "question": "Inflyatsiyani qanday pasaytirish mumkin?"})
+kinds = [e for e, _, _ in events]
+check("recommendations: SSE starts with the run and numbered sources",
+      kinds[:1] == ["meta"] and events[0][1]["run"]["id"] == run["id"], kinds)
+if args.expect_llm:
+    check("recommendations streamed and checked", kinds[-1] == "done", kinds)
+    rc = events[-1][1]["check"]
+    print(f"INFO  recommendations check: uses_result={rc['uses_result']} cited={rc['cited']} "
+          f"unverified={rc['numbers']['unverified']} (tiny CI model; quality not judged)")
+else:
+    ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
+    check("recommendations, or an Uzbek no-model message", ok, events[-1][:2])
+
+# Topics call the real OpenAlex API (network): an unavailable source is a warning, not a failure.
+events = stream_sse("/api/research/topics", {"area": "Pul o‘tkazmalari va iste’mol", "search_text": "remittances consumption"})
+kinds = [e for e, _, _ in events]
+if kinds and kinds[-1] == "error" and events[-1][1]["code"] == "source_unavailable":
+    print("WARN  topics: OpenAlex unreachable from this environment")
+else:
+    meta = next((d for e, d, _ in events if e == "meta"), None)
+    check("topics: OpenAlex yearly trend with provenance, current year partial",
+          meta is not None and meta["trend"]["years"][-1]["partial"] and meta["trend"]["provenance"]["source"] == "openalex",
+          kinds)
+    if args.expect_llm and meta and meta["sources"]:
+        check("topic proposals streamed and checked", kinds[-1] == "done", kinds)
+
+
 for item_id in saved_ids:
     call(f"/api/library/{item_id}", "DELETE")
 

@@ -8,7 +8,7 @@
 > **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
 > RTX 3060 dagi tezlik va bulutli API bilan solishtirish **hali o‘lchanmagan**.
 
-## 0. Joriy holat (4-bosqich, `feature/reports`)
+## 0. Joriy holat (5-bosqich, `feature/research`)
 
 | Qism | Holat |
 |---|---|
@@ -41,6 +41,10 @@
 | AI adabiyotlar sharhi: tanlangan manbalar annotatsiyasi → [n] iqtiboslar → tekshiruv | ✅ amalga oshirilgan (oddiy funksiya, LangGraph emas); `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU, ~15 daqiqa) |
 | Web: `/reports` (kutubxona, sharh, hisobot) | ✅ amalga oshirilgan |
 | Namoyish: 3 senariy skripti, o‘zbekcha qo‘llanma | ✅ amalga oshirilgan (`scripts/demo_scenarios.py`, `docs/user-guide/`) |
+| Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi |
+| Metodologiya (A5) va gipotezalar (A6): usullar katalogi (Crossref da tekshirilgan DOI), LLM faqat id/ustun tanlaydi, H0/H1 va parametrlar kodda | ✅ amalga oshirilgan; katalogdagi 4 usul EconoAI da hisoblanmaydi (birlik ildiz, kointegratsiya, VAR/Granger, DiD) — UI da shunday ko‘rsatiladi |
+| Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan |
+| Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 
@@ -312,6 +316,10 @@ LangGraph faqat `research/` ichida. Agar spike open_deep_research moslashuvi kut
 | `POST /api/datasets`, `POST /api/analyses` | ma’lumot va tahlil |
 | `GET/POST /api/library`, `POST /api/library/doi`, `POST /api/library/review` (SSE) | kutubxona, iqtiboslar, adabiyotlar sharhi |
 | `POST /api/reports/docx` | DOCX hisobot (saqlanmaydi, darhol yuklab olinadi) |
+| `POST /api/research/topics` (SSE) | mavzu takliflari: OpenAlex trendi va manbalar asosida |
+| `GET /api/research/methods`, `POST /api/research/methodology` | usullar katalogi; usul, tadqiqot savollari va gipotezalar |
+| `POST /api/research/hypotheses/test` | gipotezani haqiqiy hisob bilan tekshirish (deterministik xulosa) |
+| `POST /api/research/recommendations` (SSE) | tahlil natijasi [R] va manbalar [n] asosida tavsiyalar |
 | `GET /api/jobs/{id}/events` (SSE) | vazifa holati |
 | `GET /api/system/status` | LLM profillari va connectorlar holati |
 
