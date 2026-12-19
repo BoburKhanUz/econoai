@@ -101,8 +101,11 @@ export function RunCard({
   onInterpret,
   onDelete,
   busy,
+  focused = false,
 }: {
   run: AnalysisRun;
+  /** Opened through a link (e.g. from a hypothesis test): outlined. */
+  focused?: boolean;
   live?: LiveInterpretation;
   onInterpret: (run: AnalysisRun) => void;
   onDelete: (run: AnalysisRun) => void;
@@ -117,7 +120,7 @@ export function RunCard({
   const summary = r ? Object.entries(r.summary).filter(([, v]) => v !== null && v !== undefined) : [];
 
   return (
-    <article className="run" data-testid="run">
+    <article className={focused ? "run run-focused" : "run"} id={`run-${run.id}`} data-testid="run">
       <header className="run-head">
         <div>
           <strong>{t.tools[run.tool] ?? run.tool}</strong>{" "}

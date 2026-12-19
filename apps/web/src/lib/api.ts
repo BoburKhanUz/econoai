@@ -195,7 +195,7 @@ export interface AnalysisRun {
   params: Record<string, unknown>;
   result: AnalysisResult | null;
   error: string | null;
-  origin: "manual" | "assistant";
+  origin: "manual" | "assistant" | "hypothesis";
   question: string | null;
   interpretation: string | null;
   interpretation_meta: {
@@ -253,6 +253,98 @@ export interface ReportSpec {
   sections: ReportSection[];
   references: string[];
   include_software: boolean;
+}
+
+export type Locality = "local" | "cloud";
+
+export interface TrendYear {
+  year: number;
+  count: number;
+  partial: boolean;
+}
+
+export interface TopicTrend {
+  years: TrendYear[];
+  total: number;
+  growth: { from_year: number; to_year: number; from_count: number; to_count: number; change_pct: number } | null;
+  provenance: { source: string; retrieved_at: string; request_url: string | null; cached: boolean };
+}
+
+export interface MethodRef {
+  citation: string;
+  doi: string;
+  url: string;
+}
+
+export interface ResearchMethod {
+  id: string;
+  name: string;
+  when: string;
+  data: string;
+  tool: string | null;
+  available: boolean;
+  refs: MethodRef[];
+  why?: string;
+}
+
+/** Hypothesis fields the backend validated against the dataset; sent back as is to test it. */
+export interface HypothesisSpec {
+  statement: string;
+  y: string;
+  x_main: string;
+  controls: string[];
+  expected_sign: "+" | "-";
+  tool: "ols" | "panel";
+  entity: string | null;
+  time: string | null;
+}
+
+export interface Hypothesis {
+  n: number;
+  statement: string;
+  h0: string;
+  h1: string;
+  y: string;
+  x_main: string;
+  expected_sign: "+" | "-";
+  testable: boolean;
+  tool: "ols" | "panel" | null;
+  params: Record<string, unknown> | null;
+  corrections?: string[];
+  spec: HypothesisSpec | null;
+}
+
+export interface MethodologyResult {
+  methods: ResearchMethod[];
+  research_questions: string[];
+  hypotheses: Hypothesis[];
+  dropped: string[];
+  check: NumberCheck;
+  dataset: { id: string; title: string } | null;
+  local_only: boolean;
+  privacy_findings: string[];
+  llm: { provider: string; model: string; locality: Locality; attempts: number };
+}
+
+export type VerdictStatus = "supported" | "opposite" | "not_significant" | "not_estimated";
+
+export interface HypothesisTestResult {
+  run: AnalysisRun;
+  h0: string;
+  h1: string;
+  corrections: string[];
+  verdict: {
+    status: VerdictStatus;
+    label: string;
+    coef: number | null;
+    p_value: number | null;
+    model: string | null;
+    model_reason: string | null;
+    alpha: number;
+    term: string;
+    expected_sign: "+" | "-";
+    explanation: string;
+  };
 }
 
 /** Error carrying the backend's Uzbek `detail` message and HTTP status. */
@@ -363,6 +455,12 @@ export const api = {
   deleteRun: (id: number) => request<void>(`/api/analysis/runs/${id}`, { method: "DELETE" }),
   chartUrl: (id: number) => `/api/analysis/runs/${id}/chart.svg`,
   allRuns: () => request<AnalysisRun[]>("/api/analysis/runs"),
+
+  researchMethods: () => request<ResearchMethod[]>("/api/research/methods"),
+  methodology: (body: { question: string; dataset_id?: string }, signal?: AbortSignal) =>
+    request<MethodologyResult>("/api/research/methodology", { ...json("POST", body), signal }),
+  testHypothesis: (spec: HypothesisSpec, dataset_id: string, alpha: number, signal?: AbortSignal) =>
+    request<HypothesisTestResult>("/api/research/hypotheses/test", { ...json("POST", { ...spec, dataset_id, alpha }), signal }),
 
   library: (style: CitationStyle) => request<{ style: CitationStyle; items: SavedWork[] }>(`/api/library?style=${style}`),
   saveWork: (work: Work, style: CitationStyle = "apa") =>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { CheckSummary } from "@/components/CheckSummary";
 import { Highlighted } from "@/components/analysis/RunCard";
 import { uz } from "@/i18n/uz";
 import {
@@ -67,38 +68,6 @@ function Formatted({ segments }: { segments: [string, boolean][] }) {
     <>
       {segments.map(([text, italic], i) => (italic ? <em key={i}>{text}</em> : <span key={i}>{text}</span>))}
     </>
-  );
-}
-
-function CheckSummary({ check }: { check: ReviewCheck }) {
-  const unverified = check.numbers.unverified;
-  return (
-    <div className="review-check" data-testid="review-check">
-      {check.no_citations && (
-        <p className="warning" role="alert">
-          {t.checkNoCitations}
-        </p>
-      )}
-      {check.invalid_markers.length > 0 && (
-        <p className="warning" role="alert">
-          {t.checkInvalid(check.invalid_markers.join(", "))}
-        </p>
-      )}
-      {check.paragraphs_without_citation.length > 0 && (
-        <p className="warning" role="alert">
-          {t.checkUncited(check.paragraphs_without_citation.length)}
-        </p>
-      )}
-      {unverified.length > 0 && (
-        <p className="warning" role="alert">
-          {t.checkNumbers(unverified.join(", "))}
-        </p>
-      )}
-      {check.ok && <p className="ok small">✓ {t.checkOk}</p>}
-      {check.uncited_sources.length > 0 && (
-        <p className="muted small">{t.checkUnused(check.uncited_sources.map((n) => `[${n}]`).join(", "))}</p>
-      )}
-    </div>
   );
 }
 
