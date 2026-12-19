@@ -137,6 +137,77 @@ export interface DocumentInfo {
   created_at: string;
 }
 
+export type ColumnType = "integer" | "numeric" | "datetime" | "text";
+
+export interface DatasetColumn {
+  name: string;
+  original: string;
+  type: ColumnType;
+  missing: number;
+  invalid: number;
+  note: string | null;
+}
+
+export interface DatasetInfo {
+  id: string;
+  title: string;
+  source: "upload" | "worldbank";
+  filename: string | null;
+  size_bytes: number | null;
+  sheet: string | null;
+  rows: number;
+  columns: DatasetColumn[];
+  report: string[];
+  provenance: Record<string, unknown> | null;
+  confidential: boolean;
+  confidential_reason: "user" | "sensitive_data" | null;
+  created_at: string;
+  preview?: (string | number | boolean | null)[][];
+}
+
+export type ToolName = "describe" | "correlation" | "ols" | "panel" | "forecast";
+
+export interface ResultTable {
+  name: string;
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+}
+
+export interface AnalysisResult {
+  tool: ToolName;
+  summary: Record<string, string | number | boolean | null>;
+  tables: ResultTable[];
+  notes: string[];
+  n_obs: number | null;
+  dropped_rows: number;
+}
+
+export interface NumberCheck {
+  checked: number;
+  verified: string[];
+  unverified: string[];
+}
+
+export interface AnalysisRun {
+  id: number;
+  dataset_id: string;
+  tool: ToolName;
+  params: Record<string, unknown>;
+  result: AnalysisResult | null;
+  error: string | null;
+  origin: "manual" | "assistant";
+  question: string | null;
+  interpretation: string | null;
+  interpretation_meta: {
+    provider: string | null;
+    model: string | null;
+    locality: "local" | "cloud" | null;
+    check: NumberCheck;
+  } | null;
+  has_chart: boolean;
+  created_at: string;
+}
+
 /** Error carrying the backend's Uzbek `detail` message and HTTP status. */
 export class ApiError extends Error {
   constructor(
@@ -221,6 +292,29 @@ export const api = {
   updateDocument: (id: string, patch: { title?: string; confidential?: boolean }) =>
     request<DocumentInfo>(`/api/documents/${id}`, json("PATCH", patch)),
   deleteDocument: (id: string) => request<void>(`/api/documents/${id}`, { method: "DELETE" }),
+
+  datasets: () => request<DatasetInfo[]>("/api/datasets"),
+  dataset: (id: string) => request<DatasetInfo>(`/api/datasets/${id}`),
+  /** The CSV/XLSX file is sent as the raw request body (no multipart). */
+  uploadDataset: (file: File, confidential: boolean) => {
+    const q = new URLSearchParams({ filename: file.name, confidential: String(confidential) });
+    return request<DatasetInfo>(`/api/datasets?${q}`, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": "application/octet-stream" },
+    });
+  },
+  importWorldBank: (body: { indicators: string[]; countries: string[]; year_from: number; year_to: number }) =>
+    request<DatasetInfo>("/api/datasets/worldbank", json("POST", body)),
+  updateDataset: (id: string, patch: { title?: string; confidential?: boolean }) =>
+    request<DatasetInfo>(`/api/datasets/${id}`, json("PATCH", patch)),
+  deleteDataset: (id: string) => request<void>(`/api/datasets/${id}`, { method: "DELETE" }),
+
+  runs: (datasetId: string) => request<AnalysisRun[]>(`/api/analysis/runs?dataset_id=${datasetId}`),
+  runTool: (dataset_id: string, tool: ToolName, params: Record<string, unknown>) =>
+    request<AnalysisRun>("/api/analysis/runs", json("POST", { dataset_id, tool, params })),
+  deleteRun: (id: number) => request<void>(`/api/analysis/runs/${id}`, { method: "DELETE" }),
+  chartUrl: (id: number) => `/api/analysis/runs/${id}/chart.svg`,
 };
 
 export { errorFrom };

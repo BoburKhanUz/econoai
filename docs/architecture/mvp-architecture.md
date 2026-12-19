@@ -8,7 +8,7 @@
 > **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
 > RTX 3060 dagi tezlik va bulutli API bilan solishtirish **hali o‘lchanmagan**.
 
-## 0. Joriy holat (2-bosqich, `feature/search-pdf`)
+## 0. Joriy holat (3-bosqich, `feature/analysis`)
 
 | Qism | Holat |
 |---|---|
@@ -29,7 +29,14 @@
 | So‘rov generatori (LLM tushunchalar → kod so‘rovlar) | ✅ amalga oshirilgan |
 | PDF → Docling (worker image) → bo‘laklar (bo‘lim, sahifa) → FTS + pgvector → [n] iqtibosli javob | ✅ amalga oshirilgan; OCR o‘chiq; embedding `EMBEDDING_MODEL` bilan |
 | Web: `/search`, `/documents` | ✅ amalga oshirilgan |
-| Tahlil (ekonometrika), hisobotlar | ⏳ 3–4-bosqichlar |
+| Ma’lumotlar to‘plami: CSV/XLSX yuklash, tozalash hisoboti, maxfiylik tekshiruvi (ADR-013) | ✅ amalga oshirilgan |
+| World Bank WDI: v2 + Data360 zaxirasi, Postgres kesh, provenance (ADR-013) | ✅ amalga oshirilgan (v2 ma’lumot endpointi sinov kunlari 502 — Data360 orqali ishlaydi; mamlakat nomi bo‘lmasa ISO3) |
+| Ekonometrika: tavsifiy, korrelyatsiya, OLS, panel FE/RE + Hausman, ARIMA/ETS (ADR-012) | ✅ amalga oshirilgan; golden testlar: NIST Longley, Grunfeld (Baltagi) |
+| SVG grafiklar (matplotlib, server tomonida) | ✅ amalga oshirilgan |
+| AI tahlil yordamchisi: JSON reja → hisob → sharh → raqam tekshiruvi | ✅ amalga oshirilgan; `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU), CI da kichik model |
+| Web: `/analysis` | ✅ amalga oshirilgan |
+| SIAT (stat.uz) | ⏳ foydalanish shartlari tekshirilmagan — qo‘shilmagan |
+| Hisobotlar (DOCX) | ⏳ 4-bosqich |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 

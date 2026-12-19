@@ -1,0 +1,101 @@
+"""World Bank import endpoint on real PostgreSQL; the HTTP side is an httpx MockTransport serving a
+recorded Data360 response (tests/fixtures/datasources), so no network is used."""
+
+import json
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app.auth.service import create_user
+from app.datasources import service as wb_service
+from app.datasources.worldbank import WorldBankClient
+from app.main import create_app
+
+pytestmark = pytest.mark.integration
+PW = "wb-test-parol-1"
+FIX = Path(__file__).parent.parent / "fixtures" / "datasources"
+DATA360 = json.loads((FIX / "wb_data360_cpi_uzb_kaz.json").read_text())
+V2_INDICATOR = json.loads((FIX / "wb_v2_indicator_cpi.json").read_text())
+
+
+@pytest.fixture
+def env(session, tmp_path, monkeypatch):
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path))
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    session.execute(text("TRUNCATE connector_cache"))
+    session.commit()
+    create_user(session, "wb@uni.uz", PW)
+    calls: list[str] = []
+    mode = {"down": False}
+
+    def handler(r: httpx.Request):
+        calls.append(str(r.url))
+        if mode["down"]:
+            return httpx.Response(503)
+        if r.url.host == "api.worldbank.org" and "/country/" in r.url.path:
+            return httpx.Response(502, text="<html>bad gateway</html>")
+        if r.url.host == "api.worldbank.org":
+            return httpx.Response(200, json=V2_INDICATOR)
+        return httpx.Response(200, json=DATA360)
+
+    fake = WorldBankClient(user_agent="EconoAI/0.1 (test)", retries=0, transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(wb_service, "client_from_settings", lambda: fake)
+    return calls, mode
+
+
+def login():
+    c = TestClient(create_app())
+    assert c.post("/api/auth/login", json={"email": "wb@uni.uz", "password": PW}).status_code == 200
+    return c
+
+
+BODY = {"indicators": ["fp.cpi.totl.zg"], "countries": ["uzb", "KAZ"], "year_from": 2015, "year_to": 2020}
+
+
+def test_requires_login(env):
+    assert TestClient(create_app()).post("/api/datasets/worldbank", json=BODY).status_code == 401
+
+
+def test_import_creates_dataset_with_provenance_then_uses_cache(env):
+    calls, mode = env
+    c = login()
+    r = c.post("/api/datasets/worldbank", json=BODY)
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["source"] == "worldbank" and d["rows"] == 12
+    assert [col["name"] for col in d["columns"]] == ["iso3", "country", "year", "FP.CPI.TOTL.ZG"]
+    prov = d["provenance"]
+    assert prov["is_sample"] is False and prov["endpoints"] == ["data360"] and prov["license"] == "CC BY 4.0"
+    assert prov["cached"] is False and prov["indicators"] == {
+        "FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)"
+    }
+    assert any("World Bank" in line and "CC BY 4.0" in line for line in d["report"])
+    first = next(row for row in d["preview"] if row[0] == "KAZ")
+    assert first[2] == 2015
+
+    # Second identical import is served from the Postgres cache, even with the API down.
+    n = len(calls)
+    mode["down"] = True
+    r2 = c.post("/api/datasets/worldbank", json=BODY)
+    assert r2.status_code == 201, r2.text
+    assert len(calls) == n and r2.json()["provenance"]["cached"] is True
+    assert r2.json()["preview"] == d["preview"]
+
+
+def test_service_down_returns_502_in_uzbek(env):
+    _, mode = env
+    mode["down"] = True
+    r = login().post("/api/datasets/worldbank", json=BODY)
+    assert r.status_code == 502 and "World Bank" in r.json()["detail"]
+
+
+def test_bad_inputs(env):
+    c = login()
+    assert c.post("/api/datasets/worldbank", json={**BODY, "countries": ["UZ"]}).status_code == 422
+    assert c.post("/api/datasets/worldbank", json={**BODY, "year_from": 2021}).status_code == 422
+    assert c.post("/api/datasets/worldbank", json={**BODY, "indicators": ["A.B"] * 6}).status_code == 422

@@ -325,6 +325,72 @@ check(
 status, _, _ = call(f"/api/documents/{doc['id']}", "DELETE")
 check("document deleted", status == 204, status)
 
+# --- stage 3: datasets, econometrics, charts, AI assistant -----------------------------------------
+
+# Synthetic test series generated here (not real statistics; deleted at the end of the smoke test).
+rows = ["Yil;Inflyatsiya;Pul massasi"]
+for i, year in enumerate(range(2001, 2021)):
+    m = 10 + i + (i % 3) * 0.7
+    rows.append(f"{year};{2 + 0.35 * m + (i % 4) * 0.3:.2f};{m:.1f}".replace(".", ","))
+req = urllib.request.Request(
+    args.base + "/api/datasets?filename=smoke_sinov.csv",
+    data=("\n".join(rows) + "\n").encode(),
+    method="POST",
+    headers={"content-type": "application/octet-stream"},
+)
+try:
+    r = opener.open(req, timeout=60)
+except urllib.error.HTTPError as e:
+    r = e
+ds = json.loads(r.read().decode())
+types = {c["name"]: c["type"] for c in ds.get("columns", [])}
+check(
+    "CSV dataset upload: decimal commas parsed, types detected",
+    r.status == 201 and ds["rows"] == 20 and types == {"Yil": "integer", "Inflyatsiya": "numeric", "Pul massasi": "numeric"},
+    ds,
+)
+status, run, _ = call(
+    "/api/analysis/runs", "POST",
+    {"dataset_id": ds["id"], "tool": "ols", "params": {"y": "Inflyatsiya", "x": ["Pul massasi"]}},
+    timeout=60,
+)
+coefs = {row[0]: row[1] for row in run["result"]["tables"][0]["rows"]} if status == 201 else {}
+check("OLS computed by statsmodels and stored", status == 201 and 0.2 < coefs.get("Pul massasi", 0) < 0.5, run)
+status, fc, _ = call(
+    "/api/analysis/runs", "POST",
+    {"dataset_id": ds["id"], "tool": "forecast", "params": {"value": "Inflyatsiya", "time": "Yil", "horizon": 3}},
+    timeout=120,
+)
+periods = [row[0] for row in fc["result"]["tables"][0]["rows"]] if status == 201 else []
+check("forecast with confidence interval", status == 201 and periods == [2021, 2022, 2023], fc)
+try:
+    r = opener.open(urllib.request.Request(args.base + f"/api/analysis/runs/{fc['id']}/chart.svg"), timeout=60)
+    svg, ctype = r.read().decode(), r.headers.get("content-type", "")
+except urllib.error.HTTPError as e:
+    svg, ctype = "", str(e)
+check(
+    "forecast chart: SVG with interval band via web proxy",
+    ctype.startswith("image/svg+xml") and "ishonch oralig‘i" in svg and "<script" not in svg,
+    ctype,
+)
+
+# AI interpretation of the stored forecast (explicit tool: no planning needed, works with tiny models).
+events = stream_sse(
+    "/api/analysis/ask",
+    {"dataset_id": ds["id"], "question": "", "tool": "forecast", "params": {"value": "Inflyatsiya", "time": "Yil"}},
+)
+kinds = [e for e, _, _ in events]
+check("assistant: plan, then a result computed by the tool", kinds[:3] == ["meta", "plan", "result"], kinds)
+if args.expect_llm:
+    check("interpretation streamed by the local model", "delta" in kinds and kinds[-1] == "done", kinds)
+    chk = events[-1][1]["check"]
+    print(f"INFO  number check: {chk['checked']} numbers, unverified={chk['unverified']} (tiny CI model; quality not judged)")
+else:
+    ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
+    check("interpretation, or an Uzbek no-model message (result still stored)", ok, events[-1][:2])
+status, _, _ = call(f"/api/datasets/{ds['id']}", "DELETE")
+check("dataset and its runs deleted", status == 204, status)
+
 status, body, _ = call("/api/auth/logout", "POST")
 check("logout", status == 204, status)
 status, body, _ = call("/api/auth/me")

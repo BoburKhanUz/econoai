@@ -3,13 +3,16 @@
 **Economic Intelligence & Research Platform** — iqtisodiy ilmiy tadqiqotlar va iqtisodiy muammolarni
 professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanvar**.
 
-> Holat: **2-bosqich — ilmiy qidiruv va PDF hujjatlar** (`feature/search-pdf`), 1-bosqich ustiga.
+> Holat: **3-bosqich — ma’lumot tahlili va ekonometrika** (`feature/analysis`), 1–2-bosqichlar ustiga.
 > Ishlaydi:
 > - email/parol bilan kirish, o‘zbekcha SSE chat, local-first marshrutlash, maxfiy ma’lumot bulutga yuborilmaydi;
 > - **ochiq ilmiy bazalar**: OpenAlex, Crossref, arXiv bo‘yicha qidiruv (DOI, manba belgisi, kesh);
 >   Semantic Scholar — faqat kalit bilan; Scopus — faqat institutsional kalit bilan (hozir `not_configured`);
 > - AI so‘rov generatori (tushunchalarni AI ajratadi, so‘rovni kod tuzadi);
-> - PDF yuklash → Docling (worker) → parchalar (bo‘lim, sahifa) → savolga [n] iqtiboslar bilan javob.
+> - PDF yuklash → Docling (worker) → parchalar (bo‘lim, sahifa) → savolga [n] iqtiboslar bilan javob;
+> - **ma’lumot tahlili**: CSV/XLSX yuklash va aniq tozalash hisoboti, World Bank WDI importi (CC BY 4.0);
+>   tavsifiy statistika, korrelyatsiya, OLS, panel FE/RE + Hausman, ARIMA/ETS prognoz (ishonch oralig‘i bilan);
+>   SVG grafiklar; AI yordamchi vosita tanlaydi va natijani sharhlaydi — sharhdagi har bir raqam hisob bilan tekshiriladi.
 > **Model `.env` da beriladi.** Spike 5 (CPU) taklifi: `LLM_OLLAMA_MODEL=gemma4:e4b`, embedding `bge-m3` (ADR-010). RTX 3060 dagi tezlik hali tekshirilmagan.
 
 ## Tez boshlash (lokal, Docker)

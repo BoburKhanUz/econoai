@@ -1,0 +1,401 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { UploadDataset, WorldBankImport } from "@/components/analysis/DataSources";
+import { formatValue, RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
+import { ToolForm } from "@/components/analysis/ToolForm";
+import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { uz } from "@/i18n/uz";
+import { api, ApiError, type AnalysisRun, type DatasetInfo } from "@/lib/api";
+import { streamAnalysisAsk, streamInterpret, type AnalysisEvent } from "@/lib/analysisStream";
+
+const t = uz.analysis;
+
+type AskState = {
+  question: string;
+  plan: Extract<AnalysisEvent, { type: "plan" }> | null;
+  localOnly: boolean;
+  error: string | null;
+  done: boolean;
+};
+
+const blankLive: LiveInterpretation = { text: "", check: null, provider: null, locality: null, error: null, streaming: true };
+
+function Provenance({ ds }: { ds: DatasetInfo }) {
+  const p = ds.provenance as { source?: string; retrieved_at?: string; license?: string; cached?: boolean; endpoints?: string[] } | null;
+  if (!p || ds.source !== "worldbank") return null;
+  return (
+    <p className="muted small" data-testid="provenance">
+      {t.provenance}: World Bank WDI ({(p.endpoints ?? []).join(", ")}) · {t.retrieved} {p.retrieved_at?.slice(0, 10)} · {t.license}{" "}
+      {p.license}
+      {p.cached ? ` · ${t.cached}` : ""}
+    </p>
+  );
+}
+
+function DatasetDetail({ ds }: { ds: DatasetInfo }) {
+  return (
+    <section className="card" data-testid="dataset-detail">
+      <h2>{ds.title}</h2>
+      <p className="muted small">
+        {[t.sources[ds.source], t.rows(ds.rows), t.cols(ds.columns.length), ds.sheet].filter(Boolean).join(" · ")}
+      </p>
+      <Provenance ds={ds} />
+      {ds.report.length > 0 && (
+        <details open>
+          <summary>{t.report}</summary>
+          <ul className="notes" data-testid="report">
+            {ds.report.map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <details>
+        <summary>{t.columns}</summary>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">{t.colName}</th>
+                <th scope="col">{t.colOriginal}</th>
+                <th scope="col">{t.colType}</th>
+                <th scope="col">{t.colMissing}</th>
+                <th scope="col">{t.colNote}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ds.columns.map((c) => (
+                <tr key={c.name}>
+                  <td>{c.name}</td>
+                  <td>{c.original}</td>
+                  <td>{t.types[c.type] ?? c.type}</td>
+                  <td className="num">{c.missing}</td>
+                  <td>{c.note ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      {ds.preview && ds.preview.length > 0 && (
+        <details open>
+          <summary>{t.preview(ds.preview.length)}</summary>
+          <div className="table-wrap">
+            <table className="data-table" data-testid="preview">
+              <thead>
+                <tr>
+                  {ds.columns.map((c) => (
+                    <th key={c.name} scope="col">
+                      {c.name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ds.preview.map((row, i) => (
+                  <tr key={i}>
+                    {row.map((v, j) => (
+                      <td key={j} className={typeof v === "number" ? "num" : undefined}>
+                        {formatValue(v)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
+
+export function AnalysisApp() {
+  const { user, failed } = useRequireUser();
+  const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
+  const [current, setCurrent] = useState<DatasetInfo | null>(null);
+  const [runs, setRuns] = useState<AnalysisRun[]>([]);
+  const [live, setLive] = useState<Record<number, LiveInterpretation>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [question, setQuestion] = useState("");
+  const [ask, setAsk] = useState<AskState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : t.loadError);
+
+  const reloadList = useCallback(async () => {
+    try {
+      setDatasets(await api.datasets());
+    } catch (e) {
+      fail(e);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let ignore = false;
+    api
+      .datasets()
+      .then((d) => !ignore && setDatasets(d))
+      .catch((e) => !ignore && fail(e));
+    return () => {
+      ignore = true;
+    };
+  }, [user]);
+
+  async function open(id: string) {
+    setError(null);
+    setAsk(null);
+    setLive({});
+    try {
+      const [ds, rs] = await Promise.all([api.dataset(id), api.runs(id)]);
+      setCurrent(ds);
+      setRuns(rs);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function created(ds: DatasetInfo) {
+    await reloadList();
+    setCurrent(ds);
+    setRuns([]);
+    setAsk(null);
+    setLive({});
+  }
+
+  async function markConfidential(ds: DatasetInfo) {
+    if (!window.confirm(t.confirmConfidential)) return;
+    try {
+      const updated = await api.updateDataset(ds.id, { confidential: true });
+      await reloadList();
+      if (current?.id === ds.id) setCurrent({ ...current, ...updated });
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function removeDataset(ds: DatasetInfo) {
+    if (!window.confirm(t.confirmDelete)) return;
+    try {
+      await api.deleteDataset(ds.id);
+      if (current?.id === ds.id) {
+        setCurrent(null);
+        setRuns([]);
+      }
+      await reloadList();
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function removeRun(run: AnalysisRun) {
+    try {
+      await api.deleteRun(run.id);
+      setRuns((rs) => rs.filter((r) => r.id !== run.id));
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  const patchLive = (id: number, f: (l: LiveInterpretation) => LiveInterpretation) =>
+    setLive((m) => ({ ...m, [id]: f(m[id] ?? blankLive) }));
+
+  /** Events shared by "ask" and "interpret": interpretation stream of one run. */
+  function onInterpretEvent(runId: number, e: AnalysisEvent) {
+    if (e.type === "start") patchLive(runId, (l) => ({ ...l, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
+    else if (e.type === "delta") patchLive(runId, (l) => ({ ...l, text: l.text + e.text }));
+    else if (e.type === "done") patchLive(runId, (l) => ({ ...l, check: e.check, streaming: false }));
+    else if (e.type === "error") patchLive(runId, (l) => ({ ...l, error: e.message, streaming: false }));
+  }
+
+  async function interpret(run: AnalysisRun) {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setLive((m) => ({ ...m, [run.id]: blankLive }));
+    try {
+      await streamInterpret(run.id, (e) => onInterpretEvent(run.id, e), controller.signal);
+    } catch (e) {
+      const msg = controller.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : t.loadError;
+      patchLive(run.id, (l) => ({ ...l, error: msg, streaming: false }));
+    } finally {
+      setBusy(false);
+      abortRef.current = null;
+    }
+  }
+
+  async function askAi() {
+    const q = question.trim();
+    if (!current || q.length < 2) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy(true);
+    setAsk({ question: q, plan: null, localOnly: false, error: null, done: false });
+    let runId: number | null = null;
+    try {
+      await streamAnalysisAsk(
+        { dataset_id: current.id, question: q },
+        (e) => {
+          if (e.type === "meta") setAsk((a) => a && { ...a, localOnly: e.local_only });
+          else if (e.type === "plan") setAsk((a) => a && { ...a, plan: e });
+          else if (e.type === "result") {
+            runId = e.run.id;
+            setRuns((rs) => [e.run, ...rs]);
+            setLive((m) => ({ ...m, [e.run.id]: blankLive }));
+          } else if (runId !== null) onInterpretEvent(runId, e);
+          else if (e.type === "error") setAsk((a) => a && { ...a, error: e.message });
+        },
+        controller.signal,
+      );
+      setQuestion("");
+    } catch (e) {
+      const msg = controller.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : t.loadError;
+      if (runId !== null) patchLive(runId, (l) => ({ ...l, error: msg, streaming: false }));
+      else setAsk((a) => a && { ...a, error: msg });
+    } finally {
+      setAsk((a) => a && { ...a, done: true });
+      setBusy(false);
+      abortRef.current = null;
+    }
+  }
+
+  if (!user) return <PageState failed={failed} />;
+
+  return (
+    <>
+      <AppNav user={user} />
+      <main className="container wide">
+        <header>
+          <h1>{t.title}</h1>
+          <p className="muted">{t.intro}</p>
+        </header>
+
+        <section className="card">
+          <h2>{t.datasets}</h2>
+          <UploadDataset onCreated={(d) => void created(d)} />
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {datasets.length === 0 ? (
+            <p className="muted">{t.empty}</p>
+          ) : (
+            <ul className="doc-list">
+              {datasets.map((d) => (
+                <li key={d.id} data-testid="dataset" className={current?.id === d.id ? "active" : undefined}>
+                  <div>
+                    <strong>{d.title}</strong> <span className="badge">{t.sources[d.source]}</span>{" "}
+                    {d.confidential && (
+                      <span className="badge badge-local" title={d.confidential_reason ? t.confidentialReasons[d.confidential_reason] : undefined}>
+                        🔒 {t.confidentialBadge}
+                      </span>
+                    )}
+                    <div className="muted small">{[t.rows(d.rows), t.cols(d.columns.length), d.filename].filter(Boolean).join(" · ")}</div>
+                  </div>
+                  <div className="chat-actions">
+                    <button type="button" onClick={() => void open(d.id)} disabled={current?.id === d.id} data-testid="dataset-open">
+                      {current?.id === d.id ? t.selected : t.select}
+                    </button>
+                    {!d.confidential && (
+                      <button type="button" className="secondary" onClick={() => void markConfidential(d)}>
+                        {t.markConfidential}
+                      </button>
+                    )}
+                    <button type="button" className="secondary danger" onClick={() => void removeDataset(d)}>
+                      {t.delete}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <WorldBankImport onCreated={(d) => void created(d)} />
+        </section>
+
+        {current && (
+          <>
+            <DatasetDetail ds={current} />
+
+            <section className="card">
+              <h2>{t.askTitle}</h2>
+              <p className="muted small">{t.askIntro}</p>
+              <form
+                className="composer"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void askAi();
+                }}
+              >
+                <textarea
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  placeholder={t.askPlaceholder}
+                  aria-label={t.askTitle}
+                  rows={2}
+                  maxLength={2000}
+                  data-testid="analysis-ask-input"
+                />
+                {busy ? (
+                  <button type="button" onClick={() => abortRef.current?.abort()}>
+                    {t.stop}
+                  </button>
+                ) : (
+                  <button type="submit" disabled={question.trim().length < 2} data-testid="analysis-ask-submit">
+                    {t.ask}
+                  </button>
+                )}
+              </form>
+              {ask && (
+                <div className="ask-state" data-testid="ask-state">
+                  <p className="msg-who">«{ask.question}»</p>
+                  {ask.localOnly && <p className="muted small">{t.localOnly}</p>}
+                  {!ask.plan && !ask.error && !ask.done && <p className="muted">{t.working}</p>}
+                  {ask.plan?.tool && (
+                    <p className="small" data-testid="plan">
+                      <strong>{ask.plan.source === "llm" ? t.planLabel : t.planUser}:</strong> {t.tools[ask.plan.tool]}
+                      {ask.plan.provider && <span className="muted"> · {ask.plan.provider} · {ask.plan.model}</span>}
+                      {(ask.plan.column_corrections ?? []).map((c) => (
+                        <span key={c} className="badge">
+                          {t.corrected}: {c}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                  {ask.error && (
+                    <p className="error" role="alert" data-testid="ask-error">
+                      {ask.error}
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <section className="card">
+              <h2>{t.manualTitle}</h2>
+              <p className="muted small">{t.manualIntro}</p>
+              <ToolForm key={current.id} dataset={current} onRun={(r) => setRuns((rs) => [r, ...rs])} />
+            </section>
+
+            <section className="card">
+              <h2>{t.runs}</h2>
+              {runs.length === 0 ? (
+                <p className="muted">{t.noRuns}</p>
+              ) : (
+                <div className="runs">
+                  {runs.map((r) => (
+                    <RunCard key={r.id} run={r} live={live[r.id]} busy={busy} onInterpret={(run) => void interpret(run)} onDelete={(run) => void removeRun(run)} />
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+    </>
+  );
+}

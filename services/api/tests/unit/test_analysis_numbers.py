@@ -1,0 +1,69 @@
+"""Number verification of LLM interpretations (rule 10)."""
+
+from app.analysis.numbers import check_numbers, extract_numbers
+
+
+def tokens(text):
+    return [n.token for n in extract_numbers(text)]
+
+
+def test_extracts_uzbek_and_english_formats_but_not_identifiers():
+    text = "R² = 0,87; koeffitsient 1.523 (p=0.001), 12 345,6 so‘m, 95% oraliq, x1 ustuni, 2020–2025 yillar"
+    assert tokens(text) == ["0,87", "1.523", "0.001", "12 345,6", "95", "2020", "2025"]
+
+
+def test_dates_and_arima_orders_are_not_single_numbers():
+    assert tokens("19.12.2026 kuni ARIMA(1,1,0) tanlandi") == []
+
+
+def test_real_numbers_verified_and_invented_flagged():
+    result = [1.52347, 0.000812, 0.8734, 20.0]
+    text = "x ning koeffitsienti 1.523 (p = 0.0008), R² 0,873. Kuzatuvlar 20 ta. Elastiklik 3.7 ga teng."
+    c = check_numbers(text, result)
+    assert c.unverified == ["3.7"]
+    assert set(c.verified) == {"1.523", "0.0008", "0,873", "20"}
+    assert c.checked == 5
+
+
+def test_percent_form_and_sign_are_accepted():
+    c = check_numbers(
+        "Model 87.3% o‘zgaruvchanlikni tushuntiradi; koeffitsient 0.42 ga kamayadi.", [0.873, -0.42]
+    )
+    assert c.unverified == []
+
+
+def test_rounding_must_be_consistent_with_shown_decimals():
+    assert check_numbers("qiymat 1.53", [1.52347]).unverified == ["1.53"]  # 1.52347 rounds to 1.52
+    assert check_numbers("qiymat 1.52", [1.52347]).unverified == []
+
+
+def test_derived_numbers_are_flagged():
+    # The LLM computed a difference itself (12.9 - 8.1 = 4.8): not in the result → unverified.
+    c = check_numbers("Inflyatsiya 12.9 dan 8.1 ga, ya’ni 4.8 punktga tushdi.", [12.9, 8.1])
+    assert c.unverified == ["4.8"]
+
+
+def test_context_small_ints_and_conventional_levels():
+    c = check_numbers(
+        "2015–2024 davrida 3 ta model; p < 0.05 darajasida ahamiyatli; 5 yillik prognoz.",
+        [],
+        context_texts=['{"horizon": 5}', "2015 2024"],
+    )
+    assert c.unverified == []
+
+
+def test_ambiguous_thousands_comma_accepts_either_reading():
+    assert check_numbers("YaIM 1,234 mlrd", [1234.0]).unverified == []
+    assert check_numbers("koeffitsient 1,234", [1.234]).unverified == []
+
+
+def test_repeated_numbers_listed_once():
+    c = check_numbers("3.7 va yana 3.7, keyin 1.5 va 1.5", [1.5])
+    assert c.checked == 4 and c.unverified == ["3.7"] and c.verified == ["1.5"]
+
+
+def test_scientific_notation_p_values():
+    # Seen with gemma4:e4b: "p-qiymati 1.99e-97" — the exponent used to be read as a separate number 97.
+    assert tokens("p = 1.99e-97 va 2,5E+3") == ["1.99e-97", "2,5E+3"]
+    assert check_numbers("p-qiymati 1.99e-97, p < 0.001", [1.9873e-97]).unverified == []
+    assert check_numbers("p-qiymati 3.1e-5", [1.9873e-97]).unverified == ["3.1e-5"]

@@ -73,6 +73,7 @@ class Settings(BaseSettings):
     )
     search_timeout_seconds: float = 20.0
     search_cache_ttl_hours: float = 72.0
+    worldbank_cache_ttl_hours: float = 168
     search_user_agent: str = "EconoAI/0.1 (research prototype)"
     openalex_api_key: SecretStr = SecretStr("")
     crossref_mailto: str = Field(default="", description="contact address for Crossref polite pool")

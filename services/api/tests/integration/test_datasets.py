@@ -1,0 +1,121 @@
+"""Dataset upload API on real PostgreSQL (synthetic test tables only, rule 6)."""
+
+import io
+
+import pytest
+from fastapi.testclient import TestClient
+from openpyxl import Workbook
+
+from app.auth.service import create_user
+from app.main import create_app
+
+pytestmark = pytest.mark.integration
+PW = "ds-test-parol-1"
+CSV = (
+    b"Hudud;Yil;YaIM;Inflyatsiya\n"
+    b"Toshkent;2022;100,5;9,8\n"
+    b"Toshkent;2023;110,2;8,8\n"
+    b"Samarqand;2022;40,1;10,1\n"
+    b"Samarqand;2023;43,0;9,0\n"
+)
+
+
+@pytest.fixture
+def env(session, tmp_path, monkeypatch):
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path))
+    monkeypatch.setenv("UPLOAD_MAX_MB", "1")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    create_user(session, "u1@uni.uz", PW)
+    create_user(session, "u2@uni.uz", PW)
+    return tmp_path
+
+
+def login(email):
+    c = TestClient(create_app())
+    assert c.post("/api/auth/login", json={"email": email, "password": PW}).status_code == 200
+    return c
+
+
+def upload(c, data=CSV, **params):
+    params.setdefault("filename", "hududlar.csv")
+    return c.post(
+        "/api/datasets", params=params, content=data, headers={"content-type": "application/octet-stream"}
+    )
+
+
+def test_upload_requires_login(env):
+    assert upload(TestClient(create_app())).status_code == 401
+
+
+def test_csv_upload_types_report_and_preview(env):
+    c = login("u1@uni.uz")
+    r = upload(c)
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["title"] == "hududlar" and d["source"] == "upload" and d["rows"] == 4
+    types = {col["name"]: col["type"] for col in d["columns"]}
+    assert types == {"Hudud": "text", "Yil": "integer", "YaIM": "numeric", "Inflyatsiya": "numeric"}
+    assert d["preview"][0] == ["Toshkent", 2022, 100.5, 9.8]
+    assert d["report"][0].startswith("4 ta qator") and d["provenance"] is None
+    files = sorted(f.name.split(".", 1)[1] for f in (env / "datasets").iterdir())
+    assert files == ["csv", "orig.csv"]
+    got = c.get(f"/api/datasets/{d['id']}").json()
+    assert got["preview"] == d["preview"]
+    assert [x["id"] for x in c.get("/api/datasets").json()] == [d["id"]]
+
+
+def test_xlsx_upload_with_sheet(env):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Data"
+    ws.append(["yil", "qiymat"])
+    for y in range(2015, 2025):
+        ws.append([y, y * 1.5])
+    buf = io.BytesIO()
+    wb.save(buf)
+    r = upload(login("u1@uni.uz"), data=buf.getvalue(), filename="f.xlsx", sheet="Data")
+    assert r.status_code == 201, r.text
+    assert r.json()["sheet"] == "Data" and r.json()["rows"] == 10
+
+
+@pytest.mark.parametrize(
+    "data,filename,status",
+    [
+        (b"%PDF-1.7 ...", "x.pdf", 415),
+        (b"", "x.csv", 422),
+        (b"a\n" + b"1\n" * 600_000, "big.csv", 413),
+        (b"PK\x03\x04broken", "b.xlsx", 422),
+    ],
+)
+def test_upload_rejections(env, data, filename, status):
+    r = upload(login("u1@uni.uz"), data=data, filename=filename)
+    assert r.status_code == status, r.text
+    assert isinstance(r.json()["detail"], str)
+
+
+def test_sensitive_data_makes_dataset_confidential_and_sticky(env):
+    c = login("u1@uni.uz")
+    data = b"F.I.Sh.;JSHSHIR;Maosh\nAli Valiyev;31234567890123;5000\nVali Aliyev;41234567890123;6000\n"
+    d = upload(c, data=data).json()
+    assert d["confidential"] is True and d["confidential_reason"] == "sensitive_data"
+    assert c.patch(f"/api/datasets/{d['id']}", json={"confidential": False}).status_code == 409
+
+
+def test_ordinary_year_series_is_not_flagged_sensitive(env):
+    # Regression: space-joined cells ("2001 2002 2003 2004 ...") used to match the card-number pattern.
+    rows = "\n".join(f"{y};{y - 1990}{y % 7}" for y in range(2001, 2021))
+    d = upload(login("u1@uni.uz"), data=f"yil;qiymat\n{rows}\n".encode()).json()
+    assert d["confidential"] is False and d["confidential_reason"] is None
+
+
+def test_owner_only_patch_and_delete(env):
+    a, b = login("u1@uni.uz"), login("u2@uni.uz")
+    d = upload(a).json()
+    assert b.get(f"/api/datasets/{d['id']}").status_code == 404
+    assert b.delete(f"/api/datasets/{d['id']}").status_code == 404
+    r = a.patch(f"/api/datasets/{d['id']}", json={"title": "Hududlar 2022–2023", "confidential": True})
+    assert r.json()["title"] == "Hududlar 2022–2023" and r.json()["confidential_reason"] == "user"
+    assert a.delete(f"/api/datasets/{d['id']}").status_code == 204
+    assert list((env / "datasets").glob("*")) == []

@@ -13,6 +13,9 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `app/connectors/` | OpenAlex, Crossref, Semantic Scholar, arXiv, Scopus (holat); Postgres kesh, birlashtirish |
 | `app/search/` | so‘rov generatori: LLM tushunchalarni ajratadi, so‘rovlarni kod yig‘adi |
 | `app/documents/` | PDF saqlash, Docling parser (lazy), bo‘laklash, embeddinglar, gibrid retrieval, iqtibosli Q&A |
+| `app/datasets/` | CSV/XLSX o‘qish va tozalash (hisobot bilan), saqlash, maxfiylik tekshiruvi |
+| `app/datasources/` | World Bank WDI: v2 API, Data360 zaxirasi, Postgres kesh |
+| `app/analysis/` | ekonometrika vositalari (`tools.py` registri), SVG grafiklar, natijalarni saqlash, AI yordamchi, raqam tekshiruvi |
 | `app/cli.py` | admin CLI: `create-user`, `delete-user` |
 | `app/db/` | SQLAlchemy modellar, sessiya |
 | `app/jobs/` | Postgres navbati (ADR-004), handlerlar |
@@ -41,6 +44,15 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `POST /api/documents?filename=&title=&confidential=` | PDF yuklash (xom body, `application/pdf`); tahlil worker da |
 | `GET /api/documents`, `GET/PATCH/DELETE /api/documents/{id}` | hujjatlar (faqat egasiga); `confidential` faqat yoqiladi |
 | `POST /api/documents/ask` | `{question, document_ids?}` → **SSE**: `meta` (raqamlangan manbalar, bo‘lim, sahifa), `start`, `delta`, `done` (`cited`) / `error`. Saqlanmaydi (MVP) |
+| `POST /api/datasets?filename=&title=&sheet=&confidential=` | CSV/XLSX yuklash (xom body) → turlar, tozalash hisoboti, 20 qator ko‘rinish |
+| `POST /api/datasets/worldbank` | `{indicators ≤5, countries, year_from, year_to}` → World Bank to‘plami (provenance, CC BY 4.0) |
+| `GET /api/datasets`, `GET/PATCH/DELETE /api/datasets/{id}` | to‘plamlar (faqat egasiga); `confidential` faqat yoqiladi |
+| `GET /api/analysis/tools` | vositalar va parametrlar JSON Schema’si |
+| `POST /api/analysis/runs` | `{dataset_id, tool, params}` → hisob natijasi (saqlanadi) |
+| `GET /api/analysis/runs?dataset_id=`, `GET/DELETE /api/analysis/runs/{id}` | natijalar |
+| `GET /api/analysis/runs/{id}/chart.svg` | grafik (prognoz + ishonch oralig‘i, scatter, koeffitsientlar, korrelyatsiya) |
+| `POST /api/analysis/ask` | `{dataset_id, question}` yoki `{tool, params}` → **SSE**: `meta`, `plan`, `result`, `start`, `delta`, `done` (`check`) / `error` |
+| `POST /api/analysis/runs/{id}/interpret` | mavjud natijani AI sharhlashi (**SSE**), raqam tekshiruvi saqlanadi |
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
@@ -118,6 +130,14 @@ uv run uvicorn app.main:app --reload
 ```bash
 uv run python -m app.worker
 ```
+
+## Ma’lumot tahlili (ADR-012, ADR-013)
+- Raqamlar faqat statsmodels/linearmodels hisobidan. Golden testlar: NIST Longley (OLS), Grunfeld (Baltagi FE/RE/pooled).
+- Tozalash: o‘nlik vergul/nuqta, `%`, NA belgilari, bo‘sh qator/ustunlar — har biri hisobotda yoziladi, jimgina o‘zgartirilmaydi.
+- AI yordamchi: LLM faqat `{tool, params}` tanlaydi (registr va ustunlar bo‘yicha tekshiriladi), hisobni kod bajaradi,
+  sharhdagi har bir raqam natija bilan solishtiriladi (`app/analysis/numbers.py`); tasdiqlanmaganlari foydalanuvchiga ko‘rsatiladi.
+- Maxfiy to‘plam yoki savolda shaxsiy ma’lumot → faqat lokal model. LLM bo‘lmasa vositalar qo‘lda ishlaydi.
+- World Bank: kalit kerak emas; kesh `WORLDBANK_CACHE_TTL_HOURS` (168). SIAT (stat.uz) — shartlari tekshirilmagan, qo‘shilmagan.
 
 ## Testlar
 Integratsiya testlari `TEST_DATABASE_URL` dagi bazadan foydalanadi

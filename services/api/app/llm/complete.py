@@ -25,6 +25,7 @@ async def complete(
     local_only: bool,
     sensitive_detected: bool,
     max_output_tokens: int | None = None,
+    temperature: float | None = None,
 ) -> Completion:
     """Raises app.llm.router.NoProviderAvailable when no allowed provider answers."""
     plan = plan_route(
@@ -36,7 +37,8 @@ async def complete(
     )
     base = runtime.params()
     params = GenerationParams(
-        max_output_tokens=max_output_tokens or base.max_output_tokens, temperature=base.temperature
+        max_output_tokens=max_output_tokens or base.max_output_tokens,
+        temperature=base.temperature if temperature is None else temperature,
     )
     parts: list[str] = []
     provider = None
