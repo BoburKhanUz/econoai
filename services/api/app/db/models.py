@@ -141,3 +141,16 @@ class ChatMessage(Base):
         CheckConstraint(f"status IN {MESSAGE_STATUSES}", name="messages_status_check"),
         Index("ix_messages_conversation", "conversation_id", "id"),
     )
+
+
+class ConnectorCache(Base):
+    """Cached successful connector responses (normalized works), keyed without secrets (ADR-006)."""
+
+    __tablename__ = "connector_cache"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)  # sha256 of source + request
+    source: Mapped[str] = mapped_column(String(32))
+    request_url: Mapped[str] = mapped_column(Text)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

@@ -1,6 +1,6 @@
 """Application settings, read from environment variables (see repository .env.example).
 
-No model name is hard-coded anywhere (ADR-002, Spike 5 not done yet): an empty model means the
+No model name is hard-coded anywhere (ADR-002, ADR-010): an empty model means the
 provider is `not_configured` and is never called.
 """
 
@@ -65,6 +65,20 @@ class Settings(BaseSettings):
     llm_read_timeout_seconds: float = 120.0
     llm_health_ttl_seconds: float = 30.0
     llm_failure_cooldown_seconds: float = 60.0
+
+    # --- Academic search connectors (ADR-006, stage 2) ---
+    search_sources: str = Field(
+        default="openalex,crossref,arxiv,semantic_scholar,scopus",
+        description="comma-separated sources for POST /api/search; unconfigured ones report not_configured",
+    )
+    search_timeout_seconds: float = 20.0
+    search_cache_ttl_hours: float = 72.0
+    search_user_agent: str = "EconoAI/0.1 (research prototype)"
+    openalex_api_key: SecretStr = SecretStr("")
+    crossref_mailto: str = Field(default="", description="contact address for Crossref polite pool")
+    semantic_scholar_api_key: SecretStr = SecretStr("")
+    scopus_api_key: SecretStr = SecretStr("")
+    scopus_insttoken: SecretStr = SecretStr("")
 
     # --- Chat ---
     chat_history_messages: int = 20
