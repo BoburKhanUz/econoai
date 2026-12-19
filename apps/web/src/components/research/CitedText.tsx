@@ -14,6 +14,8 @@ export interface CitedTextLabels {
 }
 
 const RESULT = /\[R\]/; // not global: .test() must not keep state between calls
+const BOLD = /\*\*([^*\n]+?)\*\*/; // a closed **bold** pair; an unclosed one (while streaming) stays as typed
+const BOLD_LINE = /^\s*\*\*([^*\n]+?)\*\*:?\s*$/; // a whole line in bold, used by models as a heading
 
 function Marker({ body, nSources, prefix, labels }: { body: string; nSources: number; prefix: string; labels: CitedTextLabels }) {
   // Keep separators as written; link each number that is in the source list, flag the others.
@@ -49,6 +51,22 @@ function Inline(props: {
   resultHref?: string;
 }) {
   const { text, resultHref, labels } = props;
+  if (BOLD.test(text)) {
+    const parts = text.split(new RegExp(BOLD.source, "g")); // odd indexes are the bold contents
+    return (
+      <>
+        {parts.map((part, i) =>
+          !part ? null : i % 2 ? (
+            <strong key={i}>
+              <Inline {...props} text={part} />
+            </strong>
+          ) : (
+            <Inline key={i} {...props} text={part} />
+          ),
+        )}
+      </>
+    );
+  }
   if (resultHref && RESULT.test(text)) {
     const parts = text.split(RESULT);
     return (
@@ -98,7 +116,7 @@ function MarkedInline({
 }
 
 /**
- * AI text with `## ` headings rendered as headings, [n] markers linked to `#{prefix}{n}` (numbers outside
+ * AI text with `## ` headings (and whole-line `**bold**` headings) rendered as headings, inline `**bold**`, [n] markers linked to `#{prefix}{n}` (numbers outside
  * the source list flagged) and unverified numbers highlighted. Works on partial (streaming) text too.
  */
 export function CitedText({
@@ -140,7 +158,7 @@ export function CitedText({
           para = [];
         };
         lines.forEach((line, li) => {
-          const h = /^\s*#{1,6}\s+(.*)$/.exec(line);
+          const h = /^\s*#{1,6}\s+(.*)$/.exec(line) ?? BOLD_LINE.exec(line);
           if (h) {
             flush(`p${bi}-${li}`);
             nodes.push(
