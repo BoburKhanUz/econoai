@@ -1,7 +1,7 @@
 # EconoAI — MVP texnik arxitekturasi
 
-**Holat:** loyiha (draft v1), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
-**Qarorlar:** `docs/decisions/` (ADR-001 … ADR-007)
+**Holat:** loyiha (draft v2 — 1-tur spike natijalari kiritilgan), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
+**Qarorlar:** `docs/decisions/` (ADR-001 … ADR-007) · **Spike natijalari:** `docs/audit/2026-12-19-spike-results.md`
 
 > Bu hujjat MVP (2027-01-17 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
 
@@ -45,7 +45,8 @@ flowchart LR
     CON --> SS[Semantic Scholar]
     CON --> AX[arXiv]
     CON --> SC[Scopus<br/>ruxsat bo‘lsa]
-    CON --> WB[World Bank / IMF]
+    CON --> SI[SIAT stat.uz]
+    CON --> WB[World Bank / IMF / CBU]
     CON -.P1.-> SX[SearXNG]
 ```
 
@@ -87,7 +88,7 @@ econoai/
 │   │   ├── llm/                       # ADR-002: provider interfeysi, adapterlar, routing, promptlar/uz
 │   │   ├── connectors/
 │   │   │   ├── academic/              # base.py, openalex.py, crossref.py, semantic_scholar.py, arxiv.py, scopus.py
-│   │   │   └── data/                  # worldbank.py, imf.py, stat_uz.py (spike bilan)
+│   │   │   └── data/                  # siat.py (P0), worldbank.py (P0), cbu.py (P1), imf_sdmx.py (P1)
 │   │   ├── research/                  # qidiruv so‘rovi generatori, literature review (LangGraph — ADR-005)
 │   │   ├── documents/                 # Docling parse, chunking, embedding, RAG
 │   │   ├── analysis/                  # tools: descriptive, correlation, ols, panel, timeseries, forecast, charts
@@ -174,7 +175,7 @@ bilan lokal va tashqi modellar solishtiriladi. Natijaga qarab `tasks` xaritasi t
 ```python
 class AcademicConnector(Protocol):
     source: Literal["openalex", "crossref", "semantic_scholar", "arxiv", "scopus"]
-    async def status(self) -> ConnectorStatus: ...        # not_configured | ok | unauthorized | rate_limited | error
+    async def status(self) -> ConnectorStatus: ...        # not_configured | ok | unauthorized | rate_limited | unavailable | error
     async def search(self, q: SearchQuery) -> SearchPage: ...
     async def get_work(self, id: str) -> Work | None: ...
 
@@ -194,7 +195,8 @@ class Provenance(BaseModel):
 Production kod yo‘llarida fixture/mock import qilinmaydi (CI dagi lint qoidasi bilan tekshiriladi).
 
 ### 5.2 Scopus connector
-- Konfiguratsiya: `SCOPUS_API_KEY`, ixtiyoriy `SCOPUS_INSTTOKEN`. Bo‘sh bo‘lsa — status `not_configured`.
+- Konfiguratsiya: `SCOPUS_API_KEY`, ixtiyoriy `SCOPUS_INSTTOKEN`. Bo‘sh bo‘lsa — status `not_configured` (so‘rov yuborilmaydi).
+- Spike da tasdiqlangan javoblar: kalitsiz → 401 `AUTHENTICATION_ERROR`; noto‘g‘ri kalit → 401 `APIKEY_INVALID`. Ikkalasi → status `unauthorized`, UI da sababi bilan.
 - `not_configured` holatda: Scopus qidiruvlarda **ishtirok etmaydi**, UI da "Scopus ulanmagan" yoziladi. Hech qanday namuna natija qaytarilmaydi.
 - Ishlatiladigan API lar (ruxsat bo‘lsa): Scopus Search, Abstract Retrieval, Serial Title (`view=CITESCORE`).
 - CiteScore ko‘rsatilsa — Scopus sarlavha sahifasiga havola (Elsevier talabi).
@@ -209,15 +211,26 @@ Kirish: o‘zbekcha savol → LLM tushunchalar va sinonimlarni ajratadi (tuzilga
 LLM to‘g‘ridan-to‘g‘ri so‘rov sintaksisini yozmaydi — sintaksis xatolari kod darajasida oldini olinadi.
 
 ### 5.4 Iqtisodiy ma’lumot connectorlari
-World Bank (WDI) — P0; IMF — P1; stat.uz / data.egov.uz — spike (API mavjudligi va shartlari tekshiriladi).
+Spike natijasi bo‘yicha:
+
+| Connector | Ustuvorlik | Spike topilmasi | Talab |
+|---|---|---|---|
+| `siat` (api.siat.stat.uz) | **P0** | 3277 ko‘rsatkich, uz/uzc/ru/en, JSON | katalog keshi; "yangilanmaydigan" belgisi; foydalanish shartlari tekshirilsin |
+| `worldbank` | P0 | beqaror (502/timeout/200) | Postgres keshi, qayta urinish, Data360 zaxirasi; namoyish uchun oldindan kesh |
+| `cbu` | P1 | valyuta kurslari JSON ishlaydi | kunlik kesh |
+| `imf_sdmx` (api.imf.org) | P1 | yangi SDMX API ishlaydi; eski API lar yopiq | — |
+
+Akademik manbalar ustuvorligi (spike 01): OpenAlex **P0 asosiy** · Crossref P0 (1 so‘rov/s, HTML tozalash) · Semantic Scholar P1 (API kalit kerak) · arXiv P2 (`econ.*`/`q-fin.*` filtri bilan).
 
 ---
 
 ## 6. Hujjatlar va RAG
 1. Yuklash → `files` jadvali + lokal ombor → `parse_document` job.
-2. Worker: Docling → struktura (sarlavha, jadval, sahifa raqami) → chunking (bo‘lim chegarasida) → embedding → `chunks` (pgvector).
+2. Worker: Docling (`onnxruntime` aniq o‘rnatiladi; OCR: RapidOCR default, Tesseract `uzb`/`uzb_cyrl` — sinovdan keyin) → struktura (sarlavha, jadval, sahifa raqami) → chunking (bo‘lim chegarasida) → embedding → `chunks` (pgvector).
 3. Savol: vektor + to‘liq matn (Postgres FTS) gibrid qidiruv → LLM javob, har da’vo `[hujjat, sahifa]` iqtibosi bilan.
-4. PaperQA2 — spike: agar o‘zbekcha javob va bizning saqlash qatlami bilan moslashsa, 3-qadamni almashtiradi; aks holda o‘z RAG.
+4. Jadval → dataset: o‘nlik vergul / bo‘sh joyli minglik (`14 154,60`) parseri, birlashtirilgan kataklarni tozalash. Rasm sifatidagi jadvallar — UI da ogohlantirish.
+5. Skanerlangan hujjatlar MVP da "beta": spike da o‘zbekcha o‘/g‘ li so‘zlarni OCR atigi 29–39% to‘g‘ri tanidi.
+6. PaperQA2 — spike: agar o‘zbekcha javob va bizning saqlash qatlami bilan moslashsa, 3-qadamni almashtiradi; aks holda o‘z RAG.
 
 ---
 
@@ -225,7 +238,8 @@ World Bank (WDI) — P0; IMF — P1; stat.uz / data.egov.uz — spike (API mavju
 - LLM **kod yozmaydi**. `analysis/tools/` da pydantic sxemali vositalar ro‘yxati:
   `describe`, `clean`, `correlate`, `ols`, `panel_fe_re` (linearmodels), `iv_2sls`, `adf_test`, `arima_forecast`, `ets_forecast`, `var_granger` (P2), `chart`.
 - Har vosita natijasi: jadval (JSON), grafik (Plotly JSON), qisqa matnli xulosa uchun raqamlar. LLM faqat shu raqamlarni sharhlaydi.
-- Golden testlar: statsmodels/linearmodels hujjatlaridagi ma’lum natijalar (masalan Grunfeld) bilan solishtirish.
+- Golden testlar (spike 03 da 9/9 o‘tdi): NIST StRD Longley, Grunfeld FE/RE/Pooled — CI ga kiritiladi; kutubxona versiyalari qat’iy belgilanadi (statsmodels 0.15 da API o‘zgarishlari bor).
+- Prognoz natijasi doim naive bazaviy model bilan solishtirib ko‘rsatiladi.
 - Natija `analyses` jadvalida saqlanadi → hisobotga qo‘shiladi.
 
 ## 8. Agent oqimi (ADR-005)
@@ -281,11 +295,16 @@ Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
 | e2e | 3 ta namoyish senariysi (Playwright) | 4-bosqichda |
 | uz-eval | 30 ta o‘zbekcha savol, model solishtirish | qo‘lda |
 
-## 15. Spike bilan tasdiqlanadigan ochiq savollar
-1. Lokal model tanlovi va o‘zbekcha sifat (uz-eval).
-2. Embedding modeli (o‘zbek/rus/ingliz aralash matnlar).
-3. Docling — o‘zbek/kirill va skan PDF sifati; OCR sozlamalari.
-4. PaperQA2 moslashuvi va o‘z RAG solishtiruvi.
-5. LiteLLM va o‘z yupqa qatlami.
-6. stat.uz / data.egov.uz API mavjudligi.
-7. Scopus: universitet obunasi va API kaliti (tashqi, kutubxona orqali).
+## 15. Ochiq savollar holati
+
+| # | Savol | Holat |
+|---|---|---|
+| 1 | Lokal model tanlovi va o‘zbekcha sifat | ⏳ skript tayyor (`spikes/05_llm_eval`), sizning kompyuteringizda |
+| 2 | Embedding modeli (uz/ru/en) | ⏳ skript tayyor, sizning kompyuteringizda |
+| 3 | Docling — uz/kirill va skan PDF | ✅ raqamli PDF yaxshi; ⚠️ skan o‘zbekcha zaif; Tesseract — sizda |
+| 4 | PaperQA2 va o‘z RAG | ⏳ LLM kerak — 05 dan keyin |
+| 5 | LiteLLM va o‘z yupqa qatlami | ⏳ ochiq (default: o‘z qatlamimiz) |
+| 6 | stat.uz API | ✅ SIAT API topildi va ishlaydi; ⚠️ foydalanish shartlari aniqlanmagan |
+| 7 | Scopus ruxsati | ⏳ tashqi (kutubxona) |
+| 8 | Akademik API lar | ✅ OpenAlex asosiy; S2 uchun kalit kerak |
+| 9 | Ekonometrika aniqligi | ✅ 9/9 golden test |

@@ -1,0 +1,678 @@
+{
+  "run_at": "2026-12-19T04:07:57.189027+00:00",
+  "queries": [
+    "inflation targeting emerging markets",
+    "remittances economic growth Central Asia",
+    "Uzbekistan economic reform",
+    "panel data regional economic development",
+    "Phillips curve unemployment inflation",
+    "inflyatsiya va ishsizlik"
+  ],
+  "results": {
+    "openalex": [
+      {
+        "query": "inflation targeting emerging markets",
+        "seconds": 0.71,
+        "error": null,
+        "data": {
+          "total_hits": 313325,
+          "returned": 10,
+          "with_abstract": 8,
+          "with_doi": 9,
+          "with_citations": 10,
+          "share_with_abstract": 0.8,
+          "top3": [
+            {
+              "title": "Living with Flexible Exchange Rates: Issues and Recent Experience in Inflation Targeting Emerging Market Economies",
+              "year": 2005,
+              "doi": "https://doi.org/10.2139/ssrn.845487",
+              "citations": 157
+            },
+            {
+              "title": "Asymmetric Behaviour of Inflation around the Target in Inflation-Targeting Emerging Markets",
+              "year": 2013,
+              "doi": null,
+              "citations": 0
+            },
+            {
+              "title": "Coordination between monetary policy and fiscal policy for an inflation targeting emerging market",
+              "year": 2009,
+              "doi": "https://doi.org/10.1016/j.jimonfin.2009.07.008",
+              "citations": 54
+            }
+          ]
+        }
+      },
+      {
+        "query": "remittances economic growth Central Asia",
+        "seconds": 0.58,
+        "error": null,
+        "data": {
+          "total_hits": 60713,
+          "returned": 10,
+          "with_abstract": 7,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.7,
+          "top3": [
+            {
+              "title": "Remittances, Consumption, and Economic Growth in Central Asian Countries",
+              "year": 2024,
+              "doi": "https://doi.org/10.1353/reg.2024.a965937",
+              "citations": 1
+            },
+            {
+              "title": "Migration, Remittances, and Economic Growth: Evidence From Central Asian Countries",
+              "year": 2024,
+              "doi": "https://doi.org/10.59445/ijephss.1486682",
+              "citations": 9
+            },
+            {
+              "title": "THE COMPARATIVE ANALYSIS OF FDI AND REMITTANCE EFFECT ON ECONOMIC GROWTH IN CENTRAL ASIA",
+              "year": 2026,
+              "doi": "https://doi.org/10.5281/zenodo.20624408",
+              "citations": 0
+            }
+          ]
+        }
+      },
+      {
+        "query": "Uzbekistan economic reform",
+        "seconds": 0.57,
+        "error": null,
+        "data": {
+          "total_hits": 66226,
+          "returned": 10,
+          "with_abstract": 6,
+          "with_doi": 5,
+          "with_citations": 10,
+          "share_with_abstract": 0.6,
+          "top3": [
+            {
+              "title": "Uzbek economic reform actions do not include politics",
+              "year": 2017,
+              "doi": "https://doi.org/10.1108/oxan-db224716",
+              "citations": 0
+            },
+            {
+              "title": "Economic Reform and Investment Priorities in the Republic of Uzbekistan",
+              "year": 1995,
+              "doi": "https://doi.org/10.1057/ces.1995.19",
+              "citations": 5
+            },
+            {
+              "title": "Property Rights and Economic Reform in Uzbekistan",
+              "year": 1991,
+              "doi": "https://doi.org/10.22004/ag.econ.295626",
+              "citations": 35
+            }
+          ]
+        }
+      },
+      {
+        "query": "panel data regional economic development",
+        "seconds": 0.86,
+        "error": null,
+        "data": {
+          "total_hits": 913632,
+          "returned": 10,
+          "with_abstract": 8,
+          "with_doi": 7,
+          "with_citations": 10,
+          "share_with_abstract": 0.8,
+          "top3": [
+            {
+              "title": "Innovation support and economic development at the regional level: panel data evidence from Visegrad countries",
+              "year": 2017,
+              "doi": "https://doi.org/10.14254/2071-8330.2017/10-3/11",
+              "citations": 28
+            },
+            {
+              "title": "THE USE OF PANEL DATA ANALYSIS IN EVALUATING REGIONAL ECONOMIC DEVELOPMENT: A STATISTICAL PERSPECTIVE",
+              "year": 2026,
+              "doi": null,
+              "citations": 0
+            },
+            {
+              "title": "Regional Economic Development Indicators Analysis and Forecasting: Panel Data Evidence from Ukraine",
+              "year": 2023,
+              "doi": "https://doi.org/10.1007/978-3-031-36115-9_21",
+              "citations": 9
+            }
+          ]
+        }
+      },
+      {
+        "query": "Phillips curve unemployment inflation",
+        "seconds": 0.72,
+        "error": null,
+        "data": {
+          "total_hits": 26171,
+          "returned": 10,
+          "with_abstract": 10,
+          "with_doi": 7,
+          "with_citations": 10,
+          "share_with_abstract": 1.0,
+          "top3": [
+            {
+              "title": "Phillips Curves, Expectations of Inflation and Optimal Unemployment over Time",
+              "year": 1967,
+              "doi": "https://doi.org/10.2307/2552025",
+              "citations": 2469
+            },
+            {
+              "title": "Unemployment And Inflation: Evidence Of A Nonlinear Phillips Curve In The Eurozone",
+              "year": 2018,
+              "doi": "https://doi.org/10.1353/jda.2018.0077",
+              "citations": 43
+            },
+            {
+              "title": "Inflation And Unemployment Nexus In Nigeria: Another Test of the Phillips Curve",
+              "year": 2015,
+              "doi": "https://doi.org/10.18488/journal.aefr/2015.5.5/102.5.766.778",
+              "citations": 75
+            }
+          ]
+        }
+      },
+      {
+        "query": "inflyatsiya va ishsizlik",
+        "seconds": 0.55,
+        "error": null,
+        "data": {
+          "total_hits": 601,
+          "returned": 10,
+          "with_abstract": 10,
+          "with_doi": 4,
+          "with_citations": 10,
+          "share_with_abstract": 1.0,
+          "top3": [
+            {
+              "title": "INFLYATSIYA VA ISHSIZLIK KOʻRSATKICHLARI OʻRTASIDAGI BOGʻLIQLIKNING EKONOMETRIK TAHLILI",
+              "year": 2025,
+              "doi": "https://doi.org/10.60078/3060-4842-2025-vol2-iss1-pp381-388",
+              "citations": 0
+            },
+            {
+              "title": "INFLYATSIYA VA ISHSIZLIK OMILLARINING YAIM O‘SISHIGA TA’SIRINI EKONOMETRIK MODELLASHTIRISH VA BAHOLASH",
+              "year": 2026,
+              "doi": null,
+              "citations": 0
+            },
+            {
+              "title": "MARKAZIY OSIYO MAMLAKATLARIDA INFLYATSIYA VA ISHSIZLIK O'RTASIDAGI BOG'LIQLIKNING EKONOMETRIK TAHLILI",
+              "year": 2026,
+              "doi": "https://doi.org/10.5281/zenodo.24890941",
+              "citations": 0
+            }
+          ]
+        }
+      }
+    ],
+    "crossref": [
+      {
+        "query": "inflation targeting emerging markets",
+        "seconds": 1.98,
+        "error": null,
+        "data": {
+          "total_hits": 1033471,
+          "returned": 10,
+          "with_abstract": 2,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.2,
+          "top3": [
+            {
+              "title": "Inflation Targeting",
+              "year": 2011,
+              "doi": "10.1017/cbo9780511977497.016",
+              "citations": 0
+            },
+            {
+              "title": "IMF Institute Seminar by Leiderman: Inflation targeting in emerging markets: Easier said than done",
+              "year": null,
+              "doi": "10.5089/9781451936995.023.a005",
+              "citations": 1
+            },
+            {
+              "title": "The Effects of Inflation Uncertainty on Economic Growth Rates in Inflation Targeting Emerging Markets",
+              "year": 2025,
+              "doi": "10.17059/ekon.reg.2025-2-21",
+              "citations": 1
+            }
+          ]
+        }
+      },
+      {
+        "query": "remittances economic growth Central Asia",
+        "seconds": 1.94,
+        "error": null,
+        "data": {
+          "total_hits": 4714761,
+          "returned": 10,
+          "with_abstract": 5,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.5,
+          "top3": [
+            {
+              "title": "Remittances, Financial Development and Economic Growth of South Asia",
+              "year": 2017,
+              "doi": "10.2139/ssrn.3011097",
+              "citations": 0
+            },
+            {
+              "title": "Remittances, Consumption, and Economic Growth in Central Asian Countries",
+              "year": 2024,
+              "doi": "10.1353/reg.2024.a965937",
+              "citations": 1
+            },
+            {
+              "title": "The Russian Economic Crisis and Falling Remittances in Central Asia",
+              "year": 2016,
+              "doi": "10.2139/ssrn.2877576",
+              "citations": 0
+            }
+          ]
+        }
+      },
+      {
+        "query": "Uzbekistan economic reform",
+        "seconds": 1.53,
+        "error": null,
+        "data": {
+          "total_hits": 1813066,
+          "returned": 10,
+          "with_abstract": 5,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.5,
+          "top3": [
+            {
+              "title": "Market reform and institutional change in Kazakhstan and Uzbekistan: paradoxes and prospects",
+              "year": 2012,
+              "doi": "10.4324/9780203094884-11",
+              "citations": 0
+            },
+            {
+              "title": "Public Administration Reform in Uzbekistan",
+              "year": 2006,
+              "doi": "10.2753/pet1061-1991481202",
+              "citations": 14
+            },
+            {
+              "title": "Farm Reform in Uzbekistan",
+              "year": 2011,
+              "doi": "10.1007/978-94-007-1963-7_6",
+              "citations": 11
+            }
+          ]
+        }
+      },
+      {
+        "query": "panel data regional economic development",
+        "seconds": 1.88,
+        "error": null,
+        "data": {
+          "total_hits": 10431179,
+          "returned": 10,
+          "with_abstract": 3,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.3,
+          "top3": [
+            {
+              "title": "Corporate Taxation and Regional Economic Development in Japan: A Panel Analysis of Prefectural-Level Data",
+              "year": 2023,
+              "doi": "10.1007/978-981-19-8128-9_2",
+              "citations": 0
+            },
+            {
+              "title": "Amalgamation of Icelandic Municipalities, Average Cost, and Economic Crisis: Panel Data Analysis",
+              "year": 2015,
+              "doi": "10.5296/ijrd.v2i1.7531",
+              "citations": 1
+            },
+            {
+              "title": "International Commodity Import Price Index and Regional Economic Development: Panel Data Analysis for G7 Countries",
+              "year": 2026,
+              "doi": "10.58830/ozgur.pub1165.c4876",
+              "citations": 0
+            }
+          ]
+        }
+      },
+      {
+        "query": "Phillips curve unemployment inflation",
+        "seconds": 1.55,
+        "error": null,
+        "data": {
+          "total_hits": 356643,
+          "returned": 10,
+          "with_abstract": 1,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.1,
+          "top3": [
+            {
+              "title": "Open Access: Inflation, Unemployment, and Inequality: Beyond the Traditional Phillips Curve",
+              "year": 2025,
+              "doi": "10.4324/9781003600732-6",
+              "citations": 2
+            },
+            {
+              "title": "Inflation and Unemployment: The Evolution of the Phillips Curve",
+              "year": 2011,
+              "doi": "10.4337/9781784712747",
+              "citations": 6
+            },
+            {
+              "title": "Euro Area Inflation and Unemployment: Phillips Curve and Forecasting",
+              "year": 2025,
+              "doi": "10.2139/ssrn.5699583",
+              "citations": 0
+            }
+          ]
+        }
+      },
+      {
+        "query": "inflyatsiya va ishsizlik",
+        "seconds": 1.8,
+        "error": null,
+        "data": {
+          "total_hits": 97416,
+          "returned": 10,
+          "with_abstract": 9,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.9,
+          "top3": [
+            {
+              "title": "INFLYATSIYA VA ISHSIZLIK KOʻRSATKICHLARI OʻRTASIDAGI BOGʻLIQLIKNING EKONOMETRIK TAHLILI",
+              "year": 2025,
+              "doi": "10.60078/3060-4842-2025-vol2-iss1-pp381-388",
+              "citations": 0
+            },
+            {
+              "title": "&lt;b&gt;MAKROIQTISODIYOTDA INFLYATSIYA VA AHOLI TURMUSH DARAJASI O‘RTASIDAGI BOG‘LIQLIK&lt;/b&gt;",
+              "year": 2026,
+              "doi": "10.68751/mmmx4803",
+              "citations": 0
+            },
+            {
+              "title": "INFLYATSIYA: SABABLARI, OQIBATLARI VA UNI TARTIBGA SOLISH USULLARI",
+              "year": 2025,
+              "doi": "10.65164/c0sqgq69",
+              "citations": 0
+            }
+          ]
+        }
+      }
+    ],
+    "semantic_scholar": [
+      {
+        "query": "inflation targeting emerging markets",
+        "seconds": 19.22,
+        "error": "RuntimeError: HTTP 429: {\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-k",
+        "data": null
+      },
+      {
+        "query": "remittances economic growth Central Asia",
+        "seconds": 19.21,
+        "error": "RuntimeError: HTTP 429: {\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-k",
+        "data": null
+      },
+      {
+        "query": "Uzbekistan economic reform",
+        "seconds": 1.05,
+        "error": null,
+        "data": {
+          "total_hits": 224345,
+          "returned": 10,
+          "with_abstract": 9,
+          "with_doi": 9,
+          "with_citations": 10,
+          "share_with_abstract": 0.9,
+          "top3": [
+            {
+              "title": "THE DEVELOPMENT OF UZBEKISTAN: ECONOMIC, SOCIAL, AND CULTURAL TRANSFORMATIONS",
+              "year": 2025,
+              "doi": "10.70413/yo-v03-i50-s84542",
+              "citations": 0
+            },
+            {
+              "title": "New Uzbekistan and Political Reform: The Role of National Strategies In Strengthening Governance",
+              "year": 2025,
+              "doi": "10.47134/par.v2i2.3753",
+              "citations": 6
+            },
+            {
+              "title": "LAND USE TAXATION IN UZBEKISTAN: LEGAL FRAMEWORK, ECONOMIC IMPLICATIONS, AND REFORM DYNAMICS",
+              "year": 2026,
+              "doi": null,
+              "citations": 0
+            }
+          ]
+        }
+      },
+      {
+        "query": "panel data regional economic development",
+        "seconds": 1.3,
+        "error": null,
+        "data": {
+          "total_hits": 83202,
+          "returned": 10,
+          "with_abstract": 8,
+          "with_doi": 10,
+          "with_citations": 10,
+          "share_with_abstract": 0.8,
+          "top3": [
+            {
+              "title": "Democracy, Human Development, Income Distribution and Regional Economic Performance: A Panel Data Analysis of 34 Provinces in Indonesia",
+              "year": 2024,
+              "doi": "10.22146/jsp.76139",
+              "citations": 6
+            },
+            {
+              "title": "Industrial structure optimization, economic development factors and regional economic risk prevention in post COVID-19 period: empirical analysis based on panel data of Guangdong regional economy",
+              "year": 2022,
+              "doi": "10.1007/s10878-022-00912-8",
+              "citations": 12
+            },
+            {
+              "title": "Research on the Influence of Economic Development Quality on Regional Employment Quality: Evidence from the Provincial Panel Data in China",
+              "year": 2022,
+              "doi": "10.3390/su141710760",
+              "citations": 10
+            }
+          ]
+        }
+      },
+      {
+        "query": "Phillips curve unemployment inflation",
+        "seconds": 19.19,
+        "error": "RuntimeError: HTTP 429: {\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-k",
+        "data": null
+      },
+      {
+        "query": "inflyatsiya va ishsizlik",
+        "seconds": 19.09,
+        "error": "RuntimeError: HTTP 429: {\"message\": \"Too Many Requests. Please wait and try again or apply for a key for higher rate limits. https://www.semanticscholar.org/product/api#api-k",
+        "data": null
+      }
+    ],
+    "arxiv": [
+      {
+        "query": "inflation targeting emerging markets",
+        "seconds": 6.66,
+        "error": "HTTPError: Page request resulted in HTTP 429 (https://export.arxiv.org/api/query?search_query=inflation+targeting+emerging+markets&id_list=&sortBy=relevance&sortOrder=descending&start=0&max_results=10)",
+        "data": null
+      },
+      {
+        "query": "remittances economic growth Central Asia",
+        "seconds": 101.96,
+        "error": null,
+        "data": {
+          "total_hits": null,
+          "returned": 10,
+          "with_abstract": 10,
+          "with_doi": 7,
+          "with_citations": 0,
+          "share_with_abstract": 1.0,
+          "top3": [
+            {
+              "title": "Unified Growth Theory Contradicted by the Economic Growth in Europe",
+              "year": 2015,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "Unified Growth Theory Contradicted by the Economic Growth in Asia",
+              "year": 2015,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "Inequality, mobility and the financial accumulation process: A computational economic analysis",
+              "year": 2019,
+              "doi": "10.1007/s11403-019-00236-7",
+              "citations": null
+            }
+          ]
+        }
+      },
+      {
+        "query": "Uzbekistan economic reform",
+        "seconds": 12.5,
+        "error": null,
+        "data": {
+          "total_hits": null,
+          "returned": 10,
+          "with_abstract": 10,
+          "with_doi": 1,
+          "with_citations": 0,
+          "share_with_abstract": 1.0,
+          "top3": [
+            {
+              "title": "Inequality, mobility and the financial accumulation process: A computational economic analysis",
+              "year": 2019,
+              "doi": "10.1007/s11403-019-00236-7",
+              "citations": null
+            },
+            {
+              "title": "An Empirical Evaluation of the Impact of New York's Bail Reform on Crime Using Synthetic Controls",
+              "year": 2021,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "The Kolmogorov Reform of Mathematics Education in the USSR",
+              "year": 2022,
+              "doi": null,
+              "citations": null
+            }
+          ]
+        }
+      },
+      {
+        "query": "panel data regional economic development",
+        "seconds": 94.08,
+        "error": null,
+        "data": {
+          "total_hits": null,
+          "returned": 10,
+          "with_abstract": 10,
+          "with_doi": 2,
+          "with_citations": 0,
+          "share_with_abstract": 1.0,
+          "top3": [
+            {
+              "title": "Data Encoding for Byzantine-Resilient Distributed Optimization",
+              "year": 2019,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "Quantitative analysis on the disparity of regional economic development in China and its evolution from 1952 to 2000",
+              "year": 2018,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "Byzantine-Resilient SGD in High Dimensions on Heterogeneous Data",
+              "year": 2020,
+              "doi": null,
+              "citations": null
+            }
+          ]
+        }
+      },
+      {
+        "query": "Phillips curve unemployment inflation",
+        "seconds": 32.45,
+        "error": null,
+        "data": {
+          "total_hits": null,
+          "returned": 10,
+          "with_abstract": 10,
+          "with_doi": 2,
+          "with_citations": 0,
+          "share_with_abstract": 1.0,
+          "top3": [
+            {
+              "title": "Inflation, unemployment, and labor force. Phillips curves and long-term projections for Japan",
+              "year": 2013,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "Inflation, unemployment, and labour force. Phillips curves and long-term projections for Austria",
+              "year": 2013,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "Beveridgean Phillips Curve",
+              "year": 2024,
+              "doi": null,
+              "citations": null
+            }
+          ]
+        }
+      },
+      {
+        "query": "inflyatsiya va ishsizlik",
+        "seconds": 98.13,
+        "error": null,
+        "data": {
+          "total_hits": null,
+          "returned": 10,
+          "with_abstract": 10,
+          "with_doi": 1,
+          "with_citations": 0,
+          "share_with_abstract": 1.0,
+          "top3": [
+            {
+              "title": "VA-Blueprint: Uncovering Building Blocks for Visual Analytics System Design",
+              "year": 2025,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "VA-TDM: A Unified View for Improving Few-Step Diffusion Models by Velocity Adversarial Distillation",
+              "year": 2026,
+              "doi": null,
+              "citations": null
+            },
+            {
+              "title": "VA-Judger: Reward Modeling from Human Preference Feedback for Joint Video-Audio Generation",
+              "year": 2026,
+              "doi": null,
+              "citations": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
