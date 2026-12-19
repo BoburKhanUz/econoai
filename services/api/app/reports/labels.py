@@ -177,3 +177,12 @@ REVIEW_NUMBERS = (
 )
 REVIEW_UNUSED = "Sharhda ishlatilmagan manbalar soni: {n}."
 REVIEW_DISCLAIMER = "AI sharhi xato bo‘lishi mumkin; da’volarni asl manbalardan tekshiring."
+RESEARCH_LABEL = (
+    "AI yaratgan chuqur tadqiqot (ilmiy bazalarda topilgan manbalarning sarlavha va annotatsiyalari asosida)"
+)
+RESEARCH_OK = "Barcha qismlar tekshirildi: iqtiboslar manbalarga mos, raqamlar manbalar annotatsiyasida bor."
+RESEARCH_NOT_OK = (
+    "Diqqat: ba’zi qismlar tekshiruvdan o‘tmadi (quyida ko‘rsatilgan) — ularni asl manbalar bilan tekshiring."
+)
+RESEARCH_INVALID = "Diqqat: ro‘yxatda yo‘q yoki bu qismga berilmagan manbaga ishora (sariq rangda): {items}"
+RESEARCH_DISCLAIMER = "AI matni xato bo‘lishi mumkin; da’volarni asl manbalardan tekshiring."

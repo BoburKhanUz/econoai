@@ -1,7 +1,7 @@
 """Job handlers: job type -> function(payload) -> result dict.
 
-'ping' is diagnostic; 'parse_document' (stage 2) parses uploads with Docling in the worker.
-Later stages add run_analysis, build_report, ...
+'ping' is diagnostic; 'parse_document' (stage 2) parses uploads with Docling in the worker;
+'deep_research' (S5-4) runs the deep research graph for one `research_runs` row (ADR-016).
 """
 
 from collections.abc import Callable
@@ -27,4 +27,14 @@ def parse_document(payload: dict[str, Any]) -> dict[str, Any]:
         return process_document(db, uuid.UUID(payload["document_id"]))
 
 
-HANDLERS: dict[str, Handler] = {"ping": ping, "parse_document": parse_document}
+def deep_research(payload: dict[str, Any]) -> dict[str, Any]:
+    from app.research.deep.runs import run_job
+
+    return run_job(payload)
+
+
+HANDLERS: dict[str, Handler] = {
+    "ping": ping,
+    "parse_document": parse_document,
+    "deep_research": deep_research,
+}

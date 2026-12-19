@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 from app.analysis.types import Table
 from app.reports import labels as L
-from app.reports.spec import ReportData, ReviewBlock, RunBlock, TextBlock
+from app.reports.spec import ReportData, ResearchBlock, ReviewBlock, RunBlock, TextBlock
 
 WARN = RGBColor(0xB0, 0x2A, 0x2A)
 MUTED = RGBColor(0x59, 0x59, 0x59)
@@ -282,16 +282,7 @@ class _Builder:
         self.para(L.REVIEW_LABEL, italic=True, color=MUTED, size=10)
         self.body_text(b.text, highlight=b.highlight)
         c = b.check
-        warnings = []
-        if c.get("no_citations"):
-            warnings.append(L.REVIEW_NO_CITATIONS)
-        if c.get("invalid_markers"):
-            warnings.append(L.REVIEW_INVALID.format(items=", ".join(c["invalid_markers"])))
-        if c.get("paragraphs_without_citation"):
-            warnings.append(L.REVIEW_UNCITED.format(n=len(c["paragraphs_without_citation"])))
-        unverified = (c.get("numbers") or {}).get("unverified") or []
-        if unverified:
-            warnings.append(L.REVIEW_NUMBERS.format(nums=", ".join(unverified)))
+        warnings = self.check_warnings(c)
         for w in warnings:
             self.para(w, bold=True, color=WARN)
         if not warnings:
@@ -299,6 +290,37 @@ class _Builder:
         if c.get("uncited_sources"):
             self.para(L.REVIEW_UNUSED.format(n=len(c["uncited_sources"])), color=MUTED, size=10)
         self.para(L.REVIEW_DISCLAIMER, italic=True, color=MUTED, size=10)
+
+    @staticmethod
+    def check_warnings(c: dict[str, Any], invalid: str = L.REVIEW_INVALID) -> list[str]:
+        """Warnings of a citation/number check (literature review and deep research parts)."""
+        warnings = []
+        if c.get("no_citations"):
+            warnings.append(L.REVIEW_NO_CITATIONS)
+        if c.get("invalid_markers"):
+            warnings.append(invalid.format(items=", ".join(c["invalid_markers"])))
+        if c.get("paragraphs_without_citation"):
+            warnings.append(L.REVIEW_UNCITED.format(n=len(c["paragraphs_without_citation"])))
+        unverified = (c.get("numbers") or {}).get("unverified") or []
+        if unverified:
+            warnings.append(L.REVIEW_NUMBERS.format(nums=", ".join(unverified)))
+        return warnings
+
+    def research_block(self, n: int, b: ResearchBlock) -> None:
+        self.doc.add_heading(f"{n}. {b.heading}", level=1)
+        self.para(L.RESEARCH_LABEL, italic=True, color=MUTED, size=10)
+        if b.ok:
+            self.para(L.RESEARCH_OK, color=MUTED, size=10)
+        else:
+            self.para(L.RESEARCH_NOT_OK, bold=True, color=WARN)
+        for note in b.warnings:
+            self.para(note, color=MUTED, size=10)
+        for part in b.parts:
+            self.doc.add_heading(part.heading, level=2)
+            self.body_text(part.text, highlight=part.highlight)
+            for w in self.check_warnings(part.check, L.RESEARCH_INVALID):
+                self.para(w, bold=True, color=WARN)
+        self.para(L.RESEARCH_DISCLAIMER, italic=True, color=MUTED, size=10)
 
     def references(self) -> None:
         if not self.data.references:
@@ -321,6 +343,8 @@ class _Builder:
                 self.run_block(n, block)
             elif isinstance(block, ReviewBlock):
                 self.review_block(n, block)
+            elif isinstance(block, ResearchBlock):
+                self.research_block(n, block)
             else:
                 self.text_block(n, block)
         self.references()

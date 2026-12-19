@@ -15,3 +15,9 @@ def test_ping_can_be_asked_to_fail():
 
 def test_registry_contains_ping():
     assert HANDLERS["ping"] is ping
+
+
+def test_registry_contains_deep_research():
+    from app.jobs.handlers import deep_research
+
+    assert HANDLERS["deep_research"] is deep_research

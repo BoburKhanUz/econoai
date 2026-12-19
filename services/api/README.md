@@ -16,6 +16,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `app/datasets/` | CSV/XLSX o‘qish va tozalash (hisobot bilan), saqlash, maxfiylik tekshiruvi |
 | `app/datasources/` | World Bank WDI: v2 API, Data360 zaxirasi, Postgres kesh |
 | `app/reports/` | DOCX hisobot: natijalar, PNG grafiklar, AI sharhi va tekshiruvi, adabiyotlar (ADR-014) |
+| `app/research/deep/` | chuqur tadqiqot: LangGraph grafi, `research_runs`, `deep_research` vazifasi (ADR-016) |
 | `app/references/` | manbalar kutubxonasi: Crossref DOI metama’lumoti, APA 7 va GOST R 7.0.100-2018 formatlash |
 | `app/analysis/` | ekonometrika vositalari (`tools.py` registri), SVG grafiklar, natijalarni saqlash, AI yordamchi, raqam tekshiruvi |
 | `app/cli.py` | admin CLI: `create-user`, `delete-user` |
@@ -61,6 +62,8 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `DELETE /api/library/{id}` | manbani o‘chirish |
 | `POST /api/library/review` | `{work_ids (2–20), topic?}` → AI adabiyotlar sharhi, **SSE**: `meta` (raqamlangan manbalar), `start`, `delta`, `done` (`check`) / `error` |
 | `POST /api/reports/docx` | `{title, author?, style, sections: [text\|run], references}` → `.docx` fayl (holatsiz) |
+| `POST /api/research/deep` | `{question}` (10–1000 belgi) → `201 {id, status}`; tadqiqot worker da (`deep_research`) |
+| `GET /api/research/deep`, `GET/DELETE /api/research/deep/{id}` | chuqur tadqiqotlar (faqat egasiga): `progress`, `result`, `error` |
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
@@ -171,6 +174,32 @@ uv run python -m app.worker
   osma xatboshi) yoki GOST (raqamlangan). Matnda: «(World Bank, 2026)» yoki «[n]».
 - `uv run pytest -q -m docx_render` — LibreOffice (`soffice`) va `pdftotext` bilan PDF ga aylantirish testi (CI `reports`).
   Microsoft Word’da ochilishi lokal sinalmagan (muhitda Word yo‘q).
+
+## Chuqur tadqiqot — Deep Research (S5-4, ADR-016)
+- `app/research/deep/`: LangGraph `StateGraph` (LangGraph faqat shu papkada, ADR-005):
+  `plan → search → write → synthesize → check ⇄ revise (≤2) → assemble`.
+  - `plan`: LLM savolni 2–4 kichik savolga bo‘ladi (JSON: o‘zbekcha savol + inglizcha `search_text`), Pydantic bilan
+    tekshiriladi, xato bo‘lsa bitta tuzatish so‘rovi;
+  - `search`: har bir kichik savol uchun `run_search` (yoqilgan connectorlar, Postgres kesh); faqat annotatsiyasi bor ishlar,
+    DOI yoki sarlavha+yil bo‘yicha takrorsiz, har savolga ≤5 ta, umumiy raqamlash `[1..n]`;
+  - `write` / `synthesize`: bo‘limlar, kirish va xulosa — faqat berilgan manbalar raqamlari bilan;
+  - `check`: `check_review` (iqtiboslar, manbasiz xatboshi, raqamlar annotatsiyada bormi) + qismga berilmagan manbaga ishora;
+  - `revise`: faqat o‘tmagan qismlar, aniq kamchiliklar ro‘yxati bilan; kamchilik ko‘paygan variant qabul qilinmaydi.
+    2 martadan keyin ham o‘tmagan qism `check.ok: false` bilan qoladi.
+- Ishga tushirish: `POST /api/research/deep` → `research_runs` (migratsiya `0008`) + `deep_research` vazifasi
+  (`max_attempts=1`). Worker har tugundan keyin `progress` ni yozadi:
+  `{node, next, completed, sub_questions, sources, sections, revision_round, failing_parts}`; xatoda
+  `status=failed` va o‘zbekcha `error`. Maxfiy ma’lumotli savol — 422 (tashqi bazalarga ketadi); bir foydalanuvchida
+  ≤2 faol tadqiqot (429); hech bir qidiruv manbasi sozlanmagan bo‘lsa — 503.
+- `result`: `question`, `sub_questions`, `parts` (`kind: intro|section|conclusion`, `heading`, `text`, `sources`,
+  `check`, `revisions`), `sources` (`n`, `work` — o‘z `provenance` i bilan, `sub_questions`), `text` (Markdown),
+  `check` (`ok`, `failed_parts`, `revision_rounds`, `invalid_markers`, `unverified_numbers`, `uncited_sources`),
+  `searches`, `warnings`, `llm`.
+- Hisobot: `{"kind": "research", "run_id": "...", "heading"?}` — qismlar sarlavhalari bilan, tekshiruv qayta hisoblanadi,
+  manbalar adabiyotlar ro‘yxatiga (APA/GOST) qo‘shiladi.
+- LangSmith tracing o‘chiq: graf `tracing_context(enabled=False)` ichida ishlaydi. Testlar: soxta LLM va soxta qidiruv
+  (`tests/unit/test_deep_research_graph.py`), API/worker/hisobot — haqiqiy Postgres (`tests/integration/test_deep_research.py`).
+  Haqiqiy lokal model bilan sifat hali baholanmagan.
 
 ## Testlar
 Integratsiya testlari `TEST_DATABASE_URL` dagi bazadan foydalanadi
