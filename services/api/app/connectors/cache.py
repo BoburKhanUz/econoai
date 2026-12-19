@@ -46,3 +46,30 @@ def put_cached(db: Session, key: str, page: SearchPage, ttl_hours: float, reques
     db.execute(stmt)
     db.execute(delete(ConnectorCache).where(ConnectorCache.expires_at <= now))
     db.commit()
+
+
+def get_payload(db: Session, key: str, now: datetime | None = None) -> tuple[dict[str, Any], datetime] | None:
+    """Generic cached JSON payload (used by data connectors such as World Bank)."""
+    now = now or datetime.now(UTC)
+    row = db.scalar(select(ConnectorCache).where(ConnectorCache.key == key, ConnectorCache.expires_at > now))
+    return (row.payload, row.retrieved_at) if row is not None else None
+
+
+def put_payload(
+    db: Session, key: str, source: str, payload: dict[str, Any], ttl_hours: float, request_url: str
+) -> None:
+    if ttl_hours <= 0:
+        return
+    now = datetime.now(UTC)
+    values = {
+        "key": key,
+        "source": source,
+        "request_url": request_url,
+        "payload": payload,
+        "retrieved_at": now,
+        "expires_at": now + timedelta(hours=ttl_hours),
+    }
+    stmt = insert(ConnectorCache).values(**values)
+    stmt = stmt.on_conflict_do_update(index_elements=["key"], set_={k: stmt.excluded[k] for k in values})
+    db.execute(stmt)
+    db.commit()

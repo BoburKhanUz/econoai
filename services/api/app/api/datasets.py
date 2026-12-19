@@ -21,6 +21,14 @@ router = APIRouter(prefix="/api/datasets", tags=["datasets"])
 SessionDep = Annotated[Session, Depends(get_session)]
 
 
+class WorldBankIn(BaseModel):
+    indicators: list[str] = Field(min_length=1, max_length=5, description="WDI codes, e.g. FP.CPI.TOTL.ZG")
+    countries: list[str] = Field(min_length=1, max_length=30, description="ISO3 codes, e.g. UZB")
+    year_from: int = Field(default=2000, ge=1960, le=2100)
+    year_to: int = Field(default=2025, ge=1960, le=2100)
+    title: str = Field(default="", max_length=300)
+
+
 class DatasetPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
     confidential: bool | None = None
@@ -60,6 +68,20 @@ async def upload(
             sheet=unquote(sheet),
             confidential=confidential,
         )
+    except DatasetError as e:
+        return _err(e)
+    return {**service.dataset_out(ds), "preview": service.preview(ds)}
+
+
+@router.post("/worldbank", status_code=201)
+async def import_worldbank(body: WorldBankIn, user: CurrentUser, db: SessionDep) -> Any:
+    """Import World Bank WDI indicators as a dataset (v2 API, Data360 fallback, Postgres cache)."""
+    from app.datasources.service import import_worldbank as run_import
+
+    codes = list(dict.fromkeys(c.strip().upper() for c in body.indicators))
+    countries = list(dict.fromkeys(c.strip().upper() for c in body.countries))
+    try:
+        ds = await run_import(db, user.id, codes, countries, body.year_from, body.year_to, title=body.title)
     except DatasetError as e:
         return _err(e)
     return {**service.dataset_out(ds), "preview": service.preview(ds)}
