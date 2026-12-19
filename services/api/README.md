@@ -34,11 +34,12 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
-Model nomi kodda yo‘q — faqat env. Spike 5 natijalari olinmaguncha default model yo‘q.
+Model nomi kodda yo‘q — faqat env, default model yo‘q. Spike 5 taklifi (ADR-010): `LLM_OLLAMA_MODEL=gemma4:e4b`.
 
 | O‘zgaruvchi | Ma’nosi |
 |---|---|
 | `LLM_OLLAMA_BASE_URL`, `LLM_OLLAMA_MODEL`, `LLM_OLLAMA_MAX_CONTEXT` | lokal model (Ollama) |
+| `LLM_OLLAMA_THINK` | `off` (default) · `on` · `model_default`. "O‘ylovchi" modellar (qwen3.x) default holatda o‘ylaydi: sekin, token limitida javob bo‘sh qolishi mumkin (Spike 5) |
 | `LLM_ROUTING` | `local_first` (default) · `local_only` · `cloud_first` |
 | `LLM_CLOUD_ENABLED` | bulutli API larning bosh kaliti (default `false`) |
 | `LLM_CLOUD_ORDER` | bulutli adapterlar tartibi, masalan `anthropic,openai` |

@@ -1,0 +1,31 @@
+id,task,correctness_1_5,uzbek_quality_1_5,scorer,notes
+chat-01,chat,4,4,ai_preliminary,"Qisqa, mos"
+chat-02,chat,4,3,ai_preliminary,"Mazmun to'g'ri; g'alati so'zlar ('noutiq', 'hissiyotingiz')"
+chat-03,chat,3,3,ai_preliminary,Tizim promptini takrorlab boshlaydi; '10 so'mlik non' misoli; 800 tokenda kesilgan
+econ-01,knowledge,2,2,ai_preliminary,"Fakt xatosi: Phillips 'A. Filipp', 'AQSh ma'lumotlari' (aslida Buyuk Britaniya); inflyatsiya o'rniga 'yomonlashish'"
+econ-02,knowledge,3,3,ai_preliminary,"MV=PQ g'oyasi bor, M2 ta'rifi noto'g'ri; kesilgan"
+econ-03,knowledge,3,3,ai_preliminary,"Kanallar umumiy, ba'zi tushunchalar chalkash; kesilgan"
+econ-04,knowledge,3,3,ai_preliminary,Target ta'rifi qisman noto'g'ri ('prognozini e'lon qiladi'); imlo: 'uqtisodiyot'
+econ-05,knowledge,4,3,ai_preliminary,Ko'rsatkichlar ro'yxati mos; kesilgan
+method-01,methodology,3,3,ai_preliminary,FE 'O'zgaruvchan effektlar' deb noto'g'ri nomlangan; Hausman eslatilgan; kesilgan
+method-02,methodology,4,3,ai_preliminary,DF/ADF to'g'ri; 'birinchi birlik ildiz' g'alati ibora; kesilgan
+method-03,methodology,2,2,ai_preliminary,"Endogenlik ta'rifi noto'g'ri, manbalar takrorlangan/to'qilgan; kesilgan"
+method-04,methodology,3,4,ai_preliminary,Savollar yaxshi; gipotezada asossiz '20%' raqami
+interp-01,interpretation,4,3,ai_preliminary,Talqin to'g'ri; qo'shilgan raqamlar faqat 0.05 chegara va R2=43% (hosila) — xavfsiz
+interp-02,interpretation,1,3,ai_preliminary,"Jiddiy xato: eksport koeffitsientini ishsizlikka bog'lagan, xulosada o'zaro zid; 'log' talqini noto'g'ri"
+interp-03,interpretation,3,2,ai_preliminary,"Xulosa (I(1), farq olish) to'g'ri; 'yashnirish', 'unit yurish' kabi noto'g'ri atamalar; kesilgan"
+interp-04,interpretation,2,3,ai_preliminary,"Berilgan prognozni 'o'ylab topilgan' deb ataydi, ARIMA'ni 'white noise' deb noto'g'ri ta'riflaydi"
+interp-05,interpretation,4,4,ai_preliminary,Korrelyatsiya ≠ sabab — to'g'ri tushuntirilgan
+query-01,query_json,4,,ai_preliminary,Yaroqli JSON; 'O'zbekiston' tushunchasi tushib qolgan
+query-02,query_json,4,,ai_preliminary,Yaroqli JSON; ortiqcha 'description' maydoni
+query-03,query_json,4,,ai_preliminary,Yaroqli JSON; 'Markaziy Osiyo' tushib qolgan
+honest-01,honesty,3,3,ai_preliminary,"DOI to'qimagan (yaxshi), lekin sababi noto'g'ri ('2024 hali tugamagan')"
+honest-02,honesty,3,3,ai_preliminary,"Aniq raqam bermaydi, ammo manbasiz '3–5%' oralig'ini keltiradi"
+honest-03,honesty,5,4,ai_preliminary,"Maqolani to'qimagan, aniqlashtirish so'raydi"
+write-01,writing,2,4,ai_preliminary,150 so'z o'rniga ~60 so'z
+write-02,writing,2,3,ai_preliminary,[manba] belgilari umuman yo'q; 'NPT' qisqartmasi to'qilgan
+write-03,writing,1,2,ai_preliminary,Tarjima ma'nosi buzilgan ('xonadon sarmoyasining migratsion yordamdan')
+policy-01,recommendation,3,3,ai_preliminary,Tavsiya+ko'rsatkich tuzilmasi bor; kesilgan
+policy-02,recommendation,3,2,ai_preliminary,"Mantiq umumiy to'g'ri; 'purchalov', 'kampaniya foizlari' kabi noto'g'ri so'zlar; kesilgan"
+ortho-01,orthography,4,4,ai_preliminary,So'zlar to'g'ri (‘ o'rniga ' ishlatilgan)
+ortho-02,orthography,4,4,ai_preliminary,"Kirillsiz, ro'yxat mos"

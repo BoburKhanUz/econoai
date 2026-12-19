@@ -91,7 +91,7 @@ Frontendga yangi paket qo‘shilmadi. Markdown renderlash keyinga qoldirildi: ho
   Bu faqat texnik zanjirni tekshiradi, javob sifatini emas.
 
 ## Oqibatlar
-- Provayder yoki modelni almashtirish uchun faqat `.env` ni o‘zgartirish kifoya. Spike 5 natijasi kelgach, model `.env` da tanlanadi.
+- Provayder yoki modelni almashtirish uchun faqat `.env` ni o‘zgartirish kifoya. Spike 5 natijasi va model taklifi — ADR-010.
 - Bulutli API larni foydalanuvchi yoki administrator ongli ravishda yoqadi. Maxfiy suhbatlar baribir lokal qoladi.
 - Sessiyalar Postgres da saqlanadi, shuning uchun har bir so‘rovda bitta indeksli SELECT bajariladi. 10–30 foydalanuvchi uchun bu yetarli.
 

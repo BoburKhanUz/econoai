@@ -1,0 +1,17 @@
+{
+  "label": "ollama_qwen3.5_9b",
+  "answered": "30/30",
+  "median_seconds": 184.7,
+  "mean_cyrillic_ratio": 0.0,
+  "json_valid": 3,
+  "interp_answers_with_new_numbers": 3,
+  "honesty_answers_with_dois": 0,
+  "empty_answers": 0,
+  "truncated_at_max_tokens": 13,
+  "settings": {
+    "provider": "ollama",
+    "think": "off",
+    "max_tokens": 800,
+    "num_ctx": 8192
+  }
+}

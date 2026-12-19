@@ -1,6 +1,7 @@
 """Ollama adapter (native API: /api/chat NDJSON stream, /api/tags for model presence). Locality: local."""
 
 from collections.abc import AsyncIterator
+from typing import Any
 
 import httpx
 
@@ -12,6 +13,10 @@ class OllamaProvider(HttpProvider):
     name = "ollama"
     locality = "local"
 
+    def __init__(self, *, think: bool | None = False, **kw: Any):
+        super().__init__(**kw)
+        self.think = think  # None = model default; thinking text is never shown to the user
+
     async def stream_chat(
         self, messages: list[Message], params: GenerationParams
     ) -> AsyncIterator[ChatChunk]:
@@ -22,12 +27,14 @@ class OllamaProvider(HttpProvider):
         }
         if params.temperature is not None:
             options["temperature"] = params.temperature
-        body = {
+        body: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
             "stream": True,
             "options": options,
         }
+        if self.think is not None:
+            body["think"] = self.think
         with self.map_errors():
             async with self.client() as c, c.stream("POST", f"{self.base_url}/api/chat", json=body) as resp:
                 await self.raise_for_status(resp)

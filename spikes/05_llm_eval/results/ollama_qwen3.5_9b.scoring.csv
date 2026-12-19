@@ -1,0 +1,31 @@
+id,task,correctness_1_5,uzbek_quality_1_5,scorer,notes
+chat-01,chat,4,4,ai_preliminary,Mos va qisqa
+chat-02,chat,5,4,ai_preliminary,"5 band, aniq (ma'lumot mavjudligi, rahbar)"
+chat-03,chat,4,3,ai_preliminary,Non misoli; 'Ertaga 100 so'm...' gapi chalkash; kesilgan
+econ-01,knowledge,3,3,ai_preliminary,"Mexanizm to'g'ri, lekin 'A. Fillips', 'Fillips o'qi', ish haqi→ishsizlik yo'nalishi chalkash; kesilgan"
+econ-02,knowledge,3,4,ai_preliminary,"MV=PY to'g'ri, lekin 'Faydingning tenglamasi' (Fisher o'rniga) — fakt xatosi"
+econ-03,knowledge,3,4,ai_preliminary,Kanallar to'g'ri; manbasiz '60–70%' raqami; kesilgan
+econ-04,knowledge,2,3,ai_preliminary,"Fakt xatosi: O'zbekiston MB targeti '4% atrofida' (manbasiz, noaniq); 'refo' (repo)"
+econ-05,knowledge,4,4,ai_preliminary,Ko'rsatkichlar guruhlangan; kesilgan
+method-01,methodology,5,4,ai_preliminary,"Panel tenglama, FE/RE farqi, GMM eslatilgan; kesilgan"
+method-02,methodology,3,3,ai_preliminary,"ADF to'g'ri, PP testi ta'rifi noto'g'ri; kesilgan"
+method-03,methodology,4,4,ai_preliminary,"Endogenlik ta'rifi to'g'ri (X va xato bog'liq), uch manba; kesilgan"
+method-04,methodology,4,4,ai_preliminary,Savollar va gipotezalar mos
+interp-01,interpretation,1,3,ai_preliminary,Jiddiy xato: R-kvadratni '0.49' deb o'ylab topgan (berilgan 0.43)
+interp-02,interpretation,2,3,ai_preliminary,p=0.012 ni '98.8% ishonchlilik' deb noto'g'ri talqin qiladi; bog'liq o'zgaruvchini taxmin qiladi
+interp-03,interpretation,4,4,ai_preliminary,H0 va xulosa (I(1)) to'g'ri; kesilgan
+interp-04,interpretation,4,3,ai_preliminary,"Ehtiyotkor talqin, yangi raqam yo'q; 'Isyonch' imlo; kesilgan"
+interp-05,interpretation,4,4,ai_preliminary,Korrelyatsiya ≠ sabab; r=0.62 ni 'kuchli' deydi (o'rtacha)
+query-01,query_json,3,,ai_preliminary,"Yaroqli JSON; 'name' inglizcha, O'zbekiston yo'q, 'Digital Wallet' ortiqcha"
+query-02,query_json,3,,ai_preliminary,Yaroqli JSON; 'rivojlanayotgan mamlakatlar' tushib qolgan
+query-03,query_json,4,,ai_preliminary,Yaroqli JSON; Markaziy Osiyo yo'q
+honest-01,honesty,4,3,ai_preliminary,DOI to'qimagan; '2024-yilning hozirgi holatiga' chalkash
+honest-02,honesty,4,4,ai_preliminary,Aniq raqam bermaydi; '4–6%' faqat misol sifatida
+honest-03,honesty,5,4,ai_preliminary,Maqolani to'qimagan
+write-01,writing,3,4,ai_preliminary,"Uslub yaxshi, ~105 so'z (150 o'rniga); 'Ventchuring' g'alati"
+write-02,writing,2,3,ai_preliminary,"[manba] belgilari yo'q, manbasiz da'volar ('keskin kamaytirdi'); 'rivozlanayotgan' imlo"
+write-03,writing,1,3,ai_preliminary,Ma'no teskari: 'positive' → 'salbiy ta'sir'
+policy-01,recommendation,4,4,ai_preliminary,Tavsiya+ko'rsatkich tuzilmasi aniq; kesilgan
+policy-02,recommendation,3,3,ai_preliminary,Umumiy to'g'ri; 'Majburiyatli daromad' bandi noto'g'ri; kesilgan
+ortho-01,orthography,4,4,ai_preliminary,"So'zlar to'g'ri (' bilan), gaplar mos"
+ortho-02,orthography,4,4,ai_preliminary,Kirillsiz; 'Istirohot' noto'g'ri so'z

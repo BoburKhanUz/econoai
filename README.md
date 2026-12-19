@@ -6,7 +6,7 @@ professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanv
 > Holat: **1-bosqich — autentifikatsiya va AI chat** (`feature/llm-auth-chat`).
 > Ishlaydi: email/parol bilan kirish, o‘zbekcha SSE chat, tarix PostgreSQL da, local-first marshrutlash
 > (Ollama / OpenAI / Anthropic), maxfiy ma’lumotni bulutga yubormaslik.
-> **Model hali tanlanmagan:** Spike 5 (model sifati) natijalari olinmagan — model `.env` da beriladi.
+> **Model `.env` da beriladi.** Spike 5 (CPU) taklifi: `LLM_OLLAMA_MODEL=gemma4:e4b`, embedding `bge-m3` (ADR-010). RTX 3060 dagi tezlik hali tekshirilmagan.
 
 ## Tez boshlash (lokal, Docker)
 Kerak: Docker + Docker Compose.

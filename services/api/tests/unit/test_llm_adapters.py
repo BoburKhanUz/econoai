@@ -66,6 +66,28 @@ async def test_ollama_streams_ndjson_and_reports_usage():
     assert body["model"] == "test-model" and body["stream"] is True
     assert body["options"] == {"num_predict": 64, "num_ctx": 4096}  # no temperature unless configured
     assert body["messages"][0] == {"role": "system", "content": "Siz yordamchisiz."}
+    assert body["think"] is False  # default: reasoning off (Spike 5)
+
+
+async def test_ollama_think_model_default_sends_no_flag_and_hides_thinking_text():
+    seen = {}
+
+    def handler(req: httpx.Request):
+        seen["body"] = json.loads(req.content)
+        lines = [
+            {
+                "message": {"role": "assistant", "content": "", "thinking": "Avval o‘ylab ko‘ramiz..."},
+                "done": False,
+            },
+            {"message": {"role": "assistant", "content": "Javob"}, "done": False},
+            {"message": {"role": "assistant", "content": ""}, "done": True, "eval_count": 9},
+        ]
+        return httpx.Response(200, content="\n".join(json.dumps(x) for x in lines).encode())
+
+    p = make(OllamaProvider, handler, think=None)
+    chunks = await collect(p)
+    assert "think" not in seen["body"]
+    assert "".join(c.text for c in chunks) == "Javob"  # thinking text is never streamed to the user
 
 
 async def test_ollama_missing_model_maps_to_model_missing():

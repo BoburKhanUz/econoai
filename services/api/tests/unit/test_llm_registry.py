@@ -44,3 +44,9 @@ def test_enabled_cloud_and_local_built_from_config():
 
 def test_cloud_order_parsing_ignores_unknown_and_fills_missing():
     assert cloud_order(settings(llm_cloud_order=" OpenAI , foo")) == ["openai", "anthropic"]
+
+
+def test_ollama_think_setting_maps_to_adapter():
+    for mode, expected in (("off", False), ("on", True), ("model_default", None)):
+        p = build_providers(settings(llm_ollama_model="m", llm_ollama_think=mode))
+        assert p["ollama"].think is expected

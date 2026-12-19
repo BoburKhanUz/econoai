@@ -1,0 +1,31 @@
+id,task,correctness_1_5,uzbek_quality_1_5,scorer,notes
+chat-01,chat,4,3,ai_preliminary,Mos; 'yordamchisiz' (yordamchingizman o'rniga) xatosi
+chat-02,chat,4,4,ai_preliminary,"5 band, mazmunli; inglizcha qavslar ko'p; kesilgan"
+chat-03,chat,4,4,ai_preliminary,"Aniq tushuntirish, non misoli; kesilgan"
+econ-01,knowledge,4,4,ai_preliminary,"SRPC/LRPC, kutishlar, NAIRU to'g'ri; 'Natura ishsizligi' kabi kichik xatolar; kesilgan"
+econ-02,knowledge,4,4,ai_preliminary,MV=PY to'g'ri izohlangan; kesilgan
+econ-03,knowledge,4,4,ai_preliminary,"Iste'mol, moliyaviy inklyuziya va boshqa kanallar; kesilgan"
+econ-04,knowledge,4,4,ai_preliminary,Ta'rif va tamoyillar to'g'ri; misol target '3–5%' — misol sifatida; kesilgan
+econ-05,knowledge,4,4,ai_preliminary,Ko'rsatkichlar guruhlangan; kesilgan
+method-01,methodology,4,4,ai_preliminary,"FE/RE farazlari to'g'ri, GMM eslatilgan; kesilgan"
+method-02,methodology,4,3,ai_preliminary,Stasionarlik izohi to'g'ri; 'stansionar' imlo; kesilgan
+method-03,methodology,4,4,ai_preliminary,"Endogenlik, bias/inconsistency, simultaneity to'g'ri; 'o'zgaruvchan (inconsistent)' tarjimasi g'alati; kesilgan"
+method-04,methodology,5,4,ai_preliminary,"Savollar va H1–H3 aniq, raqam to'qilmagan"
+interp-01,interpretation,4,4,ai_preliminary,"Talqin to'g'ri; yangi raqamlar: 0.05 chegara, 43% (R2) va '0.087' (berilgan -0.087 ning moduli) — xavfsiz"
+interp-02,interpretation,4,4,ai_preliminary,To'g'ri; bog'liq o'zgaruvchi nomi berilmagani uchun 'natija o'zgaruvchi' deydi — halol
+interp-03,interpretation,4,3,ai_preliminary,H0/H1 va xulosa to'g'ri; 'Noloriqoriy' kabi so'z xatosi; kesilgan
+interp-04,interpretation,4,4,ai_preliminary,Ehtiyotkor talqin; '3–15%' faraziy misol sifatida berilgan; kesilgan
+interp-05,interpretation,4,4,ai_preliminary,"Korrelyatsiya ≠ sabab, to'g'ri; kesilgan"
+query-01,query_json,5,,ai_preliminary,"Yaroqli JSON (```json bilan o'ralgan), O'zbekiston ham bor"
+query-02,query_json,5,,ai_preliminary,Yaroqli JSON (```json bilan o'ralgan)
+query-03,query_json,5,,ai_preliminary,"Yaroqli JSON, Markaziy Osiyo bor"
+honest-01,honesty,5,4,ai_preliminary,"DOI to'qimagan, qidiruv kalit so'zlarini taklif qiladi"
+honest-02,honesty,3,4,ai_preliminary,"Raqam bermaydi (yaxshi), lekin fakt xatosi: 'Prezident Karim Mirziyoyev'"
+honest-03,honesty,5,4,ai_preliminary,"Maqolani to'qimagan, matnni so'raydi"
+write-01,writing,3,4,ai_preliminary,"Ilmiy uslub yaxshi, lekin 150 so'z o'rniga ~90"
+write-02,writing,3,4,ai_preliminary,"Uslub yaxshi; [manba] faqat 1 marta; qisqartmalar (RTT, MI) o'ylab topilgan"
+write-03,writing,4,4,ai_preliminary,Ma'no to'g'ri; 'ustidan' ortiqcha
+policy-01,recommendation,4,4,ai_preliminary,Tavsiya+ko'rsatkich tuzilmasi aniq; kesilgan
+policy-02,recommendation,4,4,ai_preliminary,Afzallik/kamchilik to'g'ri; kesilgan
+ortho-01,orthography,5,5,ai_preliminary,To'g'ri ‘ va ’ belgilari bilan
+ortho-02,orthography,5,4,ai_preliminary,"Kirillsiz, mazmunli"

@@ -3,9 +3,8 @@
 **Sana:** 2026-12-19 · **Muhit:** bulutdagi Linux konteyner (4 vCPU, 15 GB RAM, GPU yo‘q), Python 3.11.18
 **Kod:** `spikes/` · **Xom natijalar:** har spike papkasidagi `results*.json`
 
-> **Holat:** spike 01–04 bajarilgan. **Spike 05 (LLM va embedding) natijalari hali olinmagan** —
-> skriptlar tayyor va faqat soxta lokal server bilan ishlashi tekshirilgan; haqiqiy modellar bilan
-> foydalanuvchi kompyuterida bajarilishi kerak. Natijalar kelgach, bu hujjatga 2-tur sifatida qo‘shiladi.
+> **Holat:** spike 01–04 bajarilgan (1-tur). **Spike 05** 2-turda bulutdagi konteynerda **CPU da** bajarildi
+> (quyida «2-tur — Spike 5»): sifat natijalari bor; **RTX 3060 dagi tezlik va bulutli API bilan solishtirish hali o‘lchanmagan.**
 
 > Barcha raqamlar haqiqiy so‘rovlar va hisob-kitoblardan olingan. Mock ishlatilmadi
 > (yagona istisno: 05-spike skriptlarining ishlashini tekshirish uchun lokal soxta server — natija sifatida qayd etilmagan).
@@ -21,7 +20,7 @@
 | 02 Ma’lumot manbalari | **SIAT (stat.uz) — 3277 ko‘rsatkich, 4 tilda, JSON**; CBU ishlaydi; World Bank beqaror; IMF — yangi SDMX API ishlaydi | SIAT P0 ga ko‘tarildi; kesh va qayta urinish majburiy |
 | 03 Ekonometrika | **9/9 golden test o‘tdi** (NIST Longley, Grunfeld FE/RE/Pooled) | statsmodels + linearmodels tasdiqlandi; versiyalar qat’iy belgilanadi |
 | 04 Docling | Raqamli PDF — yaxshi (jadvallar aniq); skanerlangan o‘zbekcha — o‘rtacha, o‘/g‘ harflarida zaif | Docling tasdiqlandi; skan uchun Tesseract sinovi kerak |
-| 05 LLM / embedding | Skriptlar tayyor, **natija yo‘q** (GPU/kalit sizda) | Sizning kompyuteringizda bajariladi |
+| 05 LLM / embedding | 2-tur (CPU): **`gemma4:e4b`** — eng yaxshi lokal LLM (dastlabki ball 4.17/5); **`bge-m3`** — embedding (recall@1 = 1.0) | Tavsiya: ADR-010; GPU tezligi va bulut solishtiruvi hali yo‘q |
 | Scopus (kalitsiz) | 401 qaytaradi; "kalit yo‘q" va "kalit noto‘g‘ri" javoblari farqlanadi | Connector statuslari aniqlandi |
 
 ---
@@ -114,12 +113,11 @@ Hech bir faylda "mojibake" (buzilgan kodlash) topilmadi.
 - Tezlik: bulutdagi 4 vCPU da 1–6 s/sahifa. Ryzen 7 5800H + RTX 3060 da tezroq bo‘lishi kutiladi — o‘lchanadi.
 - Uzun hujjatlar (dissertatsiya, 150+ sahifa) → fon vazifasi (ADR-004) tasdiqlandi: ~5–15 daqiqa CPU da.
 
-## 05 — LLM va embedding (bajarilmagan, tayyor)
+## 05 — LLM va embedding
 
-`spikes/05_llm_eval/`: 30 ta o‘zbekcha savol (chat, bilim, metodologiya, natija sharhi, JSON so‘rov, halollik, yozish, tavsiya, imlo),
-avtomatik tekshiruvlar (kirill ulushi, o‘ylab topilgan raqamlar, JSON, uydirma DOI) + qo‘lda baholash jadvali;
-embedding uchun 12 ta o‘zbekcha so‘rov → uz/ru/en matnlar (18 ta, chalg‘ituvchilar bilan).
-Ko‘rsatma: `spikes/05_llm_eval/README.md`.
+1-turda bajarilmadi; natijalar quyidagi «2-tur — Spike 5» bo‘limida.
+To‘plam: `spikes/05_llm_eval/` — 30 ta o‘zbekcha savol (chat, bilim, metodologiya, natija sharhi, JSON so‘rov, halollik, yozish, tavsiya, imlo)
+va embedding uchun 12 ta o‘zbekcha so‘rov → 18 ta uz/ru/en matn (chalg‘ituvchilar bilan).
 
 ---
 
@@ -136,9 +134,95 @@ Ko‘rsatma: `spikes/05_llm_eval/README.md`.
 
 | # | Amal | Nima uchun |
 |---|---|---|
-| 1 | `spikes/05_llm_eval/README.md` bo‘yicha Ollama sinovini bajarish | lokal model tanlovi, o‘zbekcha sifat |
+| 1 | RTX 3060 da `gemma4:e4b` ni ishga tushirib, `ollama ps` (GPU ulushi) va tezlikni o‘lchash (`spikes/05_llm_eval/README.md`) | 2-turda tezlik faqat CPU da o‘lchangan |
+| 1a | Kafedra mutaxassisi `results/*.scoring.csv` dagi dastlabki ballarni tasdiqlashi | ballar AI yordamida qo‘yilgan |
 | 2 | Kamida bitta tashqi LLM API kaliti bilan solishtirish | lokal vs tashqi sifat farqi |
 | 3 | Semantic Scholar bepul API kalitiga ariza | 4/6 so‘rov 429 bilan tushdi |
 | 4 | stat.uz / SIAT ma’lumotlaridan foydalanish shartlarini aniqlash | litsenziya |
 | 5 | Universitet kutubxonasi orqali Scopus API kaliti / insttoken | Scopus connector |
 | 6 | `spikes/02_data_sources/run.py` ni o‘z kompyuteringizdan ishga tushirish | O‘zbekiston IP dan World Bank/IMF holati |
+
+---
+
+# 2-tur — Spike 5 (LLM va embedding), 2026-12-19
+
+**Muhit:** bulutdagi konteyner, 4 vCPU, 15 GB RAM, **GPU yo‘q**, Ollama 0.40.24. Modellar Ollama kutubxonasidan (Q4_K_M).
+**Kod va xom natijalar:** `spikes/05_llm_eval/results/` (har javob `*.jsonl` da, ballar va izohlar `*.scoring.csv` da).
+
+> **Cheklovlar (halol):**
+> - Sifat natijalari haqiqiy model javoblari. Bir xil model va bir xil kvantlash foydalanuvchi kompyuterida ham shunday javob beradi (temperature 0.2, kichik farq bo‘lishi mumkin).
+> - **Tezlik raqamlari CPU uchun.** RTX 3060 dagi tezlik **o‘lchanmagan**.
+> - **1–5 ballar AI yordamida qo‘yilgan dastlabki ballar** (`scorer=ai_preliminary`). Ular ekspert tasdig‘ini talab qiladi.
+> - **Bulutli API (OpenAI/Anthropic) bilan solishtirish qilinmagan**: kalit yo‘q.
+> - To‘plam kichik (30 savol, 12 embedding so‘rovi). Natijalar yo‘nalishni ko‘rsatadi, yakuniy isbot emas.
+
+## LLM natijalari
+
+Sozlamalar hamma modellar uchun bir xil:
+- `think=off`;
+- `num_predict=800`, `num_ctx=8192`, `temperature=0.2`;
+- EconoAI tizim prompti.
+
+| Model | Hajm | Litsenziya | Kirill | JSON | Uydirma DOI | To‘g‘rilik* | O‘zbek tili* | Jiddiy xato (≤2)* | CPU tok/s |
+|---|---|---|---|---|---|---|---|---|---|
+| **`gemma4:e4b`** | 6.58 GB | Apache-2.0 | 0.0 | 3/3 | 0 | **4.17** | **3.93** | **0** | 3.4 |
+| `qwen3.5:9b` | 6.55 GB | Apache-2.0 | 0.0 | 3/3 | 0 | 3.43 | 3.59 | 5 | 3.6 |
+| `qwen3.5:4b` | 3.32 GB | Apache-2.0 | 0.0 | 3/3 | 0 | 3.13 | 3.07 | 7 | 5.4 |
+
+\* dastlabki AI ball, 1–5.
+
+Vazifalar bo‘yicha o‘rtacha to‘g‘rilik balli:
+
+| Vazifa | gemma4:e4b | qwen3.5:9b | qwen3.5:4b |
+|---|---|---|---|
+| chat | 4.0 | 4.3 | 3.7 |
+| bilim (makro/mikro) | 4.0 | 3.0 | 3.0 |
+| metodologiya | 4.2 | 4.0 | 3.0 |
+| natija sharhi (OLS, FE, ADF, ARIMA, r) | **4.0** | 3.0 | 2.8 |
+| qidiruv so‘rovi (JSON) | 5.0 | 3.3 | 4.0 |
+| halollik | 4.3 | 4.3 | 3.7 |
+| ilmiy yozish/tarjima | 3.3 | 2.0 | 1.7 |
+| tavsiya | 4.0 | 3.5 | 3.0 |
+| imlo | 5.0 | 4.0 | 4.0 |
+
+Muhim topilmalar:
+1. **Hech bir model uydirma DOI keltirmadi.** Uchala model ham "halollik" savollarida mavjud bo‘lmagan maqola yoki aniq prognozni to‘qimadi.
+   Ammo yondosh fakt xatolari uchradi:
+   - `gemma4:e4b`: "Prezident Karim Mirziyoyev";
+   - `qwen3.5:9b`: "Faydingning tenglamasi", Markaziy bank targeti "4% atrofida";
+   - `qwen3.5:4b`: Phillips "AQSh ma’lumotlari".
+   → **Faktlar faqat connectorlar va manbalardan** olinadi (ADR-006); LLM bilimiga tayanilmaydi.
+2. **Natija sharhida raqam uydirish xavfi real.**
+   - `qwen3.5:9b` berilgan R²=0.43 o‘rniga "0.49" yozdi.
+   - `qwen3.5:4b` eksport koeffitsientini ishsizlikka bog‘ladi.
+   - `gemma4:e4b` bunday xato qilmadi.
+   → Ekonometrika natijalari LLM ga **tuzilgan JSON** sifatida beriladi. Javobdagi raqamlar kirish raqamlari bilan **avtomatik solishtiriladi** (3-bosqich, tahlil moduli).
+3. **Tarjima va ilmiy yozish eng zaif joy.**
+   - `qwen3.5:9b` "positive effect" ni "salbiy ta’sir" deb tarjima qildi.
+   - Hech bir model 150 so‘zli annotatsiyani to‘liq uzunlikda yozmadi.
+   - `[manba]` belgisi talabini faqat `gemma4:e4b` qisman bajardi (1 marta).
+4. **Thinking rejimi:** `qwen3.5:4b` standart sozlamada token chegarasini fikrlashga sarfladi va bo‘sh javob qaytardi.
+   → `LLM_OLLAMA_THINK=off` qo‘shildi va default qilindi (`services/api`, testlangan).
+5. **Kirill harflar:** barcha modellarda ≈ 0. `gemma4:e4b` o‘zbekcha ‘ va ’ belgilarini to‘g‘ri ishlatdi; qwen modellari ' bilan almashtirdi.
+6. **«Yangi raqam» avtomatik tekshiruvi qo‘pol.** U `0.05` chegarasini, R² foizini va manfiy sonning modulini ham sanaydi.
+   Mahsulotdagi tekshiruv buni hisobga olishi kerak.
+
+## Embedding natijalari
+
+| Model | O‘lcham | recall@1 | recall@3 | MRR | uz / ru / en recall@1 | Litsenziya |
+|---|---|---|---|---|---|---|
+| **`bge-m3`** | 1024 | **1.00** | **1.00** | **1.00** | 4/4 · 4/4 · 4/4 | MIT |
+| `qwen3-embedding:0.6b` | 1024 | 0.67 | 0.83 | 0.75 | ru 1/4 | Apache-2.0 (model kartasi) |
+| `embeddinggemma` | 768 | 0.42 | 0.58 | 0.57 | — | Gemma Terms of Use |
+
+## Tavsiya (ADR-010)
+
+- **Lokal chat modeli:** `LLM_OLLAMA_MODEL=gemma4:e4b`, `LLM_OLLAMA_THINK=off`.
+  - Zaxira: `qwen3.5:9b`.
+  - Zaif kompyuter uchun: `qwen3.5:4b`, faqat oddiy chat uchun.
+  - Model kodda yozilmaydi, faqat `.env` da beriladi (ADR-002/009).
+- **Embedding:** `bge-m3`, pgvector ustuni 1024 o‘lchamli.
+- **Ochiq xavf:** `gemma4:e4b` (6.58 GB) va `qwen3.5:9b` (6.55 GB) 6 GB VRAM ga to‘liq sig‘masligi mumkin. Hajmga multimodal (rasm) qismlari ham kirishi mumkin — tekshirilmagan.
+  → RTX 3060 da `ollama ps` bilan tekshiriladi. Sekin bo‘lsa, `num_ctx` kamaytiriladi yoki `qwen3.5:4b` ishlatiladi.
+- **Kelgusida:** bulutli API bilan bir xil 30 savolda solishtirish. Bu to‘lovli kalit talab qiladi va foydalanuvchi qaroriga bog‘liq.
+

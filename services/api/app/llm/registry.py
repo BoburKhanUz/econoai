@@ -71,6 +71,7 @@ def build_providers(
             base_url=settings.llm_ollama_base_url,
             model=settings.llm_ollama_model,
             max_context_tokens=settings.llm_ollama_max_context,
+            think={"off": False, "on": True, "model_default": None}[settings.llm_ollama_think],
             timeouts=timeouts,
             transport=transport,
         )

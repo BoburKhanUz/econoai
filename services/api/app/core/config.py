@@ -11,6 +11,7 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RoutingMode = Literal["local_first", "local_only", "cloud_first"]
+ThinkMode = Literal["off", "on", "model_default"]
 
 
 class Settings(BaseSettings):
@@ -39,6 +40,10 @@ class Settings(BaseSettings):
     llm_ollama_base_url: str = "http://localhost:11434"
     llm_ollama_model: str = ""
     llm_ollama_max_context: int = 8192
+    # Reasoning ("thinking") models (e.g. qwen3.x) think by default: slow, and with a token limit the
+    # visible answer can come back empty (Spike 5). "off" is safe for every model; "on" fails on models
+    # without thinking support.
+    llm_ollama_think: ThinkMode = "off"
 
     # --- LLM: cloud (sent nowhere unless LLM_CLOUD_ENABLED=true) ---
     llm_cloud_enabled: bool = False
