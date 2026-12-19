@@ -105,6 +105,13 @@
 
   --sidebar-w: 264px;
   --topbar-h: 56px;
+
+  /* legacy aliases (pre-refresh names), so older modules keep following the theme */
+  --fg: var(--text);
+  --muted: var(--text-3);
+  --card: var(--surface);
+  --accent: var(--brand);
+  --error: var(--danger);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -880,6 +887,7 @@ details > summary:hover {
 
 /* callouts: icon + text, never colour alone */
 p.warning,
+li.warning,
 p.notice,
 p.error,
 .callout {
@@ -894,6 +902,7 @@ p.error,
   line-height: 1.5;
 }
 p.warning::before,
+li.warning::before,
 p.notice::before,
 p.error::before {
   content: "";
@@ -905,7 +914,8 @@ p.error::before {
   -webkit-mask: var(--glyph) center / contain no-repeat;
   mask: var(--glyph) center / contain no-repeat;
 }
-p.warning {
+p.warning,
+li.warning {
   --glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.5l8.5 15h-17z'/%3E%3Cpath d='M12 10.5v4M12 17h.01'/%3E%3C/svg%3E");
   color: var(--warn-text);
   background: var(--warn-soft);
