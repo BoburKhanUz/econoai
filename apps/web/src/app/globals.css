@@ -312,3 +312,12 @@ button.danger-link { color: var(--error); }
 .verdict-badge-not_significant { color: var(--warn); border-color: var(--warn); }
 .verdict-badge-not_estimated { color: var(--muted); border-color: var(--muted); border-style: dashed; }
 .run-focused { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 4px; }
+
+/* recommendations: saved works picker, [R] result marker */
+.pick-list { list-style: none; margin: 4px 0 0; padding: 0; max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+.pick-list li { padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.pick-list li:last-child { border-bottom: 0; }
+.pick-list label { display: block; cursor: pointer; }
+fieldset.field { border: 0; padding: 0; margin: 0; }
+fieldset.field legend { padding: 0; margin-bottom: 4px; }
+.cite-result { font-weight: 600; }

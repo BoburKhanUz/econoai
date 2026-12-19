@@ -9,7 +9,11 @@ export interface CitedTextLabels {
   invalidMarker: string;
   unverifiedNumber: string;
   citeTitle: (n: number) => string;
+  /** Title of the [R] marker (computed analysis result); only used when `resultHref` is given. */
+  resultTitle?: string;
 }
+
+const RESULT = /\[R\]/; // not global: .test() must not keep state between calls
 
 function Marker({ body, nSources, prefix, labels }: { body: string; nSources: number; prefix: string; labels: CitedTextLabels }) {
   // Keep separators as written; link each number that is in the source list, flag the others.
@@ -35,7 +39,36 @@ function Marker({ body, nSources, prefix, labels }: { body: string; nSources: nu
   );
 }
 
-function Inline({
+function Inline(props: {
+  text: string;
+  nSources: number;
+  prefix: string;
+  unverified: string[];
+  labels: CitedTextLabels;
+  resultHref?: string;
+}) {
+  const { text, resultHref, labels } = props;
+  if (resultHref && RESULT.test(text)) {
+    const parts = text.split(RESULT);
+    return (
+      <>
+        {parts.map((part, i) => (
+          <Fragment key={i}>
+            {i > 0 && (
+              <a href={resultHref} className="cite-link cite-result" title={labels.resultTitle} data-testid="cite-result">
+                [R]
+              </a>
+            )}
+            {part && <Inline {...props} text={part} resultHref={undefined} />}
+          </Fragment>
+        ))}
+      </>
+    );
+  }
+  return <MarkedInline {...props} />;
+}
+
+function MarkedInline({
   text,
   nSources,
   prefix,
@@ -73,12 +106,14 @@ export function CitedText({
   prefix,
   unverified = [],
   labels,
+  resultHref,
 }: {
   text: string;
   nSources: number;
   prefix: string;
   unverified?: string[];
   labels: CitedTextLabels;
+  resultHref?: string;
 }) {
   const blocks = text.split(/\n\s*\n/).filter((b) => b.trim());
   return (
@@ -91,7 +126,14 @@ export function CitedText({
           if (!para.length) return;
           nodes.push(
             <p key={key}>
-              <Inline text={para.join("\n")} nSources={nSources} prefix={prefix} unverified={unverified} labels={labels} />
+              <Inline
+                text={para.join("\n")}
+                nSources={nSources}
+                prefix={prefix}
+                unverified={unverified}
+                labels={labels}
+                resultHref={resultHref}
+              />
             </p>,
           );
           para = [];
@@ -102,7 +144,14 @@ export function CitedText({
             flush(`p${bi}-${li}`);
             nodes.push(
               <h3 key={`h${bi}-${li}`}>
-                <Inline text={h[1].replace(/\*\*/g, "")} nSources={nSources} prefix={prefix} unverified={unverified} labels={labels} />
+                <Inline
+                  text={h[1].replace(/\*\*/g, "")}
+                  nSources={nSources}
+                  prefix={prefix}
+                  unverified={unverified}
+                  labels={labels}
+                  resultHref={resultHref}
+                />
               </h3>,
             );
           } else {

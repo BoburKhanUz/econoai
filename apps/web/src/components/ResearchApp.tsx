@@ -4,6 +4,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { MethodologyTab } from "@/components/research/MethodologyTab";
+import { RecommendationsTab } from "@/components/research/RecommendationsTab";
 import { TopicsTab } from "@/components/research/TopicsTab";
 import { uz } from "@/i18n/uz";
 
@@ -13,6 +14,7 @@ const t = uz.research;
 const TABS = [
   { id: "topics", hash: "mavzu", label: t.tabs.topics },
   { id: "methodology", hash: "metodologiya", label: t.tabs.methodology },
+  { id: "recommendations", hash: "tavsiyalar", label: t.tabs.recommendations },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -74,12 +76,15 @@ export function ResearchApp() {
             </button>
           ))}
         </div>
-        {/* Both panels stay mounted so a running stream and the results survive a tab switch. */}
+        {/* All panels stay mounted so a running stream and the results survive a tab switch. */}
         <div role="tabpanel" id="panel-topics" aria-labelledby="tab-topics" hidden={tab !== "topics"}>
           <TopicsTab />
         </div>
         <div role="tabpanel" id="panel-methodology" aria-labelledby="tab-methodology" hidden={tab !== "methodology"}>
           <MethodologyTab />
+        </div>
+        <div role="tabpanel" id="panel-recommendations" aria-labelledby="tab-recommendations" hidden={tab !== "recommendations"}>
+          <RecommendationsTab />
         </div>
       </main>
     </>
