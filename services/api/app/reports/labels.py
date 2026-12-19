@@ -167,6 +167,9 @@ REVIEW_LABEL = "AI yaratgan adabiyotlar sharhi (tanlangan manbalar sarlavha va a
 REVIEW_OK = (
     "Iqtiboslar tekshirildi: barcha [n] belgilari ro‘yxatdagi manbalarga mos, har bir xatboshida manba bor."
 )
+REVIEW_NO_CITATIONS = (
+    "Diqqat: sharhda birorta ham manbaga ishora yo‘q — da’volarni manbalarga bog‘lab bo‘lmaydi."
+)
 REVIEW_INVALID = "Diqqat: ro‘yxatda yo‘q manbaga ishora (sariq rang bilan belgilangan): {items}"
 REVIEW_UNCITED = "Diqqat: {n} ta xatboshida manbaga ishora yo‘q — bu da’volarni manba bilan tekshiring."
 REVIEW_NUMBERS = (

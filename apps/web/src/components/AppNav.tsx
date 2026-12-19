@@ -34,6 +34,7 @@ const LINKS = [
   { href: "/search", label: uz.nav.search },
   { href: "/documents", label: uz.nav.documents },
   { href: "/analysis", label: uz.nav.analysis },
+  { href: "/reports", label: uz.nav.reports },
 ] as const;
 
 export function AppNav({ user }: { user: User }) {

@@ -67,8 +67,16 @@ function DataTable({ table }: { table: ResultTable }) {
   );
 }
 
-/** Interpretation text with unverified numbers highlighted. */
-function Highlighted({ text, unverified }: { text: string; unverified: string[] }) {
+/** AI text with unverified numbers (or other flagged tokens) highlighted. */
+export function Highlighted({
+  text,
+  unverified,
+  title = t.unverified,
+}: {
+  text: string;
+  unverified: string[];
+  title?: (token: string) => string;
+}) {
   if (!unverified.length) return <>{text}</>;
   const escaped = [...new Set(unverified)].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const re = new RegExp(`(?<![\\w.,])(${escaped.join("|")})(?![\\w])`, "g");
@@ -77,7 +85,7 @@ function Highlighted({ text, unverified }: { text: string; unverified: string[] 
   for (const m of text.matchAll(re)) {
     if (m.index > last) out.push(text.slice(last, m.index));
     out.push(
-      <mark key={m.index} className="unverified" title={t.unverified(m[0])}>
+      <mark key={m.index} className="unverified" title={title(m[0])}>
         {m[0]}
       </mark>,
     );

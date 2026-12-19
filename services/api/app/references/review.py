@@ -145,7 +145,9 @@ def check_review(text: str, n_sources: int, contexts: list[str]) -> dict[str, An
         "invalid_markers": list(dict.fromkeys(invalid)),
         "paragraphs_without_citation": uncited_paragraphs,
         "numbers": numbers.as_dict(),
-        "ok": not invalid and not uncited_paragraphs and not numbers.unverified,
+        # A review that cites none of its sources cannot be traced back to them, however short it is.
+        "no_citations": not cited,
+        "ok": bool(cited) and not invalid and not uncited_paragraphs and not numbers.unverified,
     }
 
 

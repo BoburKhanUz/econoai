@@ -69,6 +69,15 @@ def test_clean_review_passes():
     p = PreparedReview(topic="", sources=sources()[:2], sensitive=False)
     c = check_review("Beqarorlik 25 foizga kamayadi [1]. Omil modellari [2].", 2, context_texts(p))
     assert c["ok"] is True and c["uncited_sources"] == []
+    assert c["no_citations"] is False
+
+
+def test_review_without_any_citation_is_not_ok():
+    p = PreparedReview(topic="", sources=sources()[:2], sensitive=False)
+    c = check_review("1. Qisqa matn.\n\n2. Manba ko‘rsatilmagan.", 2, context_texts(p))
+    assert c["paragraphs_without_citation"] == []  # short paragraphs alone would pass
+    assert c["no_citations"] is True
+    assert c["ok"] is False
 
 
 def test_convert_markers_apa_and_gost():

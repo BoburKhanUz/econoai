@@ -208,6 +208,53 @@ export interface AnalysisRun {
   created_at: string;
 }
 
+export type CitationStyle = "apa" | "gost";
+
+export interface SavedWork {
+  id: string;
+  doi: string | null;
+  title: string;
+  year: number | null;
+  type: string;
+  formatted: { text: string; segments: [string, boolean][] };
+  has_abstract: boolean;
+  meta_provenance: {
+    source: string;
+    retrieved_at: string;
+    basis: "crossref_doi" | "search_result";
+    cached?: boolean;
+    enrichment_error?: string;
+  };
+  work_source: string | null;
+  created_at: string;
+  created?: boolean;
+}
+
+export interface ReviewCheck {
+  sources: number;
+  cited: number[];
+  uncited_sources: number[];
+  invalid_markers: string[];
+  paragraphs_without_citation: string[];
+  numbers: NumberCheck;
+  no_citations: boolean;
+  ok: boolean;
+}
+
+export type ReportSection =
+  | { kind: "text"; heading: string; body: string }
+  | { kind: "run"; run_id: number; heading: string; include_interpretation: boolean }
+  | { kind: "review"; heading: string; text: string; topic: string; work_ids: string[] };
+
+export interface ReportSpec {
+  title: string;
+  author: string;
+  style: CitationStyle;
+  sections: ReportSection[];
+  references: string[];
+  include_software: boolean;
+}
+
 /** Error carrying the backend's Uzbek `detail` message and HTTP status. */
 export class ApiError extends Error {
   constructor(
@@ -315,6 +362,30 @@ export const api = {
     request<AnalysisRun>("/api/analysis/runs", json("POST", { dataset_id, tool, params })),
   deleteRun: (id: number) => request<void>(`/api/analysis/runs/${id}`, { method: "DELETE" }),
   chartUrl: (id: number) => `/api/analysis/runs/${id}/chart.svg`,
+  allRuns: () => request<AnalysisRun[]>("/api/analysis/runs"),
+
+  library: (style: CitationStyle) => request<{ style: CitationStyle; items: SavedWork[] }>(`/api/library?style=${style}`),
+  saveWork: (work: Work, style: CitationStyle = "apa") =>
+    request<SavedWork>(`/api/library?style=${style}`, json("POST", { work })),
+  saveDoi: (doi: string, style: CitationStyle) => request<SavedWork>(`/api/library/doi?style=${style}`, json("POST", { doi })),
+  deleteSaved: (id: string) => request<void>(`/api/library/${id}`, { method: "DELETE" }),
+
+  /** Builds the report on the server and returns the .docx file with its suggested name. */
+  reportDocx: async (spec: ReportSpec): Promise<{ blob: Blob; filename: string }> => {
+    const res = await fetch("/api/reports/docx", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(spec),
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!res.ok) throw await errorFrom(res);
+    const disposition = res.headers.get("content-disposition") ?? "";
+    const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    const plain = /filename="([^"]+)"/i.exec(disposition);
+    const filename = star ? decodeURIComponent(star[1]) : plain ? plain[1] : "hisobot.docx";
+    return { blob: await res.blob(), filename };
+  },
 };
 
 export { errorFrom };

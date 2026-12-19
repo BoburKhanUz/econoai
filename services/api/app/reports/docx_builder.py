@@ -283,6 +283,8 @@ class _Builder:
         self.body_text(b.text, highlight=b.highlight)
         c = b.check
         warnings = []
+        if c.get("no_citations"):
+            warnings.append(L.REVIEW_NO_CITATIONS)
         if c.get("invalid_markers"):
             warnings.append(L.REVIEW_INVALID.format(items=", ".join(c["invalid_markers"])))
         if c.get("paragraphs_without_citation"):
