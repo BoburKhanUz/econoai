@@ -65,7 +65,9 @@ Uchinchi modul qo‘shilmaydi. Doirani kengaytirish faqat foydalanuvchi tasdig�
 
 ## Buyruqlar
 Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring), so‘ng
-- `docker compose up -d --build --wait` — ishga tushirish; `python3 scripts/smoke_test.py` — e2e tekshiruv
+- `docker compose up -d --build --wait` — ishga tushirish; `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
+- `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish
+- LLM: model nomi faqat `.env` da (`LLM_OLLAMA_MODEL`, ...); bulut default o‘chiq (`LLM_CLOUD_ENABLED`); ADR-009
 - `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)
 
 Backend (`services/api`, uv kerak):

@@ -8,7 +8,7 @@
 > **Spike 5 (LLM va embedding sifati) natijalari hali olinmagan** — skriptlar tayyor, foydalanuvchi kompyuterida bajariladi
 > (`spikes/05_llm_eval/README.md`). Shu sababli lokal/tashqi model tanlovi (4.4–4.6) hali ochiq.
 
-## 0. Joriy holat (develop, 0-bosqich)
+## 0. Joriy holat (1-bosqich, `feature/llm-auth-chat`)
 
 | Qism | Holat |
 |---|---|
@@ -17,8 +17,13 @@
 | Postgres navbati + worker (ADR-004), Alembic `0001` (pgvector, jobs, heartbeats) | ✅ amalga oshirilgan |
 | Docker Compose: `postgres`, `api`, `worker`, `web` | ✅ amalga oshirilgan |
 | CI: backend, frontend, golden, compose e2e | ✅ amalga oshirilgan |
-| Compose profillari `ollama`, `search`, `server` (Caddy) | ⏳ rejalashtirilgan, hali yo‘q |
-| LLM qatlami, auth, chat, connectorlar, hujjatlar, tahlil, hisobotlar | ⏳ 1–4-bosqichlar |
+| LLM qatlami: Ollama, OpenAI, Anthropic adapterlari, local-first marshrutlash, maxfiylik (ADR-009) | ✅ amalga oshirilgan (OpenAI/Anthropic haqiqiy kalit bilan sinalmagan) |
+| Auth: email/parol, argon2id, httpOnly cookie, server tomondagi sessiyalar | ✅ amalga oshirilgan |
+| O‘zbekcha SSE chat, tarix PostgreSQL da, web UI | ✅ amalga oshirilgan |
+| Compose profili `ollama` (CPU) | ✅ amalga oshirilgan (CI da kichik model bilan) |
+| Compose profillari `search`, `server` (Caddy) | ⏳ rejalashtirilgan, hali yo‘q |
+| Model tanlovi | ⏳ Spike 5 natijasi kutilmoqda; model `.env` da beriladi |
+| Connectorlar, hujjatlar, tahlil, hisobotlar | ⏳ 2–4-bosqichlar |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 
@@ -75,7 +80,7 @@ flowchart LR
 | `api` | `services/api` | ha | FastAPI, HTTP + SSE |
 | `worker` | `services/api` (boshqa entrypoint) | ha | uzoq vazifalar: Docling parse, embedding, tahlil, hisobot, deep research |
 | `postgres` | `pgvector/pgvector:pg16` | ha | ma’lumotlar + vektorlar + job navbati |
-| `ollama` | `ollama/ollama` | yo‘q (profile `ollama`, ⏳ hali qo‘shilmagan) | Ollama hostda native o‘rnatilgan bo‘lsa, kerak emas |
+| `ollama` | `ollama/ollama` | yo‘q (profile `ollama`, CPU) | Ollama hostda native o‘rnatilgan bo‘lsa, kerak emas (GPU uchun tavsiya) |
 | `searxng` | `searxng/searxng` | yo‘q (profile `search`, P1, ⏳ hali qo‘shilmagan) | o‘zgartirilmagan (AGPL) |
 | `caddy` | `caddy` | yo‘q (profile `server`, ⏳ hali qo‘shilmagan) | faqat serverga joylashda HTTPS reverse proxy |
 
@@ -298,7 +303,7 @@ LangGraph faqat `research/` ichida. Agar spike open_deep_research moslashuvi kut
 - Foydalanuvchi fayllari faqat lokal omborda; tashqi LLM ga yuborilishi `privacy` qoidasiga bo‘ysunadi.
 
 ## 13. Deploy (ADR-007)
-**Lokal (namoyish):** `docker compose up -d --build --wait` → `http://localhost:3000` ✅ ishlaydi. Ollama hostda native (GPU uchun qulayroq) yoki `--profile ollama` (⏳ profil hali qo‘shilmagan).
+**Lokal (namoyish):** `docker compose up -d --build --wait` → `http://localhost:3000` ✅ ishlaydi. Ollama hostda native (GPU uchun qulayroq) yoki `--profile ollama` (faqat CPU).
 **Server (keyin):** xuddi shu compose + `--profile server` (Caddy, HTTPS — ⏳ hali qo‘shilmagan), `.env` farqi bilan. Kodda lokalga xos yo‘l yoki host yozilmaydi.
 Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
 
