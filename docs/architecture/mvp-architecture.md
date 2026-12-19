@@ -1,12 +1,12 @@
 # EconoAI — MVP texnik arxitekturasi
 
 **Holat:** loyiha (draft v3 — 1-tur spike natijalari va 0-bosqich skeleti bilan moslashtirilgan), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
-**Qarorlar:** `docs/decisions/` (ADR-001 … ADR-007) · **Spike natijalari:** `docs/audit/2026-12-19-spike-results.md`
+**Qarorlar:** `docs/decisions/` (ADR-001 … ADR-010) · **Spike natijalari:** `docs/audit/2026-12-19-spike-results.md`
 
 > Bu hujjat MVP (2027-01-17 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
 >
-> **Spike 5 (LLM va embedding sifati) natijalari hali olinmagan** — skriptlar tayyor, foydalanuvchi kompyuterida bajariladi
-> (`spikes/05_llm_eval/README.md`). Shu sababli lokal/tashqi model tanlovi (4.4–4.6) hali ochiq.
+> **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
+> RTX 3060 dagi tezlik va bulutli API bilan solishtirish **hali o‘lchanmagan**.
 
 ## 0. Joriy holat (1-bosqich, `feature/llm-auth-chat`)
 
@@ -22,7 +22,7 @@
 | O‘zbekcha SSE chat, tarix PostgreSQL da, web UI | ✅ amalga oshirilgan |
 | Compose profili `ollama` (CPU) | ✅ amalga oshirilgan (CI da kichik model bilan) |
 | Compose profillari `search`, `server` (Caddy) | ⏳ rejalashtirilgan, hali yo‘q |
-| Model tanlovi | ⏳ Spike 5 natijasi kutilmoqda; model `.env` da beriladi |
+| Model tanlovi | 🟡 Spike 5 (CPU): taklif `gemma4:e4b` + `bge-m3` (ADR-010); GPU tekshiruvi kutilmoqda; model `.env` da beriladi |
 | Connectorlar, hujjatlar, tahlil, hisobotlar | ⏳ 2–4-bosqichlar |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
@@ -183,11 +183,11 @@ privacy:
 
 ### 4.5 Embeddinglar
 - pgvector ustuni o‘lchami modelga bog‘liq. Har chunk bilan `embedding_model` saqlanadi; model almashsa — qayta indekslash buyrug‘i.
-- Nomzodlar (spike): ko‘p tilli `bge-m3`, `multilingual-e5` (Ollama orqali). O‘zbek tilidagi sifat o‘lchanadi.
+- Spike 5 natijasi: `bge-m3` (1024 o‘lcham, MIT) — o‘zbekcha so‘rov → uz/ru/en matnlarda recall@1 = 1.0 (ADR-010).
 
 ### 4.6 Lokal cheklov (RTX 3060, 6 GB VRAM)
-Taxminan 7–8B modellar (4-bit kvantlash). O‘zbek tilida sifat past bo‘lishi mumkin — **spike: 30 ta o‘zbekcha savoldan iborat baholash to‘plami**
-bilan lokal va tashqi modellar solishtiriladi. Natijaga qarab `tasks` xaritasi to‘ldiriladi.
+Taxminan 4–9B modellar (4-bit kvantlash). Spike 5 (30 ta o‘zbekcha savol, CPU da) natijasi: `gemma4:e4b` > `qwen3.5:9b` > `qwen3.5:4b` (ADR-010).
+`gemma4:e4b` (6.58 GB) 6 GB VRAM ga to‘liq sig‘ishi **tekshirilmagan**. Tashqi modellar bilan solishtirish — kalit olingach; keyin `tasks` xaritasi to‘ldiriladi.
 
 ---
 
@@ -321,8 +321,8 @@ Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
 
 | # | Savol | Holat |
 |---|---|---|
-| 1 | Lokal model tanlovi va o‘zbekcha sifat | ⏳ **natija hali olinmagan** — skript tayyor (`spikes/05_llm_eval`), foydalanuvchi kompyuterida |
-| 2 | Embedding modeli (uz/ru/en) | ⏳ **natija hali olinmagan** — skript tayyor, foydalanuvchi kompyuterida |
+| 1 | Lokal model tanlovi va o‘zbekcha sifat | 🟡 CPU da sinaldi: `gemma4:e4b` eng yaxshi (dastlabki ball 4.17/5, ekspert tasdig‘i kerak); GPU tezligi va bulut solishtiruvi yo‘q (ADR-010) |
+| 2 | Embedding modeli (uz/ru/en) | ✅ `bge-m3` (recall@1 = 1.0, kichik to‘plam; ADR-010) |
 | 3 | Docling — uz/kirill va skan PDF | ✅ raqamli PDF yaxshi; ⚠️ skan o‘zbekcha zaif; Tesseract — sizda |
 | 4 | PaperQA2 va o‘z RAG | ⏳ LLM kerak — 05 dan keyin |
 | 5 | LiteLLM va o‘z yupqa qatlami | ⏳ ochiq (default: o‘z qatlamimiz) |

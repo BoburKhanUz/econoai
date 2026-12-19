@@ -34,7 +34,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
-Model nomi kodda yo‘q — faqat env. Spike 5 natijalari olinmaguncha default model yo‘q.
+Model nomi kodda yo‘q — faqat env, default model yo‘q. Spike 5 taklifi (ADR-010): `LLM_OLLAMA_MODEL=gemma4:e4b`.
 
 | O‘zgaruvchi | Ma’nosi |
 |---|---|
