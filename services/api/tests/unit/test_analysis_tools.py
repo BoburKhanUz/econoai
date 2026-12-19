@@ -120,3 +120,23 @@ def test_result_numbers_collects_everything(df):
     res = run_tool("ols", df, {"y": "y", "x": ["x"]})
     nums = result_numbers(res)
     assert res.summary["r_squared"] in nums and res.tables[0].rows[1][1] in nums
+
+
+def _few_entities():
+    rng = np.random.default_rng(5)
+    rows = []
+    for e in ["A", "B", "C"]:
+        for t in range(2000, 2010):
+            x1, x2 = rng.normal(), rng.normal()
+            rows.append({"e": e, "t": t, "x1": x1, "x2": x2, "y": 1 + x1 - x2 + rng.normal(0, 0.3)})
+    return pd.DataFrame(rows)
+
+
+def test_panel_compare_skips_random_effects_with_too_few_entities():
+    params = {"y": "y", "x": ["x1", "x2"], "entity": "e", "time": "t"}
+    r = run_tool("panel", _few_entities(), params)
+    assert [t.name for t in r.tables] == ["coefficients_pooled", "coefficients_fe"]
+    assert "hausman_p" not in r.summary
+    assert any("Random effects" in n and "hisoblanmadi" in n for n in r.notes)
+    with pytest.raises(AnalysisError, match="obyektlar soni"):
+        run_tool("panel", _few_entities(), {**params, "model": "re"})

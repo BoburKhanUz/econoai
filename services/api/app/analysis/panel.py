@@ -83,6 +83,17 @@ LABELS = {"fe": "Fixed effects", "re": "Random effects", "pooled": "Pooled OLS"}
 def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
     data, dropped = _panel_data(df, p)
     kinds = ["pooled", "fe", "re"] if p.model == "compare" else [p.model]
+    n_entities = int(data.index.get_level_values(0).nunique())
+    re_note = None
+    if "re" in kinds and n_entities <= len(p.x) + 1:
+        msg = (
+            f"Random effects uchun obyektlar soni ({n_entities}) regressorlar sonidan kamida 2 taga "
+            f"ko‘p bo‘lishi kerak (≥ {len(p.x) + 2})."
+        )
+        if p.model == "re":
+            raise AnalysisError(msg)
+        kinds.remove("re")
+        re_note = msg + " Random effects va Hausman testi hisoblanmadi."
     fits = {}
     try:
         for k in kinds:
@@ -107,7 +118,7 @@ def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
             if f_pool is not None:
                 summary["f_pooled_stat"] = clean_float(f_pool.stat)
                 summary["f_pooled_p"] = clean_float(f_pool.pval)
-    notes = []
+    notes = [re_note] if re_note else []
     if p.cov == "clustered":
         notes.append("Standart xatolar obyektlar bo‘yicha klasterlangan.")
     if "fe" in fits and "re" in fits:

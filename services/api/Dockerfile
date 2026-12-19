@@ -21,7 +21,7 @@ COPY app ./app
 
 # /data: uploaded files and the Docling model cache (a named volume shared by api and worker).
 RUN useradd --create-home --uid 10001 econoai && mkdir -p /data && chown econoai:econoai /data
-ENV STORAGE_DIR=/data HF_HOME=/data/hf-cache
+ENV STORAGE_DIR=/data HF_HOME=/data/hf-cache MPLCONFIGDIR=/tmp/matplotlib
 USER econoai
 
 EXPOSE 8000

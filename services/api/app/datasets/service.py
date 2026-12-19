@@ -6,12 +6,11 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.datasets.parsing import ColumnInfo, DatasetParseError, Parsed, parse_table
-from app.db.models import AnalysisRun, Dataset
+from app.db.models import Dataset
 from app.llm.privacy import detect_sensitive
 
 PREVIEW_ROWS = 20
@@ -193,14 +192,3 @@ def delete_dataset(db: Session, ds: Dataset) -> None:
             Path(p).unlink(missing_ok=True)
     db.delete(ds)
     db.commit()
-
-
-def list_runs(db: Session, ds: Dataset, limit: int = 50) -> list[AnalysisRun]:
-    return list(
-        db.scalars(
-            select(AnalysisRun)
-            .where(AnalysisRun.dataset_id == ds.id)
-            .order_by(AnalysisRun.created_at.desc())
-            .limit(limit)
-        )
-    )
