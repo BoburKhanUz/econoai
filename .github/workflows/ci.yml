@@ -92,10 +92,10 @@ jobs:
               -e "s/^LLM_OLLAMA_MODEL=$/LLM_OLLAMA_MODEL=$CI_OLLAMA_MODEL/" \
               -e "s/^LLM_MAX_OUTPUT_TOKENS=.*/LLM_MAX_OUTPUT_TOKENS=64/" \
               .env.example > .env
-      - name: Pull base images (retried; Docker Hub sometimes answers 502)
+      - name: Pull registry images (retried; Docker Hub sometimes answers 502). api/web/worker are built.
         run: |
           for i in 1 2 3; do
-            docker compose --profile ollama pull --ignore-buildable && exit 0
+            docker compose --profile ollama pull postgres ollama && exit 0
             echo "pull failed (attempt $i), retrying in $((i * 15))s"; sleep $((i * 15))
           done
           exit 1
