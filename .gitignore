@@ -20,7 +20,8 @@ node_modules/
 spikes/**/pdfs/
 spikes/**/md/
 spikes/**/*.pdf
-spikes/05_llm_eval/results/
+# spike 5 results are committed (model answers to the fixed prompts only; no keys, no personal data)
+spikes/05_llm_eval/results/*.tmp
 
 # OS / editors
 .DS_Store

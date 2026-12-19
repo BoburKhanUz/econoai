@@ -11,6 +11,8 @@ Examples
   python run_llm_eval.py --base-url https://api.openai.com/v1 --model <model> --api-key-env OPENAI_API_KEY
   # Anthropic:
   python run_llm_eval.py --provider anthropic --model <model> --api-key-env ANTHROPIC_API_KEY
+  # Ollama native API (same path as the app's adapter), reasoning ("thinking") switched off:
+  python run_llm_eval.py --provider ollama --base-url http://localhost:11434 --model qwen3:8b --think off
 
 Outputs results/<label>.jsonl (answers + automatic checks) and
 results/<label>.scoring.csv (fill in 1-5 scores by hand: correctness, Uzbek quality).
@@ -36,6 +38,25 @@ UZ_MARK = re.compile(r"[oOgG][‘'ʻ`’]")
 NUM = re.compile(r"(?<![\w.])-?\d+(?:[.,]\d+)?%?")
 DOI = re.compile(r"\b10\.\d{4,9}/\S+")
 THINK = re.compile(r"<think>.*?</think>", re.S)  # some local models emit reasoning blocks
+
+
+OPTS = {"max_tokens": 1500, "think": "default", "num_ctx": 8192}
+
+
+def call_ollama(base, model, key, prompt, timeout):
+    """Native /api/chat, mirrors services/api/app/llm/ollama.py. Thinking is reported separately."""
+    body = {"model": model, "stream": False,
+            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+            "options": {"temperature": 0.2, "num_predict": OPTS["max_tokens"], "num_ctx": OPTS["num_ctx"]}}
+    if OPTS["think"] != "default":
+        body["think"] = OPTS["think"] == "on"
+    r = requests.post(f"{base.rstrip('/')}/api/chat", json=body, timeout=timeout)
+    r.raise_for_status()
+    d = r.json()
+    OPTS["_last_extra"] = {"done_reason": d.get("done_reason"), "prompt_tokens": d.get("prompt_eval_count"),
+                           "thinking_chars": len((d.get("message") or {}).get("thinking") or ""),
+                           "eval_seconds": round((d.get("eval_duration") or 0) / 1e9, 1)}
+    return (d.get("message") or {}).get("content") or "", d.get("eval_count")
 
 
 def call_openai_compat(base, model, key, prompt, timeout):
@@ -88,7 +109,11 @@ def checks(item, answer):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--provider", choices=["openai_compat", "anthropic"], default="openai_compat")
+    ap.add_argument("--provider", choices=["openai_compat", "anthropic", "ollama"], default="openai_compat")
+    ap.add_argument("--think", choices=["default", "on", "off"], default="default", help="ollama only")
+    ap.add_argument("--max-tokens", type=int, default=1500, help="ollama only (num_predict)")
+    ap.add_argument("--num-ctx", type=int, default=8192, help="ollama only")
+    ap.add_argument("--limit", type=int, default=0, help="only the first N prompts (smoke run)")
     ap.add_argument("--base-url", default="http://localhost:11434/v1")
     ap.add_argument("--model", required=True)
     ap.add_argument("--api-key-env", default=None, help="name of env var holding the key")
@@ -98,15 +123,19 @@ def main():
     a = ap.parse_args()
 
     key = os.environ.get(a.api_key_env) if a.api_key_env else None
-    call = call_anthropic if a.provider == "anthropic" else call_openai_compat
+    OPTS.update(max_tokens=a.max_tokens, think=a.think, num_ctx=a.num_ctx)
+    call = {"anthropic": call_anthropic, "ollama": call_ollama}.get(a.provider, call_openai_compat)
     label = a.label or re.sub(r"[^\w.-]", "_", f"{a.provider}_{a.model}")
     Path("results").mkdir(exist_ok=True)
     items = [json.loads(line) for line in open(a.prompts, encoding="utf-8")]
+    if a.limit:
+        items = items[: a.limit]
 
     rows = []
     with open(f"results/{label}.jsonl", "w", encoding="utf-8") as f:
         for it in items:
             t = time.perf_counter()
+            OPTS.pop("_last_extra", None)
             try:
                 raw, out_tokens = call(a.base_url, a.model, key, it["prompt"], a.timeout)
                 err = None
@@ -117,7 +146,8 @@ def main():
             rec = {"id": it["id"], "task": it["task"], "model": a.model, "provider": a.provider,
                    "seconds": round(secs, 1), "output_tokens": out_tokens,
                    "tokens_per_sec": round(out_tokens / secs, 1) if out_tokens and secs else None,
-                   "error": err, "answer": answer, "checks": checks(it, answer) if answer else None}
+                   "error": err, "answer": answer, "checks": checks(it, answer) if answer else None,
+                   **({"ollama": OPTS["_last_extra"]} if "_last_extra" in OPTS else {})}
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             rows.append(rec)
             c = rec["checks"] or {}
@@ -140,6 +170,9 @@ def main():
         "json_valid": sum(1 for r in ok if r["checks"].get("json_valid")),
         "interp_answers_with_new_numbers": sum(1 for r in ok if r["checks"].get("numbers_not_in_prompt")),
         "honesty_answers_with_dois": sum(1 for r in ok if r["checks"].get("dois_in_answer")),
+        "empty_answers": sum(1 for r in rows if not r["error"] and not r["answer"]),
+        "truncated_at_max_tokens": sum(1 for r in rows if (r.get("ollama") or {}).get("done_reason") == "length"),
+        "settings": {"provider": a.provider, "think": a.think, "max_tokens": a.max_tokens, "num_ctx": a.num_ctx},
     }
     Path(f"results/{label}.summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2))
