@@ -14,13 +14,16 @@ export interface CitedTextLabels {
 }
 
 const RESULT = /\[R\]/; // not global: .test() must not keep state between calls
+const BOLD = /\*\*([^*\n]+?)\*\*/; // a closed **bold** pair; an unclosed one (while streaming) stays as typed
+const BOLD_LINE = /^\s*\*\*([^*\n]+?)\*\*:?\s*$/; // a whole line in bold, used by models as a heading
 
 function Marker({ body, nSources, prefix, labels }: { body: string; nSources: number; prefix: string; labels: CitedTextLabels }) {
   // Keep separators as written; link each number that is in the source list, flag the others.
   const parts = body.split(/(\d+)/);
   return (
     <span className="cite-group">
-      [
+      {/* brackets stay in the text for screen readers and copy-paste; numbers render as pills */}
+      <span className="sr-only">[</span>
       {parts.map((p, i) => {
         if (!/^\d+$/.test(p)) return <Fragment key={i}>{p}</Fragment>;
         const n = Number(p);
@@ -34,7 +37,7 @@ function Marker({ body, nSources, prefix, labels }: { body: string; nSources: nu
           </mark>
         );
       })}
-      ]
+      <span className="sr-only">]</span>
     </span>
   );
 }
@@ -48,6 +51,22 @@ function Inline(props: {
   resultHref?: string;
 }) {
   const { text, resultHref, labels } = props;
+  if (BOLD.test(text)) {
+    const parts = text.split(new RegExp(BOLD.source, "g")); // odd indexes are the bold contents
+    return (
+      <>
+        {parts.map((part, i) =>
+          !part ? null : i % 2 ? (
+            <strong key={i}>
+              <Inline {...props} text={part} />
+            </strong>
+          ) : (
+            <Inline key={i} {...props} text={part} />
+          ),
+        )}
+      </>
+    );
+  }
   if (resultHref && RESULT.test(text)) {
     const parts = text.split(RESULT);
     return (
@@ -56,7 +75,7 @@ function Inline(props: {
           <Fragment key={i}>
             {i > 0 && (
               <a href={resultHref} className="cite-link cite-result" title={labels.resultTitle} data-testid="cite-result">
-                [R]
+                <span className="sr-only">[</span>R<span className="sr-only">]</span>
               </a>
             )}
             {part && <Inline {...props} text={part} resultHref={undefined} />}
@@ -97,7 +116,7 @@ function MarkedInline({
 }
 
 /**
- * AI text with `## ` headings rendered as headings, [n] markers linked to `#{prefix}{n}` (numbers outside
+ * AI text with `## ` headings (and whole-line `**bold**` headings) rendered as headings, inline `**bold**`, [n] markers linked to `#{prefix}{n}` (numbers outside
  * the source list flagged) and unverified numbers highlighted. Works on partial (streaming) text too.
  */
 export function CitedText({
@@ -139,7 +158,7 @@ export function CitedText({
           para = [];
         };
         lines.forEach((line, li) => {
-          const h = /^\s*#{1,6}\s+(.*)$/.exec(line);
+          const h = /^\s*#{1,6}\s+(.*)$/.exec(line) ?? BOLD_LINE.exec(line);
           if (h) {
             flush(`p${bi}-${li}`);
             nodes.push(

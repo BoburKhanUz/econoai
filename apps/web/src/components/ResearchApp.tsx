@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useRef, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { DeepResearchTab } from "@/components/research/DeepResearchTab";
@@ -8,6 +8,7 @@ import { MethodologyTab } from "@/components/research/MethodologyTab";
 import { RecommendationsTab } from "@/components/research/RecommendationsTab";
 import { TopicsTab } from "@/components/research/TopicsTab";
 import { uz } from "@/i18n/uz";
+import { getHash, getServerHash, setHash, subscribeHash } from "@/lib/hash";
 
 const t = uz.research;
 
@@ -22,16 +23,15 @@ type TabId = (typeof TABS)[number]["id"];
 
 export function ResearchApp() {
   const { user, failed } = useRequireUser();
-  // Tabs render only after the user has loaded, so reading the hash here cannot cause a hydration mismatch.
-  const [tab, setTab] = useState<TabId>(() =>
-    typeof window === "undefined" ? "topics" : (TABS.find((x) => `#${x.hash}` === window.location.hash)?.id ?? "topics"),
-  );
+  // The open tab follows the URL hash (an external store), so the sidebar links to #metodologiya / #tavsiyalar
+  // switch tabs too; the server snapshot is "" and the client value is applied after hydration.
+  const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
+  const tab: TabId = TABS.find((x) => `#${x.hash}` === hash)?.id ?? "topics";
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   function select(id: TabId, focus = false) {
-    setTab(id);
-    const hash = TABS.find((x) => x.id === id)?.hash;
-    if (hash) window.history.replaceState(null, "", `#${hash}`);
+    const next = TABS.find((x) => x.id === id)?.hash;
+    if (next) setHash(next);
     if (focus) tabRefs.current[id]?.focus();
   }
 
@@ -53,7 +53,8 @@ export function ResearchApp() {
     <>
       <AppNav user={user} />
       <main className="container wide">
-        <header>
+        <header className="page-header">
+          <p className="eyebrow">{uz.shell.moduleBoth}</p>
           <h1>{t.title}</h1>
           <p className="muted">{t.intro}</p>
         </header>

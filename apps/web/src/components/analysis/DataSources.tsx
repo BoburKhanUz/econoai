@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 
+import { IconUpload } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DatasetInfo } from "@/lib/api";
 
@@ -30,8 +31,9 @@ export function UploadDataset({ onCreated }: { onCreated: (d: DatasetInfo) => vo
 
   return (
     <div>
-      <div className="row">
+      <div className="row upload-row">
         <label className="button file-button">
+          <IconUpload size={16} />
           {uploading ? t.uploading : t.upload}
           <input
             ref={fileRef}

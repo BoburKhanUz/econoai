@@ -49,12 +49,12 @@ export function WorkerCheck() {
     <section className="card">
       <header className="card-header">
         <h2>{t.title}</h2>
-        <button type="button" onClick={() => void run()} disabled={busy}>
+        <button type="button" className="secondary small-button" onClick={() => void run()} disabled={busy}>
           {t.run}
         </button>
       </header>
       {phase !== "idle" && (
-        <p data-testid="worker-check-result" data-phase={phase} className={phase === "succeeded" ? "ok" : busy ? "muted" : "error"}>
+        <p data-testid="worker-check-result" data-phase={phase} className={`worker-result ${phase === "succeeded" ? "ok" : busy ? "muted" : "error"}`}>
           {label[phase]}
           {detail ? ` (${detail})` : ""}
         </p>

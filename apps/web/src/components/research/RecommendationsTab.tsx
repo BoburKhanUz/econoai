@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { CheckSummary } from "@/components/CheckSummary";
 import { CitedText } from "@/components/research/CitedText";
+import { AiMark, Caret, CheckChip, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type Locality, type ReviewCheck, type SavedWork } from "@/lib/api";
 import { streamRecommendations, type RecommendationsEvent } from "@/lib/researchStream";
@@ -186,7 +188,8 @@ export function RecommendationsTab() {
                 {uz.research.stop}
               </button>
             ) : (
-              <button type="submit" disabled={!canRun} data-testid="rec-run-button">
+              <button type="submit" className="ai-action" disabled={!canRun} data-testid="rec-run-button">
+                <IconSparkle size={15} />
                 {t.submit}
               </button>
             )}
@@ -200,8 +203,12 @@ export function RecommendationsTab() {
       </section>
 
       {(s.meta || s.text) && (
-        <section className="card" aria-labelledby="rec-result-title" aria-busy={s.running} data-testid="rec-result">
-          <h2 id="rec-result-title">{t.resultTitle}</h2>
+        <section className="card ai-card" aria-labelledby="rec-result-title" aria-busy={s.running} data-testid="rec-result">
+          <header className="ai-head">
+            <AiMark size="md" />
+            <h2 id="rec-result-title">{t.resultTitle}</h2>
+            {s.running && s.text && <StreamingDots />}
+          </header>
           {s.meta && (
             <p className="muted small">
               {t.basedOn(s.meta.run.id, toolLabel(s.meta.run.tool), s.meta.run.dataset)}
@@ -213,13 +220,11 @@ export function RecommendationsTab() {
               )}
             </p>
           )}
-          {s.meta?.local_only && <p className="notice small">{t.localOnly}</p>}
+          {s.meta?.local_only && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
           {s.model && (
-            <p className="msg-meta">
-              <span className={`badge badge-${s.model.locality}`}>{s.model.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>
-              <span>{uz.research.modelUsed(s.model.provider, s.model.model)}</span>
+            <ModelLine locality={s.model.locality} text={uz.research.modelUsed(s.model.provider, s.model.model)}>
               {s.latencyMs !== null && <span>{t.latency((s.latencyMs / 1000).toFixed(1))}</span>}
-            </p>
+            </ModelLine>
           )}
           {s.text ? (
             <div className="interpretation">
@@ -231,13 +236,16 @@ export function RecommendationsTab() {
                 labels={labels}
                 resultHref={runHref}
               />
+              {s.running && <Caret />}
             </div>
           ) : (
-            s.running && <p className="muted">{t.working}</p>
+            s.running && <StreamingDots label={t.working} />
           )}
           {s.check && (
             <>
-              <p className={s.check.uses_result ? "ok small" : "muted small"}>{s.check.uses_result ? `✓ ${t.usesResult}` : t.noResultUse}</p>
+              <CheckChip kind={s.check.uses_result ? "ok" : "info"}>
+                {s.check.uses_result ? t.usesResult : t.noResultUse}
+              </CheckChip>
               <CheckSummary check={s.check} texts={t} />
             </>
           )}

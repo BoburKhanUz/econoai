@@ -7,6 +7,8 @@ import { CheckSummary } from "@/components/CheckSummary";
 import { CitedText } from "@/components/research/CitedText";
 import { TrendChart } from "@/components/research/TrendChart";
 import { workKey } from "@/components/SearchApp";
+import { AiMark, Caret, ComputedLabel, ModelBadge, ModelLine, StreamingDots } from "@/components/ui/ai";
+import { IconCheck, IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type Locality, type ReviewCheck, type TopicTrend, type Work } from "@/lib/api";
 import { streamTopics, type TopicStage, type TopicsEvent } from "@/lib/researchStream";
@@ -116,7 +118,7 @@ function CopyableQuery({ label, note, text, testId }: { label: string; note: str
         </code>
         <button
           type="button"
-          className="secondary"
+          className="secondary small-button"
           onClick={() => {
             void navigator.clipboard?.writeText(text).then(() => setCopied(true));
           }}
@@ -139,6 +141,7 @@ function TrendCard({ trend }: { trend: TopicTrend }) {
   const p = trend.provenance;
   return (
     <section className="subcard" aria-labelledby="trend-title" data-testid="trend-card">
+      <ComputedLabel>{uz.search.sourceNames[p.source] ?? p.source}</ComputedLabel>
       <h3 id="trend-title">{t.trendTitle}</h3>
       {ys.length > 0 && <p className="muted small">{t.trendTotal(trend.total, ys[0].year, ys[ys.length - 1].year)}</p>}
       <TrendChart years={ys} />
@@ -209,7 +212,8 @@ function SourceItem({
         {cited && <span className="badge badge-source">{t.citedInText}</span>}
         {saveState === "saved" ? (
           <span className="badge badge-ok" data-testid="saved">
-            ✓ {t.saved}
+            <IconCheck size={12} />
+            {t.saved}
           </span>
         ) : (
           <button type="button" className="secondary small-button" onClick={onSave} disabled={saveState === "saving"} data-testid="save-work">
@@ -345,7 +349,8 @@ export function TopicsTab() {
                 {uz.research.stop}
               </button>
             ) : (
-              <button type="submit" disabled={!canRun} data-testid="topic-run">
+              <button type="submit" className="ai-action" disabled={!canRun} data-testid="topic-run">
+                <IconSparkle size={15} />
                 {t.submit}
               </button>
             )}
@@ -372,9 +377,7 @@ export function TopicsTab() {
               {s.query.llm ? (
                 <>
                   {t.queryByLlm(s.query.llm.provider, s.query.llm.model)}{" "}
-                  <span className={`badge badge-${s.query.llm.locality}`}>
-                    {s.query.llm.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}
-                  </span>
+                  <ModelBadge locality={s.query.llm.locality} />
                 </>
               ) : (
                 t.queryByUser
@@ -387,14 +390,16 @@ export function TopicsTab() {
       {s.trend && <TrendCard trend={s.trend} />}
 
       {(s.text || (s.running && s.sources.length > 0) || s.check) && (
-        <section className="card" aria-labelledby="proposal-title" aria-busy={s.running} data-testid="topic-proposal">
-          <h2 id="proposal-title">{t.proposalTitle}</h2>
+        <section className="card ai-card" aria-labelledby="proposal-title" aria-busy={s.running} data-testid="topic-proposal">
+          <header className="ai-head">
+            <AiMark size="md" />
+            <h2 id="proposal-title">{t.proposalTitle}</h2>
+            {s.running && s.text && <StreamingDots />}
+          </header>
           {s.model && (
-            <p className="msg-meta">
-              <span className={`badge badge-${s.model.locality}`}>{s.model.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>
-              <span>{uz.research.modelUsed(s.model.provider, s.model.model)}</span>
+            <ModelLine locality={s.model.locality} text={uz.research.modelUsed(s.model.provider, s.model.model)}>
               {s.latencyMs !== null && <span>{t.latency((s.latencyMs / 1000).toFixed(1))}</span>}
-            </p>
+            </ModelLine>
           )}
           {s.text ? (
             <div className="interpretation">
@@ -405,9 +410,10 @@ export function TopicsTab() {
                 unverified={s.check?.numbers.unverified ?? []}
                 labels={labels}
               />
+              {s.running && <Caret />}
             </div>
           ) : (
-            s.running && <p className="muted">{t.writing}</p>
+            s.running && <StreamingDots label={t.writing} />
           )}
           {s.check && <CheckSummary check={s.check} texts={t} />}
           <p className="muted small">{t.aiDisclaimer}</p>

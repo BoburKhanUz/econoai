@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { AiMark } from "@/components/ui/ai";
 import { uz } from "@/i18n/uz";
 import { api, ApiError } from "@/lib/api";
 
@@ -53,73 +54,77 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const closed = mode === "register" && registrationOpen === false;
 
   return (
-    <main className="container narrow">
-      <header className="hero">
-        <h1>
-          <Link href="/">{uz.appName}</Link>
-        </h1>
-        <p>{mode === "login" ? t.loginTitle : t.registerTitle}</p>
-      </header>
-      <section className="card">
-        {closed ? (
-          <p className="error" role="alert">
-            {t.registrationClosed}
-          </p>
-        ) : (
-          <form className="form" onSubmit={onSubmit}>
-            {mode === "register" && (
-              <label>
-                {t.fullName}
-                <input name="full_name" autoComplete="name" maxLength={200} />
-              </label>
-            )}
-            <label>
-              {t.email}
-              <input name="email" type="email" autoComplete="email" required maxLength={254} />
-            </label>
-            <label>
-              {t.password}
-              <input
-                name="password"
-                type="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
-                required
-                minLength={mode === "register" ? 8 : undefined}
-                maxLength={256}
-              />
-              {mode === "register" && <small className="muted">{t.passwordHint}</small>}
-            </label>
-            {mode === "register" && (
-              <label>
-                {t.inviteCode}
-                <input name="invite_code" required autoComplete="off" maxLength={200} />
-                <small className="muted">{t.inviteHint}</small>
-              </label>
-            )}
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            <button type="submit" disabled={busy}>
-              {busy ? t.working : mode === "login" ? t.submitLogin : t.submitRegister}
-            </button>
-          </form>
-        )}
-        <p className="muted">
-          {mode === "login" ? (
-            registrationOpen && (
-              <>
-                {t.noAccount} <Link href="/register">{uz.nav.register}</Link>
-              </>
-            )
+    <main className="auth-page">
+      <div className="auth-panel">
+        <header className="auth-brand">
+          <AiMark size="lg" label={false} />
+          <h1>
+            <Link href="/">{uz.appName}</Link>
+          </h1>
+          <p>{uz.tagline}</p>
+        </header>
+        <section className="card" aria-labelledby="auth-title">
+          <h2 id="auth-title">{mode === "login" ? t.loginTitle : t.registerTitle}</h2>
+          {closed ? (
+            <p className="error" role="alert">
+              {t.registrationClosed}
+            </p>
           ) : (
-            <>
-              {t.haveAccount} <Link href="/login">{uz.nav.login}</Link>
-            </>
+            <form className="form" onSubmit={onSubmit}>
+              {mode === "register" && (
+                <label>
+                  {t.fullName}
+                  <input name="full_name" autoComplete="name" maxLength={200} />
+                </label>
+              )}
+              <label>
+                {t.email}
+                <input name="email" type="email" autoComplete="email" required maxLength={254} />
+              </label>
+              <label>
+                {t.password}
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  required
+                  minLength={mode === "register" ? 8 : undefined}
+                  maxLength={256}
+                />
+                {mode === "register" && <small className="muted">{t.passwordHint}</small>}
+              </label>
+              {mode === "register" && (
+                <label>
+                  {t.inviteCode}
+                  <input name="invite_code" required autoComplete="off" maxLength={200} />
+                  <small className="muted">{t.inviteHint}</small>
+                </label>
+              )}
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button type="submit" disabled={busy}>
+                {busy ? t.working : mode === "login" ? t.submitLogin : t.submitRegister}
+              </button>
+            </form>
           )}
-        </p>
-      </section>
+          <p className="muted">
+            {mode === "login" ? (
+              registrationOpen && (
+                <>
+                  {t.noAccount} <Link href="/register">{uz.nav.register}</Link>
+                </>
+              )
+            ) : (
+              <>
+                {t.haveAccount} <Link href="/login">{uz.nav.login}</Link>
+              </>
+            )}
+          </p>
+        </section>
+      </div>
     </main>
   );
 }

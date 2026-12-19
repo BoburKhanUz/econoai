@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DeepRunDetail } from "@/components/research/DeepRunDetail";
 import { StatusChip, formatTime } from "@/components/research/deepParts";
 import { workKey } from "@/components/SearchApp";
+import { CheckChip } from "@/components/ui/ai";
+import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type Work } from "@/lib/api";
 import { deepApi, isActive, type DeepRun, type DeepRunSummary } from "@/lib/deepResearch";
@@ -240,7 +242,8 @@ export function DeepResearchTab({ active }: { active: boolean }) {
             </span>
           </div>
           <div className={styles.formActions}>
-            <button type="submit" disabled={!canSubmit} data-testid="deep-submit">
+            <button type="submit" className="ai-action" disabled={!canSubmit} data-testid="deep-submit">
+              <IconSparkle size={15} />
               {submitting ? t.submitting : t.submit}
             </button>
             {!submitting && normalized.length < MIN_LEN && <span className="muted small">{t.questionNeed}</span>}
@@ -252,9 +255,9 @@ export function DeepResearchTab({ active }: { active: boolean }) {
           </p>
         )}
         {notice && (
-          <p className="ok small" role="status">
-            ✓ {notice}
-          </p>
+          <CheckChip kind="ok" role="status">
+            {notice}
+          </CheckChip>
         )}
       </section>
 

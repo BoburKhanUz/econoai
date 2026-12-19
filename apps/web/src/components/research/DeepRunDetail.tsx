@@ -4,6 +4,7 @@ import { CitedText } from "@/components/research/CitedText";
 import type { SaveState } from "@/components/research/DeepResearchTab";
 import { PartCheck, Stages, StatusChip, formatTime, liveText, markers } from "@/components/research/deepParts";
 import { workKey } from "@/components/SearchApp";
+import { AiMark, ModelBadge } from "@/components/ui/ai";
 import { uz } from "@/i18n/uz";
 import type { Work } from "@/lib/api";
 import type { DeepResult, DeepRun, DeepSource } from "@/lib/deepResearch";
@@ -205,9 +206,12 @@ function DeepResultView({
   const labels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
   return (
     <>
-      <section className="card" aria-labelledby="deep-result-title" data-testid="deep-result">
+      <section className="card ai-card" aria-labelledby="deep-result-title" data-testid="deep-result">
         <div className={styles.detailHead}>
-          <h2 id="deep-result-title">{t.resultTitle}</h2>
+          <h2 id="deep-result-title" className="ai-head">
+            <AiMark size="md" />
+            {t.resultTitle}
+          </h2>
           <div className={styles.reportAction}>
             <Link href={`/reports?research=${encodeURIComponent(id)}`} className="button" data-testid="deep-add-report">
               {t.addToReport}
@@ -235,7 +239,7 @@ function DeepResultView({
             <span>{t.llmTitle}:</span>
             {result.llm.map((m) => (
               <span key={`${m.provider}/${m.model}`} className={styles.llmItem}>
-                <span className={`badge badge-${m.locality}`}>{m.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>{" "}
+                <ModelBadge locality={m.locality} />{" "}
                 {m.provider} · {m.model}
               </span>
             ))}

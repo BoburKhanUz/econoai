@@ -1,3 +1,4 @@
+import { CheckChip } from "@/components/ui/ai";
 import { uz } from "@/i18n/uz";
 import type { ReviewCheck } from "@/lib/api";
 
@@ -15,30 +16,30 @@ export function CheckSummary({ check, texts }: { check: ReviewCheck; texts?: Par
   const t: CheckTexts = { ...uz.reports, ...texts };
   const unverified = check.numbers.unverified;
   return (
-    <div className="review-check" data-testid="review-check">
+    <div className="review-check" data-testid="review-check" aria-label={uz.ai.checks} role="group">
       {check.no_citations && (
-        <p className="warning" role="alert">
+        <CheckChip kind="warn" role="alert">
           {t.checkNoCitations}
-        </p>
+        </CheckChip>
       )}
       {check.invalid_markers.length > 0 && (
-        <p className="warning" role="alert">
+        <CheckChip kind="warn" role="alert">
           {t.checkInvalid(check.invalid_markers.join(", "))}
-        </p>
+        </CheckChip>
       )}
       {check.paragraphs_without_citation.length > 0 && (
-        <p className="warning" role="alert">
+        <CheckChip kind="warn" role="alert">
           {t.checkUncited(check.paragraphs_without_citation.length)}
-        </p>
+        </CheckChip>
       )}
       {unverified.length > 0 && (
-        <p className="warning" role="alert">
+        <CheckChip kind="unverified" role="alert">
           {t.checkNumbers(unverified.join(", "))}
-        </p>
+        </CheckChip>
       )}
-      {check.ok && <p className="ok small">✓ {t.checkOk}</p>}
+      {check.ok && <CheckChip kind="ok">{t.checkOk}</CheckChip>}
       {check.uncited_sources.length > 0 && (
-        <p className="muted small">{t.checkUnused(check.uncited_sources.map((n) => `[${n}]`).join(", "))}</p>
+        <CheckChip kind="info">{t.checkUnused(check.uncited_sources.map((n) => `[${n}]`).join(", "))}</CheckChip>
       )}
     </div>
   );

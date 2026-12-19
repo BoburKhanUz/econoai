@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { AiMark, Caret, CheckChip, ModelBadge, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { IconDocument, IconLock, IconSparkle, IconUpload } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DocumentInfo } from "@/lib/api";
 import { splitCitations, streamAsk, type AskEvent, type AskSource } from "@/lib/askStream";
@@ -32,20 +34,26 @@ type Answer = {
 function AnswerView({ a }: { a: Answer }) {
   const parts = splitCitations(a.text, a.sources.length);
   return (
-    <article className="answer" data-testid="answer">
-      <p className="msg-who">{a.question}</p>
+    <article className="answer ai-card" data-testid="answer" aria-busy={!a.done}>
+      <p className="answer-q">
+        <AiMark />
+        <span>{a.question}</span>
+      </p>
       <div className="msg-body">
         {a.text
           ? parts.map((p, i) =>
               typeof p === "number" ? (
                 <a key={i} href={`#src-${p}`} className="cite" data-testid="cite">
-                  [{p}]
+                  <span className="sr-only">[</span>
+                  {p}
+                  <span className="sr-only">]</span>
                 </a>
               ) : (
                 <span key={i}>{p}</span>
               ),
             )
-          : !a.done && !a.error && <span className="muted">{t.thinking}</span>}
+          : !a.done && !a.error && <StreamingDots label={t.thinking} />}
+        {a.text && !a.done && <Caret />}
       </div>
       {a.error && (
         <p className="error" role="alert">
@@ -53,20 +61,18 @@ function AnswerView({ a }: { a: Answer }) {
         </p>
       )}
       <div className="msg-meta">
-        {a.locality && (
-          <span className={`badge badge-${a.locality}`}>{a.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>
-        )}
+        {a.locality && <ModelBadge locality={a.locality} />}
         {a.provider && <span>{a.provider}</span>}
-        {a.localOnly && <span>{t.localOnly}</span>}
         {a.retrieval === "fulltext" && <span>{t.fulltextOnly}</span>}
         {a.notes.map((n) => (
           <span key={n}>{n}</span>
         ))}
       </div>
+      {a.localOnly && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
       {a.done && a.uncited && a.sources.length > 0 && (
-        <p className="notice" role="status">
+        <CheckChip kind="warn" role="status">
           {t.uncited}
-        </p>
+        </CheckChip>
       )}
       {a.sources.length > 0 && (
         <details open className="sources">
@@ -208,14 +214,19 @@ export function DocumentsApp() {
     <>
       <AppNav user={user} />
       <main className="container wide">
-        <header>
+        <header className="page-header">
+          <p className="eyebrow">
+            <span className="module-letter">A</span>
+            {uz.shell.moduleA}
+          </p>
           <h1>{t.title}</h1>
           <p className="muted">{t.intro}</p>
         </header>
 
         <section className="card">
-          <div className="row">
+          <div className="row upload-row">
             <label className="button file-button">
+              <IconUpload size={16} />
               {uploading ? t.uploading : t.upload}
               <input
                 ref={fileRef}
@@ -246,13 +257,15 @@ export function DocumentsApp() {
               {docs.map((d) => (
                 <li key={d.id} data-testid="doc">
                   <div>
+                    <IconDocument size={16} className="icon doc-icon" />
                     <strong>{d.title}</strong>{" "}
                     <span className={`badge doc-${d.status}`} data-testid="doc-status">
                       {t.statuses[d.status]}
                     </span>{" "}
                     {d.confidential && (
                       <span className="badge badge-local" title={d.confidential_reason ? t.confidentialReasons[d.confidential_reason] : undefined}>
-                        🔒 {t.confidentialBadge}
+                        <IconLock size={12} />
+                        {t.confidentialBadge}
                       </span>
                     )}
                     <div className="muted small">
@@ -270,11 +283,11 @@ export function DocumentsApp() {
                   </div>
                   <div className="chat-actions">
                     {!d.confidential && (
-                      <button type="button" className="secondary" onClick={() => void markConfidential(d)}>
+                      <button type="button" className="secondary small-button" onClick={() => void markConfidential(d)}>
                         {t.markConfidential}
                       </button>
                     )}
-                    <button type="button" className="secondary danger" onClick={() => void remove(d)}>
+                    <button type="button" className="secondary danger small-button" onClick={() => void remove(d)}>
                       {t.delete}
                     </button>
                   </div>
@@ -285,7 +298,10 @@ export function DocumentsApp() {
         </section>
 
         <section className="card">
-          <h2>{t.askTitle}</h2>
+          <h2 className="ai-head">
+            <AiMark />
+            {t.askTitle}
+          </h2>
           {ready.length === 0 ? (
             <p className="muted">{t.noReady}</p>
           ) : (
@@ -317,11 +333,12 @@ export function DocumentsApp() {
                 data-testid="ask-input"
               />
               {asking ? (
-                <button type="button" onClick={() => abortRef.current?.abort()}>
+                <button type="button" className="secondary" onClick={() => abortRef.current?.abort()}>
                   {t.stop}
                 </button>
               ) : (
-                <button type="submit" disabled={question.trim().length < 2} data-testid="ask-submit">
+                <button type="submit" className="ai-action" disabled={question.trim().length < 2} data-testid="ask-submit">
+                  <IconSparkle size={15} />
                   {t.ask}
                 </button>
               )}
