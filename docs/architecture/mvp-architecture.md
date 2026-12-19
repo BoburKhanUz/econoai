@@ -41,13 +41,13 @@
 | AI adabiyotlar sharhi: tanlangan manbalar annotatsiyasi → [n] iqtiboslar → tekshiruv | ✅ amalga oshirilgan (oddiy funksiya, LangGraph emas); `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU, ~15 daqiqa) |
 | Web: `/reports` (kutubxona, sharh, hisobot) | ✅ amalga oshirilgan |
 | Namoyish: 3 senariy skripti, o‘zbekcha qo‘llanma | ✅ amalga oshirilgan (`scripts/demo_scenarios.py`, `docs/user-guide/`) |
-| Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi. OpenAlex dan ma’lumot olish jonli tekshirilgan; mavzu matnini haqiqiy model bilan yozish sinalmagan |
+| Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi. OpenAlex dan ma’lumot olish jonli tekshirilgan; mavzu matni lokal `gemma4:e4b` bilan namoyishda 2 marta yozilgan va tekshiruvdan o‘tgan |
 | Metodologiya (A5) va gipotezalar (A6): usullar katalogi (Crossref da tekshirilgan DOI), LLM faqat id/ustun tanlaydi, H0/H1 va parametrlar kodda | ✅ amalga oshirilgan; katalogdagi 4 usul EconoAI da hisoblanmaydi (birlik ildiz, kointegratsiya, VAR/Granger, DiD) — UI da shunday ko‘rsatiladi. Compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
 | Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan (AI ishtirok etmaydi); compose stekidagi smoke sinovida tekshirilgan; panel testida vaqt effektlari ixtiyoriy (`time_effects`, veb UI da tugma yo‘q) |
 | Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan; compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
-| Chuqur tadqiqot (Deep Research): LangGraph grafi (`app/research/deep/`), `research_runs` (migratsiya `0008`), worker vazifasi `deep_research`, DOCX bo‘lim turi `research` (ADR-016) | 🟡 amalga oshirilgan, soxta LLM va soxta qidiruv bilan testlangan (pytest, haqiqiy Postgres); haqiqiy model bilan **hali ishga tushirilmagan** |
+| Chuqur tadqiqot (Deep Research): LangGraph grafi (`app/research/deep/`), `research_runs` (migratsiya `0008`), worker vazifasi `deep_research`, DOCX bo‘lim turi `research` (ADR-016) | ✅ amalga oshirilgan; soxta LLM bilan testlangan, lokal `gemma4:e4b` (CPU) bilan namoyishda 2 marta ishlagan. Web tab («Chuqur tadqiqot») faqat mock bilan sinalgan |
 | Web: `/research` — «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» tablari | ✅ amalga oshirilgan; «Chuqur tadqiqot» tabi ⏳ jarayonda (backend tayyor) |
-| Namoyish 4-senariysi «Tadqiqot yordamchisi» (`--deep` bilan chuqur tadqiqot ham) | 🟡 skript yozilgan, compose stekida hali **ishga tushirilmagan**; qabul sinovidan o‘tmagan |
+| Namoyish 4-senariysi «Tadqiqot yordamchisi» (`--deep` bilan chuqur tadqiqot ham) | 🟡 compose stekida lokal `gemma4:e4b` bilan 2 marta o‘tgan (ikkinchisida 1 ogohlantirish); qabul mezoni (3 marta ketma-ket) hali bajarilmagan |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 
@@ -325,8 +325,11 @@ flowchart LR
   Checkpointer va LangGraph Platform ishlatilmaydi.
 - **Heartbeat:** har bir LLM chaqiruvi va qidiruvdan keyin `tick()` vazifaning `jobs.locked_at` ini yangilaydi — sekin lokal
   modeldagi uzoq jarayon «osilib qolgan» deb qayta navbatga qo‘yilmaydi. Har bir tugundan keyin `research_runs.progress` yoziladi.
-- Limitlar (lokal model sekin): ≤4 kichik savol, ≤5 manba/savol, ≤2 revise; bo‘lim ≤900, sintez ≤600 token.
-- Holat: soxta LLM va soxta qidiruv bilan testlangan; haqiqiy model bilan reja va matn sifati **baholanmagan**.
+- Limitlar (lokal model sekin): ≤4 kichik savol, ≤5 manba/savol, ≤2 revise; bo‘lim va sintez ≤900 token.
+  Token chegarasiga yetgan javob «uzilgan» deb belgilanadi (tekshiruvdan o‘tmaydi, qayta yoziladi; oxirida oxirgi
+  to‘liq gapgacha qisqartiriladi va ogohlantirish qo‘shiladi). Model qayta yozgan sarlavha olib tashlanadi.
+- Holat: soxta LLM va soxta qidiruv bilan testlangan; lokal `gemma4:e4b` (CPU) bilan namoyish skriptida 2 marta
+  boshidan oxirigacha ishlagan (26–46 daqiqa) — `docs/audit/2026-12-19-stage5-verification.md`.
 
 ## 9. Fon vazifalari (ADR-004)
 - `jobs` jadvali: `id, type, payload, status, attempts, run_after, locked_at, result, error`.

@@ -97,7 +97,7 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 
 Menyudagi **Tadqiqot** sahifasi tadqiqotning boshlang‘ich bosqichlari uchun: mavzu tanlash, usul va gipoteza,
 natijadan tavsiyalar. Sahifada to‘rtta bo‘lim (tab) bor: «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» va
-«Chuqur tadqiqot» (oxirgisi hali jarayonda). Hammasi uchun bitta qoida amal qiladi:
+«Chuqur tadqiqot». Hammasi uchun bitta qoida amal qiladi:
 
 > **AI taklif qiladi, dastur hisoblaydi va tekshiradi.** AI usul, gipoteza va matnni taklif qiladi. Nashrlar
 > soni, koeffitsiyent, p-qiymat va gipoteza xulosasini dastur hisoblaydi. AI yozgan matnni ham dastur
@@ -202,8 +202,9 @@ AI tavsiyalari — qaror emas, natija va manbalardan kelib chiqqan taklif. Regre
 
 ### 6.4 Chuqur tadqiqot
 
-> **Holat:** «Chuqur tadqiqot» tabi hozir ishlab chiqilmoqda (**jarayonda**). Imkoniyat serverda (API orqali)
-> tayyor va testlangan, lekin haqiqiy til modeli bilan hali **sinalmagan**. Quyida u qanday ishlashi yozilgan.
+> **Holat:** «Tadqiqot» sahifasidagi **«Chuqur tadqiqot»** tabi. Server qismi lokal `gemma4:e4b` (CPU) bilan
+> namoyish skriptida boshidan oxirigacha sinalgan (`docs/audit/2026-12-19-stage5-verification.md`). Web tab
+> faqat soxta (mock) API javoblari bilan sinalgan — haqiqiy server bilan brauzerda hali **sinalmagan**.
 
 Chuqur tadqiqot bitta savol bo‘yicha manbalarga asoslangan qisqa sharh tayyorlaydi:
 1. Savolni yozasiz (10–1000 belgi), masalan: «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday
@@ -223,8 +224,11 @@ olingani bor.
 
 Cheklovlar: bir vaqtda ko‘pi bilan 2 ta tadqiqot; savol tashqi ilmiy bazalarga yuboriladi, shuning uchun unda
 shaxsiy ma’lumot (JSHSHIR, pasport, telefon) bo‘lsa, so‘rov rad etiladi. Tadqiqotni DOCX hisobotga bo‘lim
-sifatida qo‘shish serverda bor (manbalar adabiyotlar ro‘yxatiga APA yoki GOST da qo‘shiladi), «Hisobotlar»
-sahifasidagi tugmasi esa hali yo‘q (jarayonda).
+sifatida qo‘shish mumkin: natija ostidagi **«Hisobotga qo‘shish»** tugmasi «Hisobotlar» sahifasini shu bo‘lim
+bilan ochadi (manbalar adabiyotlar ro‘yxatiga APA yoki GOST da qo‘shiladi).
+
+Javob uzunligi chegarasida uzilib qolgan qism tekshiruvdan o‘tmagan deb belgilanadi va qayta yoziladi; qayta
+yozilgandan keyin ham uzilgan bo‘lsa, oxirgi to‘liq gapgacha qisqartiriladi va natijada ogohlantirish chiqadi.
 
 ## 7. Muhim cheklovlar
 
@@ -251,9 +255,12 @@ sahifasidagi tugmasi esa hali yo‘q (jarayonda).
     effektlari bilan ham tekshiring.
   - Gipoteza xulosasi faqat bitta koeffitsiyentning ishorasi va p-qiymatiga qaraydi; model to‘g‘riligini
     (tanlangan o‘zgaruvchilar, endogenlik, statsionarlik) tadqiqotchi o‘zi baholaydi.
-  - Holat: barcha imkoniyatlar soxta model bilan avtomatik testlangan. Mavzu bo‘limida OpenAlex dan ma’lumot
-    olish jonli tekshirilgan (mavzu matnini haqiqiy model bilan yozish hali sinalmagan); metodologiya, gipoteza testi va tavsiyalar lokal `gemma4:e4b` (CPU) bilan bir marta
-    sinalgan. Chuqur tadqiqot haqiqiy model bilan hali **sinalmagan**.
+  - Holat: barcha imkoniyatlar soxta model bilan avtomatik testlangan. Mavzu, metodologiya, gipoteza testi,
+    tavsiyalar va chuqur tadqiqot lokal `gemma4:e4b` (CPU) bilan namoyish skriptida 2 marta o‘tgan
+    (`docs/audit/2026-12-19-stage5-verification.md`). Web sahifalar haqiqiy server bilan brauzerda
+    **sinalmagan** (faqat mock bilan).
+  - Chuqur tadqiqot CPU da 26–46 daqiqa oladi. Model ba’zan kirish qismini juda uzun yozadi: u uzilsa,
+    tekshiruvdan o‘tmagan deb belgilanadi.
 
 ## 8. Muammo bo‘lsa
 

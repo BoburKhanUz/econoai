@@ -20,10 +20,11 @@ professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanv
 > - **tadqiqot yordamchisi** (`/research`): OpenAlex nashrlar dinamikasi asosida mavzu takliflari ([n] iqtiboslar);
 >   tekshirilgan DOI li usullar katalogidan metodologiya, H0/H1 gipotezalar va ularning deterministik testi
 >   (panelda FE/RE — Hausman); hisob natijasi [R] va manbalar [n] asosida tavsiyalar — AI matni dastur tomonidan tekshiriladi.
->   Sinov holati: soxta model bilan avtomatik testlar; metodologiya, gipoteza testi va tavsiyalar lokal `gemma4:e4b` (CPU)
->   bilan bir martalik smoke sinovida; mavzu — faqat OpenAlex dan ma’lumot olish jonli tekshirilgan;
+>   Sinov holati: soxta model bilan avtomatik testlar; mavzu, metodologiya, gipoteza testi va tavsiyalar lokal `gemma4:e4b`
+>   (CPU) bilan namoyish skriptida 2 marta o‘tgan ([tekshiruv hisoboti](docs/audit/2026-12-19-stage5-verification.md));
 > - **chuqur tadqiqot** (LangGraph, fon vazifasi, ADR-016): savol → kichik savollar → ilmiy qidiruv → bo‘limlar →
->   tekshiruv va ≤2 marta qayta yozish → DOCX bo‘limi. Faqat API; web tabi jarayonda; haqiqiy model bilan **sinalmagan**.
+>   tekshiruv va ≤2 marta qayta yozish → DOCX bo‘limi. Server qismi lokal `gemma4:e4b` (CPU) bilan 2 marta boshidan
+>   oxirigacha ishlagan (26–46 daqiqa); «Chuqur tadqiqot» web tabi faqat mock bilan sinalgan.
 > **Model `.env` da beriladi.** Spike 5 (CPU) taklifi: `LLM_OLLAMA_MODEL=gemma4:e4b`, embedding `bge-m3` (ADR-010). RTX 3060 dagi tezlik hali tekshirilmagan.
 
 ## Tez boshlash (lokal, Docker)
@@ -64,7 +65,8 @@ python3 scripts/smoke_test.py
   haqiqiy javobni ham talab qiladi.
 - Namoyish senariylari (takror bilan): `python3 scripts/demo_scenarios.py --repeat 3 --expect-llm --render`
   — qarang [docs/user-guide/namoyish-senariylari.md](docs/user-guide/namoyish-senariylari.md). 1–3-senariylar qabul
-  sinovidan o‘tgan; 4-senariy (tadqiqot yordamchisi, chuqur tadqiqot uchun `--deep`) hali sinalmagan.
+  sinovidan o‘tgan; 4-senariy (`--deep` bilan) lokal `gemma4:e4b` bilan 2 marta o‘tgan (1 marta 3 takror emas) —
+  [natijalar](docs/audit/2026-12-19-stage5-verification.md).
 
 Hujjatlar: `worker` image Docling va CPU torch bilan alohida quriladi (~2.9 GB). Birinchi PDF tahlilida
 Docling modellari Hugging Face dan yuklanadi va `appdata` volume da saqlanadi (internet kerak). Semantik qidiruv
