@@ -40,7 +40,9 @@ def _sensitive_scan(frame: pd.DataFrame, columns: list[ColumnInfo]) -> list:
         values = frame[c.name].dropna().head(5000)
         if c.type in ("integer", "numeric"):
             values = values.map(lambda v: str(int(v)) if float(v).is_integer() else str(v))
-        chunk = " ".join(str(v) for v in values)[:budget]
+        # " ; " cannot be part of any detector pattern, so a match never spans two cells
+        # (space-joined years "2001 2002 2003 2004" looked like a card number).
+        chunk = " ; ".join(str(v) for v in values)[:budget]
         parts.append(chunk)
         budget -= len(chunk)
     return detect_sensitive("\n".join(parts))

@@ -103,6 +103,13 @@ def test_sensitive_data_makes_dataset_confidential_and_sticky(env):
     assert c.patch(f"/api/datasets/{d['id']}", json={"confidential": False}).status_code == 409
 
 
+def test_ordinary_year_series_is_not_flagged_sensitive(env):
+    # Regression: space-joined cells ("2001 2002 2003 2004 ...") used to match the card-number pattern.
+    rows = "\n".join(f"{y};{y - 1990}{y % 7}" for y in range(2001, 2021))
+    d = upload(login("u1@uni.uz"), data=f"yil;qiymat\n{rows}\n".encode()).json()
+    assert d["confidential"] is False and d["confidential_reason"] is None
+
+
 def test_owner_only_patch_and_delete(env):
     a, b = login("u1@uni.uz"), login("u2@uni.uz")
     d = upload(a).json()

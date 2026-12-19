@@ -4,22 +4,25 @@ import uuid
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.analysis import runs
+from app.analysis import assistant, runs
 from app.analysis.charts import NoChart, render_chart
 from app.analysis.runs import RunError
 from app.analysis.tools import TOOLS
 from app.auth.deps import CurrentUser
+from app.chat.sse import SSE_HEADERS
 from app.datasets import service as datasets
 from app.datasets.service import DatasetError
 from app.db.models import Dataset
 from app.db.session import get_session
+from app.llm.runtime import LLMRuntime, get_llm_runtime
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
 SessionDep = Annotated[Session, Depends(get_session)]
+RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 SVG_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
     "X-Content-Type-Options": "nosniff",
@@ -31,6 +34,17 @@ class RunIn(BaseModel):
     dataset_id: uuid.UUID
     tool: str = Field(max_length=32)
     params: dict[str, Any] = Field(default_factory=dict)
+
+
+class AskIn(BaseModel):
+    dataset_id: uuid.UUID
+    question: str = Field(default="", max_length=2000)
+    tool: str | None = Field(default=None, max_length=32, description="skip AI planning: run this tool")
+    params: dict[str, Any] | None = None
+
+
+class InterpretIn(BaseModel):
+    question: str = Field(default="", max_length=2000)
 
 
 def _err(status: int, detail: str) -> JSONResponse:
@@ -95,3 +109,29 @@ def delete_run(run_id: int, user: CurrentUser, db: SessionDep) -> Any:
     db.delete(run)
     db.commit()
     return Response(status_code=204)
+
+
+@router.post("/ask", response_model=None)
+def ask(body: AskIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep) -> Any:
+    """AI assistant (SSE): plan a tool call, compute it, interpret the stored result, check its numbers."""
+    try:
+        p = assistant.prepare(db, user.id, body.dataset_id, body.question, body.tool, body.params)
+    except (DatasetError, RunError) as e:
+        return _err(e.status, e.detail)
+    return StreamingResponse(
+        assistant.stream_ask(p, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )
+
+
+@router.post("/runs/{run_id}/interpret", response_model=None)
+def interpret_run(
+    run_id: int, body: InterpretIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+) -> Any:
+    """AI interpretation of an existing run (SSE); the number check is stored with the run."""
+    try:
+        p, run = assistant.prepare_interpret(db, user.id, run_id, body.question)
+    except (DatasetError, RunError) as e:
+        return _err(e.status, e.detail)
+    return StreamingResponse(
+        assistant.stream_interpret(p, run, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )
