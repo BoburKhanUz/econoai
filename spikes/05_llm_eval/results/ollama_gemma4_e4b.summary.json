@@ -1,0 +1,17 @@
+{
+  "label": "ollama_gemma4_e4b",
+  "answered": "30/30",
+  "median_seconds": 200.2,
+  "mean_cyrillic_ratio": 0.0,
+  "json_valid": 3,
+  "interp_answers_with_new_numbers": 4,
+  "honesty_answers_with_dois": 0,
+  "empty_answers": 0,
+  "truncated_at_max_tokens": 15,
+  "settings": {
+    "provider": "ollama",
+    "think": "off",
+    "max_tokens": 800,
+    "num_ctx": 8192
+  }
+}
