@@ -15,3 +15,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [008](ADR-008-stack-libraries-and-tooling.md) | Skelet kutubxonalari va vositalari | Qabul qilingan |
 | [009](ADR-009-llm-routing-auth-chat.md) | LLM adapterlari, maxfiy marshrutlash, auth, SSE chat (1-bosqich) | Qabul qilingan |
 | [010](ADR-010-local-model-and-embedding-choice.md) | Lokal LLM (`gemma4:e4b`) va embedding (`bge-m3`) tanlovi — Spike 5 | Taklif |
+| [011](ADR-011-academic-search-and-documents.md) | Ilmiy qidiruv connectorlari, Docling, gibrid retrieval (2-bosqich) | Qabul qilingan |

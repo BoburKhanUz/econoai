@@ -80,6 +80,19 @@ class Settings(BaseSettings):
     scopus_api_key: SecretStr = SecretStr("")
     scopus_insttoken: SecretStr = SecretStr("")
 
+    # --- Documents (stage 2, ADR-011) ---
+    storage_dir: str = Field(default="./data", description="uploaded files live under <storage_dir>/uploads")
+    upload_max_mb: int = 50
+    docs_ocr_enabled: bool = Field(default=False, description="OCR for scanned pages (beta, slow; ADR-011)")
+    docs_chunk_chars: int = 1500
+    docs_chunk_overlap_chars: int = 200
+    docs_retrieval_k: int = 6
+    # Embeddings always run on the local Ollama server (never a cloud API). Empty model = no vectors;
+    # document questions then use full-text search only. Spike 5 recommendation: bge-m3 (ADR-010).
+    embedding_model: str = ""
+    embedding_base_url: str = Field(default="", description="empty = LLM_OLLAMA_BASE_URL")
+    embedding_batch_size: int = 16
+
     # --- Chat ---
     chat_history_messages: int = 20
     chat_max_message_chars: int = 8000

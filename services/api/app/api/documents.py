@@ -1,0 +1,103 @@
+"""Document endpoints (login required). Upload body is the raw PDF (no multipart dependency)."""
+
+import uuid
+from typing import Annotated, Any
+from urllib.parse import unquote
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth.deps import CurrentUser
+from app.core.config import get_settings
+from app.db.models import Document
+from app.db.session import get_session
+from app.documents import service
+from app.documents.service import DocumentError
+
+router = APIRouter(prefix="/api/documents", tags=["documents"])
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+class DocumentPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    confidential: bool | None = None
+
+
+def _err(e: DocumentError) -> JSONResponse:
+    return JSONResponse({"detail": e.detail}, status_code=e.status)
+
+
+@router.post("", status_code=201)
+async def upload(
+    request: Request,
+    user: CurrentUser,
+    db: SessionDep,
+    filename: Annotated[str, Query(max_length=300)] = "hujjat.pdf",
+    title: Annotated[str, Query(max_length=300)] = "",
+    confidential: bool = False,
+) -> Any:
+    limit = get_settings().upload_max_mb * 1024 * 1024
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        return _err(DocumentError(413, f"Fayl juda katta (ko‘pi bilan {get_settings().upload_max_mb} MB)."))
+    data = bytearray()
+    async for part in request.stream():
+        data.extend(part)
+        if len(data) > limit:
+            return _err(
+                DocumentError(413, f"Fayl juda katta (ko‘pi bilan {get_settings().upload_max_mb} MB).")
+            )
+    try:
+        doc = service.store_upload(
+            db, user.id, bytes(data), unquote(filename), title=unquote(title), confidential=confidential
+        )
+    except DocumentError as e:
+        return _err(e)
+    return service.document_out(doc)
+
+
+@router.get("")
+def list_documents(user: CurrentUser, db: SessionDep) -> list[dict[str, Any]]:
+    rows = db.scalars(
+        select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc()).limit(200)
+    )
+    return [service.document_out(d) for d in rows]
+
+
+@router.get("/{document_id}")
+def get_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
+    try:
+        return service.document_out(service.get_owned(db, user.id, document_id))
+    except DocumentError as e:
+        return _err(e)
+
+
+@router.patch("/{document_id}")
+def patch_document(document_id: uuid.UUID, body: DocumentPatch, user: CurrentUser, db: SessionDep) -> Any:
+    try:
+        doc = service.get_owned(db, user.id, document_id)
+    except DocumentError as e:
+        return _err(e)
+    if body.title is not None:
+        doc.title = body.title.strip()
+    if body.confidential is not None:
+        if body.confidential is False and doc.confidential:
+            return _err(
+                DocumentError(409, "Maxfiy belgisi olib tashlanmaydi: hujjat faqat lokal modelda qoladi.")
+            )
+        if body.confidential and not doc.confidential:
+            doc.confidential, doc.confidential_reason = True, "user"
+    db.commit()
+    return service.document_out(doc)
+
+
+@router.delete("/{document_id}", status_code=204, response_model=None)
+def delete_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
+    try:
+        service.delete_document(db, service.get_owned(db, user.id, document_id))
+    except DocumentError as e:
+        return _err(e)
+    return None
