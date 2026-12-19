@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { AiMark, ModelBadge, StreamingDots } from "@/components/ui/ai";
+import { IconCheck, IconSearch, IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type BuiltQuery, type SearchResult, type SourceInfo, type Work } from "@/lib/api";
 
@@ -74,7 +76,8 @@ function WorkCard({
         )}
         {saveState === "saved" ? (
           <span className="badge badge-ok" data-testid="saved">
-            ✓ {t.saved}
+            <IconCheck size={12} />
+            {t.saved}
           </span>
         ) : (
           <button
@@ -172,13 +175,20 @@ export function SearchApp() {
     <>
       <AppNav user={user} />
       <main className="container wide">
-        <header>
+        <header className="page-header">
+          <p className="eyebrow">
+            <span className="module-letter">A</span>
+            {uz.shell.moduleA}
+          </p>
           <h1>{t.title}</h1>
           <p className="muted">{t.intro}</p>
         </header>
 
         <section className="card">
-          <h2>{t.builderTitle}</h2>
+          <h2 className="ai-head">
+            <AiMark />
+            {t.builderTitle}
+          </h2>
           <p className="muted small">{t.builderIntro}</p>
           <form
             className="row"
@@ -196,11 +206,12 @@ export function SearchApp() {
               maxLength={1000}
               data-testid="builder-input"
             />
-            <button type="submit" disabled={building || question.trim().length < 3}>
+            <button type="submit" className="ai-action" disabled={building || question.trim().length < 3}>
+              <IconSparkle size={15} />
               {t.builderSubmit}
             </button>
           </form>
-          {building && <p className="muted">{t.builderWorking}</p>}
+          {building && <StreamingDots label={t.builderWorking} />}
           {builderError && (
             <p className="error" role="alert">
               {builderError}
@@ -245,9 +256,7 @@ export function SearchApp() {
               </div>
               <p className="muted small">
                 {t.llmUsed(built.llm.provider, built.llm.model)}{" "}
-                <span className={`badge badge-${built.llm.locality}`}>
-                  {built.llm.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}
-                </span>
+                <ModelBadge locality={built.llm.locality} />
               </p>
             </div>
           )}
@@ -288,13 +297,14 @@ export function SearchApp() {
               </select>
             </label>
             <button type="submit" disabled={busy || text.trim().length < 2} data-testid="search-submit">
+              <IconSearch size={16} />
               {busy ? t.searching : t.submit}
             </button>
           </form>
           <div className="source-row" aria-label={t.sourcesTitle}>
             {(result?.sources ?? sources).map((s) => (
               <span key={s.source} className="source-chip" title={s.detail ?? undefined} data-testid={`source-${s.source}`}>
-                <span className={`dot dot-${stateClass(s.status)}`} /> {t.sourceNames[s.source]}:{" "}
+                <span className={`dot dot-${stateClass(s.status)}`} aria-hidden="true" /> {t.sourceNames[s.source]}:{" "}
                 {t.sourceStates[s.status] ?? s.status}
                 {"returned" in s && s.status === "ok" && ` (${s.returned}${s.cached ? `, ${t.cached}` : ""})`}
               </span>
@@ -309,8 +319,8 @@ export function SearchApp() {
         )}
         {result && (
           <section aria-live="polite">
-            <p className="muted">
-              {result.works.length ? t.found(result.works.length) : t.noResults}{" "}
+            <p className="muted results-head">
+              <span>{result.works.length ? t.found(result.works.length) : t.noResults}</span>
               <Link href="/reports" className="small">
                 {t.libraryLink}
               </Link>

@@ -6,6 +6,8 @@ import { UploadDataset, WorldBankImport } from "@/components/analysis/DataSource
 import { formatValue, RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
 import { ToolForm } from "@/components/analysis/ToolForm";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { AiMark, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { IconLock, IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type DatasetInfo } from "@/lib/api";
 import { streamAnalysisAsk, streamInterpret, type AnalysisEvent } from "@/lib/analysisStream";
@@ -297,7 +299,11 @@ export function AnalysisApp() {
     <>
       <AppNav user={user} />
       <main className="container wide">
-        <header>
+        <header className="page-header">
+          <p className="eyebrow">
+            <span className="module-letter">B</span>
+            {uz.shell.moduleB}
+          </p>
           <h1>{t.title}</h1>
           <p className="muted">{t.intro}</p>
         </header>
@@ -320,21 +326,28 @@ export function AnalysisApp() {
                     <strong>{d.title}</strong> <span className="badge">{t.sources[d.source]}</span>{" "}
                     {d.confidential && (
                       <span className="badge badge-local" title={d.confidential_reason ? t.confidentialReasons[d.confidential_reason] : undefined}>
-                        🔒 {t.confidentialBadge}
+                        <IconLock size={12} />
+                        {t.confidentialBadge}
                       </span>
                     )}
                     <div className="muted small">{[t.rows(d.rows), t.cols(d.columns.length), d.filename].filter(Boolean).join(" · ")}</div>
                   </div>
                   <div className="chat-actions">
-                    <button type="button" onClick={() => void open(d.id)} disabled={current?.id === d.id} data-testid="dataset-open">
+                    <button
+                      type="button"
+                      className="small-button"
+                      onClick={() => void open(d.id)}
+                      disabled={current?.id === d.id}
+                      data-testid="dataset-open"
+                    >
                       {current?.id === d.id ? t.selected : t.select}
                     </button>
                     {!d.confidential && (
-                      <button type="button" className="secondary" onClick={() => void markConfidential(d)}>
+                      <button type="button" className="secondary small-button" onClick={() => void markConfidential(d)}>
                         {t.markConfidential}
                       </button>
                     )}
-                    <button type="button" className="secondary danger" onClick={() => void removeDataset(d)}>
+                    <button type="button" className="secondary danger small-button" onClick={() => void removeDataset(d)}>
                       {t.delete}
                     </button>
                   </div>
@@ -350,7 +363,10 @@ export function AnalysisApp() {
             <DatasetDetail ds={current} />
 
             <section className="card">
-              <h2>{t.askTitle}</h2>
+              <h2 className="ai-head">
+                <AiMark />
+                {t.askTitle}
+              </h2>
               <p className="muted small">{t.askIntro}</p>
               <form
                 className="composer"
@@ -369,11 +385,12 @@ export function AnalysisApp() {
                   data-testid="analysis-ask-input"
                 />
                 {busy ? (
-                  <button type="button" onClick={() => abortRef.current?.abort()}>
+                  <button type="button" className="secondary" onClick={() => abortRef.current?.abort()}>
                     {t.stop}
                   </button>
                 ) : (
-                  <button type="submit" disabled={question.trim().length < 2} data-testid="analysis-ask-submit">
+                  <button type="submit" className="ai-action" disabled={question.trim().length < 2} data-testid="analysis-ask-submit">
+                    <IconSparkle size={15} />
                     {t.ask}
                   </button>
                 )}
@@ -381,10 +398,10 @@ export function AnalysisApp() {
               {ask && (
                 <div className="ask-state" data-testid="ask-state">
                   <p className="msg-who">«{ask.question}»</p>
-                  {ask.localOnly && <p className="muted small">{t.localOnly}</p>}
-                  {!ask.plan && !ask.error && !ask.done && <p className="muted">{t.working}</p>}
+                  {ask.localOnly && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
+                  {!ask.plan && !ask.error && !ask.done && <StreamingDots label={t.working} />}
                   {ask.plan?.tool && (
-                    <p className="small" data-testid="plan">
+                    <p className="small plan" data-testid="plan">
                       <strong>{ask.plan.source === "llm" ? t.planLabel : t.planUser}:</strong> {t.tools[ask.plan.tool]}
                       {ask.plan.provider && <span className="muted"> · {ask.plan.provider} · {ask.plan.model}</span>}
                       {(ask.plan.column_corrections ?? []).map((c) => (
