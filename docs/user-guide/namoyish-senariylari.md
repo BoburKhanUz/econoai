@@ -110,4 +110,5 @@ yoki GOST uslubida tayyor bo‘ladi.
 | Mezon | Holat |
 |---|---|
 | DOCX Word/LibreOffice da to‘g‘ri ochiladi | LibreOffice da tekshirildi (`--render`, PDF ga aylantirish). Microsoft Word da **sinalmagan** |
-| 3 ta senariy boshidan oxirigacha 3 marta xatosiz | `scripts/demo_scenarios.py --repeat 3` (natija PR tavsifida) |
+| 3 ta senariy boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
+| Kichik model (`qwen2.5:0.5b`) bilan | ❌ hujjat javoblarida [n] iqtibos bermaydi — namoyish uchun yaramaydi (faqat CI texnik sinovi uchun) |
