@@ -1,4 +1,5 @@
-"""Research assistants (stage 5, login required): topics (A1), methodology and hypotheses (A5/A6).
+"""Research assistants (stage 5, login required): topics (A1), methodology and hypotheses (A5/A6),
+recommendations (B10).
 
 Streams are SSE."""
 
@@ -17,7 +18,7 @@ from app.datasets.service import DatasetError
 from app.db.session import get_session, get_sessionmaker
 from app.llm.privacy import detect_sensitive
 from app.llm.runtime import LLMRuntime, get_llm_runtime
-from app.research import methodology, topics
+from app.research import methodology, recommendations, topics
 from app.research.methods_kb import METHODS
 from app.search.deps import get_connectors
 
@@ -90,3 +91,18 @@ def research_hypothesis_test(body: methodology.HypothesisTestIn, user: CurrentUs
         return _err(e.status, e.detail)
     except methodology.MethodologyError as e:
         return _err(e.status, e.detail)
+
+
+@router.post("/recommendations", response_model=None)
+def research_recommendations(
+    body: recommendations.RecommendationsIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+) -> Any:
+    """Evidence-based recommendations from an analysis run [R] and saved works [n] (SSE):
+    meta, start, delta, done {check, llm} / error."""
+    try:
+        prepared = recommendations.prepare(db, user.id, body)
+    except recommendations.RecommendationsError as e:
+        return _err(e.status, e.detail)
+    return StreamingResponse(
+        recommendations.stream(prepared, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )

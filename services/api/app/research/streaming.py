@@ -47,13 +47,15 @@ async def stream_text(
     sink: TextSink,
     *,
     sensitive: bool,
+    local_only: bool = False,
     what: str = "Javob",
+    privacy_reason: str = "So‘rovda maxfiy ma’lumot bor",
 ) -> AsyncIterator[str]:
     plan = plan_route(
         runtime.providers,
         runtime.settings,
         runtime.book,
-        conversation_local_only=False,
+        conversation_local_only=local_only,
         sensitive_detected=sensitive,
     )
     async for item in relay(plan, messages, runtime):
@@ -77,7 +79,7 @@ async def stream_text(
             code, message = chat_prompts.no_provider_message(
                 item.plan.local_only, [(x.provider, x.kind) for x in item.errors]
             )
-            yield error_event(code, message.replace("Bu suhbat maxfiy", "So‘rovda maxfiy ma’lumot bor"))
+            yield error_event(code, message.replace("Bu suhbat maxfiy", privacy_reason))
             return
         elif isinstance(item, LLMError):
             kind = chat_prompts.ERROR_KIND_UZ.get(item.kind, item.kind)
