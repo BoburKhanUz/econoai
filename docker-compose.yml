@@ -1,9 +1,33 @@
 # EconoAI — local stack (ADR-007). Usage: cp .env.example .env  (set POSTGRES_PASSWORD), then
 #   docker compose up -d --build
+#   docker compose exec api python -m app.cli create-user --email you@example.uz   (first user)
 # Web: http://localhost:3000   API docs: http://localhost:8000/api/docs
 name: econoai
 
 x-db-url: &db-url "postgresql+psycopg://${POSTGRES_USER:-econoai}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-econoai}"
+
+# Settings shared by api and worker. Only the variables listed here reach the containers.
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-local}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: *db-url
+  AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+  AUTH_REGISTRATION_CODE: ${AUTH_REGISTRATION_CODE:-}
+  # Local model. Default: Ollama installed natively on the host (best for the GPU).
+  # With `--profile ollama` set LLM_OLLAMA_BASE_URL=http://ollama:11434 in .env.
+  LLM_OLLAMA_BASE_URL: ${LLM_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+  LLM_OLLAMA_MODEL: ${LLM_OLLAMA_MODEL:-}
+  LLM_OLLAMA_MAX_CONTEXT: ${LLM_OLLAMA_MAX_CONTEXT:-8192}
+  # Cloud APIs: nothing is sent unless LLM_CLOUD_ENABLED=true (and never for confidential chats).
+  LLM_CLOUD_ENABLED: ${LLM_CLOUD_ENABLED:-false}
+  LLM_CLOUD_ORDER: ${LLM_CLOUD_ORDER:-anthropic,openai}
+  LLM_ROUTING: ${LLM_ROUTING:-local_first}
+  LLM_OPENAI_API_KEY: ${LLM_OPENAI_API_KEY:-}
+  LLM_OPENAI_MODEL: ${LLM_OPENAI_MODEL:-}
+  LLM_OPENAI_BASE_URL: ${LLM_OPENAI_BASE_URL:-https://api.openai.com/v1}
+  LLM_ANTHROPIC_API_KEY: ${LLM_ANTHROPIC_API_KEY:-}
+  LLM_ANTHROPIC_MODEL: ${LLM_ANTHROPIC_MODEL:-}
+  LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-2048}
 
 services:
   postgres:
@@ -24,10 +48,9 @@ services:
   api:
     build: ./services/api
     image: econoai-api:local
-    environment:
-      APP_ENV: ${APP_ENV:-local}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: *db-url
+    environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # reach a natively installed Ollama on Linux
     depends_on:
       postgres:
         condition: service_healthy
@@ -44,10 +67,9 @@ services:
   worker:
     image: econoai-api:local
     command: ["python", "-m", "app.worker"]
-    environment:
-      APP_ENV: ${APP_ENV:-local}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      DATABASE_URL: *db-url
+    environment: *app-env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       api:
         condition: service_healthy  # api runs migrations before it becomes healthy
@@ -70,5 +92,21 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # Optional CPU Ollama in a container: `docker compose --profile ollama up -d`, then
+  #   docker compose exec ollama ollama pull <model>
+  # For the GPU, a native Ollama install on the host is simpler (see services/api/README.md).
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
 volumes:
   pgdata:
+  ollama-models:

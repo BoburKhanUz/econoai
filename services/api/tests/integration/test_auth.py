@@ -171,3 +171,14 @@ def test_cli_create_user(session, monkeypatch, capsys):
     assert role == "admin"
     monkeypatch.setattr("sys.stdin", io.StringIO("short\n"))
     assert cli_main(["create-user", "--email", "x@uni.uz", "--password-stdin"]) == 1
+
+
+def test_cli_delete_user_cascades(session, capsys):
+    from app.db.models import Conversation
+
+    user = create_user(session, "del@uni.uz", PW)
+    session.add(Conversation(user_id=user.id, title="t"))
+    session.commit()
+    assert cli_main(["delete-user", "--email", "DEL@uni.uz"]) == 0
+    assert session.execute(text("SELECT count(*) FROM conversations")).scalar() == 0
+    assert cli_main(["delete-user", "--email", "del@uni.uz"]) == 1
