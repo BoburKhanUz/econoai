@@ -1,6 +1,6 @@
 # ADR-004: MVP da Redis o‘rniga Postgres asosidagi job navbati
 
-**Holat:** Taklif (foydalanuvchi: "Redis faqat zarur bo‘lgan joyda")
+**Holat:** Qabul qilingan (foydalanuvchi qarori: "Redis faqat zarur bo‘lgan joyda"; 0-bosqichda amalga oshirildi va testlangan — `services/api/app/jobs/`)
 
 **Kontekst:** Uzoq vazifalar bor (Docling parse, embedding, deep research, hisobot). Ular uchun navbat kerak.
 10–30 foydalanuvchi va bitta worker uchun Redis zarur emas.

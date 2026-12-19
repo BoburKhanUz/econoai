@@ -1,9 +1,26 @@
 # EconoAI — MVP texnik arxitekturasi
 
-**Holat:** loyiha (draft v2 — 1-tur spike natijalari kiritilgan), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
+**Holat:** loyiha (draft v3 — 1-tur spike natijalari va 0-bosqich skeleti bilan moslashtirilgan), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
 **Qarorlar:** `docs/decisions/` (ADR-001 … ADR-007) · **Spike natijalari:** `docs/audit/2026-12-19-spike-results.md`
 
 > Bu hujjat MVP (2027-01-17 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
+>
+> **Spike 5 (LLM va embedding sifati) natijalari hali olinmagan** — skriptlar tayyor, foydalanuvchi kompyuterida bajariladi
+> (`spikes/05_llm_eval/README.md`). Shu sababli lokal/tashqi model tanlovi (4.4–4.6) hali ochiq.
+
+## 0. Joriy holat (develop, 0-bosqich)
+
+| Qism | Holat |
+|---|---|
+| `apps/web` — status sahifasi, runtime `/api` proxy, o‘zbekcha matnlar | ✅ amalga oshirilgan |
+| `services/api` — `/api/health`, `/api/system/status`, `/api/jobs/{id}`, worker-check | ✅ amalga oshirilgan |
+| Postgres navbati + worker (ADR-004), Alembic `0001` (pgvector, jobs, heartbeats) | ✅ amalga oshirilgan |
+| Docker Compose: `postgres`, `api`, `worker`, `web` | ✅ amalga oshirilgan |
+| CI: backend, frontend, golden, compose e2e | ✅ amalga oshirilgan |
+| Compose profillari `ollama`, `search`, `server` (Caddy) | ⏳ rejalashtirilgan, hali yo‘q |
+| LLM qatlami, auth, chat, connectorlar, hujjatlar, tahlil, hisobotlar | ⏳ 1–4-bosqichlar |
+
+Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 
 ---
 
@@ -28,7 +45,7 @@
 ```mermaid
 flowchart LR
     U[Foydalanuvchi<br/>brauzer] --> W[web<br/>Next.js + TS]
-    W -->|REST + SSE<br/>/api/* rewrite| A[api<br/>FastAPI]
+    W -->|REST + SSE<br/>/api/* runtime proxy| A[api<br/>FastAPI]
     A --> PG[(PostgreSQL<br/>+ pgvector)]
     A --> FS[(Fayl ombori<br/>lokal volume)]
     A -->|job yozadi| PG
@@ -54,13 +71,13 @@ flowchart LR
 
 | Servis | Image / kod | Majburiy | Izoh |
 |---|---|---|---|
-| `web` | `apps/web` | ha | Next.js; `/api/*` so‘rovlarini `api` ga rewrite qiladi (CORS kerak emas) |
+| `web` | `apps/web` | ha | Next.js; `/api/*` so‘rovlarini `src/app/api/[...path]/route.ts` orqali `API_INTERNAL_URL` ga yo‘naltiradi — ishga tushish vaqtida, CORS kerak emas (ADR-008) |
 | `api` | `services/api` | ha | FastAPI, HTTP + SSE |
 | `worker` | `services/api` (boshqa entrypoint) | ha | uzoq vazifalar: Docling parse, embedding, tahlil, hisobot, deep research |
 | `postgres` | `pgvector/pgvector:pg16` | ha | ma’lumotlar + vektorlar + job navbati |
-| `ollama` | `ollama/ollama` | yo‘q (profile `ollama`) | Ollama hostda native o‘rnatilgan bo‘lsa, kerak emas |
-| `searxng` | `searxng/searxng` | yo‘q (profile `search`, P1) | o‘zgartirilmagan (AGPL) |
-| `caddy` | `caddy` | yo‘q (profile `server`) | faqat serverga joylashda HTTPS reverse proxy |
+| `ollama` | `ollama/ollama` | yo‘q (profile `ollama`, ⏳ hali qo‘shilmagan) | Ollama hostda native o‘rnatilgan bo‘lsa, kerak emas |
+| `searxng` | `searxng/searxng` | yo‘q (profile `search`, P1, ⏳ hali qo‘shilmagan) | o‘zgartirilmagan (AGPL) |
+| `caddy` | `caddy` | yo‘q (profile `server`, ⏳ hali qo‘shilmagan) | faqat serverga joylashda HTTPS reverse proxy |
 
 ---
 
@@ -69,12 +86,12 @@ flowchart LR
 ```
 econoai/
 ├── CLAUDE.md · README.md · docker-compose.yml · .env.example · .gitignore
-├── .github/workflows/ci.yml           # lint + unit testlar (live testlarsiz)
+├── .github/workflows/ci.yml           # backend (pgvector bilan), frontend, golden, compose e2e (live API testlarsiz)
 ├── apps/web/                          # Next.js + TypeScript
 │   └── src/
 │       ├── app/                       # sahifalar: chat, qidiruv, hujjatlar, ma’lumotlar, hisobotlar
 │       ├── components/                # UI; manba belgisi (SourceBadge) shu yerda
-│       ├── lib/api/                   # backend klienti (tiplar OpenAPI dan generatsiya)
+│       ├── lib/api.ts                 # backend klienti (hozir qo‘lda yozilgan; OpenAPI dan generatsiya — keyin)
 │       └── i18n/uz.json               # barcha UI matnlari o‘zbekcha
 ├── services/api/
 │   ├── pyproject.toml
@@ -281,8 +298,8 @@ LangGraph faqat `research/` ichida. Agar spike open_deep_research moslashuvi kut
 - Foydalanuvchi fayllari faqat lokal omborda; tashqi LLM ga yuborilishi `privacy` qoidasiga bo‘ysunadi.
 
 ## 13. Deploy (ADR-007)
-**Lokal (namoyish):** `docker compose up` → `http://localhost:3000`. Ollama hostda native (GPU uchun qulayroq) yoki `--profile ollama`.
-**Server (keyin):** xuddi shu compose + `--profile server` (Caddy, HTTPS), `.env` farqi bilan. Kodda lokalga xos yo‘l yoki host yozilmaydi.
+**Lokal (namoyish):** `docker compose up -d --build --wait` → `http://localhost:3000` ✅ ishlaydi. Ollama hostda native (GPU uchun qulayroq) yoki `--profile ollama` (⏳ profil hali qo‘shilmagan).
+**Server (keyin):** xuddi shu compose + `--profile server` (Caddy, HTTPS — ⏳ hali qo‘shilmagan), `.env` farqi bilan. Kodda lokalga xos yo‘l yoki host yozilmaydi.
 Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
 
 ## 14. Test strategiyasi
@@ -299,8 +316,8 @@ Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
 
 | # | Savol | Holat |
 |---|---|---|
-| 1 | Lokal model tanlovi va o‘zbekcha sifat | ⏳ skript tayyor (`spikes/05_llm_eval`), sizning kompyuteringizda |
-| 2 | Embedding modeli (uz/ru/en) | ⏳ skript tayyor, sizning kompyuteringizda |
+| 1 | Lokal model tanlovi va o‘zbekcha sifat | ⏳ **natija hali olinmagan** — skript tayyor (`spikes/05_llm_eval`), foydalanuvchi kompyuterida |
+| 2 | Embedding modeli (uz/ru/en) | ⏳ **natija hali olinmagan** — skript tayyor, foydalanuvchi kompyuterida |
 | 3 | Docling — uz/kirill va skan PDF | ✅ raqamli PDF yaxshi; ⚠️ skan o‘zbekcha zaif; Tesseract — sizda |
 | 4 | PaperQA2 va o‘z RAG | ⏳ LLM kerak — 05 dan keyin |
 | 5 | LiteLLM va o‘z yupqa qatlami | ⏳ ochiq (default: o‘z qatlamimiz) |

@@ -3,6 +3,10 @@
 **Sana:** 2026-12-19 · **Muhit:** bulutdagi Linux konteyner (4 vCPU, 15 GB RAM, GPU yo‘q), Python 3.11.18
 **Kod:** `spikes/` · **Xom natijalar:** har spike papkasidagi `results*.json`
 
+> **Holat:** spike 01–04 bajarilgan. **Spike 05 (LLM va embedding) natijalari hali olinmagan** —
+> skriptlar tayyor va faqat soxta lokal server bilan ishlashi tekshirilgan; haqiqiy modellar bilan
+> foydalanuvchi kompyuterida bajarilishi kerak. Natijalar kelgach, bu hujjatga 2-tur sifatida qo‘shiladi.
+
 > Barcha raqamlar haqiqiy so‘rovlar va hisob-kitoblardan olingan. Mock ishlatilmadi
 > (yagona istisno: 05-spike skriptlarining ishlashini tekshirish uchun lokal soxta server — natija sifatida qayd etilmagan).
 > Bulut konteyneri IP manzili Uzbekistondagi foydalanuvchi IP sidan farq qiladi: ba’zi xostlar natijasi sizda boshqacha bo‘lishi mumkin.
