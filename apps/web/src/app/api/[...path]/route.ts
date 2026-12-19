@@ -1,6 +1,6 @@
 // Runtime reverse proxy: /api/* -> ${API_INTERNAL_URL}/api/*
 // Read per request (not at build time) so the same image works locally and on a server (ADR-007).
-// Response bodies are streamed through unchanged (needed later for SSE chat).
+// Response bodies are streamed through unchanged (SSE chat).
 
 const HOP_BY_HOP = new Set([
   "connection",
@@ -26,6 +26,8 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
   req.headers.forEach((value, key) => {
     if (!HOP_BY_HOP.has(key.toLowerCase())) headers.set(key, value);
   });
+  // The backend compares Origin with the host the browser is on (CSRF check, app/core/csrf.py).
+  headers.set("x-forwarded-host", req.headers.get("host") ?? url.host);
   const hasBody = !["GET", "HEAD"].includes(req.method);
   try {
     const upstream = await fetch(backendUrl(path, url.search), {
@@ -39,7 +41,9 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
     } as RequestInit);
     const outHeaders = new Headers();
     upstream.headers.forEach((value, key) => {
-      if (!HOP_BY_HOP.has(key.toLowerCase())) outHeaders.set(key, value);
+      if (HOP_BY_HOP.has(key.toLowerCase())) return;
+      // append, not set: several Set-Cookie headers must all reach the browser
+      outHeaders.append(key, value);
     });
     return new Response(upstream.body, { status: upstream.status, headers: outHeaders });
   } catch {

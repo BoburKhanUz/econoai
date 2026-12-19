@@ -3,8 +3,10 @@
 **Economic Intelligence & Research Platform** — iqtisodiy ilmiy tadqiqotlar va iqtisodiy muammolarni
 professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanvar**.
 
-> Holat: **0-bosqich — platforma skeleti.** Hozircha faqat infratuzilma ishlaydi
-> (frontend, backend, ma’lumotlar bazasi, fon vazifalari). AI funksiyalari keyingi bosqichlarda.
+> Holat: **1-bosqich — autentifikatsiya va AI chat** (`feature/llm-auth-chat`).
+> Ishlaydi: email/parol bilan kirish, o‘zbekcha SSE chat, tarix PostgreSQL da, local-first marshrutlash
+> (Ollama / OpenAI / Anthropic), maxfiy ma’lumotni bulutga yubormaslik.
+> **Model hali tanlanmagan:** Spike 5 (model sifati) natijalari olinmagan — model `.env` da beriladi.
 
 ## Tez boshlash (lokal, Docker)
 Kerak: Docker + Docker Compose.
@@ -17,18 +19,33 @@ git clone https://github.com/BoburKhanUz/econoai.git && cd econoai
 cp .env.example .env
 ```
 
-`.env` faylida `POSTGRES_PASSWORD` ni to‘ldiring (faqat harf va raqamlar). Keyin:
+`.env` faylida `POSTGRES_PASSWORD` ni to‘ldiring (faqat harf va raqamlar).
+Lokal model uchun hostda [Ollama](https://ollama.com) o‘rnating, modelni yuklang (`ollama pull <model>`) va
+`.env` da `LLM_OLLAMA_MODEL=<model>` deb yozing. Linuxda hostdagi Ollama konteynerdan ko‘rinishi uchun
+uni `OLLAMA_HOST=0.0.0.0` bilan ishga tushiring. Model bo‘sh bo‘lsa, chat "til modeli sozlanmagan" deydi.
+Keyin:
 
 ```bash
 docker compose up -d --build --wait
+```
+
+Birinchi foydalanuvchini yarating (parol so‘raladi):
+
+```bash
+docker compose exec api python -m app.cli create-user --email siz@example.uz --name "Ism Familiya" --admin
 ```
 
 ```bash
 python3 scripts/smoke_test.py
 ```
 
-- Web: http://localhost:3000
+- Web: http://localhost:3000 (chat: http://localhost:3000/chat)
 - API hujjati: http://localhost:8000/api/docs
+- Smoke test vaqtinchalik foydalanuvchi yaratib, oxirida o‘chiradi. Model sozlangan bo‘lsa, `--expect-llm` bilan
+  haqiqiy javobni ham talab qiladi.
+
+Bulutli API lar (OpenAI, Anthropic) default holatda **o‘chiq**. Yoqish: `.env` da `LLM_CLOUD_ENABLED=true`,
+model va kalit. Maxfiy suhbatlar baribir faqat lokal modelda qoladi (ADR-009).
 
 To‘xtatish:
 

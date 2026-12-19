@@ -1,0 +1,104 @@
+"""Auth endpoints. The session token lives only in an httpOnly cookie (never in JSON or localStorage)."""
+
+import hmac
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.auth import service
+from app.auth.deps import CurrentUser
+from app.core.config import Settings, get_settings
+from app.db.models import User
+from app.db.session import get_session
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=service.MAX_PASSWORD)
+
+
+class RegisterIn(LoginIn):
+    full_name: str = Field(default="", max_length=200)
+    invite_code: str = Field(max_length=200)
+
+
+def user_out(user: User) -> dict[str, Any]:
+    return {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role}
+
+
+def _error(e: service.AuthError) -> JSONResponse:
+    return JSONResponse({"detail": e.message, "code": e.code}, status_code=e.status)
+
+
+def _set_cookie(resp: Response, settings: Settings, token: str) -> None:
+    resp.set_cookie(
+        settings.auth_cookie_name,
+        token,
+        max_age=settings.auth_session_days * 86400,
+        path="/",
+        httponly=True,
+        secure=settings.auth_cookie_secure,
+        samesite="lax",
+    )
+
+
+@router.get("/config")
+def auth_config() -> dict[str, bool]:
+    return {"registration_open": bool(get_settings().auth_registration_code.get_secret_value())}
+
+
+@router.post("/register", status_code=201, response_model=None)
+def register(body: RegisterIn, request: Request, response: Response, db: SessionDep) -> Any:
+    settings = get_settings()
+    code = settings.auth_registration_code.get_secret_value()
+    if not code:
+        return JSONResponse(
+            {
+                "detail": "Ro‘yxatdan o‘tish yopiq. Administratorga murojaat qiling.",
+                "code": "registration_closed",
+            },
+            status_code=403,
+        )
+    if not hmac.compare_digest(body.invite_code.encode(), code.encode()):
+        return JSONResponse({"detail": "Taklif kodi noto‘g‘ri.", "code": "invalid_invite"}, status_code=403)
+    try:
+        user = service.create_user(db, body.email, body.password, body.full_name)
+    except service.AuthError as e:
+        return _error(e)
+    _set_cookie(
+        response, settings, service.create_session(db, settings, user, request.headers.get("user-agent", ""))
+    )
+    return user_out(user)
+
+
+@router.post("/login", response_model=None)
+def login(body: LoginIn, request: Request, response: Response, db: SessionDep) -> Any:
+    settings = get_settings()
+    try:
+        user = service.authenticate(db, settings, body.email, body.password)
+    except service.AuthError as e:
+        return _error(e)
+    _set_cookie(
+        response, settings, service.create_session(db, settings, user, request.headers.get("user-agent", ""))
+    )
+    return user_out(user)
+
+
+@router.post("/logout", status_code=204)
+def logout(request: Request, response: Response, db: SessionDep) -> None:
+    settings = get_settings()
+    service.revoke_session(db, request.cookies.get(settings.auth_cookie_name))
+    response.delete_cookie(
+        settings.auth_cookie_name, path="/", httponly=True, secure=settings.auth_cookie_secure, samesite="lax"
+    )
+
+
+@router.get("/me")
+def me(user: CurrentUser) -> dict[str, Any]:
+    return user_out(user)

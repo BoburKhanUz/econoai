@@ -7,6 +7,16 @@ Brauzer faqat `/api/*` ga so‘rov yuboradi. `src/app/api/[...path]/route.ts` un
 `API_INTERNAL_URL` (default `http://localhost:8000`) ga **ishga tushish vaqtida** yo‘naltiradi —
 bir xil image lokal va serverda ishlaydi (ADR-007), CORS kerak emas.
 
+## Sahifalar
+| Yo‘l | Mazmuni |
+|---|---|
+| `/` | tizim va til modellari holati |
+| `/login`, `/register` | kirish; taklif kodi bilan ro‘yxatdan o‘tish (yopiq bo‘lsa, xabar chiqadi) |
+| `/chat` | suhbatlar, SSE oqimi (`src/lib/chatStream.ts`), maxfiy suhbat, lokal/bulut belgisi |
+
+Sessiya `httpOnly` cookie da turadi, shuning uchun JavaScript tokenni ko‘rmaydi. Proxy `X-Forwarded-Host` ni
+uzatadi (backenddagi CSRF tekshiruvi uchun) va bir nechta `Set-Cookie` header larini saqlaydi.
+
 ## Buyruqlar
 Node.js ≥ 20.9 kerak.
 

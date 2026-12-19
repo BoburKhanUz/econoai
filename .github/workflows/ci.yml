@@ -79,14 +79,32 @@ jobs:
     name: Docker Compose end-to-end smoke test
     runs-on: ubuntu-latest
     needs: [backend, frontend]
+    env:
+      # Tiny model, only to prove the plumbing end to end (local model -> SSE -> proxy -> history).
+      # It says nothing about answer quality: model choice waits for Spike 5.
+      CI_OLLAMA_MODEL: qwen2.5:0.5b
     steps:
       - uses: actions/checkout@v5
-      - name: Create .env with a random password
-        run: sed "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env.example > .env
-      - run: docker compose up -d --build --wait --wait-timeout 300
-      - run: python3 scripts/smoke_test.py --timeout 120
+      - name: Create .env (random password, containerised Ollama with the CI model)
+        run: |
+          sed -e "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
+              -e "s|^LLM_OLLAMA_BASE_URL=.*|LLM_OLLAMA_BASE_URL=http://ollama:11434|" \
+              -e "s/^LLM_OLLAMA_MODEL=$/LLM_OLLAMA_MODEL=$CI_OLLAMA_MODEL/" \
+              -e "s/^LLM_MAX_OUTPUT_TOKENS=.*/LLM_MAX_OUTPUT_TOKENS=64/" \
+              .env.example > .env
+      - name: Pull registry images (retried; Docker Hub sometimes answers 502). api/web/worker are built.
+        run: |
+          for i in 1 2 3; do
+            docker compose --profile ollama pull postgres ollama && exit 0
+            echo "pull failed (attempt $i), retrying in $((i * 15))s"; sleep $((i * 15))
+          done
+          exit 1
+      - run: docker compose --profile ollama up -d --build --wait --wait-timeout 300
+      - name: Pull the CI model into the Ollama container
+        run: docker compose exec -T ollama ollama pull "$CI_OLLAMA_MODEL"
+      - run: python3 scripts/smoke_test.py --timeout 120 --expect-llm
       - name: Logs on failure
         if: failure()
-        run: docker compose logs --no-color --tail 200
+        run: docker compose --profile ollama logs --no-color --tail 200
       - if: always()
-        run: docker compose down -v
+        run: docker compose --profile ollama down -v

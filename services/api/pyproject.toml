@@ -10,12 +10,13 @@ dependencies = [
     "sqlalchemy>=2.1,<2.2",
     "alembic>=1.20,<1.21",
     "psycopg[binary]>=3.3,<3.4",
+    "httpx>=0.29,<0.30",
+    "argon2-cffi>=25.1,<26",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2,<10",
-    "httpx>=0.29,<0.30",
     "ruff>=0.17,<0.18",
 ]
 
@@ -32,6 +33,7 @@ ignore = ["S101"]  # assert is fine in tests
 
 [tool.ruff.lint.per-file-ignores]
 "migrations/*" = ["E501"]
+"tests/*" = ["S105", "S106"]  # test-only passwords
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
