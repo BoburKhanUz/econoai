@@ -305,7 +305,7 @@ LangGraph faqat `services/api/app/research/deep/` ichida import qilinadi; API va
 ```mermaid
 flowchart LR
     S((start)) --> plan --> search --> write --> synthesize --> check
-    check -- "o‘tmagan qism bor va raund < 2" --> revise --> check
+    check -- "o‘tmagan qism bor, raund 2 dan kam" --> revise --> check
     check -- "hammasi o‘tdi yoki 2 raund tugadi" --> assemble --> E((end))
 ```
 
