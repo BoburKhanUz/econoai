@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop, "feature/**", "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint + tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: econoai
+          POSTGRES_PASSWORD: econoai
+          POSTGRES_DB: econoai_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U econoai -d econoai_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: services/api
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://econoai:econoai@localhost:5432/econoai_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install "uv>=0.9,<1"
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: Tests (unit + integration; integration must not be skipped in CI)
+        run: uv run pytest -q -rs -p no:cacheprovider 2>&1 | tee pytest.log; test ${PIPESTATUS[0]} -eq 0 && ! grep -q SKIPPED pytest.log
+
+  frontend:
+    name: Frontend (lint + typecheck + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+
+  golden:
+    name: Econometrics golden tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r spikes/requirements.txt
+      - run: pytest -q spikes/03_econometrics/test_golden.py
+
+  e2e:
+    name: Docker Compose end-to-end smoke test
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create .env with a random password
+        run: sed "s/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env.example > .env
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - run: python3 scripts/smoke_test.py --timeout 120
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - if: always()
+        run: docker compose down -v

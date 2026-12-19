@@ -12,3 +12,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [005](ADR-005-langgraph-scope.md) | LangGraph faqat real workflow uchun | Qabul qilingan |
 | [006](ADR-006-scopus-connector-provenance.md) | Scopus alohida connector; ma’lumot kelib chiqishi qoidasi | Qabul qilingan |
 | [007](ADR-007-local-first-deployment.md) | Avval lokal, keyin server | Qabul qilingan |
+| [008](ADR-008-stack-libraries-and-tooling.md) | Skelet kutubxonalari va vositalari | Qabul qilingan |

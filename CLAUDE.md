@@ -64,4 +64,17 @@ Uchinchi modul qo‘shilmaydi. Doirani kengaytirish faqat foydalanuvchi tasdig�
 - Testdan o‘tmagan kod `main` ga qo‘shilmaydi.
 
 ## Buyruqlar
-Kod hali yo‘q. Skelet yaratilgach bu yerga qo‘shiladi: o‘rnatish, ishga tushirish, testlar, lint.
+Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring), so‘ng
+- `docker compose up -d --build --wait` — ishga tushirish; `python3 scripts/smoke_test.py` — e2e tekshiruv
+- `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)
+
+Backend (`services/api`, uv kerak):
+- `uv sync` · `uv run pytest -q` (integratsiya testlari `TEST_DATABASE_URL` dagi Postgres+pgvector bilan)
+- `uv run ruff check . && uv run ruff format --check .`
+- `uv run alembic upgrade head` · `uv run alembic revision -m "..."` (migratsiyani qo‘lda yozing, downgrade bilan)
+
+Frontend (`apps/web`, Node ≥ 20.9):
+- `npm ci` · `npm run dev` · `npm run lint && npm run typecheck && npm run build`
+- UI matnlari faqat `src/i18n/uz.ts` da.
+
+CI (`.github/workflows/ci.yml`): backend, frontend, golden testlar, compose e2e — hammasi yashil bo‘lishi shart.
