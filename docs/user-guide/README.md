@@ -22,6 +22,16 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
 3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi, worker va til modellarining holatini ko‘rsatadi.
 
+**Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
+☰ tugmasi bilan ochiladi):
+- **Umumiy:** Bosh sahifa, AI suhbat;
+- **A. Ilmiy tadqiqot AI:** Tadqiqot yordamchisi, Ilmiy qidiruv, Hujjatlar (PDF), Kutubxona va hisobotlar;
+- **B. Iqtisodiy tahlil AI:** Ma’lumot tahlili, Metodologiya va gipoteza, Dalilga asoslangan tavsiyalar.
+
+AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» belgisi bilan ko‘rsatiladi.
+Dastur hisoblagan natijalar esa «Σ Hisoblangan natija» belgili alohida ramkada. Qorong‘i rejim qurilmaning
+sozlamasiga qarab o‘zi yoqiladi.
+
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,
@@ -34,7 +44,7 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 - Har bir natija yonidagi **Saqlash** tugmasi uni shaxsiy kutubxonaga qo‘shadi. DOI bo‘lsa, to‘liq
   bibliografik ma’lumot Crossref dan olinadi.
 
-## 3. Hujjatlar (`Hujjatlar`)
+## 3. Hujjatlar (`Hujjatlar (PDF)`)
 
 1. **PDF yuklash** tugmasini bosing. Fayl worker da Docling orqali tahlil qilinadi; bu bir necha daqiqa
    olishi mumkin. Holat «tayyor» bo‘lishini kuting.
@@ -64,7 +74,7 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
 
-## 5. Kutubxona, sharh va hisobot (`Hisobotlar`)
+## 5. Kutubxona, sharh va hisobot (`Kutubxona va hisobotlar`)
 
 - **Manbalar kutubxonasi:**
   - qidiruvda saqlangan manbalar shu yerda;
@@ -93,9 +103,9 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
   Ishlatilgan dasturiy ta’minot (statsmodels, linearmodels) va World Bank ma’lumotlari ro‘yxatga avtomatik
   qo‘shiladi. Fayl Word va LibreOffice da ochiladi.
 
-## 6. Tadqiqot yordamchisi (`Tadqiqot`)
+## 6. Tadqiqot yordamchisi (`Tadqiqot yordamchisi`)
 
-Menyudagi **Tadqiqot** sahifasi tadqiqotning boshlang‘ich bosqichlari uchun: mavzu tanlash, usul va gipoteza,
+Menyudagi **Tadqiqot yordamchisi** sahifasi tadqiqotning boshlang‘ich bosqichlari uchun: mavzu tanlash, usul va gipoteza,
 natijadan tavsiyalar. Sahifada to‘rtta bo‘lim (tab) bor: «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» va
 «Chuqur tadqiqot». Hammasi uchun bitta qoida amal qiladi:
 
@@ -224,7 +234,7 @@ olingani bor.
 
 Cheklovlar: bir vaqtda ko‘pi bilan 2 ta tadqiqot; savol tashqi ilmiy bazalarga yuboriladi, shuning uchun unda
 shaxsiy ma’lumot (JSHSHIR, pasport, telefon) bo‘lsa, so‘rov rad etiladi. Tadqiqotni DOCX hisobotga bo‘lim
-sifatida qo‘shish mumkin: natija ostidagi **«Hisobotga qo‘shish»** tugmasi «Hisobotlar» sahifasini shu bo‘lim
+sifatida qo‘shish mumkin: natija ostidagi **«Hisobotga qo‘shish»** tugmasi «Kutubxona va hisobotlar» sahifasini shu bo‘lim
 bilan ochadi (manbalar adabiyotlar ro‘yxatiga APA yoki GOST da qo‘shiladi).
 
 Javob uzunligi chegarasida uzilib qolgan qism tekshiruvdan o‘tmagan deb belgilanadi va qayta yoziladi; qayta

@@ -91,7 +91,7 @@ uning raqamlari tekshiriladi.
 
 ## 3-senariy. Hisobot
 
-1. **Hisobotlar** → **Manbalar kutubxonasi**: 1-senariyda saqlangan maqolalar shu yerda. **Uslub** ni
+1. **Kutubxona va hisobotlar** → **Manbalar kutubxonasi**: 1-senariyda saqlangan maqolalar shu yerda. **Uslub** ni
    o‘zgartiring (APA 7 ↔ GOST) va formatlash o‘zgarishini ko‘rsating.
 2. (Ixtiyoriy) 2–4 ta manbani tanlab, **AI adabiyotlar sharhi** → **Sharh yozish**. Iqtiboslar tekshiruvi
    chiqadi. Sharhni **Hisobotga qo‘shish** tugmasi bilan hisobotga o‘tkazing.
@@ -122,7 +122,7 @@ yoki GOST uslubida tayyor bo‘ladi.
 **Mavzu:** «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish». Ma’lumotlar — 2-senariydagi hududlar
 paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
 
-1. **Tadqiqot** → **Mavzu**:
+1. **Tadqiqot yordamchisi** → **Mavzu**:
    - yo‘nalish: «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish»;
    - inglizcha kalit so‘zlar: `regional investment economic growth Uzbekistan`;
    - **Mavzu taklif qilish**.
