@@ -16,6 +16,7 @@ bir xil image lokal va serverda ishlaydi (ADR-007), CORS kerak emas.
 | `/search` | AI so‘rov generatori (Scopus so‘rovi faqat matn), ko‘p manbali qidiruv, manba holati, DOI havolalari |
 | `/documents` | PDF yuklash (xom body), tahlil holati, maxfiy belgisi, [n] iqtiboslar bilan savol-javob (`src/lib/askStream.ts`) |
 | `/analysis` | CSV/XLSX va World Bank to‘plamlari, tozalash hisoboti, vositalar (qo‘lda), SVG grafiklar, AI yordamchi — tasdiqlanmagan raqamlar belgilanadi (`src/lib/analysisStream.ts`) |
+| `/research` | Tadqiqot yordamchisi (5-bosqich). «Mavzu» (`#mavzu`): SSE oqimi (`src/lib/researchStream.ts`) — bosqichlar, OpenAlex/Scopus so‘rovi (natija emas), yillik nashrlar diagrammasi (joriy yil shtrixlangan, jadval ko‘rinishi), o‘sish, provenance, [n] manbalar va kutubxonaga saqlash, iqtibos/raqam tekshiruvi. «Metodologiya va gipoteza» (`#metodologiya`): katalogdagi usullar (DOI bilan), tadqiqot savollari, gipotezalar va «Tekshirish» — natija dasturda hisoblanadi, `/analysis?dataset=<id>#run-<n>` havolasi bilan |
 
 Sessiya `httpOnly` cookie da turadi, shuning uchun JavaScript tokenni ko‘rmaydi. Proxy `X-Forwarded-Host` ni
 uzatadi (backenddagi CSRF tekshiruvi uchun) va bir nechta `Set-Cookie` header larini saqlaydi.
