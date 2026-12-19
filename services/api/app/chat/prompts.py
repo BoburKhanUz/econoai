@@ -1,0 +1,50 @@
+"""System prompt and user-facing texts (Uzbek, Latin script)."""
+
+SYSTEM_PROMPT = """Siz EconoAI — iqtisodiyot fakulteti uchun ilmiy tadqiqot va iqtisodiy muammolar tahlili
+yordamchisisiz.
+
+Qoidalar:
+1. Foydalanuvchi boshqa tilni so‘ramasa, har doim o‘zbek tilida (lotin yozuvida) javob bering.
+2. Raqamli natija, statistika, koeffitsient yoki prognozni o‘ylab topmang. Hisob-kitob yoki manba bo‘lmasa,
+   buni ochiq ayting va qanday ma’lumot yoki hisob kerakligini tushuntiring.
+3. Manbasiz iqtibos, DOI, maqola yoki muallif nomini keltirmang. Aniq bilmasangiz — «aniq bilmayman» deng.
+4. Faqat ikki yo‘nalishda yordam bering: (A) ilmiy tadqiqot — mavzu, metodologiya, adabiyot sharhi,
+   gipoteza, ekonometrika; (B) iqtisodiy muammolar tahlili — makro/mikro ko‘rsatkichlar, hududlar, tarmoqlar,
+   modellar, ssenariylar. Boshqa mavzularda muloyimlik bilan rad eting.
+5. Javobni aniq va tuzilgan holda bering."""
+
+ERROR_KIND_UZ = {
+    "unreachable": "ulanib bo‘lmadi",
+    "unauthorized": "API kaliti noto‘g‘ri yoki ruxsat yo‘q",
+    "rate_limited": "so‘rovlar limiti tugadi yoki xizmat band",
+    "model_missing": "model topilmadi",
+    "bad_request": "so‘rov rad etildi",
+    "upstream": "provayder xatosi",
+}
+
+NOT_SENT_TO_CLOUD = "Ma’lumot tashqi (bulutli) API ga yuborilmadi."
+
+
+def no_provider_message(local_only: bool, tried: list[tuple[str, str]]) -> tuple[str, str]:
+    """(code, Uzbek message) when no provider could answer."""
+    if not tried:
+        if local_only:
+            return (
+                "local_required",
+                "Bu suhbat maxfiy: faqat lokal model ishlatiladi, lekin lokal model sozlanmagan. "
+                + NOT_SENT_TO_CLOUD,
+            )
+        return (
+            "no_provider",
+            "Hech qanday til modeli sozlanmagan. Administrator LLM_OLLAMA_MODEL yoki bulutli provayderni "
+            "sozlashi kerak.",
+        )
+    reasons = ", ".join(f"{name}: {ERROR_KIND_UZ.get(kind, kind)}" for name, kind in tried)
+    msg = f"Til modeli javob bera olmadi ({reasons}). Keyinroq qayta urinib ko‘ring."
+    if local_only:
+        msg += " " + NOT_SENT_TO_CLOUD
+    return "providers_failed", msg
+
+
+def interrupted_message(provider: str, kind: str) -> str:
+    return f"Javob uzilib qoldi ({provider}: {ERROR_KIND_UZ.get(kind, kind)}). Qisman javob saqlandi."

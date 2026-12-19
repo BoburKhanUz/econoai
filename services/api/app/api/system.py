@@ -11,9 +11,11 @@ from app import __version__
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.jobs import queue
+from app.llm.runtime import LLMRuntime, get_llm_runtime
 
 router = APIRouter(tags=["system"])
 SessionDep = Annotated[Session, Depends(get_session)]
+RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 
 
 @router.get("/api/system/status")
@@ -66,3 +68,12 @@ def get_job(job_id: int, session: SessionDep) -> dict[str, Any]:
     if row is None:
         raise HTTPException(status_code=404, detail="Vazifa topilmadi")
     return dict(row)
+
+
+@router.get("/api/system/llm")
+async def llm_status(runtime: RuntimeDep) -> dict[str, Any]:
+    """Per-adapter state.
+
+    not_configured | disabled | ok | unreachable | unauthorized | model_missing | error
+    """
+    return await runtime.status()
