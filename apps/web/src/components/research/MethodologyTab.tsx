@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { formatValue, Highlighted } from "@/components/analysis/RunCard";
+import { AiMark, CheckChip, ComputedLabel, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import {
   api,
@@ -81,6 +83,7 @@ function Verdict({ res }: { res: HypothesisTestResult }) {
   const v = res.verdict;
   return (
     <div className={`verdict verdict-${v.status}`} role="status" data-testid="verdict">
+      <ComputedLabel />
       <p className="verdict-head">
         <span className={`badge verdict-badge verdict-badge-${v.status}`} data-testid={`verdict-${v.status}`}>
           <span aria-hidden="true">{VERDICT_ICON[v.status]} </span>
@@ -342,14 +345,15 @@ export function MethodologyTab() {
                 {uz.research.stop}
               </button>
             ) : (
-              <button type="submit" disabled={!canRun} data-testid="method-run">
+              <button type="submit" className="ai-action" disabled={!canRun} data-testid="method-run">
+                <IconSparkle size={15} />
                 {t.submit}
               </button>
             )}
             {!running && question.trim().length < 10 && <span className="muted small">{t.questionNeed}</span>}
           </div>
         </form>
-        {running && <p className="muted">{t.working}</p>}
+        {running && <StreamingDots label={t.working} />}
         {error && (
           <p className="error" role="alert" data-testid="method-error">
             {error}
@@ -370,22 +374,30 @@ export function MethodologyTab() {
 
       {result && (
         <>
-          <section className="card" aria-labelledby="method-result-title" data-testid="method-result">
-            <h2 id="method-result-title">{t.methodsTitle}</h2>
-            <p className="msg-meta">
-              <span className={`badge badge-${result.llm.locality}`}>{result.llm.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>
-              <span>
-                {uz.research.modelUsed(result.llm.provider, result.llm.model)}
-                {result.llm.attempts > 1 ? ` (${t.attempts(result.llm.attempts)})` : ""}
-              </span>
+          <section className="card ai-card" aria-labelledby="method-result-title" data-testid="method-result">
+            <header className="ai-head">
+              <AiMark size="md" />
+              <h2 id="method-result-title">{t.methodsTitle}</h2>
+            </header>
+            <ModelLine
+              locality={result.llm.locality}
+              text={
+                <>
+                  {uz.research.modelUsed(result.llm.provider, result.llm.model)}
+                  {result.llm.attempts > 1 ? ` (${t.attempts(result.llm.attempts)})` : ""}
+                </>
+              }
+            >
               {result.dataset && <span>{t.datasetUsed(result.dataset.title)}</span>}
-            </p>
-            {result.local_only && <p className="notice">{t.localOnly}</p>}
-            {result.privacy_findings.length > 0 && <p className="notice">{t.privacyFindings(result.privacy_findings.join(", "))}</p>}
+            </ModelLine>
+            {result.local_only && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
+            {result.privacy_findings.length > 0 && (
+              <PrivacyNotice>{t.privacyFindings(result.privacy_findings.join(", "))}</PrivacyNotice>
+            )}
             {unverified.length > 0 && (
-              <p className="warning" role="alert" data-testid="method-unverified">
+              <CheckChip kind="unverified" role="alert" testId="method-unverified">
                 {t.numbersWarning(unverified.join(", "))}
-              </p>
+              </CheckChip>
             )}
             {result.dropped.length > 0 && (
               <div className="dropped" data-testid="method-dropped">
@@ -421,8 +433,11 @@ export function MethodologyTab() {
             )}
           </section>
 
-          <section className="card" aria-labelledby="hyp-title">
-            <h2 id="hyp-title">{t.hypothesesTitle}</h2>
+          <section className="card ai-card" aria-labelledby="hyp-title">
+            <header className="ai-head">
+              <AiMark size="md" />
+              <h2 id="hyp-title">{t.hypothesesTitle}</h2>
+            </header>
             {result.hypotheses.length === 0 ? (
               <p className="muted">{t.noHypotheses}</p>
             ) : (

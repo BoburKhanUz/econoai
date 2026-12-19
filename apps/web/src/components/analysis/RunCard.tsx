@@ -1,5 +1,7 @@
 "use client";
 
+import { AiMark, Caret, CheckChip, ComputedLabel, ModelBadge, StreamingDots } from "@/components/ui/ai";
+import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
 
@@ -123,23 +125,32 @@ export function RunCard({
     <article className={focused ? "run run-focused" : "run"} id={`run-${run.id}`} data-testid="run">
       <header className="run-head">
         <div>
-          <strong>{t.tools[run.tool] ?? run.tool}</strong>{" "}
-          <span className="badge">{t.origin[run.origin]}</span>
+          <p className="run-title">
+            <strong>{t.tools[run.tool] ?? run.tool}</strong> <span className="badge">{t.origin[run.origin]}</span>
+          </p>
           {run.question && <div className="msg-who">«{run.question}»</div>}
           <div className="muted small">{paramsSummary(run.params)}</div>
         </div>
         <div className="chat-actions">
-          <button type="button" className="secondary" disabled={busy || !r} onClick={() => onInterpret(run)} data-testid="interpret">
+          <button
+            type="button"
+            className="ai-action small-button"
+            disabled={busy || !r}
+            onClick={() => onInterpret(run)}
+            data-testid="interpret"
+          >
+            <IconSparkle size={14} />
             {text ? t.reinterpret : t.interpret}
           </button>
-          <button type="button" className="secondary danger" disabled={busy} onClick={() => onDelete(run)}>
+          <button type="button" className="secondary danger small-button" disabled={busy} onClick={() => onDelete(run)}>
             {t.deleteRun}
           </button>
         </div>
       </header>
 
       {r && (
-        <>
+        <section className="computed" aria-label={uz.ai.computed}>
+          <ComputedLabel />
           <p className="muted small">
             {[r.n_obs !== null && t.obs(r.n_obs), r.dropped_rows > 0 && t.dropped(r.dropped_rows)].filter(Boolean).join(" · ")}
           </p>
@@ -167,14 +178,18 @@ export function RunCard({
               ))}
             </ul>
           )}
-        </>
+        </section>
       )}
 
       {(text || live) && (
         <section className="interpretation" aria-live="polite" data-testid="interpretation">
-          <h3>{t.interpretation}</h3>
+          <header className="ai-head">
+            <AiMark />
+            <h3>{t.interpretation}</h3>
+          </header>
           <div className="msg-body">
-            {text ? <Highlighted text={text} unverified={check?.unverified ?? []} /> : live?.streaming && <span className="muted">{t.working}</span>}
+            {text && <Highlighted text={text} unverified={check?.unverified ?? []} />}
+            {live?.streaming && (text ? <Caret /> : <StreamingDots label={t.working} />)}
           </div>
           {live?.error && (
             <p className="error" role="alert">
@@ -182,17 +197,17 @@ export function RunCard({
             </p>
           )}
           {check && check.unverified.length > 0 && (
-            <p className="warning" role="alert" data-testid="unverified">
+            <CheckChip kind="unverified" role="alert" testId="unverified">
               {t.unverified(check.unverified.join(", "))}
-            </p>
+            </CheckChip>
           )}
           {check && check.unverified.length === 0 && check.checked > 0 && (
-            <p className="muted small" data-testid="verified">
-              ✓ {t.verified(check.checked)}
-            </p>
+            <CheckChip kind="ok" testId="verified">
+              {t.verified(check.checked)}
+            </CheckChip>
           )}
           <div className="msg-meta">
-            {locality && <span className={`badge badge-${locality}`}>{locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>}
+            {locality && <ModelBadge locality={locality} />}
             {provider && <span>{provider}</span>}
             <span>{t.aiDisclaimer}</span>
           </div>

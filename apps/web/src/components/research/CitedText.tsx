@@ -20,7 +20,8 @@ function Marker({ body, nSources, prefix, labels }: { body: string; nSources: nu
   const parts = body.split(/(\d+)/);
   return (
     <span className="cite-group">
-      [
+      {/* brackets stay in the text for screen readers and copy-paste; numbers render as pills */}
+      <span className="sr-only">[</span>
       {parts.map((p, i) => {
         if (!/^\d+$/.test(p)) return <Fragment key={i}>{p}</Fragment>;
         const n = Number(p);
@@ -34,7 +35,7 @@ function Marker({ body, nSources, prefix, labels }: { body: string; nSources: nu
           </mark>
         );
       })}
-      ]
+      <span className="sr-only">]</span>
     </span>
   );
 }
@@ -56,7 +57,7 @@ function Inline(props: {
           <Fragment key={i}>
             {i > 0 && (
               <a href={resultHref} className="cite-link cite-result" title={labels.resultTitle} data-testid="cite-result">
-                [R]
+                <span className="sr-only">[</span>R<span className="sr-only">]</span>
               </a>
             )}
             {part && <Inline {...props} text={part} resultHref={undefined} />}

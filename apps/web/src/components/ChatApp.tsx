@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { AppNav, PageState } from "@/components/AppNav";
+import { AiMark, Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
+import { IconAlert, IconChat, IconLock, IconPlus, IconSend, IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type ChatMessage, type Conversation, type LlmStatus, type User } from "@/lib/api";
 import { streamChat, type ChatEvent } from "@/lib/chatStream";
@@ -202,40 +204,15 @@ export function ChatApp() {
     }
   }
 
-  async function logout() {
-    await api.logout().catch(() => undefined);
-    router.replace("/login");
-  }
-
-  if (loadFailed) {
-    return (
-      <main className="container">
-        <p className="error" role="alert">
-          {uz.status.unreachable}
-        </p>
-      </main>
-    );
-  }
-  if (!user) {
-    return (
-      <main className="container">
-        <p className="muted">{uz.status.loading}</p>
-      </main>
-    );
-  }
+  if (loadFailed || !user) return <PageState failed={loadFailed} />;
 
   return (
-    <div className="chat-layout">
-      <aside className="sidebar">
-        <div className="sidebar-head">
-          <Link href="/" className="brand">
-            {uz.appName}
-          </Link>
-          <nav className="side-links">
-            <Link href="/search">{uz.nav.search}</Link>
-            <Link href="/documents">{uz.nav.documents}</Link>
-          </nav>
-          <button type="button" onClick={startNew} disabled={streaming} data-testid="new-chat">
+    <>
+      <AppNav user={user} />
+      <div className="chat-layout">
+        <aside className="conv-panel" aria-label={t.conversations}>
+          <button type="button" className="new-chat" onClick={startNew} disabled={streaming} data-testid="new-chat">
+            <IconPlus size={16} />
             {t.newChat}
           </button>
           <label className="check">
@@ -247,134 +224,154 @@ export function ChatApp() {
             />
             {t.newConfidential}
           </label>
-        </div>
-        <h2 className="sidebar-title">{t.title}</h2>
-        {conversations.length === 0 && <p className="muted small">{t.empty}</p>}
-        <ul className="conv-list">
-          {conversations.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                className={`conv ${c.id === activeId ? "active" : ""}`}
-                onClick={() => openConversation(c.id)}
-                disabled={streaming}
-              >
-                {c.local_only && <span aria-label={t.confidentialBadge}>🔒 </span>}
-                {c.title || t.untitled}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="sidebar-foot">
-          <span className="muted small">{user.full_name || user.email}</span>
-          <button type="button" className="link" onClick={logout}>
-            {uz.nav.logout}
-          </button>
-        </div>
-      </aside>
-
-      <main className="chat-main">
-        <header className="chat-head">
-          <h1>{active?.title || t.newChat}</h1>
-          {active && (
-            <div className="chat-actions">
-              {active.local_only ? (
-                <span className="badge badge-local" data-testid="confidential-badge">
-                  🔒 {t.confidentialBadge}
-                  {active.local_only_reason && ` (${t.confidentialReasons[active.local_only_reason]})`}
-                </span>
-              ) : (
-                <button type="button" className="secondary" onClick={markConfidential} disabled={streaming}>
-                  {t.markConfidential}
+          <h2 className="sidebar-title">{t.title}</h2>
+          {conversations.length === 0 && <p className="muted small">{t.empty}</p>}
+          <ul className="conv-list">
+            {conversations.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  className={`conv ${c.id === activeId ? "active" : ""}`}
+                  aria-current={c.id === activeId ? "true" : undefined}
+                  onClick={() => openConversation(c.id)}
+                  disabled={streaming}
+                >
+                  {c.local_only ? (
+                    <IconLock size={14} title={t.confidentialBadge} />
+                  ) : (
+                    <IconChat size={14} />
+                  )}
+                  <span>{c.title || t.untitled}</span>
                 </button>
-              )}
-              <button type="button" className="secondary danger" onClick={remove} disabled={streaming}>
-                {t.delete}
-              </button>
-            </div>
-          )}
-        </header>
+              </li>
+            ))}
+          </ul>
+        </aside>
 
-        {noProvider && (
-          <p className="warning" role="status">
-            {t.noProvider}
-          </p>
-        )}
-
-        <div className="messages" aria-live="polite">
-          {messages.map((m) => (
-            <article key={m.id} className={`msg msg-${m.role}`} data-testid={`msg-${m.role}`}>
-              <div className="msg-who">{m.role === "user" ? t.you : t.assistant}</div>
-              <div className="msg-body">
-                {m.content || (m.streaming ? <span className="muted">{t.thinking}</span> : null)}
+        <main className="chat-main">
+          <header className="chat-head">
+            <h1>{active?.title || t.newChat}</h1>
+            {active && (
+              <div className="chat-actions">
+                {active.local_only ? (
+                  <span className="badge badge-local" data-testid="confidential-badge">
+                    <IconLock size={12} />
+                    {t.confidentialBadge}
+                    {active.local_only_reason && ` (${t.confidentialReasons[active.local_only_reason]})`}
+                  </span>
+                ) : (
+                  <button type="button" className="secondary small-button" onClick={markConfidential} disabled={streaming}>
+                    <IconLock size={14} />
+                    {t.markConfidential}
+                  </button>
+                )}
+                <button type="button" className="secondary danger small-button" onClick={remove} disabled={streaming}>
+                  {t.delete}
+                </button>
               </div>
-              {m.role === "assistant" && (m.provider || m.status !== "complete") && (
-                <div className="msg-meta">
-                  {m.locality && (
-                    <span className={`badge badge-${m.locality}`} data-testid="msg-locality">
-                      {m.locality === "local" ? uz.llm.local : uz.llm.cloudLabel}
-                    </span>
-                  )}
-                  {m.provider && (
-                    <span>
-                      {m.provider} · {m.model}
-                    </span>
-                  )}
-                  {m.latency_ms !== null && <span>{(m.latency_ms / 1000).toFixed(1)} s</span>}
-                  {m.status !== "complete" && !m.streaming && (
-                    <span className="error" role="alert">
-                      {t.status[m.status]}
-                      {": "}
-                      {m.errorMessage ?? (m.error_code && t.errorCodes[m.error_code]) ?? ""}
-                    </span>
+            )}
+          </header>
+
+          {noProvider && (
+            <p className="warning" role="status">
+              {t.noProvider}
+            </p>
+          )}
+
+          <div className="messages" aria-live="polite">
+            {messages.length === 0 && (
+              <div className="chat-empty">
+                <AiMark size="lg" label={false} />
+                <h2>{t.emptyTitle}</h2>
+                <p>{t.emptyIntro}</p>
+                <ul className="examples" aria-label={t.examplesLabel}>
+                  {t.examples.map((ex) => (
+                    <li key={ex}>
+                      <button type="button" className="example" onClick={() => setInput(ex)}>
+                        <IconSparkle size={15} />
+                        <span>{ex}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {messages.map((m) => (
+              <article key={m.id} className={`msg msg-${m.role}`} data-testid={`msg-${m.role}`}>
+                {m.role === "assistant" && <AiMark size="md" />}
+                <div className="msg-inner">
+                  <div className="msg-who">{m.role === "user" ? t.you : t.assistant}</div>
+                  <div className="msg-body">
+                    {m.content}
+                    {m.streaming && (m.content ? <Caret /> : <StreamingDots label={t.thinking} />)}
+                  </div>
+                  {m.role === "assistant" && (m.provider || m.status !== "complete") && (
+                    <div className="msg-meta">
+                      {m.locality && <ModelBadge locality={m.locality} testId="msg-locality" />}
+                      {m.provider && (
+                        <span>
+                          {m.provider} · {m.model}
+                        </span>
+                      )}
+                      {m.latency_ms !== null && <span>{(m.latency_ms / 1000).toFixed(1)} s</span>}
+                      {m.status !== "complete" && !m.streaming && (
+                        <span className="error msg-error" role="alert">
+                          <IconAlert size={13} />
+                          {t.status[m.status]}
+                          {": "}
+                          {m.errorMessage ?? (m.error_code && t.errorCodes[m.error_code]) ?? ""}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
-            </article>
-          ))}
-          {notices.map((n, i) => (
-            <p key={i} className="notice" role="status">
-              {n}
+              </article>
+            ))}
+            {notices.map((n, i) => (
+              <p key={i} className="notice" role="status">
+                {n}
+              </p>
+            ))}
+            <div ref={bottomRef} />
+          </div>
+
+          {error && (
+            <p className="error" role="alert">
+              {error}
             </p>
-          ))}
-          <div ref={bottomRef} />
-        </div>
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <form
-          className="composer"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send();
-          }}
-        >
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder={t.placeholder}
-            rows={3}
-            maxLength={8000}
-            aria-label={t.placeholder}
-            data-testid="composer"
-          />
-          {streaming ? (
-            <button type="button" onClick={() => abortRef.current?.abort()}>
-              {t.stop}
-            </button>
-          ) : (
-            <button type="submit" disabled={!input.trim()} data-testid="send">
-              {t.send}
-            </button>
           )}
-        </form>
-        <p className="muted small">{t.disclaimer}</p>
-      </main>
-    </div>
+
+          <form
+            className="composer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void send();
+            }}
+          >
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder={t.placeholder}
+              rows={3}
+              maxLength={8000}
+              aria-label={t.placeholder}
+              data-testid="composer"
+            />
+            {streaming ? (
+              <button type="button" className="secondary" onClick={() => abortRef.current?.abort()}>
+                {t.stop}
+              </button>
+            ) : (
+              <button type="submit" className="ai-action" disabled={!input.trim()} data-testid="send">
+                <IconSend size={16} />
+                {t.send}
+              </button>
+            )}
+          </form>
+          <p className="muted small chat-disclaimer">{t.disclaimer}</p>
+        </main>
+      </div>
+    </>
   );
 }
