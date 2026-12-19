@@ -1,0 +1,108 @@
+"""Dataset endpoints (login required). Upload body is the raw CSV/XLSX file (no multipart dependency)."""
+
+import uuid
+from typing import Annotated, Any
+from urllib.parse import unquote
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth.deps import CurrentUser
+from app.core.config import get_settings
+from app.datasets import service
+from app.datasets.service import DatasetError
+from app.db.models import Dataset
+from app.db.session import get_session
+
+router = APIRouter(prefix="/api/datasets", tags=["datasets"])
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+class DatasetPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=300)
+    confidential: bool | None = None
+
+
+def _err(e: DatasetError) -> JSONResponse:
+    return JSONResponse({"detail": e.detail}, status_code=e.status)
+
+
+@router.post("", status_code=201)
+async def upload(
+    request: Request,
+    user: CurrentUser,
+    db: SessionDep,
+    filename: Annotated[str, Query(max_length=300)] = "jadval.csv",
+    title: Annotated[str, Query(max_length=300)] = "",
+    sheet: Annotated[str, Query(max_length=200)] = "",
+    confidential: bool = False,
+) -> Any:
+    limit = get_settings().upload_max_mb * 1024 * 1024
+    too_big = DatasetError(413, f"Fayl juda katta (ko‘pi bilan {get_settings().upload_max_mb} MB).")
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        return _err(too_big)
+    data = bytearray()
+    async for part in request.stream():
+        data.extend(part)
+        if len(data) > limit:
+            return _err(too_big)
+    try:
+        ds = service.store_upload(
+            db,
+            user.id,
+            bytes(data),
+            unquote(filename),
+            title=unquote(title),
+            sheet=unquote(sheet),
+            confidential=confidential,
+        )
+    except DatasetError as e:
+        return _err(e)
+    return {**service.dataset_out(ds), "preview": service.preview(ds)}
+
+
+@router.get("")
+def list_datasets(user: CurrentUser, db: SessionDep) -> list[dict[str, Any]]:
+    rows = db.scalars(
+        select(Dataset).where(Dataset.user_id == user.id).order_by(Dataset.created_at.desc()).limit(200)
+    )
+    return [service.dataset_out(d) for d in rows]
+
+
+@router.get("/{dataset_id}", response_model=None)
+def get_dataset(dataset_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
+    try:
+        ds = service.get_owned(db, user.id, dataset_id)
+    except DatasetError as e:
+        return _err(e)
+    return {**service.dataset_out(ds), "preview": service.preview(ds)}
+
+
+@router.patch("/{dataset_id}", response_model=None)
+def patch_dataset(dataset_id: uuid.UUID, body: DatasetPatch, user: CurrentUser, db: SessionDep) -> Any:
+    try:
+        ds = service.get_owned(db, user.id, dataset_id)
+    except DatasetError as e:
+        return _err(e)
+    if body.confidential is False and ds.confidential:
+        return _err(DatasetError(409, "Maxfiy belgisini olib tashlab bo‘lmaydi."))
+    if body.confidential and not ds.confidential:
+        ds.confidential, ds.confidential_reason = True, "user"
+    if body.title is not None:
+        ds.title = body.title.strip()
+    db.commit()
+    return service.dataset_out(ds)
+
+
+@router.delete("/{dataset_id}", status_code=204, response_model=None)
+def delete_dataset(dataset_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
+    try:
+        ds = service.get_owned(db, user.id, dataset_id)
+    except DatasetError as e:
+        return _err(e)
+    service.delete_dataset(db, ds)
+    return None

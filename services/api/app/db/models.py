@@ -211,3 +211,64 @@ class DocumentChunk(Base):
     fts_text: Mapped[str] = mapped_column(Text)  # normalized (lower-case, apostrophes removed) for FTS
 
     __table_args__ = (Index("ix_document_chunks_doc_ord", "document_id", "ord"),)
+
+
+DATASET_SOURCES = ("upload", "worldbank")
+
+
+class Dataset(Base):
+    """A user table (stage 3). Original file and the cleaned CSV live under STORAGE_DIR/datasets."""
+
+    __tablename__ = "datasets"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    title: Mapped[str] = mapped_column(String(300))
+    source: Mapped[str] = mapped_column(String(16))
+    filename: Mapped[str | None] = mapped_column(String(300))
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    original_path: Mapped[str | None] = mapped_column(Text)
+    data_path: Mapped[str] = mapped_column(Text)
+    sheet: Mapped[str | None] = mapped_column(String(200))
+    rows: Mapped[int] = mapped_column(Integer)
+    columns: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB
+    )  # name, original, type, missing, invalid, note
+    report: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    # Provenance of imported data (source, retrieved_at, request_url, is_sample); null for user uploads.
+    provenance: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    confidential: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    confidential_reason: Mapped[str | None] = mapped_column(String(32))  # user | sensitive_data
+    privacy_flags: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(f"source IN {DATASET_SOURCES}", name="datasets_source_check"),
+        Index("ix_datasets_user_created", "user_id", "created_at"),
+    )
+
+
+class AnalysisRun(Base):
+    """One executed analysis tool call: exact parameters and computed result (reproducible, reportable)."""
+
+    __tablename__ = "analysis_runs"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("datasets.id", ondelete="CASCADE")
+    )
+    tool: Mapped[str] = mapped_column(String(32))
+    params: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(Text)
+    origin: Mapped[str] = mapped_column(String(16), server_default="manual")  # manual | assistant
+    question: Mapped[str | None] = mapped_column(Text)
+    interpretation: Mapped[str | None] = mapped_column(Text)
+    interpretation_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # provider, model, checks
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("ix_analysis_runs_dataset_created", "dataset_id", "created_at"),)
