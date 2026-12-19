@@ -15,6 +15,7 @@ bir xil image lokal va serverda ishlaydi (ADR-007), CORS kerak emas.
 | `/chat` | suhbatlar, SSE oqimi (`src/lib/chatStream.ts`), maxfiy suhbat, lokal/bulut belgisi |
 | `/search` | AI so‘rov generatori (Scopus so‘rovi faqat matn), ko‘p manbali qidiruv, manba holati, DOI havolalari |
 | `/documents` | PDF yuklash (xom body), tahlil holati, maxfiy belgisi, [n] iqtiboslar bilan savol-javob (`src/lib/askStream.ts`) |
+| `/analysis` | CSV/XLSX va World Bank to‘plamlari, tozalash hisoboti, vositalar (qo‘lda), SVG grafiklar, AI yordamchi — tasdiqlanmagan raqamlar belgilanadi (`src/lib/analysisStream.ts`) |
 
 Sessiya `httpOnly` cookie da turadi, shuning uchun JavaScript tokenni ko‘rmaydi. Proxy `X-Forwarded-Host` ni
 uzatadi (backenddagi CSRF tekshiruvi uchun) va bir nechta `Set-Cookie` header larini saqlaydi.

@@ -69,6 +69,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish
 - LLM: model nomi faqat `.env` da (`LLM_OLLAMA_MODEL`, ...); bulut default o‘chiq (`LLM_CLOUD_ENABLED`); ADR-009
 - `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)
+- Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
+  sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
 
 Backend (`services/api`, uv kerak):
 - `uv sync` · `uv run pytest -q` (integratsiya testlari `TEST_DATABASE_URL` dagi Postgres+pgvector bilan)

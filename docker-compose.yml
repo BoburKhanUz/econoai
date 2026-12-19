@@ -44,6 +44,8 @@ x-app-env: &app-env
   # Embeddings only through the local Ollama (empty = full-text search only). Recommended: bge-m3 (ADR-010).
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
   EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+  # Data analysis (ADR-012/013): World Bank WDI import cache in PostgreSQL (hours).
+  WORLDBANK_CACHE_TTL_HOURS: ${WORLDBANK_CACHE_TTL_HOURS:-168}
 
 services:
   postgres:

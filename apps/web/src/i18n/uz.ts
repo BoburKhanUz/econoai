@@ -31,7 +31,7 @@ export const uz = {
     failed: "Vazifa bajarilmadi",
     timeout: "Worker 15 soniya ichida javob bermadi",
   },
-  footer: "2-bosqich: ilmiy qidiruv va PDF hujjatlar bo‘yicha manbali savol-javob.",
+  footer: "3-bosqich: ma’lumot tahlili, ekonometrika va World Bank ko‘rsatkichlari.",
   nav: {
     login: "Kirish",
     register: "Ro‘yxatdan o‘tish",
