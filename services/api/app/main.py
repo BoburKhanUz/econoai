@@ -6,6 +6,7 @@ from app.api import (
     auth,
     chat,
     datasets,
+    deep_research,
     documents,
     health,
     library,
@@ -34,6 +35,7 @@ def create_app() -> FastAPI:
     app.include_router(datasets.router)
     app.include_router(analysis.router)
     app.include_router(reports.router)
+    app.include_router(deep_research.router)
     app.include_router(research.router)
     app.include_router(system.router)
     return app
