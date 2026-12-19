@@ -390,6 +390,11 @@ textarea {
   line-height: 1.5;
   resize: vertical;
 }
+select,
+textarea,
+input:not([type="checkbox"]):not([type="radio"]) {
+  max-width: 100%;
+}
 input::placeholder,
 textarea::placeholder {
   color: var(--text-3);
@@ -501,7 +506,12 @@ fieldset.field legend {
 }
 .tool-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+.field {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
 }
 .tool-form .row {
   align-items: flex-end;
@@ -759,6 +769,12 @@ button.logout {
   font-size: var(--fs-lg);
   font-weight: 650;
 }
+/* block cards: keep callouts and result blocks off neighbouring rows */
+.card > .row + .callout,
+.card > .row + p,
+.card > .callout + * {
+  margin-top: 12px;
+}
 .card > h2 + .muted,
 .card > header + .muted {
   margin-top: 0;
@@ -975,7 +991,7 @@ p.ok {
   gap: 4px 8px;
   padding: 6px 12px 6px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--r-pill);
+  border-radius: var(--r);
   background: var(--surface-2);
   font-size: var(--fs-sm);
   max-width: 100%;
@@ -2142,6 +2158,10 @@ button.example .icon {
 .doc-list strong {
   font-weight: 650;
 }
+.doc-list .doc-icon {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
 .scope {
   display: grid;
   gap: 4px;
@@ -2614,6 +2634,10 @@ button.tab.active:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
   vertical-align: 1px;
 }
+/* simple source rows (recommendations): index pill flows inline with the title */
+.topic-sources li:has(> .src-n) {
+  display: block;
+}
 li.cited .src-n {
   background: var(--brand-soft);
   color: var(--brand-text);
@@ -2955,6 +2979,11 @@ li.cited .src-n {
   }
   .composer {
     flex-wrap: wrap;
+  }
+  .composer .scope {
+    flex: 1 1 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
   .chat-main .composer {
     flex-wrap: nowrap;
