@@ -31,7 +31,7 @@ export const uz = {
     failed: "Vazifa bajarilmadi",
     timeout: "Worker 15 soniya ichida javob bermadi",
   },
-  footer: "4-bosqich: manbalar kutubxonasi, adabiyotlar sharhi va DOCX hisobot (APA / GOST).",
+  footer: "5-bosqich: tadqiqot yordamchisi — mavzu, metodologiya va gipoteza, dalilga asoslangan tavsiyalar, chuqur tadqiqot.",
   nav: {
     login: "Kirish",
     register: "Ro‘yxatdan o‘tish",
