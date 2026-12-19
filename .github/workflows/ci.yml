@@ -60,6 +60,23 @@ jobs:
       - name: Real Docling parse of the synthetic test PDF (downloads layout models from Hugging Face)
         run: uv run pytest -q -m docling -p no:cacheprovider
 
+  reports:
+    name: DOCX reports open in LibreOffice
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer poppler-utils
+      - run: pip install "uv>=0.9,<1"
+      - run: uv sync --frozen
+      - name: Generated APA and GOST reports convert to PDF (acceptance: opens in LibreOffice)
+        run: uv run pytest -q -m docx_render -p no:cacheprovider
+
   live-connectors:
     name: Academic APIs (real calls, 5 golden queries)
     runs-on: ubuntu-latest

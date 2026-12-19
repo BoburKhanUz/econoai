@@ -15,6 +15,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `app/documents/` | PDF saqlash, Docling parser (lazy), bo‘laklash, embeddinglar, gibrid retrieval, iqtibosli Q&A |
 | `app/datasets/` | CSV/XLSX o‘qish va tozalash (hisobot bilan), saqlash, maxfiylik tekshiruvi |
 | `app/datasources/` | World Bank WDI: v2 API, Data360 zaxirasi, Postgres kesh |
+| `app/reports/` | DOCX hisobot: natijalar, PNG grafiklar, AI sharhi va tekshiruvi, adabiyotlar (ADR-014) |
 | `app/references/` | manbalar kutubxonasi: Crossref DOI metama’lumoti, APA 7 va GOST R 7.0.100-2018 formatlash |
 | `app/analysis/` | ekonometrika vositalari (`tools.py` registri), SVG grafiklar, natijalarni saqlash, AI yordamchi, raqam tekshiruvi |
 | `app/cli.py` | admin CLI: `create-user`, `delete-user` |
@@ -58,6 +59,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `POST /api/library` | `{work}` (qidiruv natijasi) → saqlash; DOI bo‘lsa Crossref’dan to‘liq metama’lumot |
 | `POST /api/library/doi` | `{doi}` → Crossref orqali qo‘shish (404 — topilmadi, 503 — Crossref javob bermadi) |
 | `DELETE /api/library/{id}` | manbani o‘chirish |
+| `POST /api/reports/docx` | `{title, author?, style, sections: [text\|run], references}` → `.docx` fayl (holatsiz) |
 | `GET /api/docs` | OpenAPI hujjati |
 
 ## LLM sozlamalari (ADR-002, ADR-009)
@@ -151,6 +153,15 @@ uv run python -m app.worker
 - Uslublar o‘zimizniki (`app/references/styles.py`): APA 7 va GOST R 7.0.100-2018. Sarlavha registri manbadagidek
   qoladi. GOST yorliqlari manba tiliga qarab (kirill: Т., №, С.; lotin: Vol., No., P.); murojaat sanasi —
   "murojaat sanasi". Testlar Crossref’ning yozib olingan javoblarida (`tests/fixtures/references/`).
+
+## DOCX hisobot (ADR-014)
+- Bo‘limlar: matn (`kind: text`) va tahlil natijasi (`kind: run`). Natija bo‘limida ma’lumot manbai (provenance,
+  World Bank uchun ko‘rsatkich/mamlakat/yil va CC BY 4.0), parametrlar, jadvallar, PNG grafik, izohlar va AI sharhi bor.
+- AI sharhi «avtomatik yaratilgan» deb belgilanadi; tasdiqlanmagan raqamlar sariq, tekshiruvsiz sharh «tekshirilmagan».
+- Adabiyotlar: tanlangan manbalar + World Bank WDI (ishlatilgan bo‘lsa) + statsmodels/linearmodels; APA (alifbo,
+  osma xatboshi) yoki GOST (raqamlangan). Matnda: «(World Bank, 2026)» yoki «[n]».
+- `uv run pytest -q -m docx_render` — LibreOffice (`soffice`) va `pdftotext` bilan PDF ga aylantirish testi (CI `reports`).
+  Microsoft Word’da ochilishi lokal sinalmagan (muhitda Word yo‘q).
 
 ## Testlar
 Integratsiya testlari `TEST_DATABASE_URL` dagi bazadan foydalanadi

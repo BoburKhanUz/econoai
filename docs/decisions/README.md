@@ -18,3 +18,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [011](ADR-011-academic-search-and-documents.md) | Ilmiy qidiruv connectorlari, Docling, gibrid retrieval (2-bosqich) | Qabul qilingan |
 | [012](ADR-012-analysis-engine.md) | Tahlil dvigateli: statsmodels, linearmodels, golden testlar (3-bosqich) | Qabul qilingan |
 | [013](ADR-013-datasets-charts-assistant.md) | Ma’lumotlar to‘plami, World Bank, tahlil natijalari, SVG grafiklar, AI tahlil yordamchisi (3-bosqich) | Qabul qilingan |
+| [014](ADR-014-docx-reports-references.md) | DOCX hisobot (python-docx), manbalar kutubxonasi, APA/GOST uslublari (4-bosqich) | Qabul qilingan |

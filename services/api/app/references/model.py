@@ -19,7 +19,7 @@ CROSSREF_TYPES: dict[str, RefType] = {
     "book-section": "chapter",
     "book-part": "chapter",
     "reference-entry": "chapter",
-    "proceedings-article": "paper",
+    "proceedings-article": "chapter",  # cited like a chapter: In <proceedings> (pp. …)
     "posted-content": "paper",
     "report": "paper",
     "dissertation": "paper",

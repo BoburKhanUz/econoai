@@ -1,0 +1,73 @@
+"""Report specification (request body) and the resolved data the DOCX builder renders."""
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, Field
+
+from app.analysis.types import AnalysisResult
+from app.references.styles import Formatted, Style
+
+MAX_SECTIONS = 40
+MAX_RUN_SECTIONS = 20
+
+
+class TextSection(BaseModel):
+    kind: Literal["text"] = "text"
+    heading: str = Field(default="", max_length=300)
+    body: str = Field(default="", max_length=20_000)
+
+
+class RunSection(BaseModel):
+    kind: Literal["run"] = "run"
+    run_id: int
+    heading: str = Field(default="", max_length=300, description="empty = tool name and dataset title")
+    include_interpretation: bool = True
+
+
+Section = Annotated[TextSection | RunSection, Field(discriminator="kind")]
+
+
+class ReportSpec(BaseModel):
+    title: str = Field(min_length=1, max_length=300)
+    author: str = Field(default="", max_length=300)
+    style: Style = "apa"
+    sections: list[Section] = Field(min_length=1, max_length=MAX_SECTIONS)
+    references: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    include_software: bool = Field(default=True, description="cite statsmodels/linearmodels when used")
+
+
+@dataclass
+class TextBlock:
+    heading: str
+    body: str
+
+
+@dataclass
+class RunBlock:
+    heading: str
+    tool: str
+    params: dict[str, Any]
+    result: AnalysisResult
+    dataset_title: str
+    dataset_source: str
+    dataset_rows: int
+    dataset_filename: str | None = None
+    provenance: dict[str, Any] | None = None
+    chart_png: bytes | None = None
+    chart_name: str | None = None
+    interpretation: str | None = None
+    interpretation_meta: dict[str, Any] | None = None
+    citation: str | None = None  # in-text citation of the data source, e.g. "(World Bank, 2026)" or "[3]"
+
+
+@dataclass
+class ReportData:
+    title: str
+    author: str
+    style: Style
+    created: date
+    blocks: list[TextBlock | RunBlock] = field(default_factory=list)
+    references: list[Formatted] = field(default_factory=list)

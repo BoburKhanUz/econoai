@@ -87,3 +87,11 @@ def test_describe_has_no_chart(df):
 def test_svg_is_deterministic(df):
     params = {"value": "y", "time": "yil"}
     assert svg_of("forecast", df, params) == svg_of("forecast", df, params)
+
+
+def test_png_for_reports(df):
+    params = {"value": "y", "time": "yil", "horizon": 3}
+    r = run_tool("forecast", df, params)
+    png = render_chart("forecast", r.model_dump(mode="json"), params, lambda: df, "png")
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    assert len(png) > 10_000
