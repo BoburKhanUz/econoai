@@ -39,6 +39,7 @@ Model nomi kodda yo‘q — faqat env. Spike 5 natijalari olinmaguncha default m
 | O‘zgaruvchi | Ma’nosi |
 |---|---|
 | `LLM_OLLAMA_BASE_URL`, `LLM_OLLAMA_MODEL`, `LLM_OLLAMA_MAX_CONTEXT` | lokal model (Ollama) |
+| `LLM_OLLAMA_THINK` | `off` (default) · `on` · `model_default`. "O‘ylovchi" modellar (qwen3.x) default holatda o‘ylaydi: sekin, token limitida javob bo‘sh qolishi mumkin (Spike 5) |
 | `LLM_ROUTING` | `local_first` (default) · `local_only` · `cloud_first` |
 | `LLM_CLOUD_ENABLED` | bulutli API larning bosh kaliti (default `false`) |
 | `LLM_CLOUD_ORDER` | bulutli adapterlar tartibi, masalan `anthropic,openai` |

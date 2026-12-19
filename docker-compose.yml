@@ -18,6 +18,7 @@ x-app-env: &app-env
   LLM_OLLAMA_BASE_URL: ${LLM_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
   LLM_OLLAMA_MODEL: ${LLM_OLLAMA_MODEL:-}
   LLM_OLLAMA_MAX_CONTEXT: ${LLM_OLLAMA_MAX_CONTEXT:-8192}
+  LLM_OLLAMA_THINK: ${LLM_OLLAMA_THINK:-off}
   # Cloud APIs: nothing is sent unless LLM_CLOUD_ENABLED=true (and never for confidential chats).
   LLM_CLOUD_ENABLED: ${LLM_CLOUD_ENABLED:-false}
   LLM_CLOUD_ORDER: ${LLM_CLOUD_ORDER:-anthropic,openai}
