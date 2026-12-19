@@ -5,16 +5,18 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.docling
-pytest.importorskip("docling")
+from app.documents.chunker import chunk_blocks
+from app.documents.parser import parse_pdf
 
-from app.documents.chunker import chunk_blocks  # noqa: E402
-from app.documents.parser import parse_pdf  # noqa: E402
+# Deselected by default (pyproject addopts). The docling import happens inside the test, so collecting
+# this module without the `docs` extra produces no skip.
+pytestmark = pytest.mark.docling
 
 PDF = Path(__file__).resolve().parents[1] / "fixtures" / "documents" / "test_uz_2pages.pdf"
 
 
 def test_docling_extracts_text_tables_and_pages():
+    pytest.importorskip("docling")
     parsed = parse_pdf(PDF)
     assert parsed.pages == 2
     kinds = {b.kind for b in parsed.blocks}
