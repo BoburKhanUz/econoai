@@ -33,6 +33,7 @@ const LINKS = [
   { href: "/chat", label: uz.nav.chatShort },
   { href: "/search", label: uz.nav.search },
   { href: "/documents", label: uz.nav.documents },
+  { href: "/analysis", label: uz.nav.analysis },
 ] as const;
 
 export function AppNav({ user }: { user: User }) {

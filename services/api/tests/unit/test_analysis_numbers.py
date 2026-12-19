@@ -55,3 +55,15 @@ def test_context_small_ints_and_conventional_levels():
 def test_ambiguous_thousands_comma_accepts_either_reading():
     assert check_numbers("YaIM 1,234 mlrd", [1234.0]).unverified == []
     assert check_numbers("koeffitsient 1,234", [1.234]).unverified == []
+
+
+def test_repeated_numbers_listed_once():
+    c = check_numbers("3.7 va yana 3.7, keyin 1.5 va 1.5", [1.5])
+    assert c.checked == 4 and c.unverified == ["3.7"] and c.verified == ["1.5"]
+
+
+def test_scientific_notation_p_values():
+    # Seen with gemma4:e4b: "p-qiymati 1.99e-97" — the exponent used to be read as a separate number 97.
+    assert tokens("p = 1.99e-97 va 2,5E+3") == ["1.99e-97", "2,5E+3"]
+    assert check_numbers("p-qiymati 1.99e-97, p < 0.001", [1.9873e-97]).unverified == []
+    assert check_numbers("p-qiymati 3.1e-5", [1.9873e-97]).unverified == ["3.1e-5"]

@@ -3,7 +3,7 @@
 A number in the text is *verified* when it equals, after the rounding the text itself shows, one of:
 - a number of the result (`result_numbers`), as is or ×100 (shown as a percentage);
 - a number written in the question, the parameters, column names or the result's own text (model name, notes);
-- a conventional significance level (0.01, 0.05, 0.1) or a small whole number 0–10 (counts, ordinals).
+- a conventional significance level (0.001, 0.01, 0.05, 0.1) or a small whole number 0–10 (counts, ordinals).
 Signs are ignored (comparison is on absolute values), so a sign mistake is not caught here — the number
 itself still exists in the result. Anything else (e.g. a difference or ratio the LLM computed itself, or an
 invented value) is reported as *unverified* and shown to the user as such.
@@ -14,10 +14,15 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 _NUM = re.compile(
-    r"(?<![\w.,])(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*)(?![\w])",
+    r"(?<![\w.,])(?:"
+    r"\d+(?:[.,]\d+)?[eE][-+\u2212]?\d+"  # scientific: 1.99e-97 (p-values)
+    r"|\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?"  # 12 345,6
+    r"|\d+(?:[.,]\d+)*"
+    r")(?![\w])",
     re.UNICODE,
 )
-CONVENTIONAL = (0.01, 0.05, 0.1)
+_SCI = re.compile(r"^(\d+)(?:[.,](\d+))?[eE]([-+\u2212]?\d+)$")
+CONVENTIONAL = (0.001, 0.01, 0.05, 0.1)
 SMALL_INT_MAX = 10
 
 
@@ -28,6 +33,10 @@ class Number:
 
 
 def _parse(token: str) -> tuple[tuple[float, int], ...]:
+    sci = _SCI.match(token)
+    if sci:
+        whole, frac, exp = sci.group(1), sci.group(2) or "", int(sci.group(3).replace("\u2212", "-"))
+        return ((float(f"{whole}.{frac or 0}e{exp}"), len(frac) - exp),)
     t = re.sub(r"[ \u00a0\u202f]", "", token)
     if "," in t and "." in t:
         dec = "," if t.rfind(",") > t.rfind(".") else "."
@@ -97,5 +106,7 @@ def check_numbers(
             (d == 0 and v == int(v) and 0 <= v <= SMALL_INT_MAX) or _matches(v, d, allowed)
             for v, d in n.candidates
         )
-        (report.verified if ok else report.unverified).append(n.token)
+        bucket = report.verified if ok else report.unverified
+        if n.token not in bucket:  # each distinct number listed once; `checked` counts every occurrence
+            bucket.append(n.token)
     return report

@@ -166,3 +166,32 @@ select { font: inherit; color: var(--fg); background: var(--bg); border: 1px sol
 .sources blockquote { margin: 4px 0 0; color: var(--muted); white-space: pre-wrap; }
 .side-links { display: flex; gap: 12px; font-size: 0.85rem; }
 .sources blockquote.table-excerpt { font-family: ui-monospace, monospace; font-size: 0.8rem; overflow-x: auto; white-space: pre; }
+
+/* Analysis (stage 3) */
+.doc-list li.active { border-top-color: var(--accent); }
+.wb-form { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; display: grid; gap: 8px; }
+.wb-form h3, .interpretation h3 { margin: 0; font-size: 1rem; }
+.checks { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+.checks legend { font-size: 0.8rem; color: var(--muted); padding: 0 4px; }
+.field { display: grid; gap: 2px; font-size: 0.8rem; color: var(--muted); }
+.field input, .field select { color: var(--fg); }
+.field.narrow input { width: 90px; }
+.tool-form { display: grid; gap: 10px; }
+.table-wrap { overflow-x: auto; margin: 8px 0; }
+.data-table { border-collapse: collapse; font-size: 0.82rem; min-width: 50%; }
+.data-table caption { text-align: left; font-weight: 600; padding: 4px 0; font-size: 0.85rem; }
+.data-table th, .data-table td { border-bottom: 1px solid var(--border); padding: 4px 10px; text-align: left; white-space: nowrap; }
+.data-table th { color: var(--muted); font-weight: 600; }
+.data-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.runs { display: grid; gap: 18px; }
+.run { border-top: 1px solid var(--border); padding-top: 12px; display: grid; gap: 6px; }
+.run-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.summary { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; font-size: 0.85rem; }
+.summary div { display: grid; }
+.summary dt { color: var(--muted); font-size: 0.75rem; }
+.summary dd { margin: 0; font-variant-numeric: tabular-nums; }
+.chart { max-width: 100%; height: auto; background: #fff; border: 1px solid var(--border); border-radius: 8px; }
+.notes { margin: 4px 0; padding-left: 18px; font-size: 0.85rem; color: var(--muted); }
+.interpretation { border-left: 3px solid var(--accent); padding-left: 12px; display: grid; gap: 6px; }
+mark.unverified { background: color-mix(in srgb, var(--warn) 30%, transparent); color: inherit; border-bottom: 2px solid var(--warn); }
+.ask-state { margin-top: 10px; display: grid; gap: 4px; }

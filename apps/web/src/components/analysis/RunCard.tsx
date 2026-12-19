@@ -1,0 +1,192 @@
+"use client";
+
+import { uz } from "@/i18n/uz";
+import { api, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
+
+const t = uz.analysis;
+
+/** Live (streaming) interpretation state of a run, kept by the parent page. */
+export interface LiveInterpretation {
+  text: string;
+  check: NumberCheck | null;
+  provider: string | null;
+  locality: "local" | "cloud" | null;
+  error: string | null;
+  streaming: boolean;
+}
+
+export function formatValue(v: unknown): string {
+  if (v === null || v === undefined) return "—";
+  if (typeof v === "boolean") return v ? t.yes : t.no;
+  if (typeof v === "number") {
+    if (Number.isInteger(v)) return String(v);
+    const a = Math.abs(v);
+    if (a !== 0 && (a >= 1e6 || a < 1e-4)) return v.toExponential(3);
+    return String(Number(v.toFixed(4)));
+  }
+  return String(v);
+}
+
+function paramsSummary(params: Record<string, unknown>): string {
+  return Object.entries(params)
+    .filter(([, v]) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0))
+    .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(", ") : String(v)}`)
+    .join(" · ");
+}
+
+function DataTable({ table }: { table: ResultTable }) {
+  // Correlation matrices use dataset column names as headers: translate only the first column.
+  const matrix = table.name === "correlation" || table.name === "p_values";
+  const header = (c: string, i: number) => (matrix && i > 0 ? c : (t.columnNames[c] ?? c));
+  return (
+    <div className="table-wrap">
+      <table className="data-table">
+        <caption>{t.tableNames[table.name] ?? table.name}</caption>
+        <thead>
+          <tr>
+            {table.columns.map((c, i) => (
+              <th key={i} scope="col">
+                {header(c, i)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.rows.map((row, i) => (
+            <tr key={i}>
+              {row.map((v, j) => (
+                <td key={j} className={typeof v === "number" ? "num" : undefined}>
+                  {formatValue(v)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Interpretation text with unverified numbers highlighted. */
+function Highlighted({ text, unverified }: { text: string; unverified: string[] }) {
+  if (!unverified.length) return <>{text}</>;
+  const escaped = [...new Set(unverified)].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(?<![\\w.,])(${escaped.join("|")})(?![\\w])`, "g");
+  const out: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(
+      <mark key={m.index} className="unverified" title={t.unverified(m[0])}>
+        {m[0]}
+      </mark>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return <>{out}</>;
+}
+
+export function RunCard({
+  run,
+  live,
+  onInterpret,
+  onDelete,
+  busy,
+}: {
+  run: AnalysisRun;
+  live?: LiveInterpretation;
+  onInterpret: (run: AnalysisRun) => void;
+  onDelete: (run: AnalysisRun) => void;
+  busy: boolean;
+}) {
+  const r = run.result;
+  const meta = run.interpretation_meta;
+  const text = live ? live.text : (run.interpretation ?? "");
+  const check = live ? live.check : (meta?.check ?? null);
+  const provider = live ? live.provider : meta && meta.provider ? `${meta.provider} · ${meta.model}` : null;
+  const locality = live ? live.locality : (meta?.locality ?? null);
+  const summary = r ? Object.entries(r.summary).filter(([, v]) => v !== null && v !== undefined) : [];
+
+  return (
+    <article className="run" data-testid="run">
+      <header className="run-head">
+        <div>
+          <strong>{t.tools[run.tool] ?? run.tool}</strong>{" "}
+          <span className="badge">{t.origin[run.origin]}</span>
+          {run.question && <div className="msg-who">«{run.question}»</div>}
+          <div className="muted small">{paramsSummary(run.params)}</div>
+        </div>
+        <div className="chat-actions">
+          <button type="button" className="secondary" disabled={busy || !r} onClick={() => onInterpret(run)} data-testid="interpret">
+            {text ? t.reinterpret : t.interpret}
+          </button>
+          <button type="button" className="secondary danger" disabled={busy} onClick={() => onDelete(run)}>
+            {t.deleteRun}
+          </button>
+        </div>
+      </header>
+
+      {r && (
+        <>
+          <p className="muted small">
+            {[r.n_obs !== null && t.obs(r.n_obs), r.dropped_rows > 0 && t.dropped(r.dropped_rows)].filter(Boolean).join(" · ")}
+          </p>
+          {summary.length > 0 && (
+            <dl className="summary">
+              {summary.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{t.summaryNames[k] ?? k}</dt>
+                  <dd data-testid={`summary-${k}`}>{formatValue(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {run.has_chart && (
+            // eslint-disable-next-line @next/next/no-img-element -- server-rendered SVG from our own API
+            <img className="chart" src={api.chartUrl(run.id)} alt={t.chartAlt(t.tools[run.tool] ?? run.tool)} data-testid="chart" />
+          )}
+          {r.tables.map((tbl) => (
+            <DataTable key={tbl.name} table={tbl} />
+          ))}
+          {r.notes.length > 0 && (
+            <ul className="notes">
+              {r.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      {(text || live) && (
+        <section className="interpretation" aria-live="polite" data-testid="interpretation">
+          <h3>{t.interpretation}</h3>
+          <div className="msg-body">
+            {text ? <Highlighted text={text} unverified={check?.unverified ?? []} /> : live?.streaming && <span className="muted">{t.working}</span>}
+          </div>
+          {live?.error && (
+            <p className="error" role="alert">
+              {live.error}
+            </p>
+          )}
+          {check && check.unverified.length > 0 && (
+            <p className="warning" role="alert" data-testid="unverified">
+              {t.unverified(check.unverified.join(", "))}
+            </p>
+          )}
+          {check && check.unverified.length === 0 && check.checked > 0 && (
+            <p className="muted small" data-testid="verified">
+              ✓ {t.verified(check.checked)}
+            </p>
+          )}
+          <div className="msg-meta">
+            {locality && <span className={`badge badge-${locality}`}>{locality === "local" ? uz.llm.local : uz.llm.cloudLabel}</span>}
+            {provider && <span>{provider}</span>}
+            <span>{t.aiDisclaimer}</span>
+          </div>
+        </section>
+      )}
+    </article>
+  );
+}

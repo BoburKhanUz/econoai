@@ -232,6 +232,7 @@ def context_texts(question: str | None, params: dict[str, Any], r: AnalysisResul
     texts += [str(v) for v in r.summary.values() if isinstance(v, str)]
     texts += [c["name"] for c in ds.columns]
     texts += [str(row[0]) for t in r.tables for row in t.rows if row and isinstance(row[0], str)]
+    texts += [str(x) for s in r.series for x in s.x]  # period labels (history_tail years) shown to the LLM
     return texts
 
 

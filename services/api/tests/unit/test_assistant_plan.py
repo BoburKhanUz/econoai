@@ -4,7 +4,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from app.analysis.assistant import PlanError, parse_plan, plan_messages, tool_signatures, validate_plan
+from app.analysis.assistant import (
+    PlanError,
+    context_texts,
+    parse_plan,
+    plan_messages,
+    tool_signatures,
+    validate_plan,
+)
+from app.analysis.numbers import check_numbers
+from app.analysis.types import AnalysisResult, Series, result_numbers
 
 DS = SimpleNamespace(
     title="Hududlar",
@@ -62,3 +71,13 @@ def test_validate_rejects_unknown_columns_tools_and_bad_params():
         validate_plan({"tool": "garch", "params": {}}, DS)
     with pytest.raises(PlanError, match="horizon"):
         validate_plan({"tool": "forecast", "params": {"value": "yaim", "horizon": 500}}, DS)
+
+
+def test_history_years_given_to_the_llm_are_not_flagged():
+    # Seen with a real model: years from history_tail were reported as unverified.
+    r = AnalysisResult(
+        tool="forecast", series=[Series(name="history", x=[2022, 2023, 2024], y=[8.1, 9.0, 9.8])]
+    )
+    text = "2024 yilda inflyatsiya 9.8 edi, 2022 yilda 8.1."
+    check = check_numbers(text, result_numbers(r), context_texts(None, {}, r, DS))
+    assert check.unverified == []
