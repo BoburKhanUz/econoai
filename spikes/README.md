@@ -9,7 +9,7 @@ Natijalar va xulosalar: `docs/audit/2026-12-19-spike-results.md`.
 | 02 | `02_data_sources/` | World Bank, SIAT (stat.uz), CBU, IMF, ORCID, Scopus (kalitsiz) | bulut muhiti ✅ |
 | 03 | `03_econometrics/` | statsmodels/linearmodels — NIST va Grunfeld etalonlari | bulut muhiti ✅ |
 | 04 | `04_docling/` | Docling: uz/ru/en PDF, skanerlangan PDF, OCR | bulut muhiti ✅ (Tesseract — sizda) |
-| 05 | `05_llm_eval/` | O‘zbekcha LLM sifati, embedding qidiruvi | **sizning kompyuteringizda** ⏳ |
+| 05 | `05_llm_eval/` | O‘zbekcha LLM sifati, embedding qidiruvi | ⏳ **natija hali olinmagan** — foydalanuvchi kompyuterida bajariladi |
 
 ## Ishga tushirish
 

@@ -1,6 +1,14 @@
 # EconoAI — Repozitoriy auditi va texnik reja
 
-**Sana:** 2026-12-19 · **Repozitoriy:** `BoburKhanUz/econoai` · **Holat:** taklif, tasdiqlanishi kutilmoqda
+**Sana:** 2026-12-19 · **Repozitoriy:** `BoburKhanUz/econoai` · **Holat:** tarixiy hujjat (audit paytidagi holat)
+
+> **Eslatma (keyin qo‘shilgan):** bu hujjat 2026-12-19 dagi audit holatini qayd etadi va o‘zgartirilmaydi.
+> Keyingi qarorlar uni quyidagicha almashtirgan:
+> - Go backend MVP da yo‘q → ADR-001; Redis + arq/RQ o‘rniga Postgres navbati → ADR-004 (amalga oshirilgan);
+>   Qdrant o‘rniga pgvector → ADR-003; LLM provayderi almashtiriladigan → ADR-002.
+> - Repozitoriy endi bo‘sh emas: 0-bosqich skeleti `develop` da (`docs/architecture/mvp-architecture.md`, 0-bo‘lim).
+> - Spike natijalari: `docs/audit/2026-12-19-spike-results.md` (Spike 5 natijalari hali olinmagan).
+> Amaldagi arxitektura uchun `docs/architecture/` va `docs/decisions/` ga qarang.
 
 ---
 
