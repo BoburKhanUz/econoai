@@ -1,0 +1,144 @@
+"""Email/password authentication with argon2id hashes and server-side sessions (ADR-009)."""
+
+import hashlib
+import re
+import secrets
+from datetime import UTC, datetime, timedelta
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.db.models import User, UserSession
+
+_hasher = PasswordHasher()  # argon2id with the library's current recommended parameters
+# Verified against when the email is unknown, so response time does not reveal which emails exist.
+_DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
+
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
+MIN_PASSWORD, MAX_PASSWORD = 8, 256
+
+
+class AuthError(Exception):
+    """`code` is stable for clients; `message` is the Uzbek text shown to the user."""
+
+    def __init__(self, code: str, message: str, status: int):
+        self.code, self.message, self.status = code, message, status
+        super().__init__(code)
+
+
+def normalize_email(email: str) -> str:
+    e = email.strip().lower()
+    if len(e) > 254 or not EMAIL_RE.match(e):
+        raise AuthError("invalid_email", "Email manzili noto‘g‘ri.", 422)
+    return e
+
+
+def check_password_policy(password: str) -> None:
+    if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
+        raise AuthError("weak_password", f"Parol kamida {MIN_PASSWORD} belgidan iborat bo‘lishi kerak.", 422)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_user(db: Session, email: str, password: str, full_name: str = "", role: str = "user") -> User:
+    check_password_policy(password)
+    user = User(
+        email=normalize_email(email),
+        password_hash=_hasher.hash(password),
+        full_name=full_name.strip()[:200],
+        role=role,
+    )
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError as e:
+        db.rollback()
+        raise AuthError("email_taken", "Bu email bilan foydalanuvchi allaqachon mavjud.", 409) from e
+    return user
+
+
+def authenticate(db: Session, settings: Settings, email: str, password: str) -> User:
+    invalid = AuthError("invalid_credentials", "Email yoki parol noto‘g‘ri.", 401)
+    try:
+        email = normalize_email(email)
+    except AuthError:
+        raise invalid from None
+    user = db.scalar(select(User).where(User.email == email).with_for_update())
+    now = datetime.now(UTC)
+    if user is None:
+        _verify(_DUMMY_HASH, password)
+        raise invalid
+    if user.locked_until and user.locked_until > now:
+        db.rollback()
+        minutes = max(1, int((user.locked_until - now).total_seconds() // 60) + 1)
+        raise AuthError(
+            "locked",
+            f"Juda ko‘p muvaffaqiyatsiz urinish. {minutes} daqiqadan keyin qayta urinib ko‘ring.",
+            429,
+        )
+    if not _verify(user.password_hash, password) or not user.is_active:
+        user.failed_logins += 1
+        if user.failed_logins >= settings.auth_max_failed_logins:
+            user.locked_until = now + timedelta(minutes=settings.auth_lockout_minutes)
+            user.failed_logins = 0
+        db.commit()
+        raise invalid
+    if _hasher.check_needs_rehash(user.password_hash):
+        user.password_hash = _hasher.hash(password)
+    user.failed_logins = 0
+    user.locked_until = None
+    user.last_login_at = now
+    db.commit()
+    return user
+
+
+def _verify(stored: str, password: str) -> bool:
+    try:
+        return _hasher.verify(stored, password)
+    except (VerificationError, InvalidHashError):
+        return False
+
+
+def create_session(db: Session, settings: Settings, user: User, user_agent: str = "") -> str:
+    """Returns the raw token for the cookie; only its hash is stored."""
+    token = secrets.token_urlsafe(32)
+    now = datetime.now(UTC)
+    db.execute(delete(UserSession).where(UserSession.user_id == user.id, UserSession.expires_at < now))
+    db.add(
+        UserSession(
+            token_hash=hash_token(token),
+            user_id=user.id,
+            expires_at=now + timedelta(days=settings.auth_session_days),
+            user_agent=user_agent[:300],
+        )
+    )
+    db.commit()
+    return token
+
+
+def resolve_session(db: Session, token: str | None) -> User | None:
+    if not token or len(token) > 128:
+        return None
+    row = db.execute(
+        select(User, UserSession.expires_at)
+        .join(UserSession, UserSession.user_id == User.id)
+        .where(UserSession.token_hash == hash_token(token))
+    ).one_or_none()
+    if row is None:
+        return None
+    user, expires_at = row
+    if expires_at <= datetime.now(UTC) or not user.is_active:
+        return None
+    return user
+
+
+def revoke_session(db: Session, token: str | None) -> None:
+    if token:
+        db.execute(delete(UserSession).where(UserSession.token_hash == hash_token(token)))
+        db.commit()

@@ -31,7 +31,7 @@ def session(migrated_db):
     from sqlalchemy.orm import sessionmaker
 
     with migrated_db.begin() as c:
-        c.execute(text("TRUNCATE jobs, worker_heartbeats RESTART IDENTITY"))
+        c.execute(text("TRUNCATE jobs, worker_heartbeats, users RESTART IDENTITY CASCADE"))
     with sessionmaker(bind=migrated_db)() as s:
         yield s
 
