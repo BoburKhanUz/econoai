@@ -74,6 +74,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Hisobot/iqtiboslar: `app/references/` (APA/GOST, sharh), `app/reports/` (DOCX); `uv run pytest -q -m docx_render` — LibreOffice kerak
 - Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
   sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
+- Tadqiqot yordamchilari (5-bosqich): `services/api/app/research/` (mavzu, metodologiya, gipoteza, tavsiyalar);
+  LangGraph faqat `app/research/deep/` da (ADR-016); namoyish: `python3 scripts/demo_scenarios.py --expect-llm --deep`
 
 Backend (`services/api`, uv kerak):
 - `uv sync` · `uv run pytest -q` (integratsiya testlari `TEST_DATABASE_URL` dagi Postgres+pgvector bilan)
