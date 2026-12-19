@@ -1,7 +1,7 @@
 # EconoAI — MVP texnik arxitekturasi
 
 **Holat:** loyiha (draft v3 — 1-tur spike natijalari va 0-bosqich skeleti bilan moslashtirilgan), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
-**Qarorlar:** `docs/decisions/` (ADR-001 … ADR-010) · **Spike natijalari:** `docs/audit/2026-12-19-spike-results.md`
+**Qarorlar:** `docs/decisions/` (ADR-001 … ADR-016) · **Spike natijalari:** `docs/audit/2026-12-19-spike-results.md`
 
 > Bu hujjat MVP (2027-01-17 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
 >
@@ -41,10 +41,13 @@
 | AI adabiyotlar sharhi: tanlangan manbalar annotatsiyasi → [n] iqtiboslar → tekshiruv | ✅ amalga oshirilgan (oddiy funksiya, LangGraph emas); `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU, ~15 daqiqa) |
 | Web: `/reports` (kutubxona, sharh, hisobot) | ✅ amalga oshirilgan |
 | Namoyish: 3 senariy skripti, o‘zbekcha qo‘llanma | ✅ amalga oshirilgan (`scripts/demo_scenarios.py`, `docs/user-guide/`) |
-| Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi |
-| Metodologiya (A5) va gipotezalar (A6): usullar katalogi (Crossref da tekshirilgan DOI), LLM faqat id/ustun tanlaydi, H0/H1 va parametrlar kodda | ✅ amalga oshirilgan; katalogdagi 4 usul EconoAI da hisoblanmaydi (birlik ildiz, kointegratsiya, VAR/Granger, DiD) — UI da shunday ko‘rsatiladi |
-| Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan |
-| Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan |
+| Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi. OpenAlex dan ma’lumot olish jonli tekshirilgan; mavzu matnini haqiqiy model bilan yozish sinalmagan |
+| Metodologiya (A5) va gipotezalar (A6): usullar katalogi (Crossref da tekshirilgan DOI), LLM faqat id/ustun tanlaydi, H0/H1 va parametrlar kodda | ✅ amalga oshirilgan; katalogdagi 4 usul EconoAI da hisoblanmaydi (birlik ildiz, kointegratsiya, VAR/Granger, DiD) — UI da shunday ko‘rsatiladi. Compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
+| Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan (AI ishtirok etmaydi); compose stekidagi smoke sinovida tekshirilgan; panel testida vaqt effektlari yo‘q |
+| Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan; compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
+| Chuqur tadqiqot (Deep Research): LangGraph grafi (`app/research/deep/`), `research_runs` (migratsiya `0008`), worker vazifasi `deep_research`, DOCX bo‘lim turi `research` (ADR-016) | 🟡 amalga oshirilgan, soxta LLM va soxta qidiruv bilan testlangan (pytest, haqiqiy Postgres); haqiqiy model bilan **hali ishga tushirilmagan** |
+| Web: `/research` — «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» tablari | ✅ amalga oshirilgan; «Chuqur tadqiqot» tabi ⏳ jarayonda (backend tayyor) |
+| Namoyish 4-senariysi «Tadqiqot yordamchisi» (`--deep` bilan chuqur tadqiqot ham) | 🟡 skript yozilgan, compose stekida hali **ishga tushirilmagan**; qabul sinovidan o‘tmagan |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 
@@ -132,7 +135,7 @@ econoai/
 │   │   ├── connectors/
 │   │   │   ├── academic/              # base.py, openalex.py, crossref.py, semantic_scholar.py, arxiv.py, scopus.py
 │   │   │   └── data/                  # siat.py (P0), worldbank.py (P0), cbu.py (P1), imf_sdmx.py (P1)
-│   │   ├── research/                  # qidiruv so‘rovi generatori, literature review (LangGraph — ADR-005)
+│   │   ├── research/                  # mavzu, metodologiya va usullar katalogi, tavsiyalar; deep/ — LangGraph (ADR-005, ADR-016)
 │   │   ├── documents/                 # Docling parse, chunking, embedding, RAG
 │   │   ├── analysis/                  # tools: descriptive, correlation, ols, panel, timeseries, forecast, charts
 │   │   ├── citations/                 # CSL formatlash (APA, GOST)
@@ -285,24 +288,77 @@ Akademik manbalar ustuvorligi (spike 01): OpenAlex **P0 asosiy** · Crossref P0 
 - Prognoz natijasi doim naive bazaviy model bilan solishtirib ko‘rsatiladi.
 - Natija `analyses` jadvalida saqlanadi → hisobotga qo‘shiladi.
 
-## 8. Agent oqimi (ADR-005)
+## 8. Agent oqimi (ADR-005, ADR-016)
 | Oqim | Usul |
 |---|---|
 | Chat + vosita chaqirish (qidiruv, tahlil, hujjat savoli) | oddiy tool-calling sikli, o‘z kodimiz (~100 qator) |
-| Literature review / deep research | **LangGraph** (reja → qidiruv → o‘qish → bo‘limlar → tekshiruv, sikllar va holat) |
+| Adabiyotlar sharhi (`app/references/review.py`) | **oddiy funksiya** (LangGraph emas): bitta LLM chaqiruvi → kod tekshiruvi |
+| Mavzu, metodologiya/gipoteza, tavsiyalar (`app/research/*.py`) | oddiy funksiyalar: LLM tanlaydi yoki matn yozadi, kod hisoblaydi va tekshiradi |
+| Chuqur tadqiqot (`app/research/deep/`) | **LangGraph** `StateGraph`, fon vazifasida (pastda) |
 | Hisobot generatsiyasi | oddiy ketma-ket funksiyalar |
 
-LangGraph faqat `research/` ichida. Agar spike open_deep_research moslashuvi kutilganidan murakkab chiqsa — oddiy ketma-ket pipeline.
+LangGraph faqat `services/api/app/research/deep/` ichida import qilinadi; API va hisobot moduli uni yuklamaydi
+(graf faqat worker vazifasi ichida import qilinadi). `open_deep_research` kodi ko‘chirilmadi (ADR-016).
+
+**Chuqur tadqiqot grafi** (`app/research/deep/graph.py`):
+
+```mermaid
+flowchart LR
+    S((start)) --> plan --> search --> write --> synthesize --> check
+    check -- "o‘tmagan qism bor, raund 2 dan kam" --> revise --> check
+    check -- "hammasi o‘tdi yoki 2 raund tugadi" --> assemble --> E((end))
+```
+
+| Tugun | Nima qiladi |
+|---|---|
+| `plan` | LLM savolni 2–4 kichik savolga bo‘ladi (JSON: o‘zbekcha savol + inglizcha `search_text`); Pydantic bilan tekshiriladi, xato bo‘lsa bitta tuzatish so‘rovi, yana xato — o‘zbekcha xabar bilan to‘xtaydi |
+| `search` | har bir kichik savol uchun `run_search` (yoqilgan connectorlar, Postgres kesh); faqat annotatsiyasi bor ishlar, DOI yoki sarlavha+yil bo‘yicha takrorsiz, har savolga ≤5 ta, umumiy raqamlash `[1..n]`. Manba topilmagan kichik savol bo‘limsiz qoladi (ogohlantirish) |
+| `write` | har bir kichik savol uchun bo‘lim — faqat o‘sha savolga berilgan manbalar raqamlari bilan |
+| `synthesize` | kirish va xulosa (ular ham manbaga ishora qilishi shart) |
+| `check` | har bir qism `check_review` bilan: ro‘yxatda yo‘q `[n]`, manbasiz xatboshi, annotatsiyada yo‘q raqam; qismga berilmagan manbaga ishora ham xato |
+| `revise` | faqat o‘tmagan qismlar, aniq kamchiliklar ro‘yxati bilan; kamchilik ko‘paygan variant qabul qilinmaydi; eng ko‘pi 2 raund |
+| `assemble` | natija JSON; 2 raunddan keyin ham o‘tmagan qism `check.ok: false` bilan qoladi — «tasdiqlangan» deb ko‘rsatilmaydi |
+
+- LLM raqam hisoblamaydi: matndagi raqamlar faqat manbalar bilan solishtiriladi, topilmagani belgilanadi (qoida 10).
+- **LangSmith tracing o‘chiq:** graf `tracing_context(enabled=False)` ichida ishlaydi, `LANGSMITH_*`/`LANGCHAIN_*`
+  o‘zgaruvchilari `.env.example` va compose’da yo‘q; savol va manbalar tracing xizmatiga yuborilmaydi (test bilan tekshiriladi).
+  Checkpointer va LangGraph Platform ishlatilmaydi.
+- **Heartbeat:** har bir LLM chaqiruvi va qidiruvdan keyin `tick()` vazifaning `jobs.locked_at` ini yangilaydi — sekin lokal
+  modeldagi uzoq jarayon «osilib qolgan» deb qayta navbatga qo‘yilmaydi. Har bir tugundan keyin `research_runs.progress` yoziladi.
+- Limitlar (lokal model sekin): ≤4 kichik savol, ≤5 manba/savol, ≤2 revise; bo‘lim ≤900, sintez ≤600 token.
+- Holat: soxta LLM va soxta qidiruv bilan testlangan; haqiqiy model bilan reja va matn sifati **baholanmagan**.
 
 ## 9. Fon vazifalari (ADR-004)
 - `jobs` jadvali: `id, type, payload, status, attempts, run_after, locked_at, result, error`.
 - Worker: `SELECT … FOR UPDATE SKIP LOCKED`; qayta urinish, timeout.
-- Frontend holatni SSE orqali oladi.
+- Frontend holatni SSE orqali oladi (chuqur tadqiqot — `GET /api/research/deep/{id}` ni so‘rab turadi).
+- Vazifa turlari: `ping` (diagnostika), `parse_document` (Docling), `deep_research` (ADR-016).
+- `deep_research`: `POST /api/research/deep` `research_runs` yozuvini va vazifani bitta tranzaksiyada yaratadi;
+  `max_attempts=1` (LLM jarayonini takrorlash qimmat — foydalanuvchi yangi so‘rov yuboradi). Worker runtime va connectorlarni
+  sozlamalardan quradi, holatni `running` → `done`/`failed` ga o‘tkazadi, xatoda o‘zbekcha `error` yozadi (vazifa qayta
+  urinilmaydi). Ish paytida yozuv o‘chirilsa, vazifa jim tugaydi. Heartbeat — 8-bo‘limda.
+- Cheklov: worker bitta oqimda — uzoq chuqur tadqiqot yoki katta PDF paytida boshqa vazifalar navbatda kutadi.
 - Redis qo‘shiladigan holatlar (MVP dan keyin): bir nechta worker va yuqori yuklama, rate-limit, kesh.
 
 ## 10. Ma’lumotlar modeli (asosiy jadvallar)
 `users`, `projects`, `conversations`, `messages`, `files`, `documents`, `chunks (vector)`, `datasets`, `analyses`,
 `works` (akademik natijalar keshi, provenance bilan), `reports`, `jobs`, `llm_calls` (log).
+
+Amalda (Alembic `0001`–`0008`): `jobs`, `worker_heartbeats`, `users`, `user_sessions`, `conversations`, `messages`,
+`connector_cache`, `documents`, `document_chunks`, `datasets`, `analysis_runs` (`origin`: `manual`, `assistant` yoki
+`hypothesis` — gipoteza testi), `saved_works`, `research_runs`.
+
+**`research_runs`** (migratsiya `0008`, ADR-016):
+
+| Ustun | Ma’nosi |
+|---|---|
+| `id` (UUID), `user_id` | egasi; foydalanuvchi o‘chirilsa — kaskad |
+| `question` | tadqiqot savoli (10–1000 belgi) |
+| `status` | `queued · running · done · failed` (CHECK) |
+| `progress` (JSONB) | `{node, next, completed, sub_questions, sources, sections, revision_round, failing_parts}` — har tugundan keyin |
+| `result` (JSONB) | `question`, `sub_questions`, `parts` (kirish, bo‘limlar, xulosa — har birida `check`), `sources` (`n`, `work` o‘z `provenance` i bilan), `text`, `check`, `searches`, `warnings`, `llm` |
+| `error` | o‘zbekcha xato xabari |
+| `created_at`, `updated_at` | indeks `(user_id, created_at)` |
 
 ## 11. API (asosiy endpointlar)
 | Endpoint | Vazifa |
@@ -320,6 +376,8 @@ LangGraph faqat `research/` ichida. Agar spike open_deep_research moslashuvi kut
 | `GET /api/research/methods`, `POST /api/research/methodology` | usullar katalogi; usul, tadqiqot savollari va gipotezalar |
 | `POST /api/research/hypotheses/test` | gipotezani haqiqiy hisob bilan tekshirish (deterministik xulosa) |
 | `POST /api/research/recommendations` (SSE) | tahlil natijasi [R] va manbalar [n] asosida tavsiyalar |
+| `POST /api/research/deep` | `{question}` → `201 {id, status}`; worker da `deep_research`. Maxfiy ma’lumotli savol — 422, bir foydalanuvchida ≤2 faol tadqiqot — 429, qidiruv manbalari yoqilmagan — 503 |
+| `GET /api/research/deep`, `GET/DELETE /api/research/deep/{id}` | o‘z tadqiqotlari: ro‘yxat; `progress`, `result`, `error`; o‘chirish |
 | `GET /api/jobs/{id}/events` (SSE) | vazifa holati |
 | `GET /api/system/status` | LLM profillari va connectorlar holati |
 

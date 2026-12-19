@@ -3,8 +3,10 @@
 EconoAI iqtisodiyot fakulteti o‘qituvchilari, tadqiqotchilar, doktorant, magistrant va talabalar uchun
 platforma. Unda ikki yo‘nalish bor:
 
-- **A. Ilmiy tadqiqot:** adabiyot qidirish, PDF tahlili, adabiyotlar sharhi, iqtiboslar.
-- **B. Iqtisodiy muammolar tahlili:** ma’lumot yuklash, regressiya, panel model, prognoz va ularning sharhi.
+- **A. Ilmiy tadqiqot:** mavzu tanlash, adabiyot qidirish, PDF tahlili, adabiyotlar sharhi, metodologiya va
+  gipotezalar, chuqur tadqiqot, iqtiboslar.
+- **B. Iqtisodiy muammolar tahlili:** ma’lumot yuklash, regressiya, panel model, prognoz, ularning sharhi va
+  dalilga asoslangan tavsiyalar.
 
 Asosiy tamoyil: **raqamlarni dastur hisoblaydi, AI esa faqat sharhlaydi.** Statistika, koeffitsiyent va
 prognozlar statsmodels/linearmodels kutubxonalarida hisoblanadi. AI matnidagi har bir raqam va [n] iqtibos
@@ -91,7 +93,140 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
   Ishlatilgan dasturiy ta’minot (statsmodels, linearmodels) va World Bank ma’lumotlari ro‘yxatga avtomatik
   qo‘shiladi. Fayl Word va LibreOffice da ochiladi.
 
-## 6. Muhim cheklovlar
+## 6. Tadqiqot yordamchisi (`Tadqiqot`)
+
+Menyudagi **Tadqiqot** sahifasi tadqiqotning boshlang‘ich bosqichlari uchun: mavzu tanlash, usul va gipoteza,
+natijadan tavsiyalar. Sahifada to‘rtta bo‘lim (tab) bor: «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» va
+«Chuqur tadqiqot» (oxirgisi hali jarayonda). Hammasi uchun bitta qoida amal qiladi:
+
+> **AI taklif qiladi, dastur hisoblaydi va tekshiradi.** AI usul, gipoteza va matnni taklif qiladi. Nashrlar
+> soni, koeffitsiyent, p-qiymat va gipoteza xulosasini dastur hisoblaydi. AI yozgan matnni ham dastur
+> tekshiradi: har bir [n] belgisi ro‘yxatdagi manbaga mosmi, har bir xatboshida manba bormi, raqamlar
+> ma’lumotlarda bormi. Natija ostidagi **tekshiruv blokini** doim o‘qing.
+
+**Tekshiruv natijasini qanday o‘qish kerak:**
+
+| Tekshiruvda | Ma’nosi va nima qilish kerak |
+|---|---|
+| «Iqtiboslar tekshirildi…» / «Tekshirildi…» | barcha [n] (va [R]) belgilari to‘g‘ri, har bir xatboshida dalil bor, raqamlar manbada bor. Bu matn **to‘g‘ri** degani emas — faqat dalilga bog‘langan degani |
+| «Ro‘yxatda yo‘q manba raqami» | AI mavjud bo‘lmagan manbaga ishora qilgan — bu da’voni ishlatmang |
+| «… ta xatboshida dalil yo‘q» | manbasiz da’vo — o‘zingiz tekshiring yoki olib tashlang |
+| sariq raqam, «… yo‘q raqamlar (ishonmang)» | raqam ma’lumotlarda topilmadi — AI o‘ylab topgan bo‘lishi mumkin |
+| «Matnda birorta ham iqtibos yo‘q» | matnni dalilga bog‘lab bo‘lmaydi — qayta urinib ko‘ring yoki kuchliroq model ishlating |
+| «Matnda ishlatilmagan manbalar» | ogohlantirish emas, ma’lumot: bu manbalar matnda tilga olinmagan |
+
+### 6.1 Mavzu
+
+1. **Tadqiqot yo‘nalishi** maydoniga yo‘nalishni o‘zbek tilida yozing, masalan: «O‘zbekiston hududlarida
+   investitsiyalar va iqtisodiy o‘sish».
+2. Ixtiyoriy maydonlar:
+   - **Yildan** — bo‘sh qolsa, so‘nggi 10 yil olinadi;
+   - **Inglizcha kalit so‘zlar** — masalan, `regional investment economic growth Uzbekistan`. Yozilsa, AI so‘rov
+     tuzmaydi va aynan shu so‘zlar ishlatiladi. Aniqroq natija uchun kalit so‘zlarni o‘zingiz yozish tavsiya etiladi.
+3. **Mavzu taklif qilish** tugmasini bosing. Bajarilish bosqichlari ko‘rinadi: kalit so‘zlarni ajratish (AI) →
+   nashrlar dinamikasi (OpenAlex) → eng ko‘p iqtibos olgan ishlar (OpenAlex) → mavzu takliflarini yozish (AI).
+
+Natijada:
+- **Nashrlar soni yillar bo‘yicha** (diagramma yoki jadval). Raqamlar OpenAlex bazasidan olinadi, manba va olingan
+  vaqt ko‘rsatiladi. **Joriy yil «to‘liq emas»** deb belgilanadi: yil tugamagan, shuning uchun undagi kamayish
+  qiziqish pasayganini bildirmaydi.
+- **O‘zgarish** — oxirgi to‘liq yil va undan 5 yilgacha oldingi yil solishtiriladi. Foizni dastur hisoblaydi, AI emas.
+- **Manbalar** — davrning eng ko‘p iqtibos olgan va so‘nggi 3 yildagi ishlari: DOI, iqtiboslar soni va
+  **Kutubxonaga saqlash** tugmasi bilan. Saqlangan manbalar keyin tavsiyalar va hisobotda ishlatiladi.
+- **Mavzu takliflari (AI)** — 2–3 ta dolzarb muammo va 3–5 ta tadqiqot mavzusi. Har bir da’vo [n] orqali
+  manbaga bog‘langan; [n] ni bossangiz, o‘sha manbaga o‘tasiz.
+- Scopus uchun so‘rov — faqat Scopus da qo‘lda ishlatish uchun matn, natija emas.
+
+Mavzu taklifi — boshlang‘ich g‘oya. Mavzuni ilmiy rahbar bilan muhokama qiling va manbalarni o‘qib chiqing.
+
+### 6.2 Metodologiya va gipoteza
+
+1. **Tadqiqot savoli** maydoniga savolni yozing (kamida 10 belgi), masalan: «Hududlarda aholi jon boshiga
+   investitsiyalar yalpi hududiy mahsulotga qanday ta’sir qiladi?»
+2. **Ma’lumotlar to‘plami** — ixtiyoriy. Tanlansa, gipotezalar shu to‘plam ustunlariga moslanadi va ularni
+   dasturda tekshirish mumkin bo‘ladi. Tanlanmasa, gipotezalar faqat matn bo‘lib qoladi.
+3. **Metodologiya taklif qilish** tugmasini bosing.
+
+**Usullar katalogi.** Sahifada 8 ta ekonometrik usuldan iborat katalog bor. Har bir usulning qachon qo‘llanishi,
+kerakli ma’lumot va adabiyoti (DOI havolasi bilan; DOI lar Crossref orqali tekshirilgan) ko‘rsatiladi. Har bir
+usulda belgi bor:
+- **«EconoAI da hisoblanadi»** — usul platformada bor (vosita nomi yoziladi): tavsifiy statistika va korrelyatsiya,
+  OLS (robust xatolar), panel FE/RE + Hausman, ARIMA/ETS prognoz;
+- **«EconoAI da hozircha yo‘q»** — birlik ildiz testi (Dickey–Fuller), kointegratsiya (Engle–Granger, Johansen),
+  VAR va Granger testi, farqlar farqi (DiD). AI bu usulni tavsiya qilishi mumkin, lekin EconoAI uni
+  **hisoblamaydi** — uni boshqa dasturda bajarish kerak.
+
+AI faqat katalogdan usul tanlaydi va nega mosligini 1–2 gapda izohlaydi. Usul tavsifi va adabiyotni AI yozmaydi,
+ular katalogdan olinadi. Natijada yana 2–4 ta **tadqiqot savoli** va 2–4 ta **gipoteza** bo‘ladi. Katalogda yo‘q
+usul yoki to‘plam ustunlariga mos kelmagan gipoteza chiqarib tashlanadi va alohida ro‘yxatda ko‘rsatiladi.
+
+**H0 va H1.** Har bir gipoteza uchun dastur ikki farazni yozadi:
+- **H0** (nol gipoteza): «x» ning «y» ga ta’siri yo‘q (β = 0);
+- **H1** (muqobil gipoteza): «x» «y» ga ijobiy (β > 0) yoki salbiy (β < 0) ta’sir qiladi — kutilgan ishoraga qarab.
+
+Har bir gipotezada natija (y), asosiy omil (x), nazorat o‘zgaruvchilari, kutilgan ishora va model (OLS yoki panel)
+ko‘rsatiladi. **Ahamiyatlilik darajasi (α)** ni tanlang (0,01; 0,05; 0,1) va **Tekshirish** tugmasini bosing.
+Dastur tanlangan vositani ishga tushiradi va asosiy omil koeffitsiyentini o‘qiydi:
+- *OLS* — oddiy regressiya natijasi olinadi;
+- *Panel* — pooled, FE va RE modellari va Hausman testi hisoblanadi. Hausman p < 0,05 bo‘lsa fixed effects (FE),
+  aks holda random effects (RE) natijasi olinadi. Tanlov sababi natijada yoziladi.
+
+**Xulosalar** (AI emas, dastur chiqaradi; p-qiymat ikki tomonlama):
+
+| Xulosa | Qachon | Qanday tushunish kerak |
+|---|---|---|
+| **Gipoteza qo‘llab-quvvatlandi** | p < α va ishora kutilganidek | ma’lumotlar H1 ga mos keladi. Bu bog‘liqlik, sabab-oqibat isboti emas |
+| **Rad etildi: ta’sir teskari ishorali va ahamiyatli** | p < α, ishora teskari | ta’sir bor, lekin kutilgan yo‘nalishda emas — modelni va nazariyani qayta ko‘ring |
+| **Tasdiqlanmadi: ta’sir statistik ahamiyatsiz** | p ≥ α | H0 rad etilmaydi. Bu «ta’sir yo‘q» degani emas: kuzatuvlar kam bo‘lishi yoki model noto‘g‘ri bo‘lishi mumkin |
+| **Baholanmadi** | koeffitsiyent natijada topilmadi | gipoteza parametrlarini tekshiring |
+
+Tekshiruv natijasi tahlil natijasi sifatida saqlanadi: uni **Ma’lumot tahlili** sahifasida ochish, «Tavsiyalar»
+bo‘limida va DOCX hisobotda ishlatish mumkin.
+
+### 6.3 Tavsiyalar
+
+1. **Tahlil natijasi** ni tanlang: «Ma’lumot tahlili» sahifasidagi hisob yoki gipoteza testi natijasi.
+2. Ixtiyoriy: **Masala** (masalan, «Hududlarda investitsiya samaradorligini qanday oshirish mumkin?») va
+   kutubxonadan 10 tagacha **manba**.
+3. **Tavsiya yozish** tugmasini bosing.
+
+AI uch qismli matn yozadi: «Asosiy xulosa», «Tavsiyalar» (3–5 ta band) va «Cheklovlar». Matndagi belgilar:
+- **[R]** — dastur **hisoblagan** tahlil natijasiga tayanadi;
+- **[n]** — kutubxonadan tanlangan n-manbaga tayanadi (manbalar ro‘yxati matn ostida).
+
+Dastur tekshiradi: har bir xatboshi va har bir tavsiya bandida [R] yoki [n] bormi, [n] ro‘yxatga mosmi va har
+bir raqam natija, manbalar annotatsiyasi yoki masala matnida bormi. Manba tanlanmasa, tavsiyalar faqat [R] ga
+tayanadi. Ma’lumotlar to‘plami maxfiy bo‘lsa, faqat lokal model ishlatiladi.
+
+AI tavsiyalari — qaror emas, natija va manbalardan kelib chiqqan taklif. Regressiya sababiyatni isbotlamaydi.
+
+### 6.4 Chuqur tadqiqot
+
+> **Holat:** «Chuqur tadqiqot» tabi hozir ishlab chiqilmoqda (**jarayonda**). Imkoniyat serverda (API orqali)
+> tayyor va testlangan, lekin haqiqiy til modeli bilan hali **sinalmagan**. Quyida u qanday ishlashi yozilgan.
+
+Chuqur tadqiqot bitta savol bo‘yicha manbalarga asoslangan qisqa sharh tayyorlaydi:
+1. Savolni yozasiz (10–1000 belgi), masalan: «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday
+   ta’sir qiladi?»
+2. AI savolni 2–4 ta kichik savolga bo‘ladi va har biri uchun inglizcha qidiruv so‘rovini tuzadi.
+3. Dastur har bir kichik savol bo‘yicha ilmiy bazalarda qidiradi. Faqat annotatsiyasi bor ishlar olinadi
+   (har bir savolga 5 tagacha), takrorlar olib tashlanadi, manbalar [1..n] raqamlanadi.
+4. AI har bir kichik savolga bo‘lim, so‘ng kirish va xulosa yozadi — faqat berilgan manbalar asosida.
+5. Dastur har bir qismni tekshiradi (iqtiboslar, manbasiz xatboshi, raqamlar). Tekshiruvdan o‘tmagan qismlar
+   kamchiliklar ro‘yxati bilan AI ga qaytariladi va **2 martagacha** qayta yoziladi.
+
+Tadqiqot fon rejimida bajariladi: lokal modelda (GPU siz, CPU da) **bir necha daqiqadan ko‘proq** davom etadi.
+Bajarilish bosqichi (reja, qidiruv, yozish, tekshiruv, qayta yozish) va manbalar soni yo‘l-yo‘lakay ko‘rinadi.
+Natijada har bir qism o‘z tekshiruvi bilan beriladi. 2 martadan keyin ham tekshiruvdan o‘tmagan qism shunday
+belgilanib qoladi — u «tasdiqlangan» deb ko‘rsatilmaydi. Har bir manbada DOI yoki havola va qaysi bazadan
+olingani bor.
+
+Cheklovlar: bir vaqtda ko‘pi bilan 2 ta tadqiqot; savol tashqi ilmiy bazalarga yuboriladi, shuning uchun unda
+shaxsiy ma’lumot (JSHSHIR, pasport, telefon) bo‘lsa, so‘rov rad etiladi. Tadqiqotni DOCX hisobotga bo‘lim
+sifatida qo‘shish serverda bor (manbalar adabiyotlar ro‘yxatiga APA yoki GOST da qo‘shiladi), «Hisobotlar»
+sahifasidagi tugmasi esa hali yo‘q (jarayonda).
+
+## 7. Muhim cheklovlar
 
 - AI matni xato bo‘lishi mumkin. Da’volarni asl manbadan tekshiring. Sariq belgilangan raqam va iqtiboslarga
   alohida e’tibor bering.
@@ -101,8 +236,25 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 - Bulut modellari sukut bo‘yicha o‘chiq (`LLM_CLOUD_ENABLED=false`). Maxfiy ma’lumot hech qachon bulutga
   yuborilmaydi.
 - Scopus funksiyasi API kaliti va obuna tasdiqlanmaguncha ishlamaydi.
+- **Tadqiqot yordamchisi:**
+  - Usullar katalogidagi 4 ta usul (birlik ildiz, kointegratsiya, VAR/Granger, farqlar farqi) EconoAI da
+    **hisoblanmaydi** — faqat tavsif va adabiyot beriladi.
+  - OpenAlex dagi nashrlar soni tanlangan kalit so‘zlarga bog‘liq: boshqa so‘zlar boshqa son beradi. Bu sohadagi
+    barcha nashrlar soni emas, taxminiy ko‘rsatkich. Joriy yil soni to‘liq emas.
+  - Mavzu takliflari faqat OpenAlex dagi eng ko‘p iqtibos olgan ishlarga tayanadi; o‘zbek tilidagi va
+    OpenAlex da yo‘q ishlar hisobga olinmaydi.
+  - Kichik lokal modellar zaifroq matn yozadi: iqtibos tushib qoladi, raqam xato bo‘ladi. Dastur tekshiruvi buni
+    belgilaydi, lekin matnni o‘zi tuzatmaydi.
+  - Panel gipoteza testida vaqt effektlari kiritilmaydi. Joriy narxlardagi ko‘rsatkichlar (umumiy o‘sish va
+    inflyatsiya) uchun natija «Ma’lumot tahlili» dagi vaqt effektli modeldan farq qilishi mumkin — muhim xulosani
+    o‘sha yerda vaqt effektlari bilan ham tekshiring.
+  - Gipoteza xulosasi faqat bitta koeffitsiyentning ishorasi va p-qiymatiga qaraydi; model to‘g‘riligini
+    (tanlangan o‘zgaruvchilar, endogenlik, statsionarlik) tadqiqotchi o‘zi baholaydi.
+  - Holat: barcha imkoniyatlar soxta model bilan avtomatik testlangan. Mavzu bo‘limida OpenAlex dan ma’lumot
+    olish jonli tekshirilgan (mavzu matnini haqiqiy model bilan yozish hali sinalmagan); metodologiya, gipoteza testi va tavsiyalar lokal `gemma4:e4b` (CPU) bilan bir marta
+    sinalgan. Chuqur tadqiqot haqiqiy model bilan hali **sinalmagan**.
 
-## 7. Muammo bo‘lsa
+## 8. Muammo bo‘lsa
 
 | Belgi | Sabab va yechim |
 |---|---|
@@ -110,3 +262,7 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 | PDF uzoq vaqt «navbatda» | Worker ishlamayapti: `docker compose ps`, `docker compose logs worker` |
 | Qidiruvda manba «xato» holatida | Tashqi API vaqtincha javob bermayapti yoki limitga yetilgan; birozdan keyin qayta urinib ko‘ring |
 | XLSX dagi kerakli varaq o‘qilmadi | Faqat birinchi varaq o‘qiladi; ma’lumotni birinchi varaqqa qo‘ying |
+| «OpenAlex hozir javob bermayapti» / «so‘rovlar limiti tugadi» | Internet yoki OpenAlex vaqtincha ishlamayapti; birozdan keyin qayta urinib ko‘ring |
+| «Bu kalit so‘zlar bo‘yicha OpenAlex da ish topilmadi» | Inglizcha kalit so‘zlarni kengroq yozing (kamroq so‘z) |
+| «Model javobidan metodologiya rejasini ajratib bo‘lmadi» | Model JSON formatida javob bera olmadi; qayta urinib ko‘ring yoki kuchliroq model ishlating |
+| «Bir vaqtda eng ko‘pi 2 ta chuqur tadqiqot bajariladi» | Avvalgi tadqiqotlar tugashini kuting |
