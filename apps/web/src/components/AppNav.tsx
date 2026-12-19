@@ -2,10 +2,26 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 
+import { AiMark } from "@/components/ui/ai";
+import {
+  IconBulb,
+  IconChart,
+  IconChat,
+  IconClose,
+  IconCompass,
+  IconDocument,
+  IconFlask,
+  IconHome,
+  IconLibrary,
+  IconLogout,
+  IconMenu,
+  IconSearch,
+} from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type User } from "@/lib/api";
+import { getHash, getServerHash, setHash, subscribeHash } from "@/lib/hash";
 
 /** Loads the current user; redirects to /login when the session is missing. */
 export function useRequireUser(): { user: User | null; failed: boolean } {
@@ -29,54 +45,220 @@ export function useRequireUser(): { user: User | null; failed: boolean } {
   return { user, failed };
 }
 
-const LINKS = [
-  { href: "/chat", label: uz.nav.chatShort },
-  { href: "/search", label: uz.nav.search },
-  { href: "/research", label: uz.nav.research },
-  { href: "/documents", label: uz.nav.documents },
-  { href: "/analysis", label: uz.nav.analysis },
-  { href: "/reports", label: uz.nav.reports },
-] as const;
+const s = uz.shell;
 
-export function AppNav({ user }: { user: User }) {
+interface NavItem {
+  href: string;
+  /** Research tab opened by this item (/research#hash). */
+  hash?: string;
+  label: string;
+  icon: ReactNode;
+}
+
+// Research tabs that belong to module B; every other /research tab counts as the A "research assistant".
+const B_HASHES = ["#metodologiya", "#tavsiyalar"];
+
+/** Navigation grouped by the two project modules (CLAUDE.md "Qat’iy doira"); chat is the general assistant. */
+export const NAV_GROUPS: { id: string; letter?: string; label: string; items: NavItem[] }[] = [
+  {
+    id: "general",
+    label: s.general,
+    items: [
+      { href: "/", label: s.home, icon: <IconHome /> },
+      { href: "/chat", label: s.chat, icon: <IconChat /> },
+    ],
+  },
+  {
+    id: "a",
+    letter: "A",
+    label: s.moduleA,
+    items: [
+      { href: "/research", hash: "mavzu", label: s.researchAssistant, icon: <IconCompass /> },
+      { href: "/search", label: s.search, icon: <IconSearch /> },
+      { href: "/documents", label: s.documents, icon: <IconDocument /> },
+      { href: "/reports", label: s.reports, icon: <IconLibrary /> },
+    ],
+  },
+  {
+    id: "b",
+    letter: "B",
+    label: s.moduleB,
+    items: [
+      { href: "/analysis", label: s.analysis, icon: <IconChart /> },
+      { href: "/research", hash: "metodologiya", label: s.hypotheses, icon: <IconFlask /> },
+      { href: "/research", hash: "tavsiyalar", label: s.recommendations, icon: <IconBulb /> },
+    ],
+  },
+];
+
+function isCurrent(item: NavItem, path: string, hash: string): boolean {
+  if (item.href !== path) return false;
+  if (item.href !== "/research") return true;
+  if (B_HASHES.includes(`#${item.hash}`)) return hash === `#${item.hash}`;
+  return !B_HASHES.includes(hash);
+}
+
+function initials(user: User): string {
+  const name = user.full_name.trim() || user.email;
+  const parts = name.split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
+function focusMain(e: MouseEvent<HTMLAnchorElement>) {
+  const main = document.querySelector("main");
+  if (!main) return;
+  e.preventDefault();
+  if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+  main.focus();
+}
+
+/**
+ * App sidebar (fixed on desktop, a drawer on narrow screens) plus the mobile top bar.
+ * Rendered as a sibling before the page's <main>; CSS offsets the content by the sidebar width.
+ * `user` is null on public pages (home): the footer then shows the login link instead.
+ */
+export function AppNav({ user, userLoading = false }: { user: User | null; userLoading?: boolean }) {
   const router = useRouter();
   const path = usePathname();
+  const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLButtonElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpen = useRef(false);
+
+  useEffect(() => {
+    if (open) closeRef.current?.focus();
+    else if (wasOpen.current) menuRef.current?.focus();
+    wasOpen.current = open;
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  function onNavigate(e: MouseEvent<HTMLAnchorElement>, item: NavItem) {
+    setOpen(false);
+    // Same page, another research tab: switch the tab without a navigation.
+    if (item.hash && item.href === path) {
+      e.preventDefault();
+      setHash(item.hash);
+    }
+  }
+
   return (
-    <header className="app-nav">
-      <Link href="/" className="brand">
-        {uz.appName}
-      </Link>
-      <nav>
-        {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} className={path === l.href ? "active" : undefined}>
-            {l.label}
+    <>
+      <a className="skip-link" href="#main" onClick={focusMain}>
+        {s.skip}
+      </a>
+      <header className="topbar">
+        <button
+          ref={menuRef}
+          type="button"
+          className="icon-button"
+          aria-expanded={open}
+          aria-controls="app-sidebar"
+          onClick={() => setOpen(true)}
+        >
+          <IconMenu size={20} />
+          <span className="sr-only">{s.menu}</span>
+        </button>
+        <Link href="/" className="brand">
+          <AiMark size="md" label={false} />
+          <span className="brand-name">{uz.appName}</span>
+        </Link>
+      </header>
+      <div className={open ? "drawer-backdrop open" : "drawer-backdrop"} onClick={() => setOpen(false)} aria-hidden="true" />
+      <div id="app-sidebar" className={open ? "app-sidebar open" : "app-sidebar"}>
+        <div className="sidebar-brand">
+          <Link href="/" className="brand" onClick={() => setOpen(false)}>
+            <AiMark size="md" label={false} />
+            <span className="brand-text">
+              <span className="brand-name">{uz.appName}</span>
+              <span className="brand-sub">{s.brandSub}</span>
+            </span>
           </Link>
-        ))}
-      </nav>
-      <span className="muted small">{user.full_name || user.email}</span>
-      <button
-        type="button"
-        className="link"
-        onClick={async () => {
-          await api.logout().catch(() => undefined);
-          router.replace("/login");
-        }}
-      >
-        {uz.nav.logout}
-      </button>
-    </header>
+          <button ref={closeRef} type="button" className="icon-button drawer-close" onClick={() => setOpen(false)}>
+            <IconClose size={20} />
+            <span className="sr-only">{s.closeMenu}</span>
+          </button>
+        </div>
+        <nav className="side-nav" aria-label={s.navLabel}>
+          {NAV_GROUPS.map((g) => (
+            <div key={g.id} className={`nav-group nav-group-${g.id}`}>
+              <h2 className="nav-group-title" id={`nav-${g.id}`}>
+                {g.letter && <span className="module-letter">{g.letter}</span>}
+                {g.label}
+              </h2>
+              <ul aria-labelledby={`nav-${g.id}`}>
+                {g.items.map((item) => {
+                  const current = isCurrent(item, path, hash);
+                  return (
+                    <li key={`${item.href}#${item.hash ?? ""}`}>
+                      <Link
+                        href={item.hash ? `${item.href}#${item.hash}` : item.href}
+                        className={current ? "nav-link active" : "nav-link"}
+                        aria-current={current ? "page" : undefined}
+                        onClick={(e) => onNavigate(e, item)}
+                      >
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-user">
+          {user ? (
+            <>
+              <span className="avatar" aria-hidden="true">
+                {initials(user)}
+              </span>
+              <span className="user-text">
+                <span className="user-name">{user.full_name || user.email}</span>
+                {user.full_name && <span className="user-email">{user.email}</span>}
+              </span>
+              <button
+                type="button"
+                className="icon-button logout"
+                onClick={async () => {
+                  await api.logout().catch(() => undefined);
+                  router.replace("/login");
+                }}
+              >
+                <IconLogout size={18} />
+                <span className="logout-text">{uz.nav.logout}</span>
+              </button>
+            </>
+          ) : (
+            !userLoading && (
+              <Link href="/login" className="button login-link">
+                {s.login}
+              </Link>
+            )
+          )}
+        </div>
+      </div>
+    </>
   );
 }
 
 export function PageState({ failed }: { failed: boolean }) {
   return (
-    <main className="container">
+    <main className="container page-state">
       {failed ? (
         <p className="error" role="alert">
           {uz.status.unreachable}
         </p>
       ) : (
-        <p className="muted">{uz.status.loading}</p>
+        <p className="muted loading-state" role="status">
+          <AiMark size="md" label={false} />
+          {uz.status.loading}
+        </p>
       )}
     </main>
   );

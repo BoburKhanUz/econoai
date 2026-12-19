@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { ModelBadge } from "@/components/ui/ai";
 import { uz } from "@/i18n/uz";
 import { api, type LlmStatus } from "@/lib/api";
 
@@ -34,7 +35,7 @@ export function LlmStatusPanel() {
       )}
       {data && (
         <>
-          <p className="muted">
+          <p className="muted status-meta">
             {t.routing}: {t.routingModes[data.routing]} · {t.cloud}: {data.cloud_enabled ? t.cloudOn : t.cloudOff}
           </p>
           <ul className="status-list">
@@ -42,7 +43,7 @@ export function LlmStatusPanel() {
               <li key={p.name} data-testid={`llm-${p.name}`} data-state={p.status}>
                 <span className={`dot dot-${p.status === "ok" ? "ok" : p.status === "not_configured" || p.status === "disabled" ? "idle" : "error"}`} aria-hidden />
                 <span className="label">
-                  {p.name} <span className={`badge badge-${p.locality}`}>{p.locality === "local" ? t.local : t.cloudLabel}</span>
+                  {p.name} <ModelBadge locality={p.locality} />
                 </span>
                 <span className="state">{t.states[p.status]}</span>
                 {(p.model || p.detail) && <span className="note">{[p.model, p.detail].filter(Boolean).join(" — ")}</span>}

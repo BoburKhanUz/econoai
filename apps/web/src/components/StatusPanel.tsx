@@ -72,7 +72,7 @@ export function StatusPanel() {
     <section className="card" aria-busy={loading}>
       <header className="card-header">
         <h2>{uz.status.title}</h2>
-        <button type="button" onClick={refresh} disabled={loading}>
+        <button type="button" className="secondary small-button" onClick={refresh} disabled={loading}>
           {loading ? uz.status.loading : uz.status.refresh}
         </button>
       </header>
@@ -88,7 +88,7 @@ export function StatusPanel() {
         ))}
       </ul>
       {status && (
-        <p className="muted">
+        <p className="muted status-meta">
           {uz.status.version}: {status.version} · {status.env}
         </p>
       )}
