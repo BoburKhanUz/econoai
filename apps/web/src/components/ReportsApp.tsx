@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { CheckSummary } from "@/components/CheckSummary";
 import { Highlighted } from "@/components/analysis/RunCard";
+import { AiMark, Caret, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import {
   api,
@@ -39,6 +41,7 @@ type ReviewState = {
   sources: Extract<ReviewEvent, { type: "meta" }>["sources"];
   localOnly: boolean;
   model: string | null;
+  locality: "local" | "cloud" | null;
   check: ReviewCheck | null;
   error: string | null;
   workIds: string[];
@@ -51,6 +54,7 @@ const EMPTY_REVIEW: ReviewState = {
   sources: [],
   localOnly: false,
   model: null,
+  locality: null,
   check: null,
   error: null,
   workIds: [],
@@ -218,7 +222,7 @@ export function ReportsApp() {
               case "meta":
                 return { ...r, sources: e.sources, localOnly: e.local_only };
               case "start":
-                return { ...r, model: `${e.provider} · ${e.model}` };
+                return { ...r, model: `${e.provider} · ${e.model}`, locality: e.locality };
               case "delta":
                 return { ...r, text: r.text + e.text };
               case "done":
@@ -295,7 +299,11 @@ export function ReportsApp() {
     <>
       <AppNav user={user} />
       <main className="container wide">
-        <header>
+        <header className="page-header">
+          <p className="eyebrow">
+            <span className="module-letter">A</span>
+            {uz.shell.moduleA}
+          </p>
           <h1>{t.title}</h1>
           <p className="muted">{t.intro}</p>
         </header>
@@ -383,7 +391,10 @@ export function ReportsApp() {
         </section>
 
         <section className="card" aria-labelledby="review-title">
-          <h2 id="review-title">{t.reviewTitle}</h2>
+          <h2 id="review-title" className="ai-head">
+            <AiMark />
+            {t.reviewTitle}
+          </h2>
           <p className="muted small">{t.reviewIntro}</p>
           <div className="row">
             <input
@@ -399,14 +410,15 @@ export function ReportsApp() {
                 {t.stop}
               </button>
             ) : (
-              <button type="button" disabled={!canReview} onClick={() => void runReview()} data-testid="review-run">
+              <button type="button" className="ai-action" disabled={!canReview} onClick={() => void runReview()} data-testid="review-run">
+                <IconSparkle size={15} />
                 {t.reviewRun}
               </button>
             )}
           </div>
           {!canReview && !review.running && <p className="muted small">{t.reviewNeed}</p>}
-          {review.localOnly && <p className="notice">{uz.analysis.localOnly}</p>}
-          {review.running && !review.text && <p className="muted">{t.reviewWorking}</p>}
+          {review.localOnly && <PrivacyNotice>{uz.analysis.localOnly}</PrivacyNotice>}
+          {review.running && !review.text && <StreamingDots label={t.reviewWorking} />}
           {review.error && (
             <p className="error" role="alert">
               {review.error}
@@ -414,9 +426,14 @@ export function ReportsApp() {
           )}
           {(review.text || review.check) && (
             <div className="interpretation" data-testid="review">
-              {review.model && <p className="muted small">Model: {review.model}</p>}
+              <header className="ai-head">
+                <AiMark />
+                <h3>{t.kind.review}</h3>
+              </header>
+              {review.model && <ModelLine locality={review.locality} text={review.model} />}
               <div className="review-text">
                 <Highlighted text={review.text} unverified={flagged} title={() => t.checkNumbers("")} />
+                {review.running && <Caret />}
               </div>
               {review.sources.length > 0 && (
                 <details className="sources">
