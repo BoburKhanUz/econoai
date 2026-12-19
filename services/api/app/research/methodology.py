@@ -89,6 +89,7 @@ class HypothesisSpec(BaseModel):
     tool: Literal["ols", "panel"]
     entity: str | None = None
     time: str | None = None
+    time_effects: bool = False
 
 
 class HypothesisTestIn(HypothesisSpec):
@@ -108,7 +109,7 @@ def tool_params(h: HypothesisSpec) -> dict[str, Any]:
     x = list(dict.fromkeys([h.x_main, *[c for c in h.controls if c and c != h.x_main]]))
     params: dict[str, Any] = {"y": h.y, "x": x}
     if h.tool == "panel":
-        params.update(entity=h.entity or "", time=h.time or "", model="compare")
+        params.update(entity=h.entity or "", time=h.time or "", model="compare", time_effects=h.time_effects)
     return params
 
 

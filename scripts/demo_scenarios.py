@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the three MVP demo scenarios end to end against the running stack, through the web proxy (stdlib only).
+"""Run the MVP demo scenarios end to end against the running stack, through the web proxy (stdlib only).
 
   1. Tadqiqotchi: topic "O‘zbekistonda inflyatsiya va pul massasi bog‘liqligi" -> (AI query builder) ->
      academic search -> at least 10 works with DOI -> 2 PDFs uploaded, parsed -> 2 cited questions.
@@ -7,17 +7,25 @@
      -> AI interpretation in Uzbek with number check -> republic-level forecast with chart.
   3. Hisobot: DOCX in APA and GOST with the analysis tables, charts and bibliography; optionally rendered
      with LibreOffice to prove it opens (--render).
+  4. Tadqiqot yordamchisi (stage 5): topic proposals from OpenAlex trends (an unreachable OpenAlex is only a
+     warning) -> methodology on the regional panel -> deterministic hypothesis test (panel, FE/RE by Hausman)
+     -> evidence-based recommendations from that run [R] and the saved works [n]; with --deep also a deep
+     research run (LangGraph, worker job) polled until it finishes, and a DOCX with its `research` section.
 
 Every repetition uses a new temporary user (created and deleted with `docker compose exec api python -m
 app.cli`) and deletes everything it uploaded. Datasets are the committed files in demo/; regenerate them
 with scripts/make_demo_data.py. Nothing here is synthetic.
 
 Usage: python3 scripts/demo_scenarios.py [--base http://localhost:3000] [--repeat 3] [--expect-llm]
-                                         [--render] [--out DIR]
+                                         [--render] [--out DIR] [--deep] [--deep-timeout 3600]
   --expect-llm   the configured local model must answer every AI step (query builder, document answers,
-                 interpretation). Without it, an Uzbek "no model" message is accepted for those steps.
+                 interpretation, topics, methodology, recommendations, deep research). Without it, an Uzbek
+                 "no model" message is accepted for those steps. The quality of AI text (citations, numbers)
+                 is reported by the program's check; a failed check is a warning, never hidden.
   --render       convert each DOCX to PDF with LibreOffice (soffice) and check the page count and text.
   --out DIR      keep the DOCX files of the last repetition in DIR.
+  --deep         also run deep research in scenario 4 (several LLM calls; takes long on a CPU-only model).
+  --deep-timeout seconds to wait for the deep research run (default 3600).
 """
 
 import argparse
@@ -42,6 +50,17 @@ REPUBLIC = ROOT / "demo/data/respublika_2010_2025.xlsx"
 PDFS = [ROOT / "demo/docs/pul_massasi_inflyatsiya.pdf", ROOT / "demo/docs/panel_regressiya.pdf"]
 TOPIC = "O‘zbekistonda inflyatsiya va pul massasi bog‘liqligi"
 SEARCH_TEXT = "money supply inflation"
+ASSISTANT_AREA = "O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish"
+ASSISTANT_SEARCH = "regional investment economic growth Uzbekistan"
+ASSISTANT_QUESTION = "Hududlarda aholi jon boshiga investitsiyalar yalpi hududiy mahsulotga qanday ta’sir qiladi?"
+HYPOTHESIS = {
+    "statement": "Aholi jon boshiga investitsiyalar hududlar YHMini oshiradi",
+    "y": "ln_YHM", "x_main": "ln_Investitsiya", "controls": ["Mehnat_ulushi"], "expected_sign": "+",
+    "tool": "panel", "entity": "Hudud", "time": "Yil", "time_effects": True,  # same model as scenario 2
+}
+RECOMMENDATION_QUESTION = "Hududlarda investitsiyalar samaradorligini oshirish uchun qanday choralar ko‘rish mumkin?"
+DEEP_QUESTION = "O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?"
+VERDICTS = ("supported", "opposite", "not_significant")
 QUESTIONS = [
     (0, "Almashinuv tenglamasi M·V = P·Y nimani ifodalaydi?"),
     (1, "Hausman testi nima uchun ishlatiladi?"),
@@ -55,6 +74,8 @@ ap.add_argument("--expect-llm", action="store_true")
 ap.add_argument("--render", action="store_true")
 ap.add_argument("--out", default="")
 ap.add_argument("--parse-timeout", type=int, default=900)
+ap.add_argument("--deep", action="store_true")
+ap.add_argument("--deep-timeout", type=int, default=3600)
 args = ap.parse_args()
 
 
@@ -95,7 +116,16 @@ class Client:
             method="POST",
             headers={"content-type": "application/json", "accept": "text/event-stream"},
         )
-        r = self.opener.open(req, timeout=timeout)
+        try:
+            r = self.opener.open(req, timeout=timeout)
+        except urllib.error.HTTPError as e:
+            # A refusal before the stream starts (JSON detail) becomes an error event, so steps report it.
+            body = e.read().decode(errors="replace")
+            try:
+                detail = json.loads(body).get("detail", body)
+            except (ValueError, AttributeError):
+                detail = body
+            return [("error", {"code": f"http_{e.code}", "message": detail})]
         events, event, data = [], None, []
         for raw in r:
             line = raw.decode().rstrip("\r\n")
@@ -230,6 +260,7 @@ def scenario_economist(c: Client, state: dict) -> None:
     print("Senariy 2 — Iqtisodchi")
     panel = upload_dataset(c, PANEL)
     state["datasets"] = [panel["id"]]
+    state["panel_dataset"] = panel["id"]
     step("panel: 224 rows, 14 regions × 16 years", panel["rows"] == 224, panel["rows"])
     params = {
         "y": "ln_YHM", "x": ["ln_Investitsiya", "Mehnat_ulushi"], "entity": "Hudud", "time": "Yil",
@@ -328,10 +359,195 @@ def scenario_report(c: Client, state: dict, keep: pathlib.Path | None) -> None:
             (keep / f"hisobot_{style}.docx").write_bytes(blob)
 
 
+# --- scenario 4 ------------------------------------------------------------------------------------
+
+
+def report_check(what: str, chk: dict) -> None:
+    """Print the program's check of an AI text; a failed check is a warning (model quality), never hidden."""
+    unverified = chk.get("numbers", {}).get("unverified", [])
+    info(f"{what} check: ok={chk.get('ok')} cited={chk.get('cited')} invalid={chk.get('invalid_markers')} "
+         f"uncited_paragraphs={len(chk.get('paragraphs_without_citation', []))} unverified_numbers={unverified}")
+    if not chk.get("ok"):
+        warn(f"{what}: the program's check flagged the AI text (citations or numbers); shown to the user as such")
+
+
+def assistant_topics(c: Client, state: dict) -> list[str]:
+    """Topic proposals; up to 3 of the OpenAlex works (with DOI) are saved for the recommendations step."""
+    events = c.sse("/api/research/topics", {"area": ASSISTANT_AREA, "search_text": ASSISTANT_SEARCH})
+    last = events[-1] if events else ("", {})
+    if last[0] == "error" and last[1].get("code") in ("source_unavailable", "http_503"):
+        # Network outcome (OpenAlex unreachable or disabled): reported, the rest of the scenario continues.
+        warn(f"topics: OpenAlex unavailable — {last[1].get('message')}")
+        return []
+    query = next((d for e, d in events if e == "query"), None)
+    step("topics: the given English keywords were used (no AI query step)",
+         query is not None and query["llm"] is None and query["search_text"] == ASSISTANT_SEARCH, (query, last))
+    meta = next((d for e, d in events if e == "meta"), None)
+    step("topics: OpenAlex yearly publication counts with provenance", meta is not None
+         and meta["trend"]["provenance"]["source"] == "openalex" and meta["trend"]["years"], last)
+    years = meta["trend"]["years"]
+    step(f"topics: the current year {years[-1]['year']} is marked partial", years[-1]["partial"], years[-1])
+    g = meta["trend"]["growth"]
+    info(f"trend {years[0]['year']}–{years[-1]['year']}: total {meta['trend']['total']} works; growth "
+         + (f"{g['from_year']}→{g['to_year']}: {g['from_count']}→{g['to_count']} ({g['change_pct']:+.1f}%), "
+            "computed by the program" if g else "not computed"))
+    for s in meta["sources"][:5]:
+        w = s["work"]
+        print(f"        [{s['n']}] {w.get('year')}  {w['title'][:70]}  doi:{w.get('doi')}")
+    if not meta["sources"]:
+        warn("topics: OpenAlex returned no works for these keywords")
+        return []
+    done = llm_step("topic proposals streamed with [n] citations", events)
+    if done is not None:
+        text = "".join(d.get("text", "") for e, d in events if e == "delta")
+        info(f"topics ({done['llm']['model']}): {' '.join(text.split())[:240]}")
+        report_check("topics", done["check"])
+    saved = []
+    for src in [x for x in meta["sources"] if x["work"].get("doi")][:3]:
+        status, item, _ = c.call("/api/library", "POST", {"work": src["work"]}, timeout=60)
+        step(f"saved to library: [{src['n']}] {src['work']['title'][:50]}", status in (200, 201), (status, item))
+        state.setdefault("saved", []).append(item["id"])
+        saved.append(item["id"])
+    return saved
+
+
+def assistant_methodology(c: Client, panel_id: str) -> None:
+    status, methods, _ = c.call("/api/research/methods")
+    step("method catalogue: every method has a DOI reference", status == 200 and methods
+         and all(r["doi"] and r["url"].startswith("https://doi.org/") for m in methods for r in m["refs"]), methods)
+    computed = [m["id"] for m in methods if m["available"]]
+    step(f"catalogue: {len(methods)} methods, {len(computed)} computed by EconoAI, the rest marked as not computed",
+         0 < len(computed) < len(methods), computed)
+    status, meth, _ = c.call("/api/research/methodology", "POST",
+                             {"question": ASSISTANT_QUESTION, "dataset_id": panel_id}, timeout=900)
+    if status == 200:
+        ids = {m["id"] for m in methods}
+        step("methodology: methods only from the catalogue, hypotheses with H0/H1",
+             all(m["id"] in ids and m["refs"] for m in meth["methods"])
+             and all(h["h0"].startswith("H0") and h["h1"].startswith("H1") for h in meth["hypotheses"]), meth)
+        step("methodology: answer tied to the uploaded panel", (meth.get("dataset") or {}).get("id") == panel_id,
+             meth.get("dataset"))
+        info(f"methods ({meth['llm']['model']}, attempt {meth['llm']['attempts']}): "
+             + ", ".join(f"{m['id']}{'' if m['available'] else ' (not computed)'}" for m in meth["methods"]))
+        for h in meth["hypotheses"]:
+            info(f"H{h['n']}: {h['statement'][:90]} — {h['y']} ~ {h['x_main']} ({h['expected_sign']}), "
+                 f"testable={h['testable']}")
+        if meth["dropped"]:
+            info(f"dropped from the model's answer: {meth['dropped'][:3]}")
+        if meth["check"]["unverified"]:
+            warn(f"methodology: numbers not in the question or columns: {meth['check']['unverified']}")
+    elif status == 502:
+        # The model answered but its JSON stayed unusable after one repair: a model-quality outcome, reported.
+        warn(f"methodology: model output could not be used ({meth.get('detail') if isinstance(meth, dict) else meth})")
+    elif args.expect_llm:
+        step("methodology answered by the model", False, (status, meth))
+    else:
+        step("methodology, or an Uzbek no-model message", status == 503, (status, meth))
+        info(f"methodology unavailable: {meth.get('detail')}")
+
+
+def assistant_hypothesis(c: Client, panel_id: str) -> int:
+    status, ht, _ = c.call("/api/research/hypotheses/test", "POST", {"dataset_id": panel_id, **HYPOTHESIS},
+                           timeout=180)
+    step("hypothesis test computed by the panel tool (no AI)",
+         status == 200 and ht["run"]["origin"] == "hypothesis" and ht["run"]["tool"] == "panel", (status, ht))
+    v, summary = ht["verdict"], ht["run"]["result"]["summary"]
+    info(ht["h0"])
+    info(ht["h1"])
+    step(f"verdict computed: {v['label']}", v["status"] in VERDICTS, v)
+    hp = summary.get("hausman_p")
+    expected_model = ("fe" if hp < 0.05 else "re") if isinstance(hp, int | float) else "fe"
+    step(f"model chosen by Hausman: {v['model']} (p = {hp})", v["model"] == expected_model, v)
+    table = next(t for t in ht["run"]["result"]["tables"] if t["name"] == f"coefficients_{v['model']}")
+    row = dict(zip(table["columns"], next(r for r in table["rows"] if r[0] == v["term"]), strict=True))
+    same = all(abs(row[k] - v[k]) <= 1e-12 * max(1.0, abs(row[k])) for k in ("coef", "p_value"))
+    step("verdict uses the coefficient and p-value of the computed table", same, (row, v))
+    info(v["explanation"])
+    return ht["run"]["id"]
+
+
+def assistant_recommendations(c: Client, run_id: int, work_ids: list[str]) -> None:
+    events = c.sse("/api/research/recommendations",
+                   {"run_id": run_id, "work_ids": work_ids, "question": RECOMMENDATION_QUESTION})
+    meta = events[0][1] if events and events[0][0] == "meta" else {}
+    step(f"recommendations: based on hypothesis run #{run_id} [R] and {len(work_ids)} saved works [n]",
+         (meta.get("run") or {}).get("id") == run_id and len(meta.get("sources", [])) == len(work_ids), events[:1])
+    done = llm_step("recommendations streamed with [R]/[n] evidence", events)
+    if done is not None:
+        text = "".join(d.get("text", "") for e, d in events if e == "delta")
+        chk = done["check"]
+        info(f"recommendations ({done['llm']['model']}): uses_result={chk['uses_result']}; "
+             f"{' '.join(text.split())[:240]}")
+        report_check("recommendations", chk)
+
+
+def assistant_deep(c: Client, state: dict, keep: pathlib.Path | None) -> None:
+    status, run, _ = c.call("/api/research/deep", "POST", {"question": DEEP_QUESTION})
+    step("deep research queued as a worker job", status == 201 and run.get("status") == "queued", (status, run))
+    state.setdefault("deep_runs", []).append(run["id"])
+    deadline, last, t0 = time.time() + args.deep_timeout, None, time.monotonic()
+    while True:
+        _, d, _ = c.call(f"/api/research/deep/{run['id']}")
+        p = d.get("progress") or {}
+        now = (d["status"], p.get("node"), p.get("revision_round"))
+        if now != last:
+            info(f"{time.monotonic() - t0:5.0f} s  {d['status']}: node={p.get('node')} next={p.get('next')} "
+                 f"sub_questions={len(p.get('sub_questions') or [])} sources={p.get('sources')} "
+                 f"sections={p.get('sections')} round={p.get('revision_round')} failing={p.get('failing_parts')}")
+            last = now
+        if d["status"] in ("done", "failed") or time.time() > deadline:
+            break
+        time.sleep(10)
+    if d["status"] == "failed":
+        no_model = (d.get("error") or "").startswith("Til modeli")
+        step("deep research finished (or the Uzbek no-model message)", no_model and not args.expect_llm, d.get("error"))
+        info(f"deep research stopped without a model (accepted without --expect-llm): {d.get('error')}")
+        return
+    step(f"deep research finished within {args.deep_timeout} s", d["status"] == "done", d["status"])
+    res = d["result"]
+    sources = res["sources"]
+    step(f"deep research: {len(res['sub_questions'])} sub-questions, {len(sources)} sources with provenance",
+         sources and all(s["work"]["provenance"]["source"] for s in sources), res.get("warnings"))
+    step("every source has a DOI or URL", all(s["work"].get("doi") or s["work"].get("url") for s in sources))
+    chk = res["check"]
+    info(f"deep research check: ok={chk['ok']} failed_parts={chk['failed_parts']} rounds={chk['revision_rounds']} "
+         f"invalid={chk['invalid_markers']} unverified_numbers={chk['unverified_numbers']}")
+    if not chk["ok"]:
+        warn(f"deep research: {len(chk['failed_parts'])} part(s) still fail the check after revisions; marked so")
+    spec = {"title": "Chuqur tadqiqot", "author": "EconoAI namoyishi", "style": "apa",
+            "sections": [{"kind": "research", "run_id": run["id"]}]}
+    status, blob, _ = c.call("/api/reports/docx", "POST", spec, timeout=180)
+    ok = status == 200 and isinstance(blob, bytes) and blob[:2] == b"PK"
+    text = re.sub(r"<[^>]+>", "", zipfile.ZipFile(io.BytesIO(blob)).read("word/document.xml").decode()) if ok else ""
+    step("deep research as a DOCX `research` section with the bibliography",
+         ok and "Foydalanilgan adabiyotlar" in text, (status, blob[:200] if isinstance(blob, bytes) else blob))
+    if keep:
+        (keep / "chuqur_tadqiqot.docx").write_bytes(blob)
+
+
+def scenario_assistant(c: Client, state: dict, keep: pathlib.Path | None) -> None:
+    print("Senariy 4 — Tadqiqot yordamchisi")
+    topic_works = assistant_topics(c, state)
+    panel_id = state.get("panel_dataset")
+    if panel_id is None:
+        panel_id = upload_dataset(c, PANEL)["id"]
+        state.setdefault("datasets", []).append(panel_id)
+    assistant_methodology(c, panel_id)
+    run_id = assistant_hypothesis(c, panel_id)
+    # Sources [n] are the topic step's OpenAlex works; without them the recommendations rest on [R] only.
+    assistant_recommendations(c, run_id, topic_works)
+    if args.deep:
+        assistant_deep(c, state, keep)
+    else:
+        info("deep research skipped (add --deep; several minutes on a CPU-only model)")
+
+
 # --- driver ----------------------------------------------------------------------------------------
 
 
 def cleanup(c: Client, state: dict) -> None:
+    for run_id in state.get("deep_runs", []):
+        c.call(f"/api/research/deep/{run_id}", "DELETE")
     for doc_id in state.get("docs", []):
         c.call(f"/api/documents/{doc_id}", "DELETE")
     for ds_id in state.get("datasets", []):
@@ -353,6 +569,7 @@ def run_once(n: int, keep: pathlib.Path | None) -> float:
         scenario_research(c, state)
         scenario_economist(c, state)
         scenario_report(c, state, keep)
+        scenario_assistant(c, state, keep)
     finally:
         cleanup(c, state)
         r = compose_cli("delete-user", "--email", email)

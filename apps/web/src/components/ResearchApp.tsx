@@ -3,6 +3,7 @@
 import { useRef, useSyncExternalStore, type KeyboardEvent } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { DeepResearchTab } from "@/components/research/DeepResearchTab";
 import { MethodologyTab } from "@/components/research/MethodologyTab";
 import { RecommendationsTab } from "@/components/research/RecommendationsTab";
 import { TopicsTab } from "@/components/research/TopicsTab";
@@ -16,6 +17,7 @@ const TABS = [
   { id: "topics", hash: "mavzu", label: t.tabs.topics },
   { id: "methodology", hash: "metodologiya", label: t.tabs.methodology },
   { id: "recommendations", hash: "tavsiyalar", label: t.tabs.recommendations },
+  { id: "deep", hash: "chuqur", label: t.tabs.deep },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -86,6 +88,9 @@ export function ResearchApp() {
         </div>
         <div role="tabpanel" id="panel-recommendations" aria-labelledby="tab-recommendations" hidden={tab !== "recommendations"}>
           <RecommendationsTab />
+        </div>
+        <div role="tabpanel" id="panel-deep" aria-labelledby="tab-deep" hidden={tab !== "deep"}>
+          <DeepResearchTab active={tab === "deep"} />
         </div>
       </main>
     </>

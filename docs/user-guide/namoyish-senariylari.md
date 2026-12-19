@@ -1,14 +1,22 @@
 # Namoyish senariylari (MVP, 2027-01-17)
 
-Uchta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
+To‘rtta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
+1–3-senariylar qabul sinovidan o‘tgan; **4-senariy (5-bosqich) hali qabul sinovidan o‘tmagan** (pastga qarang).
 Ma’lumotlar haqiqiy: SIAT (Statistika agentligi, CC BY 4.0). O‘quv PDF lari namoyish uchun yozilgan va shunday
 belgilangan (qarang: [demo/README.md](../../demo/README.md)).
 
-**Avtomatik tekshiruv.** Uchala senariy brauzersiz, API orqali bajariladi. Har bir takror yangi vaqtinchalik
+**Avtomatik tekshiruv.** Barcha senariylar brauzersiz, API orqali bajariladi. Har bir takror yangi vaqtinchalik
 foydalanuvchi bilan ishlaydi va oxirida hammasini o‘chiradi:
 
 ```bash
 python3 scripts/demo_scenarios.py --repeat 3 --expect-llm --render
+```
+
+Chuqur tadqiqot ham kerak bo‘lsa, `--deep` qo‘shing (CPU dagi lokal modelda uzoq davom etadi; kutish chegarasi
+`--deep-timeout`, default 3600 soniya):
+
+```bash
+python3 scripts/demo_scenarios.py --expect-llm --deep
 ```
 
 **Tayyorgarlik (namoyishdan oldin):**
@@ -103,6 +111,78 @@ uning raqamlari tekshiriladi.
 **Ko‘rsatiladigan nuqta:** natijalar to‘g‘ridan-to‘g‘ri ilmiy hisobot formatiga o‘tadi va bibliografiya APA
 yoki GOST uslubida tayyor bo‘ladi.
 
+## 4-senariy. Tadqiqot yordamchisi (5-bosqich)
+
+> **Holat:** bu senariy hali **qabul sinovidan o‘tmagan** va `scripts/demo_scenarios.py` dagi 4-senariy compose
+> stekida hali ishga tushirilmagan. Namoyishdan oldin kamida bir marta to‘liq bajarib ko‘ring.
+> Chuqur tadqiqot haqiqiy model bilan hali sinalmagan, uning web tabi esa jarayonda.
+
+**Mavzu:** «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish». Ma’lumotlar — 2-senariydagi hududlar
+paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
+
+1. **Tadqiqot** → **Mavzu**:
+   - yo‘nalish: «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish»;
+   - inglizcha kalit so‘zlar: `regional investment economic growth Uzbekistan`;
+   - **Mavzu taklif qilish**.
+
+   Natija: OpenAlex dagi nashrlar soni yillar bo‘yicha (joriy yil «to‘liq emas»), dastur hisoblagan o‘zgarish
+   foizi, eng ko‘p iqtibos olgan ishlar va AI yozgan 3–5 ta mavzu — har bir da’vo [n] bilan, ostida tekshiruv.
+   2–3 ta DOI li manbani **Kutubxonaga saqlash** tugmasi bilan saqlang (3-qadam uchun).
+2. **Metodologiya va gipoteza**:
+   - savol: «Hududlarda aholi jon boshiga investitsiyalar yalpi hududiy mahsulotga qanday ta’sir qiladi?»;
+   - ma’lumotlar to‘plami: `hududlar_panel_2010_2025.xlsx` (2-senariyda yuklangan);
+   - **Metodologiya taklif qilish**.
+
+   Natija: katalogdan 1–3 ta usul (DOI li adabiyot bilan; «EconoAI da hisoblanadi» / «hozircha yo‘q» belgisi),
+   tadqiqot savollari va to‘plam ustunlariga moslangan gipotezalar (H0/H1 bilan). Usullar katalogini ochib,
+   4 ta usul EconoAI da hisoblanmasligini ko‘rsating.
+3. Gipotezani tekshiring. AI taklif qilgan gipoteza mos bo‘lsa, o‘shani oling; aks holda skriptdagi gipoteza:
+
+   | Maydon | Qiymat |
+   |---|---|
+   | Natija (y) | `ln_YHM` |
+   | Asosiy omil (x) | `ln_Investitsiya` |
+   | Model | Panel regressiya (FE/RE, Hausman) |
+   | Obyekt / Vaqt | `Hudud` / `Yil` |
+   | Kutilgan ishora | + |
+   | α | 0,05 |
+
+   **Tekshirish** → dastur panel modelini hisoblaydi, Hausman testi bo‘yicha FE yoki RE ni tanlaydi va xulosa
+   chiqaradi: koeffitsiyent, p-qiymat va «Gipoteza qo‘llab-quvvatlandi / Rad etildi / Tasdiqlanmadi». Xulosani AI
+   emas, dastur chiqarishini ta’kidlang. Natija havolasi orqali uni «Ma’lumot tahlili» sahifasida oching.
+   - Veb sahifadagi «Tekshirish» vaqt effektlarisiz hisoblaydi, 2-senariyda esa ular bor — koeffitsiyentlar farq
+     qiladi. Bu farqni tushuntiring (joriy narxlardagi umumiy o‘sish vaqt effektlarisiz koeffitsiyentga
+     qo‘shiladi). `demo_scenarios.py` 4-senariysi 2-senariydagi modelni (Mehnat_ulushi, vaqt effektlari) API orqali
+     tekshiradi.
+4. **Tavsiyalar**:
+   - tahlil natijasi: 3-qadamdagi gipoteza testi;
+   - masala: «Hududlarda investitsiyalar samaradorligini oshirish uchun qanday choralar ko‘rish mumkin?»;
+   - manbalar: 1-qadamda saqlanganlar;
+   - **Tavsiya yozish**.
+
+   Natija: «Asosiy xulosa», 3–5 ta tavsiya va «Cheklovlar»; har bir band [R] (hisob natijasi) yoki [n] (manba)
+   bilan, ostida tekshiruv (dalilsiz band, natijada yo‘q raqam).
+5. (Ixtiyoriy, oldindan tayyorlang) **Chuqur tadqiqot**: «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga
+   qanday ta’sir qiladi?». Web tabi tayyor bo‘lmaguncha `--deep` bilan skript orqali bajariladi; CPU da bir necha
+   daqiqadan ancha ko‘p olishi mumkin. Natija: kichik savollar, bo‘limlar, har bir qism tekshiruvi va manbalar
+   ro‘yxati; skript uni DOCX hisobotga `research` bo‘limi sifatida ham qo‘shib tekshiradi.
+
+**Kutilgan natija:** mavzu → usul → gipoteza → hisob → tavsiya zanjiri bitta sahifada ko‘rinadi; har bir raqam
+dasturdan yoki OpenAlex dan, har bir da’vo manbaga yoki [R] ga bog‘langan, tasdiqlanmagani belgilangan.
+
+**Muammo bo‘lsa (zaxira yo‘llar):**
+
+| Holat | Nima qilish kerak |
+|---|---|
+| OpenAlex javob bermayapti (internet yo‘q, limit) | 1-qadamni o‘tkazib yuboring — skript buni xato emas, ogohlantirish deb hisoblaydi. Tavsiyalarni manbasiz (faqat [R]) yozdiring |
+| Metodologiya: «Model javobidan … ajratib bo‘lmadi» | Qayta urinib ko‘ring; bo‘lmasa 3-qadamdagi jadval bo‘yicha gipotezani qo‘lda tekshiring (u AI siz ishlaydi) |
+| AI matni tekshiruvdan o‘tmadi (sariq raqam, dalilsiz band) | Yashirmang — bu dasturning tekshiruvi ishlayotganini ko‘rsatadi. Kuchliroq model bilan qayta yozdirish mumkin |
+| Lokal model sekin | Mavzu va tavsiyalarni namoyishdan oldin tayyorlab qo‘ying; chuqur tadqiqotni oldindan ishga tushiring |
+| Chuqur tadqiqot «failed» | Xato xabari o‘zbekcha; savolni aniqroq yozib qayta ishga tushiring. Namoyishda bu qadam ixtiyoriy |
+
+**Ko‘rsatiladigan nuqta:** AI taklif qiladi (mavzu, usul, gipoteza, matn), dastur hisoblaydi va tekshiradi
+(nashrlar soni, koeffitsiyent, p-qiymat, xulosa, iqtiboslar).
+
 ---
 
 ## Qabul mezonlari va oxirgi tekshiruv natijasi
@@ -110,5 +190,6 @@ yoki GOST uslubida tayyor bo‘ladi.
 | Mezon | Holat |
 |---|---|
 | DOCX Word/LibreOffice da to‘g‘ri ochiladi | LibreOffice da tekshirildi (`--render`, PDF ga aylantirish). Microsoft Word da **sinalmagan** |
-| 3 ta senariy boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
+| 1–3-senariylar boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
+| 4-senariy (Tadqiqot yordamchisi) | ⏳ **sinalmagan**: skript yozilgan, compose stekida hali ishga tushirilmagan. Alohida qismlari: metodologiya, gipoteza testi va tavsiyalar `gemma4:e4b` (CPU) bilan smoke testda o‘tgan; mavzu — OpenAlex dan ma’lumot olish jonli tekshirilgan; chuqur tadqiqot haqiqiy model bilan sinalmagan |
 | Kichik model (`qwen2.5:0.5b`) bilan | ❌ hujjat javoblarida [n] iqtibos bermaydi — namoyish uchun yaramaydi (faqat CI texnik sinovi uchun) |
