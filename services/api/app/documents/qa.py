@@ -1,0 +1,242 @@
+"""Question answering over the user's documents with numbered citations (not persisted in the MVP).
+
+Flow: hybrid retrieval -> numbered sources [n] (title, section, page) -> routed LLM stream.
+Privacy (ADR-009/011): a confidential document among the sources, or sensitive data in the question,
+makes the request local-only. The LLM is told to cite [n]; which [n] it actually used is checked in code.
+"""
+
+import asyncio
+import logging
+import re
+import time
+import uuid
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.chat import prompts as chat_prompts
+from app.chat.sse import SSE_PING, sse_event
+from app.db.models import Document
+from app.documents.embeddings import EmbeddingError, OllamaEmbedder
+from app.documents.service import DocumentError, Retrieved, retrieve
+from app.llm.privacy import detect_sensitive
+from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route, stream_routed
+from app.llm.runtime import LLMRuntime
+from app.llm.types import ChatChunk, LLMError, Message
+
+log = logging.getLogger(__name__)
+KEEPALIVE_SECONDS = 15.0
+EXCERPT_CHARS = 300
+_END = object()
+_CITE = re.compile(r"\[(\d{1,2})\]")
+
+SYSTEM_PROMPT = """Siz EconoAI hujjat tahlili yordamchisisiz. Foydalanuvchi yuklagan hujjatlardan olingan
+raqamlangan parchalar ([1], [2], ...) asosida savolga javob berasiz.
+
+Qoidalar:
+1. Faqat berilgan parchalardagi ma’lumotdan foydalaning. Umumiy bilimingizdan fakt qo‘shmang.
+2. Har bir da’vo yoki raqamdan keyin manba raqamini kvadrat qavsda yozing, masalan: «... o‘sdi [2].»
+3. Raqamlarni parchadagidek aynan keltiring; o‘zingiz hisoblamang va o‘ylab topmang.
+4. Parchalarda javob bo‘lmasa, «Yuklangan hujjatlarda bu savolga javob topilmadi» deb ayting.
+5. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin yozuvida) qisqa va aniq javob bering."""
+
+NO_DOCS = "Savol berish uchun avval PDF yuklang va tahlil tugashini kuting."
+NO_MATCH = "Yuklangan hujjatlarda bu savolga mos parcha topilmadi. Savolni boshqa so‘zlar bilan bering."
+
+
+def page_label(r: Retrieved) -> str:
+    if r.page_from is None:
+        return ""
+    if r.page_to is None or r.page_to == r.page_from:
+        return f"{r.page_from}-bet"
+    return f"{r.page_from}–{r.page_to}-betlar"
+
+
+def source_out(n: int, r: Retrieved) -> dict[str, Any]:
+    excerpt = r.content if len(r.content) <= EXCERPT_CHARS else r.content[:EXCERPT_CHARS].rstrip() + "…"
+    return {
+        "n": n,
+        "document_id": str(r.document_id),
+        "document_title": r.document_title,
+        "heading": r.heading,
+        "page_from": r.page_from,
+        "page_to": r.page_to,
+        "page_label": page_label(r),
+        "kind": r.kind,
+        "excerpt": excerpt,
+    }
+
+
+def build_messages(question: str, hits: list[Retrieved]) -> list[Message]:
+    parts = []
+    for n, r in enumerate(hits, 1):
+        where = ", ".join(
+            x for x in (f"«{r.document_title}»", r.heading and f"bo‘lim: {r.heading}", page_label(r)) if x
+        )
+        parts.append(f"[{n}] {where}\n{r.content}")
+    user = "Parchalar:\n\n" + "\n\n".join(parts) + f"\n\nSavol: {question}"
+    return [Message("system", SYSTEM_PROMPT), Message("user", user)]
+
+
+def cited_numbers(answer: str, n_sources: int) -> list[int]:
+    return sorted({int(m) for m in _CITE.findall(answer) if 1 <= int(m) <= n_sources})
+
+
+@dataclass
+class Ask:
+    question: str
+    sources: list[dict[str, Any]]
+    messages: list[Message]
+    plan: RoutePlan | None
+    findings: list[str]
+    retrieval: str  # hybrid | fulltext
+    notes: list[str] = field(default_factory=list)
+
+
+def prepare_ask(
+    db: Session,
+    runtime: LLMRuntime,
+    user_id: int,
+    question: str,
+    document_ids: list[uuid.UUID] | None,
+    k: int,
+    embedder: OllamaEmbedder | None,
+) -> Ask:
+    question = question.strip()
+    if len(question) < 2:
+        raise DocumentError(422, "Savol bo‘sh bo‘lmasligi kerak.")
+    stmt = select(Document).where(Document.user_id == user_id, Document.status == "ready")
+    if document_ids:
+        stmt = stmt.where(Document.id.in_(document_ids))
+    docs = list(db.scalars(stmt))
+    if document_ids and len(docs) != len(set(document_ids)):
+        raise DocumentError(404, "Ba’zi hujjatlar topilmadi yoki hali tayyor emas.")
+    if not docs:
+        raise DocumentError(409, NO_DOCS)
+    notes: list[str] = []
+    retrieval = "hybrid" if embedder is not None else "fulltext"
+    try:
+        hits = retrieve(db, docs, question, k, embedder)
+    except EmbeddingError as e:
+        log.warning("documents.ask: embeddings unavailable, full-text only: %s", e)
+        notes.append("Embedding modeli javob bermadi — faqat matnli qidiruv ishlatildi.")
+        retrieval = "fulltext"
+        hits = retrieve(db, docs, question, k, None)
+    findings = detect_sensitive(question)
+    confidential = {d.id for d in docs if d.confidential}
+    plan = None
+    if hits:
+        plan = plan_route(
+            runtime.providers,
+            runtime.settings,
+            runtime.book,
+            conversation_local_only=any(h.document_id in confidential for h in hits),
+            sensitive_detected=bool(findings),
+        )
+    return Ask(
+        question=question,
+        sources=[source_out(n, h) for n, h in enumerate(hits, 1)],
+        messages=build_messages(question, hits) if hits else [],
+        plan=plan,
+        findings=[f.label_uz for f in findings],
+        retrieval=retrieval,
+        notes=notes,
+    )
+
+
+async def stream_ask(ask: Ask, runtime: LLMRuntime) -> AsyncIterator[str]:
+    started_at = time.monotonic()
+    yield sse_event(
+        "meta",
+        {
+            "sources": ask.sources,
+            "retrieval": ask.retrieval,
+            "notes": ask.notes,
+            "route_reason": ask.plan.reason if ask.plan else None,
+            "local_only": ask.plan.local_only if ask.plan else None,
+            "privacy_findings": ask.findings,
+            "persisted": False,
+        },
+    )
+    if ask.plan is None:  # nothing relevant retrieved: answer deterministically, no LLM call
+        yield sse_event("delta", {"text": NO_MATCH})
+        yield sse_event("done", {"cited": [], "no_sources": True, "latency_ms": 0})
+        return
+    plan = ask.plan
+    queue: asyncio.Queue[Any] = asyncio.Queue()
+
+    async def produce() -> None:
+        try:
+            async for item in stream_routed(plan, ask.messages, runtime.params(), runtime.book):
+                queue.put_nowait(item)
+        except Exception as e:  # noqa: BLE001 - forwarded to the consumer, which reports it
+            queue.put_nowait(e)
+            return
+        queue.put_nowait(_END)
+
+    task = asyncio.create_task(produce())
+    text: list[str] = []
+    tokens: dict[str, int | None] = {"input_tokens": None, "output_tokens": None}
+    try:
+        while True:
+            try:
+                item = await asyncio.wait_for(queue.get(), timeout=KEEPALIVE_SECONDS)
+            except TimeoutError:
+                yield SSE_PING
+                continue
+            if item is _END:
+                break
+            if isinstance(item, Started):
+                yield sse_event(
+                    "start",
+                    {
+                        "provider": item.provider.name,
+                        "model": item.provider.model,
+                        "locality": item.provider.locality,
+                        "skipped": [{"provider": e.provider, "kind": e.kind} for e in item.skipped],
+                    },
+                )
+            elif isinstance(item, ChatChunk):
+                for key in tokens:
+                    if getattr(item, key) is not None:
+                        tokens[key] = getattr(item, key)
+                if item.text:
+                    text.append(item.text)
+                    yield sse_event("delta", {"text": item.text})
+            elif isinstance(item, NoProviderAvailable):
+                code, message = chat_prompts.no_provider_message(
+                    item.plan.local_only, [(e.provider, e.kind) for e in item.errors]
+                )
+                yield sse_event("error", {"code": code, "message": message})
+                return
+            elif isinstance(item, LLMError):
+                yield sse_event(
+                    "error",
+                    {
+                        "code": "stream_interrupted",
+                        "message": f"Javob uzilib qoldi ({item.provider}: "
+                        f"{chat_prompts.ERROR_KIND_UZ.get(item.kind, item.kind)}).",
+                    },
+                )
+                return
+            else:
+                log.exception("documents.ask: unexpected error", exc_info=item)
+                yield sse_event("error", {"code": "internal", "message": "Ichki xatolik yuz berdi."})
+                return
+        answer = "".join(text)
+        cited = cited_numbers(answer, len(ask.sources))
+        yield sse_event(
+            "done",
+            {
+                "cited": cited,
+                "uncited": not cited,
+                "no_sources": False,
+                "latency_ms": int((time.monotonic() - started_at) * 1000),
+                **tokens,
+            },
+        )
+    finally:
+        task.cancel()

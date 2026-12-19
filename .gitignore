@@ -1,0 +1,32 @@
+# Secrets — never commit (repository is public)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+.next/
+
+# Spike artefacts that may contain third-party text or local model output
+spikes/**/pdfs/
+spikes/**/md/
+spikes/**/*.pdf
+# spike 5 results are committed (model answers to the fixed prompts only; no keys, no personal data)
+spikes/05_llm_eval/results/*.tmp
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Local document storage (uploaded PDFs; STORAGE_DIR default ./data)
+services/api/data/

@@ -1,0 +1,37 @@
+{
+  "note": "Short passages written for this spike (no third-party text). Queries are Uzbek; passages are uz/ru/en to test cross-lingual retrieval. 'd*' are distractors on nearby topics.",
+  "passages": {
+    "p01": {"lang": "uz", "text": "Markaziy bank asosiy stavkani oshirganda kreditlar qimmatlashadi, bu esa iste’mol va investitsiya talabini pasaytirib, inflyatsiyani jilovlashga yordam beradi."},
+    "p02": {"lang": "uz", "text": "Pul o‘tkazmalari ko‘plab uy xo‘jaliklari uchun asosiy daromad manbai bo‘lib, ularning iste’mol xarajatlari va ta’limga sarflarini oshiradi."},
+    "p03": {"lang": "uz", "text": "Qishloq xo‘jaligida tomchilatib sug‘orish texnologiyasi suv sarfini kamaytiradi va hosildorlikni oshiradi."},
+    "p04": {"lang": "uz", "text": "Hududlar o‘rtasidagi daromad tafovuti aholi jon boshiga to‘g‘ri keladigan yalpi hududiy mahsulot orqali o‘lchanadi."},
+    "p05": {"lang": "ru", "text": "Теневая экономика снижает налоговые поступления в бюджет и искажает официальную статистику занятости."},
+    "p06": {"lang": "ru", "text": "Девальвация национальной валюты удорожает импорт и через эффект переноса валютного курса повышает потребительские цены."},
+    "p07": {"lang": "ru", "text": "Модель с фиксированными эффектами учитывает ненаблюдаемые, постоянные во времени различия между регионами."},
+    "p08": {"lang": "ru", "text": "Рост производительности труда в промышленности связан с модернизацией оборудования и обучением работников."},
+    "p09": {"lang": "en", "text": "Foreign direct investment can transfer technology and management practices, raising productivity in host-country firms."},
+    "p10": {"lang": "en", "text": "A unit root test such as the augmented Dickey-Fuller test checks whether a time series is non-stationary."},
+    "p11": {"lang": "en", "text": "Youth unemployment is often higher than overall unemployment because young workers lack experience and networks."},
+    "p12": {"lang": "en", "text": "Digital payment systems lower transaction costs and expand access to financial services for unbanked households."},
+    "d01": {"lang": "uz", "text": "Davlat byudjeti taqchilligi davlat qarzini oshirishi va kelajakda soliq yukini kuchaytirishi mumkin."},
+    "d02": {"lang": "ru", "text": "Экспорт хлопка исторически был важным источником валютной выручки в Центральной Азии."},
+    "d03": {"lang": "en", "text": "Correlation between two variables does not by itself establish a causal relationship."},
+    "d04": {"lang": "uz", "text": "Turizm sohasining rivojlanishi xizmatlar eksportini va mahalliy bandlikni oshiradi."},
+    "d05": {"lang": "ru", "text": "Банковские депозиты населения растут при положительных реальных процентных ставках."},
+    "d06": {"lang": "en", "text": "Panel datasets combine cross-sectional and time-series dimensions, observing many units over several periods."}
+  },
+  "queries": [
+    {"q": "Foiz stavkasi oshirilsa inflyatsiyaga qanday ta’sir qiladi?", "relevant": "p01"},
+    {"q": "Migrantlar yuboradigan pullar oilalar iste’moliga ta’siri", "relevant": "p02"},
+    {"q": "Sug‘orishda suvni tejash texnologiyalari", "relevant": "p03"},
+    {"q": "Viloyatlar o‘rtasidagi daromad notengligini qanday o‘lchash mumkin?", "relevant": "p04"},
+    {"q": "Yashirin iqtisodiyotning soliq tushumlariga ta’siri", "relevant": "p05"},
+    {"q": "Milliy valyuta qadrsizlanishi narxlarga qanday ta’sir qiladi?", "relevant": "p06"},
+    {"q": "Fixed effects modeli nimani hisobga oladi?", "relevant": "p07"},
+    {"q": "Sanoatda mehnat unumdorligini oshirish omillari", "relevant": "p08"},
+    {"q": "To‘g‘ridan-to‘g‘ri xorijiy investitsiyalar va texnologiya transferi", "relevant": "p09"},
+    {"q": "Vaqt qatori statsionarligini tekshirish testi", "relevant": "p10"},
+    {"q": "Nega yoshlar orasida ishsizlik yuqori?", "relevant": "p11"},
+    {"q": "Raqamli to‘lovlar va moliyaviy xizmatlardan foydalanish imkoniyati", "relevant": "p12"}
+  ]
+}

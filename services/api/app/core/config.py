@@ -1,0 +1,104 @@
+"""Application settings, read from environment variables (see repository .env.example).
+
+No model name is hard-coded anywhere (ADR-002, ADR-010): an empty model means the
+provider is `not_configured` and is never called.
+"""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+RoutingMode = Literal["local_first", "local_only", "cloud_first"]
+ThinkMode = Literal["off", "on", "model_default"]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    app_env: str = Field(default="local", description="local | test | server")
+    log_level: str = "INFO"
+    database_url: str = Field(
+        default="postgresql+psycopg://econoai:econoai@localhost:5432/econoai",
+        description="SQLAlchemy URL; psycopg 3 driver",
+    )
+    worker_poll_seconds: float = 1.0
+    worker_stale_job_seconds: int = 600
+    worker_heartbeat_fresh_seconds: int = 30
+
+    # --- Auth ---
+    auth_cookie_name: str = "econoai_session"
+    auth_cookie_secure: bool = Field(default=False, description="true on a server behind HTTPS")
+    auth_session_days: int = 14
+    # Registration is closed unless a shared invitation code is set (users are otherwise created via CLI).
+    auth_registration_code: SecretStr = SecretStr("")
+    auth_max_failed_logins: int = 5
+    auth_lockout_minutes: int = 15
+
+    # --- LLM: local (Ollama native API) ---
+    llm_ollama_base_url: str = "http://localhost:11434"
+    llm_ollama_model: str = ""
+    llm_ollama_max_context: int = 8192
+    # Reasoning ("thinking") models (e.g. qwen3.x) think by default: slow, and with a token limit the
+    # visible answer can come back empty (Spike 5). "off" is safe for every model; "on" fails on models
+    # without thinking support.
+    llm_ollama_think: ThinkMode = "off"
+
+    # --- LLM: cloud (sent nowhere unless LLM_CLOUD_ENABLED=true) ---
+    llm_cloud_enabled: bool = False
+    llm_cloud_order: str = Field(default="anthropic,openai", description="fallback order of cloud adapters")
+    llm_openai_base_url: str = "https://api.openai.com/v1"
+    llm_openai_api_key: SecretStr = SecretStr("")
+    llm_openai_model: str = ""
+    llm_openai_max_context: int = 128000
+    llm_anthropic_base_url: str = "https://api.anthropic.com"
+    llm_anthropic_api_key: SecretStr = SecretStr("")
+    llm_anthropic_model: str = ""
+    llm_anthropic_max_context: int = 200000
+
+    # --- LLM: routing and generation ---
+    llm_routing: RoutingMode = "local_first"
+    llm_temperature: float | None = Field(default=None, description="empty = provider default")
+    llm_max_output_tokens: int = 2048
+    llm_connect_timeout_seconds: float = 5.0
+    llm_read_timeout_seconds: float = 120.0
+    llm_health_ttl_seconds: float = 30.0
+    llm_failure_cooldown_seconds: float = 60.0
+
+    # --- Academic search connectors (ADR-006, stage 2) ---
+    search_sources: str = Field(
+        default="openalex,crossref,arxiv,semantic_scholar,scopus",
+        description="comma-separated sources for POST /api/search; unconfigured ones report not_configured",
+    )
+    search_timeout_seconds: float = 20.0
+    search_cache_ttl_hours: float = 72.0
+    worldbank_cache_ttl_hours: float = 168
+    search_user_agent: str = "EconoAI/0.1 (research prototype)"
+    openalex_api_key: SecretStr = SecretStr("")
+    crossref_mailto: str = Field(default="", description="contact address for Crossref polite pool")
+    semantic_scholar_api_key: SecretStr = SecretStr("")
+    scopus_api_key: SecretStr = SecretStr("")
+    scopus_insttoken: SecretStr = SecretStr("")
+
+    # --- Documents (stage 2, ADR-011) ---
+    storage_dir: str = Field(default="./data", description="uploaded files live under <storage_dir>/uploads")
+    upload_max_mb: int = 50
+    docs_ocr_enabled: bool = Field(default=False, description="OCR for scanned pages (beta, slow; ADR-011)")
+    docs_chunk_chars: int = 1500
+    docs_chunk_overlap_chars: int = 200
+    docs_retrieval_k: int = 6
+    # Embeddings always run on the local Ollama server (never a cloud API). Empty model = no vectors;
+    # document questions then use full-text search only. Spike 5 recommendation: bge-m3 (ADR-010).
+    embedding_model: str = ""
+    embedding_base_url: str = Field(default="", description="empty = LLM_OLLAMA_BASE_URL")
+    embedding_batch_size: int = 16
+
+    # --- Chat ---
+    chat_history_messages: int = 20
+    chat_max_message_chars: int = 8000
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

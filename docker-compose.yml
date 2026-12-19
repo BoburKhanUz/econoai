@@ -1,0 +1,141 @@
+# EconoAI — local stack (ADR-007). Usage: cp .env.example .env  (set POSTGRES_PASSWORD), then
+#   docker compose up -d --build
+#   docker compose exec api python -m app.cli create-user --email you@example.uz   (first user)
+# Web: http://localhost:3000   API docs: http://localhost:8000/api/docs
+name: econoai
+
+x-db-url: &db-url "postgresql+psycopg://${POSTGRES_USER:-econoai}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-econoai}"
+
+# Settings shared by api and worker. Only the variables listed here reach the containers.
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:-local}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: *db-url
+  AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+  AUTH_REGISTRATION_CODE: ${AUTH_REGISTRATION_CODE:-}
+  # Local model. Default: Ollama installed natively on the host (best for the GPU).
+  # With `--profile ollama` set LLM_OLLAMA_BASE_URL=http://ollama:11434 in .env.
+  LLM_OLLAMA_BASE_URL: ${LLM_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+  LLM_OLLAMA_MODEL: ${LLM_OLLAMA_MODEL:-}
+  LLM_OLLAMA_MAX_CONTEXT: ${LLM_OLLAMA_MAX_CONTEXT:-8192}
+  LLM_OLLAMA_THINK: ${LLM_OLLAMA_THINK:-off}
+  # Cloud APIs: nothing is sent unless LLM_CLOUD_ENABLED=true (and never for confidential chats).
+  LLM_CLOUD_ENABLED: ${LLM_CLOUD_ENABLED:-false}
+  LLM_CLOUD_ORDER: ${LLM_CLOUD_ORDER:-anthropic,openai}
+  LLM_ROUTING: ${LLM_ROUTING:-local_first}
+  LLM_OPENAI_API_KEY: ${LLM_OPENAI_API_KEY:-}
+  LLM_OPENAI_MODEL: ${LLM_OPENAI_MODEL:-}
+  LLM_OPENAI_BASE_URL: ${LLM_OPENAI_BASE_URL:-https://api.openai.com/v1}
+  LLM_ANTHROPIC_API_KEY: ${LLM_ANTHROPIC_API_KEY:-}
+  LLM_ANTHROPIC_MODEL: ${LLM_ANTHROPIC_MODEL:-}
+  LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-2048}
+  # Academic search connectors (keys optional; missing key = not_configured).
+  SEARCH_SOURCES: ${SEARCH_SOURCES:-openalex,crossref,arxiv,semantic_scholar,scopus}
+  SEARCH_CACHE_TTL_HOURS: ${SEARCH_CACHE_TTL_HOURS:-72}
+  OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
+  CROSSREF_MAILTO: ${CROSSREF_MAILTO:-}
+  SEMANTIC_SCHOLAR_API_KEY: ${SEMANTIC_SCHOLAR_API_KEY:-}
+  SCOPUS_API_KEY: ${SCOPUS_API_KEY:-}
+  SCOPUS_INSTTOKEN: ${SCOPUS_INSTTOKEN:-}
+  # Documents (ADR-011): uploads live in the shared `appdata` volume; parsing runs in the worker.
+  UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-50}
+  DOCS_OCR_ENABLED: ${DOCS_OCR_ENABLED:-false}
+  DOCS_RETRIEVAL_K: ${DOCS_RETRIEVAL_K:-6}
+  # Embeddings only through the local Ollama (empty = full-text search only). Recommended: bge-m3 (ADR-010).
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+  EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+  # Data analysis (ADR-012/013): World Bank WDI import cache in PostgreSQL (hours).
+  WORLDBANK_CACHE_TTL_HOURS: ${WORLDBANK_CACHE_TTL_HOURS:-168}
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-econoai}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-econoai}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: ./services/api
+    image: econoai-api:local
+    environment: *app-env
+    volumes:
+      - appdata:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # reach a natively installed Ollama on Linux
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    # Same Dockerfile with the `docs` extra (Docling + CPU torch). Docling layout/table models are
+    # downloaded on the first parse into /data/hf-cache and kept in the volume.
+    build:
+      context: ./services/api
+      args:
+        EXTRAS: docs
+    image: econoai-worker:local
+    command: ["python", "-m", "app.worker"]
+    environment: *app-env
+    volumes:
+      - appdata:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      api:
+        condition: service_healthy  # api runs migrations before it becomes healthy
+    restart: unless-stopped
+
+  web:
+    build: ./apps/web
+    image: econoai-web:local
+    environment:
+      API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  # Optional CPU Ollama in a container: `docker compose --profile ollama up -d`, then
+  #   docker compose exec ollama ollama pull <model>
+  # For the GPU, a native Ollama install on the host is simpler (see services/api/README.md).
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  appdata:
+  ollama-models:

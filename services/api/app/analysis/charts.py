@@ -1,0 +1,264 @@
+"""Server-side charts (matplotlib: SVG for the web, PNG for DOCX) drawn only from a stored AnalysisResult
+(+ the dataset for scatter).
+
+The same figure is used by the DOCX report (stage 4), so a chart in the UI and in a report is identical.
+Static images: light surface, validated categorical slots 1–3, blue↔gray↔red diverging scale; identity is
+never colour-only (legend + direct labels), and the result tables in the UI are the table view.
+"""
+
+import io
+import math
+from collections.abc import Callable
+from typing import Any, Literal
+
+import matplotlib
+
+matplotlib.use("Agg")
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
+
+from app.analysis.types import AnalysisResult, Table  # noqa: E402
+
+TEXT = "#191919"
+TEXT_2 = "#666666"
+GRID = "#e5e5e5"
+SURFACE = "#ffffff"
+SERIES = ["#257de0", "#f47230", "#00b894"]  # slots 1–3 (validated all-pairs, light)
+DIVERGING = LinearSegmentedColormap.from_list("econoai_div", ["#1757ac", "#efefef", "#dc3c3d"])
+MODEL_LABELS = {"pooled": "Pooled OLS", "fe": "Fixed effects", "re": "Random effects"}
+
+matplotlib.rcParams.update(
+    {
+        "svg.fonttype": "none",  # keep text as text (selectable, small files)
+        "svg.hashsalt": "econoai",  # deterministic element ids
+        "font.family": "sans-serif",
+        "font.size": 10,
+        "text.color": TEXT,
+        "axes.labelcolor": TEXT_2,
+        "axes.edgecolor": GRID,
+        "xtick.color": TEXT_2,
+        "ytick.color": TEXT_2,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    }
+)
+
+
+ChartFormat = Literal["svg", "png"]
+
+
+class NoChart(Exception):
+    """This result has nothing to draw (e.g. descriptive statistics)."""
+
+
+def _figure(width: float = 7.5, height: float = 4.2) -> tuple[Figure, Any]:
+    fig = Figure(figsize=(width, height), facecolor=SURFACE)
+    ax = fig.add_subplot()
+    ax.set_facecolor(SURFACE)
+    ax.grid(True, axis="y", color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    return fig, ax
+
+
+def _encode(fig: Figure, fmt: ChartFormat) -> bytes:
+    fig.tight_layout()
+    buf = io.BytesIO()
+    if fmt == "png":  # raster for DOCX reports: same figure, 200 dpi
+        fig.savefig(buf, format="png", dpi=200, metadata={"Software": "EconoAI"})
+    else:
+        fig.savefig(buf, format="svg", metadata={"Date": None, "Creator": "EconoAI"})
+    return buf.getvalue()
+
+
+def _table(r: AnalysisResult, name: str) -> Table | None:
+    return next((t for t in r.tables if t.name == name), None)
+
+
+def _num(v: Any) -> float:
+    return float("nan") if v is None else float(v)
+
+
+def _tick_positions(n: int, max_ticks: int = 12) -> list[int]:
+    step = max(1, math.ceil(n / max_ticks))
+    return list(range(0, n, step))
+
+
+def forecast_chart(r: AnalysisResult) -> Figure:
+    hist = next((s for s in r.series if s.name == "history"), None)
+    fc = next((s for s in r.series if s.name == "forecast"), None)
+    if hist is None or fc is None:
+        raise NoChart
+    labels = [str(x) for x in hist.x] + [str(x) for x in fc.x]
+    xh = np.arange(len(hist.x))
+    xf = np.arange(len(hist.x), len(labels))
+    fig, ax = _figure()
+    conf = r.summary.get("confidence") or 0.95
+    ax.fill_between(
+        xf,
+        [_num(v) for v in fc.lower or []],
+        [_num(v) for v in fc.upper or []],
+        color=SERIES[1],
+        alpha=0.18,
+        linewidth=0,
+        label=f"{round(conf * 100)}% ishonch oralig‘i",
+    )
+    ax.plot(xh, [_num(v) for v in hist.y], color=SERIES[0], linewidth=2, label="Haqiqiy qiymatlar")
+    # connect the last observed point to the first forecast so the line reads as continuous
+    ax.plot(
+        np.concatenate([[xh[-1]], xf]),
+        [_num(hist.y[-1])] + [_num(v) for v in fc.y],
+        color=SERIES[1],
+        linewidth=2,
+        linestyle="--",
+        marker="o",
+        markersize=4,
+        label=f"Prognoz — {r.summary.get('model', '')}",
+    )
+    ax.axvline(xh[-1], color=TEXT_2, linewidth=0.8, linestyle=":")
+    ticks = _tick_positions(len(labels))
+    ax.set_xticks(ticks, [labels[i] for i in ticks], rotation=0 if len(labels) <= 14 else 45)
+    ax.legend(frameon=False, loc="best", fontsize=9)
+    ax.set_title("Prognoz va ishonch oralig‘i", loc="left", fontsize=11, color=TEXT)
+    return fig
+
+
+def coefficient_chart(r: AnalysisResult) -> Figure:
+    tables = [t for t in r.tables if t.name.startswith("coefficients")]
+    if not tables:
+        raise NoChart
+    terms = [row[0] for row in tables[0].rows if row[0] != "const"]
+    if not terms:
+        raise NoChart
+    fig, ax = _figure(height=max(2.6, 0.55 * len(terms) * max(1, len(tables)) + 1.2))
+    ax.grid(False)
+    ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+    offsets = np.linspace(-0.25, 0.25, len(tables)) if len(tables) > 1 else [0.0]
+    for i, (t, off) in enumerate(zip(tables, offsets, strict=True)):
+        rows = {row[0]: row for row in t.rows}
+        kind = t.name.removeprefix("coefficients").lstrip("_") or "ols"
+        ys, coefs, lows, highs = [], [], [], []
+        for j, term in enumerate(terms):
+            row = rows.get(term)
+            if row is None:
+                continue
+            ys.append(j + off)
+            coefs.append(_num(row[1]))
+            lows.append(_num(row[5]))
+            highs.append(_num(row[6]))
+        color = SERIES[i % len(SERIES)]
+        ax.hlines(ys, lows, highs, color=color, linewidth=2)
+        ax.plot(
+            coefs,
+            ys,
+            "o",
+            color=color,
+            markersize=8,
+            markeredgecolor=SURFACE,
+            markeredgewidth=2,
+            label=MODEL_LABELS.get(kind, "OLS"),
+        )
+    ax.axvline(0, color=TEXT_2, linewidth=1)
+    ax.set_yticks(range(len(terms)), terms)
+    ax.invert_yaxis()
+    ax.set_xlabel("Koeffitsient va 95% ishonch oralig‘i")
+    if len(tables) > 1:
+        ax.legend(frameon=False, fontsize=9, loc="best")
+    ax.set_title("Regressiya koeffitsientlari", loc="left", fontsize=11, color=TEXT)
+    return fig
+
+
+def scatter_chart(r: AnalysisResult, params: dict[str, Any], frame: pd.DataFrame) -> Figure:
+    """y vs the single regressor with the fitted line from the stored coefficients."""
+    x_name, y_name = params["x"][0], params["y"]
+    coefs = {
+        row[0]: row[1] for row in (_table(r, "coefficients") or Table(name="", columns=[], rows=[])).rows
+    }
+    data = frame[[x_name, y_name]].apply(pd.to_numeric, errors="coerce").dropna()
+    if data.empty or x_name not in coefs:
+        raise NoChart
+    y = np.log(data[y_name]) if params.get("log_y") else data[y_name]
+    fig, ax = _figure()
+    ax.grid(True, axis="both", color=GRID, linewidth=0.8)
+    ax.scatter(data[x_name], y, s=36, color=SERIES[0], edgecolors=SURFACE, linewidths=1.5, label="Kuzatuvlar")
+    xs = np.linspace(data[x_name].min(), data[x_name].max(), 50)
+    ax.plot(
+        xs,
+        (coefs.get("const") or 0.0) + coefs[x_name] * xs,
+        color=SERIES[1],
+        linewidth=2,
+        label="OLS chizig‘i",
+    )
+    ax.set_xlabel(x_name)
+    ax.set_ylabel(f"log({y_name})" if params.get("log_y") else y_name)
+    ax.legend(frameon=False, fontsize=9, loc="best")
+    ax.set_title(f"{y_name} va {x_name}", loc="left", fontsize=11, color=TEXT)
+    return fig
+
+
+def correlation_chart(r: AnalysisResult) -> Figure:
+    t = _table(r, "correlation")
+    if t is None:
+        raise NoChart
+    names = [row[0] for row in t.rows]
+    m = np.array([[_num(v) for v in row[1:]] for row in t.rows])
+    n = len(names)
+    size = min(9.0, 2.2 + 0.6 * n)
+    fig, ax = _figure(width=size + 1.2, height=size)
+    ax.grid(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_visible(False)
+    im = ax.imshow(m, cmap=DIVERGING, vmin=-1, vmax=1)
+    ax.set_xticks(range(n), names, rotation=45, ha="right")
+    ax.set_yticks(range(n), names)
+    if n <= 10:
+        for i in range(n):
+            for j in range(n):
+                if not math.isnan(m[i, j]):
+                    ax.text(
+                        j,
+                        i,
+                        f"{m[i, j]:.2f}",
+                        ha="center",
+                        va="center",
+                        fontsize=8,
+                        color=SURFACE if abs(m[i, j]) > 0.6 else TEXT,
+                    )
+    cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cb.outline.set_visible(False)
+    ax.set_title("Korrelyatsiya matritsasi", loc="left", fontsize=11, color=TEXT)
+    return fig
+
+
+def build_figure(
+    tool: str, result: dict[str, Any], params: dict[str, Any], load_frame: Callable[[], pd.DataFrame]
+) -> Figure:
+    r = AnalysisResult.model_validate(result)
+    if tool == "forecast":
+        return forecast_chart(r)
+    if tool == "correlation":
+        return correlation_chart(r)
+    if tool == "ols":
+        if len(params.get("x", [])) == 1:
+            return scatter_chart(r, params, load_frame())
+        return coefficient_chart(r)
+    if tool == "panel":
+        return coefficient_chart(r)
+    raise NoChart
+
+
+def render_chart(
+    tool: str,
+    result: dict[str, Any],
+    params: dict[str, Any],
+    load_frame: Callable[[], pd.DataFrame],
+    fmt: ChartFormat = "svg",
+) -> bytes:
+    """SVG (web) or PNG (DOCX) bytes for a stored run; raises NoChart when the tool has no chart."""
+    return _encode(build_figure(tool, result, params, load_frame), fmt)
+
+
+def has_chart(tool: str) -> bool:
+    return tool in {"forecast", "correlation", "ols", "panel"}

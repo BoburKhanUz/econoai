@@ -1,0 +1,47 @@
+{
+  "full_ocr": false,
+  "ocr": "rapid",
+  "lang": "uz,en",
+  "files": [
+    {
+      "file": "en_insurance_panel.pdf",
+      "pages": 14,
+      "seconds": 35.8,
+      "sec_per_page": 2.56,
+      "chars": 48287,
+      "tables": 7,
+      "pictures": 7,
+      "uz_latin_marks": 0,
+      "cyrillic_chars": 0,
+      "mojibake_hits": 0,
+      "headings": 9
+    },
+    {
+      "file": "en_regional_growth.pdf",
+      "pages": 4,
+      "seconds": 3.5,
+      "sec_per_page": 0.88,
+      "chars": 7434,
+      "tables": 0,
+      "pictures": 4,
+      "uz_latin_marks": 0,
+      "cyrillic_chars": 0,
+      "mojibake_hits": 0,
+      "headings": 10
+    },
+    {
+      "file": "ru_shadow_economy_uz.pdf",
+      "pages": 15,
+      "seconds": 60.9,
+      "sec_per_page": 4.06,
+      "chars": 48307,
+      "tables": 5,
+      "pictures": 7,
+      "uz_latin_marks": 1,
+      "cyrillic_chars": 26351,
+      "mojibake_hits": 0,
+      "headings": 13
+    }
+  ],
+  "total_seconds_incl_model_load": 100.5
+}

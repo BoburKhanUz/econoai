@@ -1,0 +1,91 @@
+"""Search query generator (architecture §5.3).
+
+The LLM only extracts concepts and English synonyms as JSON. Query syntax (OpenAlex/Crossref text, Scopus
+TITLE-ABS-KEY string) is assembled here by deterministic code, so the model can never produce broken syntax.
+The Scopus string is shown to the user as text to copy into Scopus: it is NOT a search result.
+"""
+
+import json
+import re
+
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+SYSTEM = (
+    "Siz ilmiy qidiruv yordamchisisiz. Foydalanuvchi savolidan ilmiy bazalarda qidirish uchun asosiy "
+    "tushunchalarni ajrating. Har bir tushuncha uchun o‘zbekcha nom va 1–3 ta inglizcha sinonim bering. "
+    "Mamlakat yoki hudud tilga olinsa, uni ham alohida tushuncha qiling. Yil chegarasi aytilgan bo‘lsa, "
+    "years_from ga yozing, aks holda null. Faqat JSON qaytaring, boshqa matn yozmang."
+)
+FORMAT = '{"concepts": [{"name": "...", "synonyms_en": ["..."]}], "years_from": null}'
+
+
+class Concept(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    synonyms_en: list[str] = Field(default_factory=list, max_length=6)
+
+    @field_validator("synonyms_en")
+    @classmethod
+    def _clean(cls, v: list[str]) -> list[str]:
+        out: list[str] = []
+        for s in v:
+            s = clean_term(s)
+            if s and s.lower() not in (o.lower() for o in out):
+                out.append(s)
+        return out[:3]
+
+
+class ConceptSet(BaseModel):
+    concepts: list[Concept] = Field(min_length=1, max_length=8)
+    years_from: int | None = Field(default=None, ge=1900, le=2100)
+
+
+class BuiltQuery(BaseModel):
+    concepts: list[Concept]
+    years_from: int | None
+    search_text: str = Field(description="plain text used for OpenAlex / Crossref / arXiv")
+    scopus_query: str = Field(description="TITLE-ABS-KEY string to copy into Scopus (text, not a result)")
+
+
+def clean_term(s: str) -> str:
+    """Remove characters that would break boolean query syntax."""
+    return re.sub(r"\s+", " ", re.sub(r"[\"()\[\]{}:*?\\]", " ", s)).strip()[:80]
+
+
+def user_prompt(question: str) -> str:
+    return f"Foydalanuvchi savoli: “{question}”. Faqat JSON qaytaring: {FORMAT}"
+
+
+def parse_concepts(raw: str) -> ConceptSet:
+    """Accept bare JSON or JSON inside ```json fences / surrounding text. Raises ValueError."""
+    text = raw.strip()
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
+    if fenced:
+        text = fenced.group(1)
+    else:
+        start, end = text.find("{"), text.rfind("}")
+        if start == -1 or end <= start:
+            raise ValueError("no JSON object in model output")
+        text = text[start : end + 1]
+    try:
+        return ConceptSet.model_validate(json.loads(text))
+    except (json.JSONDecodeError, ValidationError) as e:
+        raise ValueError(f"invalid concept JSON: {type(e).__name__}") from e
+
+
+def build_queries(cs: ConceptSet) -> BuiltQuery:
+    terms: list[list[str]] = []
+    for c in cs.concepts:
+        group = c.synonyms_en or ([clean_term(c.name)] if clean_term(c.name) else [])
+        if group:
+            terms.append(group)
+    search_text = " ".join(g[0] for g in terms)
+    groups = [" OR ".join(f'"{t}"' for t in g) for g in terms]
+    scopus = " AND ".join(f"({g})" for g in groups)
+    scopus = f"TITLE-ABS-KEY({scopus})" if scopus else ""
+    if cs.years_from and scopus:
+        scopus += f" AND PUBYEAR > {cs.years_from - 1}"
+    if scopus:
+        scopus += " AND SUBJAREA(ECON)"
+    return BuiltQuery(
+        concepts=cs.concepts, years_from=cs.years_from, search_text=search_text, scopus_query=scopus
+    )

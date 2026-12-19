@@ -1,0 +1,45 @@
+"""Tool registry: name -> (params model, function). Used by the API and by the LLM plan validator."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import pandas as pd
+from pydantic import BaseModel
+
+from app.analysis.descriptive import CorrelationParams, DescribeParams, correlation, describe
+from app.analysis.forecast import ForecastParams, forecast
+from app.analysis.panel import PanelParams, panel
+from app.analysis.regression import OLSParams, ols
+from app.analysis.types import AnalysisResult
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    params: type[BaseModel]
+    run: Callable[[pd.DataFrame, BaseModel], AnalysisResult]
+    description: str  # for the LLM planner (English is fine; never shown as a result)
+
+
+TOOLS: dict[str, Tool] = {
+    t.name: t
+    for t in [
+        Tool("describe", DescribeParams, describe, "descriptive statistics of columns"),
+        Tool("correlation", CorrelationParams, correlation, "pairwise correlation matrix with p-values"),
+        Tool("ols", OLSParams, ols, "linear regression y ~ x (robust standard errors)"),
+        Tool(
+            "panel",
+            PanelParams,
+            panel,
+            "panel regression: pooled, fixed effects, random effects, Hausman test",
+        ),
+        Tool(
+            "forecast", ForecastParams, forecast, "time series forecast (ARIMA/ETS) with confidence interval"
+        ),
+    ]
+}
+
+
+def run_tool(name: str, df: pd.DataFrame, params: dict) -> AnalysisResult:
+    tool = TOOLS[name]
+    return tool.run(df, tool.params.model_validate(params))

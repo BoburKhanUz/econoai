@@ -1,0 +1,22 @@
+# Arxitektura qarorlari (ADR)
+
+Har bir muhim texnik qaror qisqa fayl sifatida yoziladi: kontekst → qaror → oqibatlar.
+Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
+
+| ADR | Qaror | Holat |
+|---|---|---|
+| [001](ADR-001-single-python-backend.md) | MVP da Go yo‘q; Next.js + FastAPI | Qabul qilingan |
+| [002](ADR-002-pluggable-llm-providers.md) | Almashtiriladigan LLM provayderlari (Ollama + tashqi API) | Qabul qilingan |
+| [003](ADR-003-postgres-pgvector.md) | PostgreSQL + pgvector | Qabul qilingan |
+| [004](ADR-004-postgres-job-queue.md) | MVP da Redis o‘rniga Postgres navbati | Qabul qilingan |
+| [005](ADR-005-langgraph-scope.md) | LangGraph faqat real workflow uchun | Qabul qilingan |
+| [006](ADR-006-scopus-connector-provenance.md) | Scopus alohida connector; ma’lumot kelib chiqishi qoidasi | Qabul qilingan |
+| [007](ADR-007-local-first-deployment.md) | Avval lokal, keyin server | Qabul qilingan |
+| [008](ADR-008-stack-libraries-and-tooling.md) | Skelet kutubxonalari va vositalari | Qabul qilingan |
+| [009](ADR-009-llm-routing-auth-chat.md) | LLM adapterlari, maxfiy marshrutlash, auth, SSE chat (1-bosqich) | Qabul qilingan |
+| [010](ADR-010-local-model-and-embedding-choice.md) | Lokal LLM (`gemma4:e4b`) va embedding (`bge-m3`) tanlovi — Spike 5 | Taklif |
+| [011](ADR-011-academic-search-and-documents.md) | Ilmiy qidiruv connectorlari, Docling, gibrid retrieval (2-bosqich) | Qabul qilingan |
+| [012](ADR-012-analysis-engine.md) | Tahlil dvigateli: statsmodels, linearmodels, golden testlar (3-bosqich) | Qabul qilingan |
+| [013](ADR-013-datasets-charts-assistant.md) | Ma’lumotlar to‘plami, World Bank, tahlil natijalari, SVG grafiklar, AI tahlil yordamchisi (3-bosqich) | Qabul qilingan |
+| [014](ADR-014-docx-reports-references.md) | DOCX hisobot (python-docx), manbalar kutubxonasi, APA/GOST uslublari (4-bosqich) | Qabul qilingan |
+| [015](ADR-015-demo-data-siat.md) | Namoyish ma’lumotlari: SIAT ochiq statistikasi (CC BY 4.0), o‘quv PDF lari (4-bosqich) | Qabul qilingan |

@@ -1,0 +1,29 @@
+from fastapi import FastAPI
+
+from app import __version__
+from app.api import analysis, auth, chat, datasets, documents, health, library, reports, search, system
+from app.core.config import get_settings
+from app.core.csrf import CSRFOriginMiddleware
+from app.core.logging import setup_logging
+
+
+def create_app() -> FastAPI:
+    setup_logging(get_settings().log_level)
+    app = FastAPI(
+        title="EconoAI API", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json"
+    )
+    app.add_middleware(CSRFOriginMiddleware)
+    app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(chat.router)
+    app.include_router(search.router)
+    app.include_router(library.router)
+    app.include_router(documents.router)
+    app.include_router(datasets.router)
+    app.include_router(analysis.router)
+    app.include_router(reports.router)
+    app.include_router(system.router)
+    return app
+
+
+app = create_app()

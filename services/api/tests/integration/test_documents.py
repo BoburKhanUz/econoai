@@ -1,0 +1,334 @@
+"""Documents on real PostgreSQL + pgvector. Docling and the embedder are replaced by test fakes here
+(the real Docling parse is covered by tests/unit/test_docling_parser.py)."""
+
+import uuid
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app.auth.service import create_user
+from app.db.models import Document
+from app.documents import service
+from app.documents.chunker import Block, normalize_for_search
+from app.documents.parser import ParsedDocument
+from app.main import create_app
+
+pytestmark = pytest.mark.integration
+PW = "doc-test-parol-1"
+PDF = (Path(__file__).resolve().parents[1] / "fixtures" / "documents" / "test_uz_2pages.pdf").read_bytes()
+VOCAB = ["inflyatsiya", "otkazma", "hausman", "galla"]
+
+
+class FakeEmbedder:
+    """Deterministic 4-d vectors from keyword counts (test-only)."""
+
+    model = "fake-embed"
+
+    def __init__(self):
+        self.calls = 0
+
+    def embed(self, texts):
+        self.calls += 1
+        out = []
+        for t in texts:
+            n = normalize_for_search(t)
+            out.append([float(n.count(w)) + 0.01 for w in VOCAB])
+        return out
+
+
+def fake_parse(blocks, pages=2):
+    def parse(path, ocr=False):
+        assert Path(path).exists()
+        return ParsedDocument(pages=pages, blocks=blocks)
+
+    return parse
+
+
+BLOCKS = [
+    Block("heading", "Kirish", 1),
+    Block("text", "Pul o‘tkazmalari uy xo‘jaliklari iste’molini barqarorlashtiradi.", 1),
+    Block("heading", "Metodologiya", 1),
+    Block("text", "Qat’iy effektlar va Hausman testi qo‘llanadi.", 2),
+    Block("table", "| Inflyatsiya | -0,10 |", 2),
+]
+
+
+@pytest.fixture
+def env(session, migrated_db, tmp_path, monkeypatch):
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path))
+    monkeypatch.setenv("UPLOAD_MAX_MB", "1")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    with migrated_db.begin() as c:
+        c.execute(text("TRUNCATE documents CASCADE"))
+    a = create_user(session, "d1@uni.uz", PW)
+    b = create_user(session, "d2@uni.uz", PW)
+    return {"a": a, "b": b, "db": session, "tmp": tmp_path}
+
+
+def login(email):
+    c = TestClient(create_app())
+    assert c.post("/api/auth/login", json={"email": email, "password": PW}).status_code == 200
+    return c
+
+
+def upload(c, data=PDF, **params):
+    params.setdefault("filename", "test%20hujjat.pdf")
+    return c.post("/api/documents", params=params, content=data, headers={"content-type": "application/pdf"})
+
+
+def test_upload_requires_login(env):
+    assert upload(TestClient(create_app())).status_code == 401
+
+
+def test_upload_stores_file_and_queues_parse_job(env):
+    c = login("d1@uni.uz")
+    r = upload(c, title="Mening%20maqolam")
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["status"] == "queued" and d["title"] == "Mening maqolam" and d["filename"] == "test hujjat.pdf"
+    assert d["size_bytes"] == len(PDF) and d["confidential"] is False
+    assert len(list((env["tmp"] / "uploads").glob("*.pdf"))) == 1
+    with env["db"].bind.connect() as conn:
+        job = conn.execute(text("SELECT type, payload FROM jobs ORDER BY id DESC LIMIT 1")).one()
+    assert job.type == "parse_document" and job.payload["document_id"] == d["id"]
+    assert [x["id"] for x in c.get("/api/documents").json()] == [d["id"]]
+
+
+def test_upload_validation(env):
+    c = login("d1@uni.uz")
+    assert upload(c, data=b"not a pdf").status_code == 415
+    assert upload(c, data=b"").status_code == 422
+    assert upload(c, data=b"%PDF-" + b"0" * (1024 * 1024 + 10)).status_code == 413
+
+
+def test_documents_are_private_to_owner(env):
+    d = upload(login("d1@uni.uz")).json()
+    other = login("d2@uni.uz")
+    assert other.get(f"/api/documents/{d['id']}").status_code == 404
+    assert other.delete(f"/api/documents/{d['id']}").status_code == 404
+    assert other.get("/api/documents").json() == []
+
+
+def test_process_document_stores_chunks_embeddings_and_fts(env):
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+    emb = FakeEmbedder()
+    res = service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(BLOCKS), embedder=emb)
+    assert res == {"pages": 2, "chunks": 3, "embedded": True}
+    got = c.get(f"/api/documents/{d['id']}").json()
+    assert got["status"] == "ready" and got["chunks"] == 3 and got["embedding_model"] == "fake-embed"
+    with env["db"].bind.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT kind, heading, page_from, vector_dims(embedding) AS dims FROM document_chunks "
+                "WHERE document_id = :d ORDER BY ord"
+            ),
+            {"d": d["id"]},
+        ).all()
+    assert [(r.kind, r.heading, r.page_from, r.dims) for r in rows] == [
+        ("text", "Kirish", 1, 4),
+        ("text", "Metodologiya", 2, 4),
+        ("table", "Metodologiya", 2, 4),
+    ]
+    # re-running replaces, never duplicates
+    service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(BLOCKS), embedder=emb)
+    assert c.get(f"/api/documents/{d['id']}").json()["chunks"] == 3
+
+
+def test_retrieval_hybrid_finds_relevant_chunk_with_page(env):
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+    emb = FakeEmbedder()
+    service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(BLOCKS), embedder=emb)
+    doc = env["db"].get(Document, uuid.UUID(d["id"]))
+    env["db"].refresh(doc)
+    hits = service.retrieve(env["db"], [doc], "Hausman testi nima uchun kerak?", 2, emb)
+    assert hits and hits[0].heading == "Metodologiya" and hits[0].page_from == 2
+    # full-text alone (no embedder): Uzbek suffix + apostrophe variant still matches via prefix search
+    fts = service.retrieve(env["db"], [doc], "o'tkazma", 3, None)
+    assert fts and fts[0].heading == "Kirish"
+
+
+def test_sensitive_content_marks_document_confidential(env):
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+    blocks = [Block("text", "Xodim pasporti AA1234567, maosh ma’lumotlari.", 1)]
+    service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(blocks, 1), embedder=None)
+    got = c.get(f"/api/documents/{d['id']}").json()
+    assert got["confidential"] is True and got["confidential_reason"] == "sensitive_data"
+    assert got["embedding_model"] is None
+    # the flag is sticky
+    assert c.patch(f"/api/documents/{d['id']}", json={"confidential": False}).status_code == 409
+
+
+def test_empty_parse_fails_with_uzbek_reason(env):
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+    with pytest.raises(service.DocumentError):
+        service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse([], 3), embedder=None)
+    got = c.get(f"/api/documents/{d['id']}").json()
+    assert got["status"] == "failed" and "matn topilmadi" in got["error"]
+
+
+def test_patch_and_delete(env):
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+    r = c.patch(f"/api/documents/{d['id']}", json={"title": "Yangi nom", "confidential": True})
+    assert r.json()["title"] == "Yangi nom" and r.json()["confidential_reason"] == "user"
+    assert c.delete(f"/api/documents/{d['id']}").status_code == 204
+    assert c.get(f"/api/documents/{d['id']}").status_code == 404
+    assert list((env["tmp"] / "uploads").glob("*.pdf")) == []
+
+
+def test_documents_migration_downgrade_and_upgrade(migrated_db, alembic_cfg):
+    from alembic import command
+
+    command.downgrade(alembic_cfg, "0004")
+    with migrated_db.connect() as conn:
+        assert conn.execute(text("SELECT to_regclass('documents')")).scalar() is None
+    command.upgrade(alembic_cfg, "head")
+
+
+# --- question answering with citations ----------------------------------------------------------
+
+
+def _runtime(*providers):
+    from app.core.config import Settings
+    from app.llm.router import ProviderHealthBook
+    from app.llm.runtime import LLMRuntime
+
+    return LLMRuntime(
+        settings=Settings(_env_file=None),
+        providers={p.name: p for p in providers},
+        book=ProviderHealthBook(60, 30),
+    )
+
+
+def _client(email, rt, embedder=None):
+    from app.api.documents import get_embedder
+    from app.llm.runtime import get_llm_runtime
+
+    app = create_app()
+    app.dependency_overrides[get_llm_runtime] = lambda: rt
+    app.dependency_overrides[get_embedder] = lambda: embedder
+    c = TestClient(app)
+    assert c.post("/api/auth/login", json={"email": email, "password": PW}).status_code == 200
+    return c
+
+
+def _ready_doc(env, c, blocks=BLOCKS, embedder=None, **params):
+    d = upload(c, **params).json()
+    service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(blocks), embedder=embedder)
+    return d
+
+
+def ask(c, question, **kw):
+    from tests.integration.test_chat import parse_sse
+
+    with c.stream("POST", "/api/documents/ask", json={"question": question, **kw}) as r:
+        if r.status_code != 200:
+            r.read()
+            return r.status_code, r.json()
+        return 200, parse_sse(r.read().decode())
+
+
+def test_ask_answers_with_numbered_sources_and_pages(env):
+    from tests.fakes import FakeProvider
+
+    emb = FakeEmbedder()
+    local = FakeProvider("ollama", "local", text="Hausman testi qo‘llanadi [1].")
+    c = _client("d1@uni.uz", _runtime(local), emb)
+    _ready_doc(env, c, embedder=emb)
+    status, events = ask(c, "Qaysi test qo‘llanadi? Hausman")
+    assert status == 200
+    kinds = [e for e, _ in events]
+    assert kinds[0] == "meta" and kinds[1] == "start" and kinds[-1] == "done"
+    meta = events[0][1]
+    assert meta["retrieval"] == "hybrid" and meta["persisted"] is False and meta["local_only"] is False
+    first = meta["sources"][0]
+    assert first["n"] == 1 and first["heading"] == "Metodologiya" and first["page_label"] == "2-bet"
+    # the prompt carries numbered sources with section and page
+    prompt = local.calls[0][-1].content
+    assert "[1] «test hujjat», bo‘lim: Metodologiya, 2-bet" in prompt and "Savol:" in prompt
+    done = events[-1][1]
+    assert done["cited"] == [1] and done["uncited"] is False
+
+
+def test_ask_flags_answers_without_citations(env):
+    from tests.fakes import FakeProvider
+
+    c = _client("d1@uni.uz", _runtime(FakeProvider("ollama", "local", text="Javob [9].")))
+    _ready_doc(env, c)
+    _, events = ask(c, "Hausman testi")
+    assert events[0][1]["retrieval"] == "fulltext"
+    assert events[-1][1]["cited"] == [] and events[-1][1]["uncited"] is True  # [9] is not a real source
+
+
+def test_ask_confidential_document_never_goes_to_cloud(env):
+    from tests.fakes import FakeProvider
+
+    cloud = FakeProvider("anthropic", "cloud", text="bulut")
+    c = _client("d1@uni.uz", _runtime(cloud))
+    _ready_doc(env, c, confidential="true")
+    _, events = ask(c, "Hausman testi")
+    assert events[0][1]["local_only"] is True and events[0][1]["route_reason"] == "conversation_local_only"
+    assert events[-1][0] == "error" and events[-1][1]["code"] == "local_required"
+    assert cloud.calls == []
+
+
+def test_ask_sensitive_question_is_local_only(env):
+    from tests.fakes import FakeProvider
+
+    cloud, local = FakeProvider("anthropic", "cloud"), FakeProvider("ollama", "local", text="ok [1]")
+    c = _client("d1@uni.uz", _runtime(cloud, local))
+    _ready_doc(env, c)
+    _, events = ask(c, "Hausman testi, pasport AA1234567")
+    assert events[0][1]["route_reason"] == "privacy_sensitive_data" and events[0][1]["privacy_findings"]
+    assert cloud.calls == [] and len(local.calls) == 1
+
+
+def test_ask_without_match_does_not_call_llm(env):
+    from tests.fakes import FakeProvider
+
+    local = FakeProvider("ollama", "local")
+    c = _client("d1@uni.uz", _runtime(local))
+    _ready_doc(env, c)
+    _, events = ask(c, "kriptovalyuta blokcheyn")
+    assert [e for e, _ in events] == ["meta", "delta", "done"]
+    assert events[-1][1]["no_sources"] is True and local.calls == []
+
+
+def test_ask_requires_ready_owned_documents(env):
+    from tests.fakes import FakeProvider
+
+    rt = _runtime(FakeProvider("ollama", "local"))
+    a = _client("d1@uni.uz", rt)
+    status, body = ask(a, "Hausman testi")
+    assert status == 409 and "PDF yuklang" in body["detail"]
+    d = _ready_doc(env, a)
+    b = _client("d2@uni.uz", rt)
+    assert ask(b, "Hausman testi", document_ids=[d["id"]])[0] == 404
+    assert ask(b, "Hausman testi")[0] == 409
+    assert TestClient(create_app()).post("/api/documents/ask", json={"question": "xx"}).status_code == 401
+
+
+def test_ask_falls_back_to_fulltext_when_embedder_fails(env):
+    from app.documents.embeddings import EmbeddingError
+    from tests.fakes import FakeProvider
+
+    class Broken(FakeEmbedder):
+        def embed(self, texts):
+            if self.calls:
+                raise EmbeddingError("down")
+            return super().embed(texts)
+
+    emb = Broken()
+    c = _client("d1@uni.uz", _runtime(FakeProvider("ollama", "local", text="ok [1]")), emb)
+    _ready_doc(env, c, embedder=emb)
+    _, events = ask(c, "Hausman testi")
+    assert events[0][1]["retrieval"] == "fulltext" and events[0][1]["notes"]
+    assert events[-1][1]["cited"] == [1]

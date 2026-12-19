@@ -46,15 +46,43 @@ Uchinchi modul qo‘shilmaydi. Doirani kengaytirish faqat foydalanuvchi tasdig�
 - Scopus funksiyasi API kaliti va obuna tasdiqlanmaguncha "ishlaydi" deb e’lon qilinmaydi.
 - Ochiq manbalar: OpenAlex, Crossref, Semantic Scholar, arXiv — har birining foydalanish shartlari va limitlari hurmat qilinadi.
 
-## Arxitektura (tasdiqlanishi kutilmoqda — audit hisobotiga qarang)
+## Arxitektura (qabul qilingan — `docs/architecture/mvp-architecture.md`, `docs/decisions/`)
 - `apps/web` — Next.js + TypeScript (asosiy UI; Streamlit asosiy UI emas).
-- `services/ai` — Python 3.11 + FastAPI (AI, hujjatlar, statistika, ekonometrika, prognoz, hisobotlar).
-- PostgreSQL (+ pgvector taklif qilingan), Redis (fon vazifalari), LangGraph (agent oqimi), Docker Compose.
-- Go backend — MVP uchun tasdiqlanmagan (audit hisobotidagi tavsiyaga qarang).
+- `services/api` — Python 3.11 + FastAPI, yagona backend; `worker` jarayoni shu koddan.
+- **Go MVP da ishlatilmaydi** (ADR-001).
+- **LLM provayderi almashtiriladigan** (ADR-002): `app/llm/` interfeysi orqali; Ollama (lokal) va tashqi API lar bitta qatlamdan.
+  Kodda provayder yoki model nomini qattiq yozma — faqat konfiguratsiya.
+- PostgreSQL + pgvector (ADR-003). Redis — faqat o‘lchov bilan tasdiqlangan ehtiyojda; MVP navbati Postgres da (ADR-004).
+- LangGraph — faqat ko‘p bosqichli research workflow uchun, `research/` ichida (ADR-005).
+- Scopus — alohida connector; ruxsatsiz `not_configured`, namuna natija qaytarmaydi (ADR-006).
+- Har bir tashqi natijada `Provenance` (source, retrieved_at, is_sample) bo‘ladi.
+- Avval lokal namoyish (`docker compose up`), keyin serverga — faqat `.env` va compose profile farqi bilan (ADR-007).
+- Yangi muhim texnik qaror — `docs/decisions/` da yangi ADR.
 
 ## Branch strategiyasi
 - `main` — barqaror, sinovdan o‘tgan. `develop` — integratsiya. `feature/...` — alohida vazifa.
 - Testdan o‘tmagan kod `main` ga qo‘shilmaydi.
 
 ## Buyruqlar
-Kod hali yo‘q. Skelet yaratilgach bu yerga qo‘shiladi: o‘rnatish, ishga tushirish, testlar, lint.
+Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring), so‘ng
+- `docker compose up -d --build --wait` — ishga tushirish (worker image Docling bilan, ~2.9 GB); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
+- `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish
+- LLM: model nomi faqat `.env` da (`LLM_OLLAMA_MODEL`, ...); bulut default o‘chiq (`LLM_CLOUD_ENABLED`); ADR-009
+- `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)
+- Namoyish (4-bosqich): `python3 scripts/demo_scenarios.py --repeat 3 --expect-llm --render`; ma’lumotlar `demo/`
+  (SIAT, CC BY 4.0; yangilash `cd services/api && uv run python ../../scripts/make_demo_data.py`)
+- Hisobot/iqtiboslar: `app/references/` (APA/GOST, sharh), `app/reports/` (DOCX); `uv run pytest -q -m docx_render` — LibreOffice kerak
+- Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
+  sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
+
+Backend (`services/api`, uv kerak):
+- `uv sync` · `uv run pytest -q` (integratsiya testlari `TEST_DATABASE_URL` dagi Postgres+pgvector bilan)
+- `uv run pytest -q -m live` — haqiqiy ilmiy API lar; `uv sync --extra docs && uv run pytest -q -m docling` — Docling
+- `uv run ruff check . && uv run ruff format --check .`
+- `uv run alembic upgrade head` · `uv run alembic revision -m "..."` (migratsiyani qo‘lda yozing, downgrade bilan)
+
+Frontend (`apps/web`, Node ≥ 20.9):
+- `npm ci` · `npm run dev` · `npm run lint && npm run typecheck && npm run build`
+- UI matnlari faqat `src/i18n/uz.ts` da.
+
+CI (`.github/workflows/ci.yml`): backend, frontend, golden testlar, compose e2e — hammasi yashil bo‘lishi shart.

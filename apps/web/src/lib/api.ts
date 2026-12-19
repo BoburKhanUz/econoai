@@ -1,0 +1,391 @@
+// Browser-side client. All calls go to same-origin /api/*, proxied to the backend
+// by src/app/api/[...path]/route.ts (no CORS, backend URL set at runtime).
+// The session lives in an httpOnly cookie: JavaScript never sees the token.
+
+export type ComponentState = "ok" | "error" | "not_running";
+
+export interface SystemStatus {
+  version: string;
+  env: string;
+  database: { status: ComponentState; detail?: string };
+  pgvector?: { status: ComponentState; version?: string; detail?: string };
+  worker?: { status: ComponentState; last_seen_seconds_ago?: number; detail?: string };
+}
+
+export interface JobInfo {
+  id: number;
+  type: string;
+  status: "queued" | "running" | "succeeded" | "failed";
+  attempts: number;
+  result: Record<string, unknown> | null;
+  error: string | null;
+}
+
+export type ProviderState =
+  | "ok"
+  | "unreachable"
+  | "unauthorized"
+  | "model_missing"
+  | "error"
+  | "not_configured"
+  | "disabled";
+
+export interface LlmStatus {
+  routing: "local_first" | "local_only" | "cloud_first";
+  cloud_enabled: boolean;
+  providers: {
+    name: string;
+    locality: "local" | "cloud";
+    model: string | null;
+    status: ProviderState;
+    detail: string | null;
+  }[];
+}
+
+export interface User {
+  id: number;
+  email: string;
+  full_name: string;
+  role: "user" | "admin";
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  local_only: boolean;
+  local_only_reason: "user" | "sensitive_data" | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  status: "complete" | "partial" | "error";
+  provider: string | null;
+  model: string | null;
+  locality: "local" | "cloud" | null;
+  route_reason: string | null;
+  error_code: string | null;
+  privacy_flags: string[];
+  latency_ms: number | null;
+  created_at: string;
+}
+
+export type SourceName = "openalex" | "crossref" | "semantic_scholar" | "arxiv" | "scopus";
+
+export interface SourceInfo {
+  source: SourceName;
+  status: "configured" | "not_configured";
+  detail: string | null;
+}
+
+export interface Work {
+  source_id: string;
+  title: string;
+  authors: { name: string; orcid: string | null }[];
+  year: number | null;
+  venue: string | null;
+  doi: string | null;
+  url: string | null;
+  abstract: string | null;
+  cited_by: number | null;
+  open_access_url: string | null;
+  type: string | null;
+  provenance: { source: SourceName; retrieved_at: string; request_url: string | null; cached: boolean; is_sample: boolean };
+}
+
+export interface SourceSummary {
+  source: SourceName;
+  status: "ok" | "not_configured" | "unauthorized" | "rate_limited" | "unavailable" | "error";
+  total: number | null;
+  returned: number;
+  cached: boolean;
+  seconds: number | null;
+  detail: string | null;
+}
+
+export interface SearchResult {
+  query: { text: string; year_from: number | null; year_to: number | null; limit: number };
+  sources: SourceSummary[];
+  works: { work: Work; sources: SourceName[] }[];
+}
+
+export interface BuiltQuery {
+  concepts: { name: string; synonyms_en: string[] }[];
+  years_from: number | null;
+  search_text: string;
+  scopus_query: string;
+  llm: { provider: string; model: string; locality: "local" | "cloud"; route_reason: string };
+  privacy_flags: string[];
+  note: string;
+}
+
+export interface DocumentInfo {
+  id: string;
+  title: string;
+  filename: string;
+  size_bytes: number;
+  status: "queued" | "parsing" | "ready" | "failed";
+  error: string | null;
+  pages: number | null;
+  chunks: number | null;
+  confidential: boolean;
+  confidential_reason: "user" | "sensitive_data" | null;
+  embedding_model: string | null;
+  created_at: string;
+}
+
+export type ColumnType = "integer" | "numeric" | "datetime" | "text";
+
+export interface DatasetColumn {
+  name: string;
+  original: string;
+  type: ColumnType;
+  missing: number;
+  invalid: number;
+  note: string | null;
+}
+
+export interface DatasetInfo {
+  id: string;
+  title: string;
+  source: "upload" | "worldbank";
+  filename: string | null;
+  size_bytes: number | null;
+  sheet: string | null;
+  rows: number;
+  columns: DatasetColumn[];
+  report: string[];
+  provenance: Record<string, unknown> | null;
+  confidential: boolean;
+  confidential_reason: "user" | "sensitive_data" | null;
+  created_at: string;
+  preview?: (string | number | boolean | null)[][];
+}
+
+export type ToolName = "describe" | "correlation" | "ols" | "panel" | "forecast";
+
+export interface ResultTable {
+  name: string;
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+}
+
+export interface AnalysisResult {
+  tool: ToolName;
+  summary: Record<string, string | number | boolean | null>;
+  tables: ResultTable[];
+  notes: string[];
+  n_obs: number | null;
+  dropped_rows: number;
+}
+
+export interface NumberCheck {
+  checked: number;
+  verified: string[];
+  unverified: string[];
+}
+
+export interface AnalysisRun {
+  id: number;
+  dataset_id: string;
+  tool: ToolName;
+  params: Record<string, unknown>;
+  result: AnalysisResult | null;
+  error: string | null;
+  origin: "manual" | "assistant";
+  question: string | null;
+  interpretation: string | null;
+  interpretation_meta: {
+    provider: string | null;
+    model: string | null;
+    locality: "local" | "cloud" | null;
+    check: NumberCheck;
+  } | null;
+  has_chart: boolean;
+  created_at: string;
+}
+
+export type CitationStyle = "apa" | "gost";
+
+export interface SavedWork {
+  id: string;
+  doi: string | null;
+  title: string;
+  year: number | null;
+  type: string;
+  formatted: { text: string; segments: [string, boolean][] };
+  has_abstract: boolean;
+  meta_provenance: {
+    source: string;
+    retrieved_at: string;
+    basis: "crossref_doi" | "search_result";
+    cached?: boolean;
+    enrichment_error?: string;
+  };
+  work_source: string | null;
+  created_at: string;
+  created?: boolean;
+}
+
+export interface ReviewCheck {
+  sources: number;
+  cited: number[];
+  uncited_sources: number[];
+  invalid_markers: string[];
+  paragraphs_without_citation: string[];
+  numbers: NumberCheck;
+  no_citations: boolean;
+  ok: boolean;
+}
+
+export type ReportSection =
+  | { kind: "text"; heading: string; body: string }
+  | { kind: "run"; run_id: number; heading: string; include_interpretation: boolean }
+  | { kind: "review"; heading: string; text: string; topic: string; work_ids: string[] };
+
+export interface ReportSpec {
+  title: string;
+  author: string;
+  style: CitationStyle;
+  sections: ReportSection[];
+  references: string[];
+  include_software: boolean;
+}
+
+/** Error carrying the backend's Uzbek `detail` message and HTTP status. */
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public code?: string,
+  ) {
+    super(message);
+  }
+}
+
+async function errorFrom(res: Response): Promise<ApiError> {
+  let detail = `HTTP ${res.status}`;
+  let code: string | undefined;
+  try {
+    const body = await res.json();
+    if (typeof body.detail === "string") detail = body.detail;
+    else if (Array.isArray(body.detail) && typeof body.detail[0]?.msg === "string") detail = body.detail[0].msg;
+    code = body.code;
+  } catch {
+    // non-JSON error body
+  }
+  return new ApiError(res.status, detail, code);
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, {
+    cache: "no-store",
+    credentials: "same-origin",
+    ...init,
+    headers: init?.body ? { "content-type": "application/json", ...init.headers } : init?.headers,
+  });
+  if (!res.ok) throw await errorFrom(res);
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+export const api = {
+  health: () => request<{ status: string }>("/api/health"),
+  status: () => request<SystemStatus>("/api/system/status"),
+  llmStatus: () => request<LlmStatus>("/api/system/llm"),
+  workerCheck: () => request<{ job_id: number }>("/api/system/worker-check", { method: "POST" }),
+  job: (id: number) => request<JobInfo>(`/api/jobs/${id}`),
+
+  authConfig: () => request<{ registration_open: boolean }>("/api/auth/config"),
+  me: () => request<User>("/api/auth/me"),
+  login: (email: string, password: string) => request<User>("/api/auth/login", json("POST", { email, password })),
+  register: (body: { email: string; password: string; full_name: string; invite_code: string }) =>
+    request<User>("/api/auth/register", json("POST", body)),
+  logout: () => request<void>("/api/auth/logout", { method: "POST" }),
+
+  conversations: () => request<Conversation[]>("/api/chat/conversations"),
+  createConversation: (local_only: boolean) =>
+    request<Conversation>("/api/chat/conversations", json("POST", { local_only })),
+  conversation: (id: string) =>
+    request<Conversation & { messages: ChatMessage[] }>(`/api/chat/conversations/${id}`),
+  updateConversation: (id: string, patch: { title?: string; local_only?: boolean }) =>
+    request<Conversation>(`/api/chat/conversations/${id}`, json("PATCH", patch)),
+  deleteConversation: (id: string) => request<void>(`/api/chat/conversations/${id}`, { method: "DELETE" }),
+
+  searchSources: () => request<SourceInfo[]>("/api/search/sources"),
+  search: (body: { text: string; year_from?: number; year_to?: number; limit?: number; sources?: SourceName[] }) =>
+    request<SearchResult>("/api/search", json("POST", body)),
+  queryBuilder: (question: string) => request<BuiltQuery>("/api/search/query-builder", json("POST", { question })),
+
+  documents: () => request<DocumentInfo[]>("/api/documents"),
+  document: (id: string) => request<DocumentInfo>(`/api/documents/${id}`),
+  /** The PDF is sent as the raw request body (no multipart). */
+  uploadDocument: (file: File, confidential: boolean) => {
+    const q = new URLSearchParams({ filename: file.name, confidential: String(confidential) });
+    return request<DocumentInfo>(`/api/documents?${q}`, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": "application/pdf" },
+    });
+  },
+  updateDocument: (id: string, patch: { title?: string; confidential?: boolean }) =>
+    request<DocumentInfo>(`/api/documents/${id}`, json("PATCH", patch)),
+  deleteDocument: (id: string) => request<void>(`/api/documents/${id}`, { method: "DELETE" }),
+
+  datasets: () => request<DatasetInfo[]>("/api/datasets"),
+  dataset: (id: string) => request<DatasetInfo>(`/api/datasets/${id}`),
+  /** The CSV/XLSX file is sent as the raw request body (no multipart). */
+  uploadDataset: (file: File, confidential: boolean) => {
+    const q = new URLSearchParams({ filename: file.name, confidential: String(confidential) });
+    return request<DatasetInfo>(`/api/datasets?${q}`, {
+      method: "POST",
+      body: file,
+      headers: { "content-type": "application/octet-stream" },
+    });
+  },
+  importWorldBank: (body: { indicators: string[]; countries: string[]; year_from: number; year_to: number }) =>
+    request<DatasetInfo>("/api/datasets/worldbank", json("POST", body)),
+  updateDataset: (id: string, patch: { title?: string; confidential?: boolean }) =>
+    request<DatasetInfo>(`/api/datasets/${id}`, json("PATCH", patch)),
+  deleteDataset: (id: string) => request<void>(`/api/datasets/${id}`, { method: "DELETE" }),
+
+  runs: (datasetId: string) => request<AnalysisRun[]>(`/api/analysis/runs?dataset_id=${datasetId}`),
+  runTool: (dataset_id: string, tool: ToolName, params: Record<string, unknown>) =>
+    request<AnalysisRun>("/api/analysis/runs", json("POST", { dataset_id, tool, params })),
+  deleteRun: (id: number) => request<void>(`/api/analysis/runs/${id}`, { method: "DELETE" }),
+  chartUrl: (id: number) => `/api/analysis/runs/${id}/chart.svg`,
+  allRuns: () => request<AnalysisRun[]>("/api/analysis/runs"),
+
+  library: (style: CitationStyle) => request<{ style: CitationStyle; items: SavedWork[] }>(`/api/library?style=${style}`),
+  saveWork: (work: Work, style: CitationStyle = "apa") =>
+    request<SavedWork>(`/api/library?style=${style}`, json("POST", { work })),
+  saveDoi: (doi: string, style: CitationStyle) => request<SavedWork>(`/api/library/doi?style=${style}`, json("POST", { doi })),
+  deleteSaved: (id: string) => request<void>(`/api/library/${id}`, { method: "DELETE" }),
+
+  /** Builds the report on the server and returns the .docx file with its suggested name. */
+  reportDocx: async (spec: ReportSpec): Promise<{ blob: Blob; filename: string }> => {
+    const res = await fetch("/api/reports/docx", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(spec),
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!res.ok) throw await errorFrom(res);
+    const disposition = res.headers.get("content-disposition") ?? "";
+    const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    const plain = /filename="([^"]+)"/i.exec(disposition);
+    const filename = star ? decodeURIComponent(star[1]) : plain ? plain[1] : "hisobot.docx";
+    return { blob: await res.blob(), filename };
+  },
+};
+
+export { errorFrom };

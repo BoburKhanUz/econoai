@@ -1,0 +1,8 @@
+docling==2.159.1
+docling-core==2.110.0
+docling-ibm-models==4.0.6
+easyocr==1.7.2
+onnxruntime==1.32.0
+rapidocr==3.10.1
+torch==2.16.0+cpu
+transformers==5.27.1

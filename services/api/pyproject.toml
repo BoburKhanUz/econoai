@@ -1,0 +1,75 @@
+[project]
+name = "econoai-api"
+version = "0.1.0"
+description = "EconoAI backend: FastAPI API and background worker"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "fastapi>=0.168,<0.169",
+    "uvicorn[standard]>=0.58,<0.59",
+    "pydantic-settings>=2.16,<3",
+    "sqlalchemy>=2.1,<2.2",
+    "alembic>=1.20,<1.21",
+    "psycopg[binary]>=3.3,<3.4",
+    "httpx>=0.29,<0.30",
+    "argon2-cffi>=25.1,<26",
+    "pandas>=3.1,<3.2",
+    "numpy>=2.4,<2.5",
+    "scipy>=1.17,<1.18",
+    "statsmodels>=0.15,<0.16",
+    "linearmodels>=7.1,<7.2",
+    "openpyxl>=3.1,<3.2",
+    "matplotlib>=3.11,<3.12",
+    "python-docx>=1.2,<1.3",
+]
+
+[project.optional-dependencies]
+# Document parsing (worker image only, ADR-011). Heavy: pulls CPU torch and layout models.
+docs = [
+    "docling>=2.159,<2.160",
+    "onnxruntime>=1.32,<1.33",
+    # torchvision is needed by the layout model image processor; the newest CPU build (0.29) is compiled
+    # against torch 2.14, so both are pinned together from the PyTorch CPU index.
+    "torch>=2.14,<2.15",
+    "torchvision>=0.29,<0.30",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "ruff>=0.17,<0.18",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchvision = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"migrations/*" = ["E501"]
+"tests/*" = ["S105", "S106"]  # test-only passwords
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: needs a running PostgreSQL with pgvector (DATABASE_URL)",
+    "live: calls real external APIs (OpenAlex, Crossref, arXiv, ...); run with `pytest -m live`",
+    "docling: needs the `docs` extra (Docling + torch); run with `uv sync --extra docs && pytest -m docling`",
+    "docx_render: needs LibreOffice (soffice); converts generated reports to PDF; run with `pytest -m docx_render`",
+]
+# Live API, Docling and LibreOffice tests are deselected by default (not skipped) and run in their own CI jobs.
+addopts = "-m 'not live and not docling and not docx_render'"

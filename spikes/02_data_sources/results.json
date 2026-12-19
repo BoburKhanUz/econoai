@@ -1,0 +1,191 @@
+{
+  "run_at": "2026-12-19T04:18:52.771737+00:00",
+  "checks": {
+    "worldbank_cpi_uzb": {
+      "url": "https://api.worldbank.org/v2/country/UZB/indicator/FP.CPI.TOTL.ZG?format=json&per_page=5",
+      "attempts": [
+        {
+          "status": 502,
+          "seconds": 0.23
+        },
+        {
+          "status": 502,
+          "seconds": 0.38
+        },
+        {
+          "status": 502,
+          "seconds": 0.4
+        }
+      ],
+      "status": null
+    },
+    "worldbank_gdp_growth_uzb": {
+      "url": "https://api.worldbank.org/v2/country/UZB/indicator/NY.GDP.MKTP.KD.ZG?format=json&per_page=5",
+      "attempts": [
+        {
+          "status": 502,
+          "seconds": 0.38
+        },
+        {
+          "status": 502,
+          "seconds": 0.37
+        },
+        {
+          "status": 502,
+          "seconds": 0.37
+        }
+      ],
+      "status": null
+    },
+    "siat_catalog": {
+      "url": "https://api.siat.stat.uz/sdmx/json/",
+      "attempts": [
+        {
+          "status": 200,
+          "seconds": 3.88
+        }
+      ],
+      "status": 200,
+      "parsed": {
+        "indicators": 3277,
+        "by_period": {
+          "Yillik": 2367,
+          "Choraklik": 449,
+          "Oylik": 339,
+          "Yangilanmaydigan": 122
+        },
+        "languages": [
+          "name_uz",
+          "name_uzc",
+          "name_ru",
+          "name_en"
+        ]
+      }
+    },
+    "siat_gdp_growth_582": {
+      "url": "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_582.json",
+      "attempts": [
+        {
+          "status": 200,
+          "seconds": 1.71
+        }
+      ],
+      "status": 200,
+      "parsed": {
+        "indicator": "Growth rates of Gross domestic product (production method,annual)",
+        "unit": "as a percentage of the corresponding period of the previous year",
+        "source_org": "National Statistics Committee of the Republic of Uzbekistan",
+        "last_modified": "2026-11-13",
+        "area": "Republic of Uzbekistan",
+        "last5": {
+          "2021": 108.4,
+          "2022": 106.4,
+          "2023": 106.4,
+          "2024": 106.7,
+          "2025": 107.8
+        }
+      }
+    },
+    "cbu_usd_rate": {
+      "url": "https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/",
+      "attempts": [
+        {
+          "status": 200,
+          "seconds": 1.09
+        }
+      ],
+      "status": 200,
+      "parsed": {
+        "ccy": "USD",
+        "rate": "12118.67",
+        "date": "19.12.2026"
+      }
+    },
+    "imf_sdmx_dataflows": {
+      "url": "https://api.imf.org/external/sdmx/2.1/dataflow",
+      "attempts": [
+        {
+          "status": 200,
+          "seconds": 0.64
+        }
+      ],
+      "status": 200,
+      "parsed": {
+        "dataflows": 234,
+        "sample_ids": [
+          "QGDP_WCA_2026_FEB_VINTAGE",
+          "ANEA_2026_FEB_VINTAGE",
+          "PSBS",
+          "QGFS_2026_JAN_VINTAGE",
+          "AI_HUB_AI_JOBS"
+        ]
+      }
+    },
+    "imf_datamapper_legacy": {
+      "url": "https://www.imf.org/external/datamapper/api/v1/PCPIPCH/UZB",
+      "attempts": [
+        {
+          "status": 403,
+          "seconds": 0.35
+        }
+      ],
+      "status": 403,
+      "body_head": "<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don't have permission to access \"http&#58;&#47;&#47;www&#46;imf&#46;org&#47;external&#47;datamapper&#47;api&#47;v1&"
+    },
+    "orcid_public_test_record": {
+      "url": "https://pub.orcid.org/v3.0/0000-0002-1825-0097/works",
+      "attempts": [
+        {
+          "status": 200,
+          "seconds": 0.19
+        }
+      ],
+      "status": 200,
+      "parsed": {
+        "work_groups": 6
+      }
+    },
+    "scopus_search_no_key": {
+      "url": "https://api.elsevier.com/content/search/scopus?query=TITLE-ABS-KEY(inflation)",
+      "attempts": [
+        {
+          "status": 401,
+          "seconds": 0.49
+        }
+      ],
+      "status": 401,
+      "body_head": "{\"service-error\":{\"status\":{\"statusCode\":\"AUTHENTICATION_ERROR\",\"statusText\":\"Invalid API Key\"}}}",
+      "parsed": {
+        "body": {
+          "service-error": {
+            "status": {
+              "statusCode": "AUTHENTICATION_ERROR",
+              "statusText": "Invalid API Key"
+            }
+          }
+        }
+      }
+    },
+    "scopus_serial_title_no_key": {
+      "url": "https://api.elsevier.com/content/serial/title/issn/0022-1996?view=CITESCORE",
+      "attempts": [
+        {
+          "status": 401,
+          "seconds": 0.51
+        }
+      ],
+      "status": 401,
+      "body_head": "{\"service-error\":{\"status\":{\"statusCode\":\"AUTHENTICATION_ERROR\",\"statusText\":\"Invalid API Key\"}}}",
+      "parsed": {
+        "body": {
+          "service-error": {
+            "status": {
+              "statusCode": "AUTHENTICATION_ERROR",
+              "statusText": "Invalid API Key"
+            }
+          }
+        }
+      }
+    }
+  }
+}

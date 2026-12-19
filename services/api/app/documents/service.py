@@ -1,0 +1,261 @@
+"""Document lifecycle: upload → parse job (worker) → chunks with embeddings → hybrid retrieval."""
+
+import hashlib
+import logging
+import re
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import delete, select, text
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings, get_settings
+from app.db.models import Document, DocumentChunk
+from app.documents.chunker import chunk_blocks, normalize_for_search
+from app.documents.embeddings import OllamaEmbedder, to_pgvector
+from app.jobs import queue
+from app.llm.privacy import detect_sensitive
+
+log = logging.getLogger("econoai.documents")
+PDF_MIME = "application/pdf"
+_WORD = re.compile(r"\w{2,}", re.UNICODE)
+
+
+class DocumentError(Exception):
+    def __init__(self, status: int, detail: str):
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
+
+
+def upload_dir(settings: Settings) -> Path:
+    d = Path(settings.storage_dir) / "uploads"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def embedder_from_settings(settings: Settings) -> OllamaEmbedder | None:
+    if not settings.embedding_model:
+        return None
+    return OllamaEmbedder(
+        settings.embedding_base_url or settings.llm_ollama_base_url,
+        settings.embedding_model,
+        batch_size=settings.embedding_batch_size,
+    )
+
+
+def document_out(d: Document) -> dict[str, Any]:
+    return {
+        "id": str(d.id),
+        "title": d.title,
+        "filename": d.filename,
+        "size_bytes": d.size_bytes,
+        "status": d.status,
+        "error": d.error,
+        "pages": d.pages,
+        "chunks": d.chunks,
+        "confidential": d.confidential,
+        "confidential_reason": d.confidential_reason,
+        "embedding_model": d.embedding_model,
+        "created_at": d.created_at.isoformat() if d.created_at else None,
+        "parsed_at": d.parsed_at.isoformat() if d.parsed_at else None,
+    }
+
+
+def store_upload(
+    db: Session, user_id: int, data: bytes, filename: str, *, title: str = "", confidential: bool = False
+) -> Document:
+    settings = get_settings()
+    if not data:
+        raise DocumentError(422, "Fayl bo‘sh.")
+    if len(data) > settings.upload_max_mb * 1024 * 1024:
+        raise DocumentError(413, f"Fayl juda katta (ko‘pi bilan {settings.upload_max_mb} MB).")
+    if not data.startswith(b"%PDF-"):
+        raise DocumentError(415, "Hozircha faqat PDF fayllar qabul qilinadi.")
+    filename = (Path(filename).name or "hujjat.pdf")[:300]
+    doc_id = uuid.uuid4()
+    path = upload_dir(settings) / f"{doc_id}.pdf"
+    path.write_bytes(data)
+    doc = Document(
+        id=doc_id,
+        user_id=user_id,
+        title=(title.strip() or Path(filename).stem)[:300],
+        filename=filename,
+        mime=PDF_MIME,
+        size_bytes=len(data),
+        sha256=hashlib.sha256(data).hexdigest(),
+        storage_path=str(path),
+        confidential=confidential,
+        confidential_reason="user" if confidential else None,
+    )
+    db.add(doc)
+    db.commit()
+    doc.job_id = queue.enqueue(db, "parse_document", {"document_id": str(doc_id)}, max_attempts=2)
+    db.commit()
+    return doc
+
+
+def get_owned(db: Session, user_id: int, document_id: uuid.UUID) -> Document:
+    doc = db.get(Document, document_id)
+    if doc is None or doc.user_id != user_id:
+        raise DocumentError(404, "Hujjat topilmadi.")
+    return doc
+
+
+def delete_document(db: Session, doc: Document) -> None:
+    Path(doc.storage_path).unlink(missing_ok=True)
+    db.delete(doc)
+    db.commit()
+
+
+# --- worker side ------------------------------------------------------------------------------------
+
+
+def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedder=None) -> dict[str, Any]:
+    """Parse, chunk, flag sensitive content, embed. Idempotent (re-running replaces chunks).
+
+    `parse` and `embedder` are injectable for tests; defaults come from Docling and settings.
+    """
+    settings = get_settings()
+    doc = db.get(Document, document_id)
+    if doc is None:
+        return {"skipped": "document deleted"}
+    doc.status, doc.error = "parsing", None
+    db.commit()
+    try:
+        if parse is None:
+            from app.documents.parser import parse_pdf
+
+            parse = parse_pdf
+        parsed = parse(Path(doc.storage_path), ocr=settings.docs_ocr_enabled)
+        chunks = chunk_blocks(parsed.blocks, settings.docs_chunk_chars, settings.docs_chunk_overlap_chars)
+        if not chunks:
+            raise DocumentError(
+                422, "Hujjatdan matn topilmadi (skanerlangan bo‘lishi mumkin; OCR o‘chirilgan — ADR-011)."
+            )
+        full_text = "\n".join(c.content for c in chunks)
+        findings = detect_sensitive(full_text)
+        if embedder is None:
+            embedder = embedder_from_settings(settings)
+        vectors: list[list[float]] | None = None
+        if embedder is not None:
+            vectors = embedder.embed([f"{c.heading}\n{c.content}".strip() for c in chunks])
+
+        db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == doc.id))
+        for i, c in enumerate(chunks):
+            db.execute(
+                text(
+                    "INSERT INTO document_chunks "
+                    "(document_id, ord, kind, heading, content, page_from, page_to, fts_text, embedding) "
+                    "VALUES (:d, :o, :k, :h, :c, :pf, :pt, :f, CAST(:e AS vector))"
+                ),
+                {
+                    "d": doc.id,
+                    "o": i,
+                    "k": c.kind,
+                    "h": c.heading,
+                    "c": c.content,
+                    "pf": c.page_from,
+                    "pt": c.page_to,
+                    "f": normalize_for_search(f"{c.heading} {c.content}"),
+                    "e": to_pgvector(vectors[i]) if vectors else None,
+                },
+            )
+        doc.pages, doc.chunks = parsed.pages, len(chunks)
+        doc.embedding_model = embedder.model if embedder is not None else None
+        doc.privacy_flags = [f.kind for f in findings]
+        if findings and not doc.confidential:
+            doc.confidential, doc.confidential_reason = True, "sensitive_data"
+        doc.status, doc.parsed_at = "ready", datetime.now(UTC)
+        db.commit()
+        return {"pages": doc.pages, "chunks": doc.chunks, "embedded": vectors is not None}
+    except Exception as e:
+        db.rollback()
+        doc = db.get(Document, document_id)
+        if doc is not None:
+            doc.status = "failed"
+            doc.error = e.detail if isinstance(e, DocumentError) else f"{type(e).__name__}: {str(e)[:300]}"
+            db.commit()
+        raise
+
+
+# --- retrieval -------------------------------------------------------------------------------------
+
+
+@dataclass
+class Retrieved:
+    chunk_id: int
+    document_id: uuid.UUID
+    document_title: str
+    heading: str
+    content: str
+    page_from: int | None
+    page_to: int | None
+    kind: str
+    score: float
+
+
+def fts_query(question: str) -> str | None:
+    words = list(dict.fromkeys(_WORD.findall(normalize_for_search(question))))[:16]
+    return " | ".join(f"{w}:*" for w in words) or None
+
+
+def retrieve(
+    db: Session,
+    documents: list[Document],
+    question: str,
+    k: int,
+    embedder: OllamaEmbedder | None,
+) -> list[Retrieved]:
+    """Hybrid retrieval: full-text (prefix match for Uzbek suffixes) + vector cosine, rank-fused."""
+    ids = [d.id for d in documents]
+    if not ids:
+        return []
+    ranked: dict[int, float] = {}
+    tsq = fts_query(question)
+    if tsq:
+        rows = db.execute(
+            text(
+                "SELECT id FROM document_chunks, to_tsquery('simple', :q) q "
+                "WHERE document_id = ANY(:ids) AND tsv @@ q ORDER BY ts_rank(tsv, q) DESC LIMIT 30"
+            ),
+            {"q": tsq, "ids": ids},
+        ).scalars()
+        for rank, cid in enumerate(rows):
+            ranked[cid] = ranked.get(cid, 0.0) + 1.0 / (60 + rank)
+    model_docs = [d.id for d in documents if embedder is not None and d.embedding_model == embedder.model]
+    if model_docs and embedder is not None:
+        vec = to_pgvector(embedder.embed([question])[0])
+        rows = db.execute(
+            text(
+                "SELECT id FROM document_chunks WHERE document_id = ANY(:ids) AND embedding IS NOT NULL "
+                "ORDER BY embedding <=> CAST(:v AS vector) LIMIT 30"
+            ),
+            {"v": vec, "ids": model_docs},
+        ).scalars()
+        for rank, cid in enumerate(rows):
+            ranked[cid] = ranked.get(cid, 0.0) + 1.0 / (60 + rank)
+    top = sorted(ranked.items(), key=lambda kv: kv[1], reverse=True)[:k]
+    if not top:
+        return []
+    titles = {d.id: d.title for d in documents}
+    chunks = {
+        c.id: c for c in db.scalars(select(DocumentChunk).where(DocumentChunk.id.in_([c for c, _ in top])))
+    }
+    return [
+        Retrieved(
+            chunk_id=cid,
+            document_id=chunks[cid].document_id,
+            document_title=titles[chunks[cid].document_id],
+            heading=chunks[cid].heading,
+            content=chunks[cid].content,
+            page_from=chunks[cid].page_from,
+            page_to=chunks[cid].page_to,
+            kind=chunks[cid].kind,
+            score=round(score, 5),
+        )
+        for cid, score in top
+    ]

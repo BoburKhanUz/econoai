@@ -1,0 +1,21 @@
+{
+  "full_ocr": false,
+  "ocr": "rapid",
+  "lang": "uz,en",
+  "files": [
+    {
+      "file": "uz_inflation_forecast.pdf",
+      "pages": 9,
+      "seconds": 50.9,
+      "sec_per_page": 5.66,
+      "chars": 19571,
+      "tables": 0,
+      "pictures": 30,
+      "uz_latin_marks": 165,
+      "cyrillic_chars": 737,
+      "mojibake_hits": 0,
+      "headings": 23
+    }
+  ],
+  "total_seconds_incl_model_load": 51.1
+}

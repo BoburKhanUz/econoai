@@ -1,0 +1,21 @@
+{
+  "full_ocr": true,
+  "ocr": "rapid",
+  "lang": "uz,en",
+  "files": [
+    {
+      "file": "uz_scanned_3p.pdf",
+      "pages": 3,
+      "seconds": 15.8,
+      "sec_per_page": 5.26,
+      "chars": 7909,
+      "tables": 0,
+      "pictures": 9,
+      "uz_latin_marks": 10,
+      "cyrillic_chars": 0,
+      "mojibake_hits": 0,
+      "headings": 9
+    }
+  ],
+  "total_seconds_incl_model_load": 15.9
+}

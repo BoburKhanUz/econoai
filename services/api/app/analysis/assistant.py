@@ -1,0 +1,485 @@
+"""AI analysis assistant: question → validated tool plan → real computation → interpretation → number check.
+
+The LLM never produces a number of its own (rule 10):
+1. It only *chooses* a tool and parameters (JSON). The plan is validated against the tool registry and the
+   dataset's columns; one repair round is allowed.
+2. The numbers come from `runs.execute` (statsmodels/linearmodels), stored as an AnalysisRun.
+3. The LLM explains the stored result. Every number in its text is checked against the result
+   (`numbers.check_numbers`); unverified numbers are reported to the user and stored with the run.
+Privacy (ADR-009): a confidential dataset or sensitive data in the question makes every call local-only.
+Tools stay usable without any LLM (manual /api/analysis/runs).
+"""
+
+import asyncio
+import difflib
+import json
+import logging
+import re
+import time
+from collections.abc import AsyncIterator
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.analysis import runs
+from app.analysis.numbers import check_numbers
+from app.analysis.tools import TOOLS
+from app.analysis.types import AnalysisResult, result_numbers
+from app.chat import prompts as chat_prompts
+from app.chat.sse import sse_event
+from app.datasets.service import get_owned
+from app.db.models import AnalysisRun, Dataset
+from app.db.session import get_sessionmaker
+from app.llm.complete import complete
+from app.llm.privacy import detect_sensitive
+from app.llm.relay import relay
+from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
+from app.llm.runtime import LLMRuntime
+from app.llm.types import ChatChunk, LLMError, Message
+
+log = logging.getLogger(__name__)
+KEEPALIVE_SECONDS = 15.0
+PLAN_MAX_TOKENS = 400
+MAX_TABLE_ROWS = 40
+HISTORY_TAIL = 15
+COLUMN_FIELDS = ("y", "x", "columns", "entity", "time", "value")
+
+PLAN_PROMPT = """Siz EconoAI tahlil rejalashtiruvchisisiz. Foydalanuvchi savoli uchun quyidagi vositalardan
+BITTASINI tanlab, parametrlarini belgilaysiz. Hisob-kitobni o‘zingiz qilmaysiz.
+
+Vositalar:
+{tools}
+
+Ma’lumotlar to‘plami: «{title}», {rows} qator. Ustunlar (nom: tur, bo‘sh qiymatlar soni):
+{columns}
+
+Javobni FAQAT bitta JSON obyekt sifatida yozing, boshqa matnsiz:
+{{"tool": "<vosita nomi>", "params": {{...}}}}
+Ustun nomlarini aynan yuqoridagidek yozing. Savolga hech bir vosita mos kelmasa:
+{{"tool": null, "reason": "<qisqa sabab>"}}"""
+
+REPAIR_PROMPT = "Reja noto‘g‘ri: {error} Tuzatilgan JSON obyektni qaytaring (faqat JSON)."
+
+INTERPRET_PROMPT = """Siz EconoAI ekonometrik natija sharhlovchisisiz. Sizga dastur HISOBLAGAN natija
+JSON ko‘rinishida beriladi. Uni iqtisodchi uchun tushuntirasiz.
+
+Qoidalar:
+1. Faqat natijadagi raqamlarni keltiring. Yangi raqam hisoblamang va o‘ylab topmang:
+   farq, nisbat, o‘rtacha yoki foiz o‘zgarishini ham o‘zingiz hisoblamang.
+2. Raqamni natijadagidek yoki yaxlitlab (2–4 xona) keltiring.
+3. Statistik ahamiyatni p-qiymat bo‘yicha (0.05 darajasida) tushuntiring.
+4. Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.
+5. Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.
+6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.
+7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\times) va formulalar ishlatmang. Juda kichik p-qiymatni
+   natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing."""
+
+TOOL_LABELS_UZ = {
+    "describe": "tavsifiy statistika",
+    "correlation": "korrelyatsiya",
+    "ols": "OLS regressiya",
+    "panel": "panel regressiya (FE/RE)",
+    "forecast": "prognoz (ARIMA/ETS)",
+}
+
+
+class PlanError(Exception):
+    pass
+
+
+def _type_of(prop: dict[str, Any]) -> str:
+    if "enum" in prop:
+        return "|".join(json.dumps(v) for v in prop["enum"])
+    if prop.get("type") == "array":
+        return f"list[{_type_of(prop.get('items', {}))}]"
+    if "anyOf" in prop:
+        return "|".join(_type_of(p) for p in prop["anyOf"])
+    return str(prop.get("type", "any"))
+
+
+def tool_signatures() -> str:
+    lines = []
+    for t in TOOLS.values():
+        schema = t.params.model_json_schema()
+        required = set(schema.get("required", []))
+        args = []
+        for name, prop in schema.get("properties", {}).items():
+            a = f"{name}: {_type_of(prop)}"
+            if name not in required:
+                a += f" = {json.dumps(prop.get('default'))}"
+            args.append(a)
+        lines.append(f"- {t.name}({', '.join(args)}) — {t.description}")
+    return "\n".join(lines)
+
+
+def plan_messages(ds: Dataset, question: str) -> list[Message]:
+    cols = "\n".join(f"- {c['name']}: {c['type']}, {c.get('missing', 0)}" for c in ds.columns)
+    system = PLAN_PROMPT.format(tools=tool_signatures(), title=ds.title, rows=ds.rows, columns=cols)
+    return [Message("system", system), Message("user", f"Savol: {question}")]
+
+
+def parse_plan(text: str) -> dict[str, Any]:
+    cleaned = re.sub(r"```(?:json)?", "", text or "")
+    start, end = cleaned.find("{"), cleaned.rfind("}")
+    if start < 0 or end <= start:
+        raise PlanError("JSON obyekt topilmadi.")
+    try:
+        data = json.loads(cleaned[start : end + 1])
+    except json.JSONDecodeError as e:
+        raise PlanError(f"JSON o‘qilmadi ({e.msg}).") from e
+    if not isinstance(data, dict) or "tool" not in data:
+        raise PlanError("«tool» maydoni yo‘q.")
+    return data
+
+
+def _resolve_column(name: str, names: set[str]) -> str | None:
+    """Exact name, else a unique case-insensitive or close spelling match (e.g. inflatsiya → inflyatsiya)."""
+    if name in names:
+        return name
+    lower = [n for n in names if n.lower() == name.lower()]
+    if len(lower) == 1:
+        return lower[0]
+    close = difflib.get_close_matches(name, sorted(names), n=2, cutoff=0.8)
+    if len(close) == 2 and _ratio(name, close[0]) == _ratio(name, close[1]):
+        return None  # ambiguous: let the LLM (or the user) choose
+    return close[0] if close else None
+
+
+def _ratio(a: str, b: str) -> float:
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def validate_plan(plan: dict[str, Any], ds: Dataset) -> tuple[str, dict[str, Any], list[str]]:
+    """Returns (tool, params with defaults, column corrections). Raises PlanError the LLM can act on."""
+    tool = plan.get("tool")
+    params = plan.get("params") or {}
+    if not isinstance(params, dict):
+        raise PlanError("«params» obyekt bo‘lishi kerak.")
+    names = {c["name"] for c in ds.columns}
+    corrections: list[str] = []
+    missing: list[str] = []
+
+    def fix(v: Any) -> Any:
+        if not isinstance(v, str):
+            return v
+        resolved = _resolve_column(v, names)
+        if resolved is None:
+            missing.append(v)
+            return v
+        if resolved != v:
+            corrections.append(f"{v} → {resolved}")
+        return resolved
+
+    params = dict(params)
+    for f in COLUMN_FIELDS:
+        if isinstance(params.get(f), list):
+            params[f] = [fix(v) for v in params[f]]
+        elif f in params:
+            params[f] = fix(params[f])
+    try:
+        clean = runs.validate_params(str(tool), params)
+    except runs.RunError as e:
+        raise PlanError(e.detail) from e
+    if missing:
+        raise PlanError(
+            f"Bunday ustun yo‘q: {', '.join(missing)}. Mavjud ustunlar: {', '.join(sorted(names))}."
+        )
+    return str(tool), clean, corrections
+
+
+def _round(v: Any) -> Any:
+    if isinstance(v, float):
+        return float(f"{v:.6g}")
+    if isinstance(v, list):
+        return [_round(x) for x in v]
+    return v
+
+
+def result_for_prompt(tool: str, params: dict[str, Any], r: AnalysisResult) -> str:
+    payload: dict[str, Any] = {
+        "tool": tool,
+        "params": params,
+        "n_obs": r.n_obs,
+        "dropped_rows": r.dropped_rows,
+        "summary": {k: _round(v) for k, v in r.summary.items()},
+        "tables": [
+            {
+                "name": t.name,
+                "columns": t.columns,
+                "rows": [_round(row) for row in t.rows[:MAX_TABLE_ROWS]],
+                **({"truncated_rows": len(t.rows) - MAX_TABLE_ROWS} if len(t.rows) > MAX_TABLE_ROWS else {}),
+            }
+            for t in r.tables
+        ],
+        "notes": r.notes,
+    }
+    hist = next((s for s in r.series if s.name == "history"), None)
+    if hist is not None:
+        payload["history_tail"] = [
+            [x, _round(y)] for x, y in list(zip(hist.x, hist.y, strict=True))[-HISTORY_TAIL:]
+        ]
+    return json.dumps(payload, ensure_ascii=False)
+
+
+def interpret_messages(
+    question: str | None, tool: str, params: dict[str, Any], r: AnalysisResult
+) -> list[Message]:
+    q = question or f"{TOOL_LABELS_UZ.get(tool, tool)} natijasini sharhlang."
+    user = f"Savol: {q}\n\nHisoblangan natija (JSON):\n{result_for_prompt(tool, params, r)}"
+    return [Message("system", INTERPRET_PROMPT), Message("user", user)]
+
+
+def context_texts(question: str | None, params: dict[str, Any], r: AnalysisResult, ds: Dataset) -> list[str]:
+    """Texts whose numbers the interpretation may legitimately repeat (not computed by the LLM)."""
+    texts = [question or "", json.dumps(params, ensure_ascii=False), *r.notes]
+    texts += [str(v) for v in r.summary.values() if isinstance(v, str)]
+    texts += [c["name"] for c in ds.columns]
+    texts += [str(row[0]) for t in r.tables for row in t.rows if row and isinstance(row[0], str)]
+    texts += [str(x) for s in r.series for x in s.x]  # period labels (history_tail years) shown to the LLM
+    return texts
+
+
+@dataclass
+class Prepared:
+    dataset_id: Any
+    user_id: int
+    question: str | None
+    local_only: bool
+    sensitive: bool
+    findings: list[str]
+    tool: str | None = None
+    params: dict[str, Any] | None = None
+    run_id: int | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+def prepare(
+    db, user_id: int, dataset_id, question: str | None, tool: str | None, params: dict | None
+) -> Prepared:
+    """Synchronous checks before streaming (404/422 as plain HTTP errors)."""
+    ds = get_owned(db, user_id, dataset_id)
+    q = (question or "").strip() or None
+    if q is None and tool is None:
+        raise runs.RunError(422, "Savol yoki tahlil vositasini kiriting.")
+    if tool is not None:
+        runs.validate_params(tool, params or {})
+    findings = detect_sensitive(q or "")
+    return Prepared(
+        dataset_id=ds.id,
+        user_id=user_id,
+        question=q,
+        local_only=bool(ds.confidential or findings),
+        sensitive=bool(findings),
+        findings=[f.label_uz for f in findings],
+        tool=tool,
+        params=params,
+    )
+
+
+def _with_db(fn, *args):
+    def call():
+        with get_sessionmaker()() as db:
+            return fn(db, *args)
+
+    return asyncio.to_thread(call)
+
+
+def _execute(db, p: Prepared, tool: str, params: dict[str, Any]) -> dict[str, Any]:
+    ds = db.get(Dataset, p.dataset_id)
+    run = runs.execute(db, p.user_id, ds, tool, params, origin="assistant", question=p.question)
+    return runs.run_out(run)
+
+
+def _dataset(db, dataset_id) -> Dataset:
+    ds = db.get(Dataset, dataset_id)
+    db.expunge(ds)
+    return ds
+
+
+def _save_interpretation(db, run_id: int, text: str, meta: dict[str, Any]) -> None:
+    run = db.get(AnalysisRun, run_id)
+    run.interpretation, run.interpretation_meta = text, meta
+    db.commit()
+
+
+def _error(code: str, message: str) -> str:
+    return sse_event("error", {"code": code, "message": message})
+
+
+def _no_provider(e: NoProviderAvailable, manual_hint: bool) -> str:
+    code, message = chat_prompts.no_provider_message(
+        e.plan.local_only, [(x.provider, x.kind) for x in e.errors]
+    )
+    message = message.replace("Bu suhbat maxfiy", "Ma’lumotlar to‘plami yoki savol maxfiy")
+    if manual_hint:
+        message += " Tahlil vositalarini AI’siz, qo‘lda ishga tushirishingiz mumkin."
+    return _error(code, message)
+
+
+async def _plan(runtime: LLMRuntime, p: Prepared, ds: Dataset) -> tuple[str | None, dict | None, dict]:
+    """LLM plan with one repair round. Returns (tool, params, info); tool None = not applicable."""
+    messages = plan_messages(ds, p.question or "")
+    info: dict[str, Any] = {"attempts": 0}
+    last_error = ""
+    for _ in range(2):
+        info["attempts"] += 1
+        c = await complete(
+            runtime,
+            messages,
+            local_only=p.local_only,
+            sensitive_detected=p.sensitive,
+            max_output_tokens=PLAN_MAX_TOKENS,
+            temperature=0.0,
+        )
+        info.update(provider=c.provider, model=c.model, locality=c.locality)
+        try:
+            plan = parse_plan(c.text)
+            if plan.get("tool") is None:
+                info["reason"] = str(plan.get("reason") or "")[:300]
+                return None, None, info
+            tool, params, corrections = validate_plan(plan, ds)
+            if corrections:
+                info["column_corrections"] = corrections
+            return tool, params, info
+        except PlanError as e:
+            last_error = str(e)
+            messages = [
+                *messages,
+                Message("assistant", c.text[:2000]),
+                Message("user", REPAIR_PROMPT.format(error=last_error)),
+            ]
+    raise PlanError(last_error)
+
+
+async def _relay(plan: RoutePlan, messages: list[Message], runtime: LLMRuntime) -> AsyncIterator[Any]:
+    """Routed stream with keep-alive pings (see app.llm.relay)."""
+    async for item in relay(plan, messages, runtime, KEEPALIVE_SECONDS):
+        yield item
+
+
+async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: Dataset) -> AsyncIterator[str]:
+    started = time.monotonic()
+    r = AnalysisResult.model_validate(run["result"])
+    plan = plan_route(
+        runtime.providers,
+        runtime.settings,
+        runtime.book,
+        conversation_local_only=p.local_only,
+        sensitive_detected=p.sensitive,
+    )
+    messages = interpret_messages(p.question, run["tool"], run["params"], r)
+    text: list[str] = []
+    provider = None
+    async for item in _relay(plan, messages, runtime):
+        if isinstance(item, str):
+            yield item
+        elif isinstance(item, Started):
+            provider = item.provider
+            yield sse_event(
+                "start",
+                {
+                    "provider": provider.name,
+                    "model": provider.model,
+                    "locality": provider.locality,
+                    "skipped": [{"provider": e.provider, "kind": e.kind} for e in item.skipped],
+                },
+            )
+        elif isinstance(item, ChatChunk):
+            if item.text:
+                text.append(item.text)
+                yield sse_event("delta", {"text": item.text})
+        elif isinstance(item, NoProviderAvailable):
+            yield _no_provider(item, manual_hint=False)
+            return
+        elif isinstance(item, LLMError):
+            yield _error(
+                "stream_interrupted",
+                f"Sharh uzilib qoldi ({item.provider}: "
+                f"{chat_prompts.ERROR_KIND_UZ.get(item.kind, item.kind)}). Hisob natijasi saqlandi.",
+            )
+            return
+        else:
+            log.exception("analysis.assistant: unexpected error", exc_info=item)
+            yield _error("internal", "Ichki xatolik yuz berdi.")
+            return
+    answer = "".join(text)
+    check = check_numbers(answer, result_numbers(r), context_texts(p.question, run["params"], r, ds))
+    meta = {
+        "provider": provider.name if provider else None,
+        "model": provider.model if provider else None,
+        "locality": provider.locality if provider else None,
+        "route_reason": plan.reason,
+        "local_only": plan.local_only,
+        "check": check.as_dict(),
+        "latency_ms": int((time.monotonic() - started) * 1000),
+    }
+    await _with_db(_save_interpretation, run["id"], answer, meta)
+    yield sse_event("done", {"run_id": run["id"], "check": check.as_dict(), "latency_ms": meta["latency_ms"]})
+
+
+async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
+    ds = await _with_db(_dataset, p.dataset_id)
+    yield sse_event(
+        "meta",
+        {
+            "local_only": p.local_only,
+            "dataset_confidential": ds.confidential,
+            "privacy_findings": p.findings,
+        },
+    )
+    tool, params, info = p.tool, p.params, {"source": "user"}
+    if tool is None:
+        try:
+            tool, params, plan_info = await _plan(runtime, p, ds)
+        except NoProviderAvailable as e:
+            yield _no_provider(e, manual_hint=True)
+            return
+        except LLMError as e:
+            yield _error(
+                "providers_failed",
+                f"Til modeli javobi uzildi ({e.provider}: {chat_prompts.ERROR_KIND_UZ.get(e.kind, e.kind)}). "
+                "Tahlil vositalarini AI’siz, qo‘lda ishga tushirishingiz mumkin.",
+            )
+            return
+        except PlanError as e:
+            yield _error(
+                "plan_failed",
+                f"AI mos tahlil rejasini tuza olmadi ({e}). Vositani qo‘lda tanlab ko‘ring.",
+            )
+            return
+        info = {"source": "llm", **plan_info}
+        if tool is None:
+            yield sse_event("plan", {"tool": None, "params": None, **info})
+            yield _error(
+                "not_applicable",
+                "Bu savol uchun mos tahlil vositasi topilmadi. Mavjud vositalar: "
+                + ", ".join(TOOL_LABELS_UZ.values())
+                + ".",
+            )
+            return
+    yield sse_event("plan", {"tool": tool, "params": params, **info})
+    try:
+        run = await _with_db(_execute, p, tool, params or {})
+    except runs.RunError as e:
+        yield _error("analysis_error", e.detail)
+        return
+    yield sse_event("result", {"run": run})
+    async for ev in interpret(runtime, p, run, ds):
+        yield ev
+
+
+def prepare_interpret(db, user_id: int, run_id: int, question: str | None) -> tuple[Prepared, dict[str, Any]]:
+    run = runs.get_owned_run(db, user_id, run_id)
+    if run.result is None:
+        raise runs.RunError(409, "Bu tahlilda sharhlanadigan natija yo‘q.")
+    p = prepare(db, user_id, run.dataset_id, question or run.question, run.tool, run.params)
+    return p, runs.run_out(run)
+
+
+async def stream_interpret(p: Prepared, run: dict[str, Any], runtime: LLMRuntime) -> AsyncIterator[str]:
+    ds = await _with_db(_dataset, p.dataset_id)
+    yield sse_event(
+        "meta",
+        {"local_only": p.local_only, "dataset_confidential": ds.confidential, "privacy_findings": p.findings},
+    )
+    async for ev in interpret(runtime, p, run, ds):
+        yield ev

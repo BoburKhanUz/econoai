@@ -1,0 +1,31 @@
+# Namoyish materiallari (demo)
+
+MVP namoyishining uchta senariysi uchun fayllar. Senariylar `scripts/demo_scenarios.py` bilan avtomatik,
+`docs/user-guide/namoyish-senariylari.md` bo‘yicha esa qo‘lda (brauzerda) bajariladi.
+
+## `data/` — haqiqiy rasmiy statistika
+
+| Fayl | Mazmuni |
+|---|---|
+| `hududlar_panel_2010_2025.xlsx` | 14 hudud × 16 yil (224 qator): aholi jon boshiga YHM, investitsiyalar, aholi, mehnatga layoqatli aholi va ulardan hisoblangan ustunlar |
+| `respublika_2010_2025.xlsx` | O‘zbekiston Respublikasi bo‘yicha xuddi shu ko‘rsatkichlar, har yilga bitta qator (prognoz uchun) |
+
+- **Manba:** O‘zbekiston Respublikasi Statistika agentligi, SIAT portali — <https://siat.stat.uz>
+  (ko‘rsatkichlar: 660, 1900, 246, 2835). Har bir faylning **«Manba»** varag‘ida ko‘rsatkich nomi, kodi,
+  o‘lchov birligi, agentlik izohi, yuklab olish manzili va sanasi yozilgan.
+- **Litsenziya:** CC BY 4.0 (<https://creativecommons.org/licenses/by/4.0/>). Ishlatganda manbani ko‘rsating.
+- Qiymatlar o‘zgartirilmagan. Qo‘shilgan ustunlar (`Investitsiya_aholi_boshiga`, `Mehnat_ulushi`, `ln_YHM`,
+  `ln_Investitsiya`) formulalari «Manba» varag‘ida.
+- Yangilash: `cd services/api && uv run python ../../scripts/make_demo_data.py` (SIAT dan qayta yuklaydi).
+
+## `docs/` — namoyish uchun o‘quv matnlari
+
+| Fayl | Mazmuni |
+|---|---|
+| `pul_massasi_inflyatsiya.pdf` | Pul massasi va inflyatsiya: nazariy asoslar (almashinuv tenglamasi, transmissiya, stasionarlik, kointegratsiya) |
+| `panel_regressiya.pdf` | Panel regressiya: pooled, FE, RE, Hausman testi, klasterlangan xatolar |
+
+Bu matnlarni EconoAI jamoasi platformani sinash uchun yozgan. Ular **ilmiy nashr emas** va har bir sahifada
+shunday belgilangan. Ulardagi da’volar oxiridagi manbalarga bog‘langan; DOI lar Crossref orqali tekshirilgan.
+Manba matni `docs/src/*.html`. PDF ni qayta yaratish:
+`soffice --headless --convert-to pdf:writer_web_pdf_Export --outdir demo/docs demo/docs/src/*.html`.
