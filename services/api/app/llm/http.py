@@ -8,6 +8,7 @@ stream stalled.
 
 import asyncio
 import json
+import logging
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -16,6 +17,13 @@ from typing import Any
 import httpx
 
 from app.llm.types import LLMError, Locality, error_kind_for_status
+
+log = logging.getLogger(__name__)
+
+# Contract (relied on by app/research/streaming.py): a read timeout is LLMError(kind="unreachable",
+# detail=READ_TIMEOUT_DETAIL) whether no first data came within `first_token` (httpx.ReadTimeout) or a
+# stream that had started stalled for longer than `read`.
+READ_TIMEOUT_DETAIL = "ReadTimeout"
 
 
 @dataclass(frozen=True)
@@ -85,7 +93,8 @@ class HttpProvider:
             except StopAsyncIteration:
                 return
             except TimeoutError as e:
-                raise LLMError(self.name, "unreachable", f"stream stalled: no data for {stall:.0f} s") from e
+                log.warning("%s: stream stalled, no data for %.0f s", self.name, stall)
+                raise LLMError(self.name, "unreachable", READ_TIMEOUT_DETAIL) from e
             stall = self._timeouts.read
             yield line
 

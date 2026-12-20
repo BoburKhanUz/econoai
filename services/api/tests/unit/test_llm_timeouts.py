@@ -75,7 +75,7 @@ async def test_gap_mid_stream_longer_than_read_timeout_is_an_error():
     stream = SlowStream([(0, line("Sa")), (0.5, line("lom", done=True))])
     with pytest.raises(LLMError) as e:
         await collect(ollama(stream, read=0.1))
-    assert e.value.kind == "unreachable" and "stalled" in e.value.detail
+    assert (e.value.kind, e.value.detail) == ("unreachable", "ReadTimeout")  # research relies on this
     assert stream.closed.is_set()  # the connection is closed, so the server stops generating
 
 
@@ -95,7 +95,7 @@ async def test_openai_sse_stream_uses_the_same_stall_limit():
     )
     with pytest.raises(LLMError) as e:
         await collect(provider)
-    assert "stalled" in e.value.detail
+    assert e.value.detail == "ReadTimeout"
 
 
 async def test_cancelling_the_caller_closes_the_model_connection():
