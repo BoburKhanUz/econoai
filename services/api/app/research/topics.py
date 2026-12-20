@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
-from app.connectors.cache import cache_key, get_payload, put_payload
+from app.connectors.cache import STALE_OK_KINDS, cache_key, get_payload, put_payload
 from app.connectors.openalex import SELECT
 from app.connectors.types import ConnectorError, Provenance, Work
 from app.llm.complete import complete
@@ -195,12 +195,16 @@ async def fetch_cached(
     if session_factory is not None:
         hit = await asyncio.to_thread(_read, session_factory, key)
         if hit is not None:
-            payload, retrieved_at = hit
-            prov = Provenance(
-                source=conn.source, retrieved_at=retrieved_at, request_url=payload["url"], cached=True
-            )
-            return payload["body"], prov
-    body, url = await conn.fetch(path, params)
+            return _cached(conn.source, *hit)
+    try:
+        body, url = await conn.fetch(path, params)
+    except ConnectorError as e:
+        # Stale-if-error: the last real response for this request, with its original retrieval time.
+        if session_factory is not None and e.kind in STALE_OK_KINDS:
+            hit = await asyncio.to_thread(_read, session_factory, key, True)
+            if hit is not None:
+                return _cached(conn.source, *hit)
+        raise
     prov = Provenance(source=conn.source, retrieved_at=datetime.now(UTC), request_url=url)
     if session_factory is not None:
         payload = {"url": url, "body": body}
@@ -208,9 +212,17 @@ async def fetch_cached(
     return body, prov
 
 
-def _read(factory: Callable[[], Session], key: str) -> tuple[dict[str, Any], datetime] | None:
+def _cached(source: str, payload: dict[str, Any], retrieved_at: datetime) -> tuple[Any, Provenance]:
+    return payload["body"], Provenance(
+        source=source, retrieved_at=retrieved_at, request_url=payload["url"], cached=True
+    )
+
+
+def _read(
+    factory: Callable[[], Session], key: str, allow_stale: bool = False
+) -> tuple[dict[str, Any], datetime] | None:
     with factory() as db:
-        return get_payload(db, key)
+        return get_payload(db, key, allow_stale=allow_stale)
 
 
 def _write(

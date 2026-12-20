@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.connectors.base import HttpConnector
-from app.connectors.cache import cache_key, get_cached, put_cached
+from app.connectors.cache import STALE_OK_STATUSES, cache_key, get_cached, put_cached
 from app.connectors.types import SearchPage, SearchQuery, SourceName, Work
 
 
@@ -19,6 +19,7 @@ class SourceSummary(BaseModel):
     total: int | None = None
     returned: int = 0
     cached: bool = False
+    stale: bool = False  # expired cache shown because the live request failed (see detail)
     seconds: float | None = None
     detail: str | None = None
 
@@ -81,12 +82,31 @@ async def search_source(
     if key is not None and page.status == "ok":
         url = page.works[0].provenance.request_url if page.works else ""
         await asyncio.to_thread(_write, session_factory, key, page, ttl_hours, url or "")
+    if key is not None and page.status in STALE_OK_STATUSES:
+        stale = await stale_page(conn, q, session_factory, f"{page.status}: {page.detail or ''}".strip(": "))
+        if stale is not None:
+            return stale, True
     return page, False
 
 
-def _read(factory: Callable[[], Session], key: str) -> SearchPage | None:
+async def stale_page(
+    conn: HttpConnector, q: SearchQuery, session_factory: Callable[[], Session] | None, reason: str
+) -> SearchPage | None:
+    """Stale-if-error: the last real response for this exact request, even past its TTL."""
+    if session_factory is None or not conn.configured():
+        return None
+    path, params = conn.build_request(q)
+    page = await asyncio.to_thread(_read, session_factory, cache_key(conn.source, path, params), True)
+    if page is None:
+        return None
+    page.stale = True
+    page.detail = f"Jonli so‘rov bajarilmadi ({reason[:120]}); oxirgi saqlangan haqiqiy javob ko‘rsatildi."
+    return page
+
+
+def _read(factory: Callable[[], Session], key: str, allow_stale: bool = False) -> SearchPage | None:
     with factory() as db:
-        return get_cached(db, key)
+        return get_cached(db, key, allow_stale=allow_stale)
 
 
 def _write(factory: Callable[[], Session], key: str, page: SearchPage, ttl: float, url: str) -> None:
@@ -110,6 +130,9 @@ async def run_search(
                 search_source(connectors[name], q, session_factory, ttl_hours), overall_timeout
             )
         except TimeoutError:
+            stale = await stale_page(connectors[name], q, session_factory, "timeout")
+            if stale is not None:
+                return stale, True
             return SearchPage(source=name, status="unavailable", detail="timeout"), False
 
     results: list[Any] = await asyncio.gather(*(one(n) for n in names))
@@ -121,6 +144,7 @@ async def run_search(
             total=p.total,
             returned=len(p.works),
             cached=cached,
+            stale=p.stale,
             seconds=p.seconds,
             detail=p.detail,
         )

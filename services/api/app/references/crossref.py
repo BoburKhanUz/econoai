@@ -10,8 +10,9 @@ from urllib.parse import quote
 
 from sqlalchemy.orm import Session
 
-from app.connectors.cache import cache_key, get_payload, put_payload
+from app.connectors.cache import STALE_OK_KINDS, cache_key, get_payload, put_payload
 from app.connectors.crossref import CrossrefConnector
+from app.connectors.types import ConnectorError
 from app.references.model import Reference, reference_from_crossref
 
 
@@ -20,6 +21,18 @@ class LookupResult:
         self.reference = reference
         self.provenance = provenance
         self.message = message
+
+
+def _cached_result(payload: dict, retrieved_at: datetime) -> LookupResult:
+    prov = {
+        "source": "crossref",
+        "retrieved_at": retrieved_at.isoformat(),
+        "request_url": payload.get("request_url"),
+        "cached": True,
+        "is_sample": False,
+    }
+    msg = payload["message"]
+    return LookupResult(reference_from_crossref(msg), prov, msg)
 
 
 def work_path(doi: str) -> str:
@@ -32,24 +45,17 @@ async def lookup_doi(
     """Raises ConnectorError (kind bad_request for an unknown DOI)."""
     path = work_path(doi)
     key = cache_key("crossref", path, {})
-    if db is not None:
-        hit = get_payload(db, key)
-        if hit is not None:
-            payload, retrieved_at = hit
-            prov = {
-                "source": "crossref",
-                "retrieved_at": retrieved_at.isoformat(),
-                "request_url": payload.get("request_url"),
-                "cached": True,
-                "is_sample": False,
-            }
-            msg = payload["message"]
-            return LookupResult(reference_from_crossref(msg), prov, msg)
-    body, public_url = await connector.fetch(path, {})
+    if db is not None and (hit := get_payload(db, key)) is not None:
+        return _cached_result(*hit)
+    try:
+        body, public_url = await connector.fetch(path, {})
+    except ConnectorError as e:
+        # Stale-if-error: the last real Crossref answer for this DOI, with its original retrieval time.
+        if db is not None and e.kind in STALE_OK_KINDS and (hit := get_payload(db, key, allow_stale=True)):
+            return _cached_result(*hit)
+        raise
     msg = (body or {}).get("message") or {}
     if not msg.get("DOI"):
-        from app.connectors.types import ConnectorError
-
         raise ConnectorError("crossref", "error", "response has no DOI")
     now = datetime.now(UTC)
     if db is not None:

@@ -223,6 +223,8 @@ export const uz = {
       error: "xato",
     } as Record<string, string>,
     cached: "keshdan",
+    staleCache: "eski kesh: jonli so‘rov bajarilmadi",
+    retrievedAt: (d: string) => `Manbadan olingan vaqt: ${d}`,
     found: (n: number) => `${n} ta natija`,
     totalAt: (n: number) => `bazada jami ~${n.toLocaleString("uz")}`,
     noResults: "Natija topilmadi. So‘zlarni o‘zgartirib ko‘ring.",
