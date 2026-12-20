@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.exponential_smoothing.ets import ETSModel
 
+from app.analysis.diagnostics import diagnostics_table, ljung_box, p_text
 from app.analysis.frame import numeric_frame, require_columns
 from app.analysis.types import AnalysisError, AnalysisResult, Series, Table, clean_float
 
@@ -112,10 +113,21 @@ def _fit_ets(y: np.ndarray):
     raise AnalysisError("ETS modelini baholab bo‘lmadi.")
 
 
+def naive_sigma(y: np.ndarray) -> float:
+    """Residual standard deviation of the naive method, residuals e_t = y_t − y_{t−1}.
+
+    sqrt(Σe²/(T−1)) — not demeaned (Hyndman & Athanasopoulos, FPP3 §5.5); equals the ML σ of a random walk
+    (ARIMA(0,1,0) without drift). `np.std(np.diff(y))` removed the mean step, so a trending series got a band
+    that was too narrow.
+    """
+    d = np.diff(y)
+    return float(np.sqrt(np.mean(d**2))) if len(d) else 0.0
+
+
 def _predict(kind: str, y: np.ndarray, h: int, alpha: float):
-    """(mean, lower, upper, description, aic) for h steps after y."""
+    """(mean, lower, upper, description, aic, residuals, ARMA parameter count) for h steps after y."""
     if kind == "naive":
-        sigma = float(np.std(np.diff(y), ddof=1)) if len(y) > 2 else 0.0
+        sigma = naive_sigma(y)
         from scipy import stats
 
         z = float(stats.norm.ppf(1 - alpha / 2))
@@ -127,12 +139,24 @@ def _predict(kind: str, y: np.ndarray, h: int, alpha: float):
             mean + z * sigma * np.sqrt(steps),
             "Naive (oxirgi qiymat)",
             None,
+            np.diff(y),
+            0,
         )
     if kind == "arima":
         res = _fit_arima(y)
         fc = res.get_forecast(h)
         ci = fc.conf_int(alpha=alpha)
-        return fc.predicted_mean, ci[:, 0], ci[:, 1], f"ARIMA{res.model.order}", float(res.aic)
+        p_, _, q = res.model.order
+        resid = np.asarray(res.resid)[res.loglikelihood_burn :]  # diffuse start of an integrated model
+        return (
+            fc.predicted_mean,
+            ci[:, 0],
+            ci[:, 1],
+            f"ARIMA{res.model.order}",
+            float(res.aic),
+            resid,
+            p_ + q,
+        )
     res = _fit_ets(y)
     n = len(y)
     frame = res.get_prediction(start=n, end=n + h - 1).summary_frame(alpha=alpha)
@@ -143,7 +167,18 @@ def _predict(kind: str, y: np.ndarray, h: int, alpha: float):
         frame["pi_upper"].to_numpy(),
         f"ETS ({trend})",
         float(res.aic),
+        np.asarray(res.resid),
+        0,
     )
+
+
+def accuracy(pred: np.ndarray, actual: np.ndarray) -> tuple[float, float, float | None]:
+    """Hold-out MAE, RMSE and MAPE (%); MAPE is undefined (None) when an actual value is 0."""
+    e = np.asarray(pred, dtype="float64") - actual
+    mae = float(np.mean(np.abs(e)))
+    rmse = float(np.sqrt(np.mean(e**2)))
+    mape = float(np.mean(np.abs(e / actual)) * 100) if np.all(actual != 0) else None
+    return mae, rmse, mape
 
 
 def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
@@ -154,11 +189,13 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
     train, test = y[:-test_n], y[-test_n:]
     candidates = ["arima", "ets"] if p.method == "auto" else ([p.method] if p.method != "naive" else [])
     mae: dict[str, float] = {}
-    naive_mae = float(np.mean(np.abs(train[-1] - test)))
+    scores = {"naive": accuracy(np.full(test_n, train[-1]), test)}
+    naive_mae = scores["naive"][0]
     for k in candidates:
         try:
             m, *_ = _predict(k, train, test_n, alpha)
-            mae[k] = float(np.mean(np.abs(np.asarray(m) - test)))
+            scores[k] = accuracy(np.asarray(m), test)
+            mae[k] = scores[k][0]
         except AnalysisError:
             if p.method != "auto":
                 raise
@@ -170,7 +207,7 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
         chosen = min(mae, key=mae.get)
     else:
         chosen = p.method
-    mean, lower, upper, desc, aic = _predict(chosen, y, p.horizon, alpha)
+    mean, lower, upper, desc, aic, resid, arma_df = _predict(chosen, y, p.horizon, alpha)
     labels = future_labels(t, p.horizon)
     rows = [
         [lab, clean_float(m), clean_float(lo), clean_float(hi)]
@@ -178,9 +215,11 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
     ]
     comparison = Table(
         name="holdout",
-        columns=["model", "mae"],
-        rows=[["naive", clean_float(naive_mae)], *[[k, clean_float(v)] for k, v in mae.items()]],
+        columns=["model", "mae", "rmse", "mape_pct"],
+        rows=[[k, *[clean_float(v) for v in sc]] for k, sc in scores.items()],
     )
+    lb = ljung_box(resid, arma_df)
+    diag = diagnostics_table([lb])
     notes = [
         f"Modellar oxirgi {test_n} ta kuzatuvda (holdout) solishtirildi; "
         "yakuniy model butun qatorda qayta baholandi.",
@@ -190,6 +229,18 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
     better = chosen != "naive" and chosen_mae < naive_mae
     if chosen != "naive" and not better:
         notes.append("Diqqat: tanlangan model holdoutda naive prognozdan yaxshi emas.")
+    if scores["naive"][2] is None:
+        notes.append("Holdoutda nol qiymat bor: MAPE aniqlanmagan.")
+    if lb is not None:
+        notes.append(
+            f"Yakuniy model qoldiqlari Ljung–Box testi bilan tekshirildi (lag {lb[2] + arma_df})."
+            + (
+                f" p = {p_text(lb[3])} < 0.05: qoldiqlarda avtokorrelyatsiya qolgan — model qatordagi "
+                "dinamikani to‘liq qamramagan, ishonch oralig‘i ishonchsiz bo‘lishi mumkin."
+                if lb[3] < 0.05
+                else ""
+            )
+        )
     if n < 20:
         notes.append(f"Qator qisqa ({n} kuzatuv); prognoz noaniqligi yuqori.")
     return AnalysisResult(
@@ -208,6 +259,7 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
         tables=[
             Table(name="forecast", columns=["period", "forecast", "lower", "upper"], rows=rows),
             comparison,
+            *([diag] if diag is not None else []),
         ],
         series=[
             Series(name="history", x=_labels(t), y=[clean_float(v) for v in y]),
