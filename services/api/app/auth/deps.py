@@ -17,3 +17,13 @@ def current_user(request: Request, db: Annotated[Session, Depends(get_session)])
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def admin_user(user: CurrentUser) -> User:
+    """Role check (P1 roles): only `admin` may manage users."""
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Bu amal faqat administrator uchun.")
+    return user
+
+
+AdminUser = Annotated[User, Depends(admin_user)]
