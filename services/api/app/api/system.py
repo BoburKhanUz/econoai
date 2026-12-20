@@ -51,19 +51,36 @@ def system_status(session: SessionDep, connectors: ConnectorsDep) -> dict[str, A
     return out
 
 
+WORKER_CHECK = "worker-check"
+
+
 @router.post("/api/system/worker-check", status_code=202)
 def worker_check(session: SessionDep) -> dict[str, int]:
-    """Enqueue a diagnostic 'ping' job; poll GET /api/jobs/{id} to see the worker process it."""
-    return {"job_id": queue.enqueue(session, "ping", {"echo": "worker-check"}, max_attempts=1)}
+    """Enqueue a diagnostic 'ping' job; poll GET /api/jobs/{id} to see the worker process it.
+
+    Public (the home page shows it before login), so a check that is still waiting is reused:
+    repeated clicks or scripted calls cannot fill the queue in front of real jobs."""
+    pending = session.execute(
+        text(
+            "SELECT id FROM jobs WHERE type = 'ping' AND status IN ('queued', 'running') "
+            "AND payload->>'echo' = :echo ORDER BY id LIMIT 1"
+        ),
+        {"echo": WORKER_CHECK},
+    ).scalar()
+    if pending is not None:
+        return {"job_id": pending}
+    return {"job_id": queue.enqueue(session, "ping", {"echo": WORKER_CHECK}, max_attempts=1)}
 
 
 @router.get("/api/jobs/{job_id}")
 def get_job(job_id: int, session: SessionDep) -> dict[str, Any]:
+    """Status of a diagnostic job only. Other jobs (document parsing, deep research) belong to a user:
+    their state is read through the owner-checked endpoints, never here without login."""
     row = (
         session.execute(
             text(
                 "SELECT id, type, status, attempts, result, error, created_at, updated_at "
-                "FROM jobs WHERE id = :id"
+                "FROM jobs WHERE id = :id AND type = 'ping'"
             ),
             {"id": job_id},
         )
