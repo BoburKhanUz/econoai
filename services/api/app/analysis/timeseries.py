@@ -142,8 +142,8 @@ def unit_root(df: pd.DataFrame, p: UnitRootParams) -> AnalysisResult:
         tool="unit_root",
         summary={
             "tests": len(rows),
-            "trend": p.trend,
-            "lag_selection": "AIC" if p.max_lag is None else "fixed",
+            "trend": "konstanta" if p.trend == "c" else "konstanta va trend",
+            "lag_selection": "AIC" if p.max_lag is None else f"qo‘lda ({p.max_lag})",
             "alpha": ALPHA,
         },
         tables=[

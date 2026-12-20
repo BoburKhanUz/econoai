@@ -98,7 +98,11 @@ def test_adf_decisions_and_integration_order(series):
     assert rows[("walk", "daraja")]["p_value"] > 0.05
     assert rows[("walk", "1-farq")]["p_value"] < 0.05
     assert {x["column"]: x["order"] for x in table(r, "integration_order")} == {"walk": "I(1)", "ar": "I(0)"}
-    assert r.summary["lag_selection"] == "AIC" and "H0: qatorda birlik ildiz bor" in r.notes[0]
+    assert (
+        r.summary["lag_selection"] == "AIC"
+        and r.summary["trend"] == "konstanta"
+        and "H0: qatorda birlik ildiz bor" in r.notes[0]
+    )
 
 
 def test_granger_f_matches_manual_regressions_both_directions(series):
