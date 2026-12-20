@@ -71,7 +71,9 @@ Qoidalar:
 5. Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.
 6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.
 7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\times) va formulalar ishlatmang. Juda kichik p-qiymatni
-   natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing."""
+   natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
+8. Natijada `preferred_model` bo‘lsa (panel: Hausman testi bo‘yicha tanlangan model), asosiy xulosani shu
+   modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating."""
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",

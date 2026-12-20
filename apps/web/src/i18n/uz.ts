@@ -490,6 +490,7 @@ export const uz = {
       hausman_stat: "Hausman statistikasi",
       hausman_df: "Hausman erkinlik darajasi",
       hausman_p: "Hausman p-qiymati",
+      preferred_model: "Asosiy model (Hausman bo‘yicha: fe — fixed, re — random effects)",
       model: "Model",
       horizon: "Gorizont",
       holdout: "Tekshiruv davrlari",

@@ -48,7 +48,9 @@ Qoidalar:
 4. Tuzilishi: «## Asosiy xulosa» (1 xatboshi); «## Tavsiyalar» — 3–5 ta raqamlangan band, har birida
    amaliy chora, uning asosi va kutilayotgan ta’sir yo‘nalishi; «## Cheklovlar» (1 xatboshi).
 5. O‘zingizdan fakt, raqam, muallif yoki manba qo‘shmang. Adabiyotlar ro‘yxatini yozmang.
-6. Oddiy matn yozing: LaTeX va formulalar ishlatmang."""
+6. Oddiy matn yozing: LaTeX va formulalar ishlatmang.
+7. Natijada `preferred_model` bo‘lsa (panel: Hausman testi bo‘yicha tanlangan model), xulosa va tavsiyalarni
+   shu modelning koeffitsiyentiga tayaning; pooled yoki boshqa modelni asosiy dalil sifatida ishlatmang."""
 
 
 class RecommendationsError(Exception):

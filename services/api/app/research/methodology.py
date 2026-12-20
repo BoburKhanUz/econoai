@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.analysis import runs
 from app.analysis.assistant import PlanError, validate_plan
 from app.analysis.numbers import check_numbers
+from app.analysis.panel import HAUSMAN_ALPHA
 from app.analysis.types import AnalysisResult
 from app.datasets.service import get_owned
 from app.db.models import Dataset
@@ -35,7 +36,6 @@ log = logging.getLogger(__name__)
 HYPOTHESIS_TOOLS = ("ols", "panel")
 MAX_METHODS, MAX_QUESTIONS, MAX_HYPOTHESES = 4, 5, 5
 PLAN_MAX_TOKENS = 1200
-HAUSMAN_ALPHA = 0.05
 Sign = Literal["+", "-"]
 
 PROMPT = """Siz iqtisodiy tadqiqot metodologiyasi bo‘yicha maslahatchisiz. Tadqiqotchining savoli uchun
