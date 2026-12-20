@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import service
 from app.auth.deps import CurrentUser
+from app.auth.throttle import AttemptLimiter, UnknownEmailLockout
 from app.core.config import Settings, get_settings
 from app.db.models import User
 from app.db.session import get_session
@@ -26,6 +27,26 @@ class LoginIn(BaseModel):
 class RegisterIn(LoginIn):
     full_name: str = Field(default="", max_length=200)
     invite_code: str = Field(max_length=200)
+
+
+# Wrong invitation codes allowed per window, for everyone together: behind the web proxy every request
+# comes from the same address, so a per-client limit could be dodged. Users can still be created by CLI.
+INVITE_KEY = "invite"
+INVITE_ATTEMPTS, INVITE_WINDOW_SECONDS = 10, 15 * 60
+
+
+def unknown_lockout(request: Request) -> UnknownEmailLockout:
+    state = request.app.state
+    if not hasattr(state, "unknown_email_lockout"):
+        state.unknown_email_lockout = UnknownEmailLockout()
+    return state.unknown_email_lockout
+
+
+def invite_limiter(request: Request) -> AttemptLimiter:
+    state = request.app.state
+    if not hasattr(state, "invite_limiter"):
+        state.invite_limiter = AttemptLimiter(INVITE_ATTEMPTS, INVITE_WINDOW_SECONDS)
+    return state.invite_limiter
 
 
 def user_out(user: User) -> dict[str, Any]:
@@ -65,7 +86,19 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
             },
             status_code=403,
         )
+    limiter = invite_limiter(request)
+    if wait := limiter.retry_after(INVITE_KEY):
+        return JSONResponse(
+            {
+                "detail": f"Juda ko‘p noto‘g‘ri urinish. {int(wait // 60) + 1} daqiqadan keyin "
+                "qayta urinib ko‘ring.",
+                "code": "too_many_attempts",
+            },
+            status_code=429,
+            headers={"Retry-After": str(int(wait) + 1)},
+        )
     if not hmac.compare_digest(body.invite_code.encode(), code.encode()):
+        limiter.record(INVITE_KEY)
         return JSONResponse({"detail": "Taklif kodi noto‘g‘ri.", "code": "invalid_invite"}, status_code=403)
     try:
         user = service.create_user(db, body.email, body.password, body.full_name)
@@ -81,7 +114,7 @@ def register(body: RegisterIn, request: Request, response: Response, db: Session
 def login(body: LoginIn, request: Request, response: Response, db: SessionDep) -> Any:
     settings = get_settings()
     try:
-        user = service.authenticate(db, settings, body.email, body.password)
+        user = service.authenticate(db, settings, body.email, body.password, unknown_lockout(request))
     except service.AuthError as e:
         return _error(e)
     _set_cookie(

@@ -11,6 +11,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth.throttle import UnknownEmailLockout
 from app.core.config import Settings
 from app.db.models import User, UserSession
 
@@ -63,7 +64,24 @@ def create_user(db: Session, email: str, password: str, full_name: str = "", rol
     return user
 
 
-def authenticate(db: Session, settings: Settings, email: str, password: str) -> User:
+def _locked(seconds_left: float) -> AuthError:
+    minutes = max(1, int(seconds_left // 60) + 1)
+    return AuthError(
+        "locked",
+        f"Juda ko‘p muvaffaqiyatsiz urinish. {minutes} daqiqadan keyin qayta urinib ko‘ring.",
+        429,
+    )
+
+
+def authenticate(
+    db: Session,
+    settings: Settings,
+    email: str,
+    password: str,
+    unknown_lockout: UnknownEmailLockout | None = None,
+) -> User:
+    """`unknown_lockout` locks unknown emails like real accounts, so the lockout reply does not
+    reveal which emails exist (app.auth.throttle)."""
     invalid = AuthError("invalid_credentials", "Email yoki parol noto‘g‘ri.", 401)
     try:
         email = normalize_email(email)
@@ -72,16 +90,18 @@ def authenticate(db: Session, settings: Settings, email: str, password: str) -> 
     user = db.scalar(select(User).where(User.email == email).with_for_update())
     now = datetime.now(UTC)
     if user is None:
+        db.rollback()
+        if unknown_lockout is not None and (left := unknown_lockout.locked_for(email)):
+            raise _locked(left)
         _verify(_DUMMY_HASH, password)
+        if unknown_lockout is not None:
+            unknown_lockout.record_failure(
+                email, settings.auth_max_failed_logins, settings.auth_lockout_minutes * 60
+            )
         raise invalid
     if user.locked_until and user.locked_until > now:
         db.rollback()
-        minutes = max(1, int((user.locked_until - now).total_seconds() // 60) + 1)
-        raise AuthError(
-            "locked",
-            f"Juda ko‘p muvaffaqiyatsiz urinish. {minutes} daqiqadan keyin qayta urinib ko‘ring.",
-            429,
-        )
+        raise _locked((user.locked_until - now).total_seconds())
     if not _verify(user.password_hash, password) or not user.is_active:
         user.failed_logins += 1
         if user.failed_logins >= settings.auth_max_failed_logins:
