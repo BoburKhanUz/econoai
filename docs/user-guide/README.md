@@ -75,11 +75,14 @@ sozlamasiga qarab o‘zi yoqiladi.
 3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
-   - Vosita tanlashni tekshiring. Real model sinovida (`docs/audit/2026-12-20-p0-ai-planning-real.md`)
-     oddiy savollarda (korrelyatsiya, tavsif, OLS, prognoz) vosita to‘g‘ri tanlandi. Panel ma’lumotida esa AI
-     OLS ni tanladi.
-   - Panel va prognoz uchun vositani qo‘lda sozlab hisoblang, so‘ng natija kartasidagi **AI sharhi** tugmasini
-     bosing.
+   - Dastur AI rejasidagi ma’lum xatolarni o‘zi tuzatadi va reja ostida **reja tuzatildi** belgisi bilan
+     ko‘rsatadi:
+     - logarifm ustunidan (`ln_`, `log_`) yana logarifm olinmaydi;
+     - prognozda vaqt ustuni bo‘sh bo‘lsa, yil ustuni qo‘yiladi;
+     - panel ma’lumotida (obyekt × yil) OLS o‘rniga panel regressiya hisoblanadi.
+   - Real model sinovi: `docs/audit/2026-12-20-p0-ai-planning-real.md`.
+   - O‘zgaruvchilar, vaqt effektlari va model turini o‘zingiz tanlashni istasangiz, vositani qo‘lda sozlang.
+     So‘ng natija kartasidagi **AI sharhi** tugmasini bosing.
 
 ## 5. Kutubxona, sharh va hisobot (`Kutubxona va hisobotlar`)
 
