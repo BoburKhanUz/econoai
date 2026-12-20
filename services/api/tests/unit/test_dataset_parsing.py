@@ -185,6 +185,45 @@ def test_exact_duplicate_rows_are_reported_not_removed():
     assert any("1 ta qator boshqa qatorning aynan takrori" in r for r in p.report)
 
 
+SIAT_WIDE = [
+    ["Doimiy aholi soni (jami), ming kishi"],
+    ["Code", "Hudud", 2019, 2020, 2021],
+    [1700, "O‘zbekiston Respublikasi", 33255.5, 33905.2, 34558.9],
+    [1703, "Andijon viloyati", 3127.7, None, 3253.5],
+]
+
+
+def test_to_long_moves_values_without_changing_them():
+    from app.datasets.parsing import to_long
+
+    p = to_long(parse_table(xlsx_bytes({"Sheet": SIAT_WIDE}), "siat.xlsx"))
+    assert list(p.frame.columns) == ["Code", "Hudud", "Yil", "Qiymat"]
+    assert p.frame[["Code", "Yil"]].values.tolist() == [
+        [1700, 2019],
+        [1700, 2020],
+        [1700, 2021],
+        [1703, 2019],
+        [1703, 2020],
+        [1703, 2021],
+    ]
+    assert p.frame["Qiymat"].tolist()[:3] == [33255.5, 33905.2, 34558.9]
+    assert pd.isna(p.frame["Qiymat"][4]) and info(p, "Qiymat").missing == 1  # not filled
+    assert info(p, "Yil").type == "integer" and p.frame["Yil"].dtype == "int64"
+    assert p.report[0] == "6 ta qator, 4 ta ustun (uzun format)."
+    joined = "\n".join(p.report)
+    assert "uzun formatga o‘tkazildi" in joined and "1 ta bo‘sh katak" in joined
+    assert "Doimiy aholi soni" in joined and "keng formatda" not in joined
+
+
+def test_to_long_refuses_tables_without_numeric_year_columns():
+    from app.datasets.parsing import to_long
+
+    with pytest.raises(DatasetParseError, match="kamida 2 ta yil"):
+        to_long(parse_table(b"yil;v\n2020;1\n2021;2\n", "x.csv"))
+    with pytest.raises(DatasetParseError, match="son emas"):
+        to_long(parse_table(b"Hudud;2020;2021\nA;bor;yo'q\nB;bor;bor\n", "x.csv"))
+
+
 def test_xlsx_numeric_columns_with_empty_cells_stay_numeric():
     # Regression: a float column with one empty Excel cell was typed "text" and stored "nan" strings.
     data = xlsx_bytes(

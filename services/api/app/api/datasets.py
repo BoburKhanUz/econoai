@@ -48,6 +48,9 @@ async def upload(
     title: Annotated[str, Query(max_length=300)] = "",
     sheet: Annotated[str, Query(max_length=200)] = "",
     confidential: bool = False,
+    long_format: Annotated[
+        bool, Query(description="years-as-columns table (SIAT export) -> one row per object and year")
+    ] = False,
 ) -> Any:
     limit = get_settings().upload_max_mb * 1024 * 1024
     too_big = DatasetError(413, f"Fayl juda katta (ko‘pi bilan {get_settings().upload_max_mb} MB).")
@@ -71,6 +74,7 @@ async def upload(
             title=unquote(title),
             sheet=unquote(sheet),
             confidential=confidential,
+            long_format=long_format,
         )
     except DatasetError as e:
         return _err(e)

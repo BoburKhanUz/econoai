@@ -9,7 +9,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.datasets.parsing import ColumnInfo, DatasetParseError, Parsed, parse_table
+from app.datasets.parsing import ColumnInfo, DatasetParseError, Parsed, parse_table, to_long
 from app.db.models import Dataset
 from app.llm.privacy import detect_sensitive
 
@@ -113,6 +113,7 @@ def store_upload(
     title: str = "",
     sheet: str | None = None,
     confidential: bool = False,
+    long_format: bool = False,
 ) -> Dataset:
     settings = get_settings()
     if len(data) > settings.upload_max_mb * 1024 * 1024:
@@ -122,6 +123,8 @@ def store_upload(
         raise DatasetError(415, "Faqat CSV yoki XLSX fayllar qabul qilinadi.")
     try:
         parsed = parse_table(data, filename, sheet=sheet or None)
+        if long_format:
+            parsed = to_long(parsed)
     except DatasetParseError as e:
         raise DatasetError(422, e.message) from e
     return save_frame(

@@ -388,3 +388,55 @@ def parse_table(data: bytes, filename: str, sheet: str | None = None) -> Parsed:
         )
     report.insert(0, f"{len(frame)} ta qator, {len(frame.columns)} ta ustun o‘qildi.")
     return Parsed(frame=frame, columns=infos, report=report, sheets=sheets, sheet=sheet_name)
+
+
+def year_columns(parsed: Parsed) -> list[str]:
+    return [c.name for c in parsed.columns if _YEAR_HEADER.match(c.name)]
+
+
+def to_long(parsed: Parsed) -> Parsed:
+    """Wide table with years as columns (SIAT/stat.uz exports) -> one row per (object, year).
+
+    Opt-in only (the user asks for it at upload). Values are moved, never changed: missing cells stay
+    missing and are counted. Non-year columns (code, region name, unit, ...) are repeated on every row.
+    """
+    years = year_columns(parsed)
+    if len(years) < 2:
+        raise DatasetParseError(
+            "Uzun formatga o‘tkazish uchun kamida 2 ta yil ustuni kerak (masalan «2020», «2021»)."
+        )
+    info = {c.name: c for c in parsed.columns}
+    not_numeric = [y for y in years if info[y].type not in ("integer", "numeric")]
+    if not_numeric:
+        raise DatasetParseError(
+            "Yil ustunlaridagi qiymatlar son emas, uzun formatga o‘tkazilmadi: " + ", ".join(not_numeric[:10])
+        )
+    ids = [c.name for c in parsed.columns if c.name not in years]
+    year_col = "Yil" if "Yil" not in ids else "Yil_2"
+    value_col = "Qiymat" if "Qiymat" not in ids else "Qiymat_2"
+    if len(parsed.frame) * len(years) > MAX_ROWS:
+        raise DatasetParseError(
+            f"Uzun formatda qatorlar juda ko‘p ({len(parsed.frame) * len(years)}). Ko‘pi bilan {MAX_ROWS} ta."
+        )
+    wide = parsed.frame.reset_index(drop=True).assign(_row=lambda f: range(len(f)))
+    long = wide.melt(id_vars=[*ids, "_row"], value_vars=years, var_name=year_col, value_name=value_col)
+    long[year_col] = long[year_col].astype("int64")
+    long[value_col] = long[value_col].astype("float64")
+    long = long.sort_values(["_row", year_col], kind="stable").drop(columns="_row").reset_index(drop=True)
+    missing = int(long[value_col].isna().sum())
+    is_int = bool(long[value_col].dropna().map(float.is_integer).all())
+    cols = [info[n] for n in ids] + [
+        ColumnInfo(year_col, year_col, "integer", 0, note=f"asl yil ustunlari: {years[0]}–{years[-1]}"),
+        ColumnInfo(value_col, value_col, "integer" if is_int else "numeric", missing),
+    ]
+    if is_int and not missing:
+        long[value_col] = long[value_col].astype("int64")
+    report = [f"{len(long)} ta qator, {len(long.columns)} ta ustun (uzun format)."]
+    report += [r for r in parsed.report[1:] if "keng formatda" not in r]
+    report.append(
+        f"Keng jadval uzun formatga o‘tkazildi: {len(years)} ta yil ustuni ({years[0]}–{years[-1]}) → "
+        f"«{year_col}» va «{value_col}»; qiymatlar o‘zgartirilmadi"
+        + (f", {missing} ta bo‘sh katak bo‘sh qoldi" if missing else "")
+        + "."
+    )
+    return Parsed(frame=long, columns=cols, report=report, sheets=parsed.sheets, sheet=parsed.sheet)
