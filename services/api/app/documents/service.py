@@ -1,9 +1,11 @@
 """Document lifecycle: upload → parse job (worker) → chunks with embeddings → hybrid retrieval."""
 
 import hashlib
+import io
 import logging
 import re
 import uuid
+import zipfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,6 +23,9 @@ from app.llm.privacy import detect_sensitive
 
 log = logging.getLogger("econoai.documents")
 PDF_MIME = "application/pdf"
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # legacy .doc (and .xls/.ppt) container
+UNSUPPORTED = "Faqat PDF va Word (.docx) fayllar qabul qilinadi."
 _WORD = re.compile(r"\w{2,}", re.UNICODE)
 
 
@@ -65,6 +70,26 @@ def document_out(d: Document) -> dict[str, Any]:
     }
 
 
+def detect_kind(data: bytes) -> tuple[str, str]:
+    """(extension, mime) from the file content, not its name: PDF, or a DOCX package (ZIP with
+    word/document.xml). Anything else, including legacy .doc and other ZIP files (xlsx, pptx), is refused."""
+    if data.startswith(b"%PDF-"):
+        return "pdf", PDF_MIME
+    if data.startswith(_OLE):
+        raise DocumentError(
+            415, "Eski Word formati (.doc) qabul qilinmaydi. Faylni Word da .docx yoki PDF qilib saqlang."
+        )
+    if data.startswith(b"PK\x03\x04"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                names = set(z.namelist())
+        except zipfile.BadZipFile as e:
+            raise DocumentError(415, "Fayl buzilgan: Word (.docx) sifatida ochilmadi.") from e
+        if "word/document.xml" in names and "[Content_Types].xml" in names:
+            return "docx", DOCX_MIME
+    raise DocumentError(415, UNSUPPORTED)
+
+
 def store_upload(
     db: Session, user_id: int, data: bytes, filename: str, *, title: str = "", confidential: bool = False
 ) -> Document:
@@ -73,18 +98,17 @@ def store_upload(
         raise DocumentError(422, "Fayl bo‘sh.")
     if len(data) > settings.upload_max_mb * 1024 * 1024:
         raise DocumentError(413, f"Fayl juda katta (ko‘pi bilan {settings.upload_max_mb} MB).")
-    if not data.startswith(b"%PDF-"):
-        raise DocumentError(415, "Hozircha faqat PDF fayllar qabul qilinadi.")
-    filename = (Path(filename).name or "hujjat.pdf")[:300]
+    ext, mime = detect_kind(data)
+    filename = (Path(filename).name or f"hujjat.{ext}")[:300]
     doc_id = uuid.uuid4()
-    path = upload_dir(settings) / f"{doc_id}.pdf"
+    path = upload_dir(settings) / f"{doc_id}.{ext}"
     path.write_bytes(data)
     doc = Document(
         id=doc_id,
         user_id=user_id,
         title=(title.strip() or Path(filename).stem)[:300],
         filename=filename,
-        mime=PDF_MIME,
+        mime=mime,
         size_bytes=len(data),
         sha256=hashlib.sha256(data).hexdigest(),
         storage_path=str(path),

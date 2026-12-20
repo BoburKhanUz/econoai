@@ -43,7 +43,7 @@ Qoidalar:
 4. Parchalarda javob bo‘lmasa, «Yuklangan hujjatlarda bu savolga javob topilmadi» deb ayting.
 5. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin yozuvida) qisqa va aniq javob bering."""
 
-NO_DOCS = "Savol berish uchun avval PDF yuklang va tahlil tugashini kuting."
+NO_DOCS = "Savol berish uchun avval hujjat (PDF yoki DOCX) yuklang va tahlil tugashini kuting."
 NO_MATCH = "Yuklangan hujjatlarda bu savolga mos parcha topilmadi. Savolni boshqa so‘zlar bilan bering."
 
 

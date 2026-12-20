@@ -24,6 +24,7 @@ Usage: python3 scripts/smoke_test.py [--base http://localhost:3000] [--timeout 9
 import argparse
 import pathlib
 import http.cookiejar
+import io
 import json
 import secrets
 import subprocess
@@ -31,6 +32,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="http://localhost:3000")
@@ -330,6 +332,59 @@ check(
 )
 status, _, _ = call(f"/api/documents/{doc['id']}", "DELETE")
 check("document deleted", status == 204, status)
+
+# Word (.docx) upload (P1-3): a minimal synthetic DOCX package built here with the standard library.
+W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+DOCX_PARTS = {
+    "[Content_Types].xml": (
+        '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/'
+        'content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.'
+        'relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/'
+        'document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main'
+        '+xml"/></Types>'
+    ),
+    "_rels/.rels": (
+        '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/'
+        '2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'relationships/officeDocument" Target="word/document.xml"/></Relationships>'
+    ),
+    "word/document.xml": (
+        f'<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="{W}"><w:body>'
+        "<w:p><w:r><w:t>Hausman testi qat’iy va tasodifiy effektlar modelini tanlashda qo‘llanadi.</w:t></w:r></w:p>"
+        "<w:p><w:r><w:t>Pul o‘tkazmalari uy xo‘jaliklari iste’molini barqarorlashtiradi.</w:t></w:r></w:p>"
+        "</w:body></w:document>"
+    ),
+}
+buf = io.BytesIO()
+with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+    for name, xml in DOCX_PARTS.items():
+        z.writestr(name, xml)
+req = urllib.request.Request(
+    args.base + "/api/documents?filename=smoke.docx",
+    data=buf.getvalue(),
+    method="POST",
+    headers={"content-type": "application/octet-stream"},
+)
+try:
+    r = opener.open(req, timeout=60)
+except urllib.error.HTTPError as e:
+    r = e
+doc = json.loads(r.read().decode())
+check("DOCX upload accepted", r.status == 201 and doc["status"] == "queued", doc)
+args.timeout = args.parse_timeout
+wait_for("DOCX parsed by Docling in the worker", doc_ready)
+args.timeout = saved_timeout
+_, d = get(f"/api/documents/{doc['id']}")
+check("DOCX: text chunks stored (no pages in a Word file)", d["chunks"] >= 1 and not d["pages"], d)
+events = stream_sse("/api/documents/ask", {"question": "Hausman testi nima uchun qo‘llanadi?"})
+meta = events[0][1] if events else {}
+check(
+    "DOCX passage retrieved as a numbered source without a page",
+    bool(meta.get("sources")) and meta["sources"][0]["page_from"] is None,
+    meta.get("sources"),
+)
+status, _, _ = call(f"/api/documents/{doc['id']}", "DELETE")
+check("DOCX document deleted", status == 204, status)
 
 # --- stage 3: datasets, econometrics, charts, AI assistant -----------------------------------------
 

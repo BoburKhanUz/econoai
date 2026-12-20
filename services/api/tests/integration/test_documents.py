@@ -14,6 +14,7 @@ from app.documents import service
 from app.documents.chunker import Block, normalize_for_search
 from app.documents.parser import ParsedDocument
 from app.main import create_app
+from tests.docx_sample import sample_docx
 
 pytestmark = pytest.mark.integration
 PW = "doc-test-parol-1"
@@ -103,6 +104,35 @@ def test_upload_validation(env):
     assert upload(c, data=b"not a pdf").status_code == 415
     assert upload(c, data=b"").status_code == 422
     assert upload(c, data=b"%PDF-" + b"0" * (1024 * 1024 + 10)).status_code == 413
+
+
+def test_docx_upload_is_detected_by_content(env):
+    c = login("d1@uni.uz")
+    r = upload(c, data=sample_docx(), filename="maqola.docx")
+    assert r.status_code == 201, r.text
+    assert r.json()["filename"] == "maqola.docx" and r.json()["status"] == "queued"
+    doc = env["db"].get(Document, uuid.UUID(r.json()["id"]))
+    assert doc.mime == service.DOCX_MIME and doc.storage_path.endswith(".docx")
+    # a Word file named .pdf is still stored as DOCX (the name is not trusted)
+    renamed = upload(c, data=sample_docx(), filename="nomi.pdf")
+    assert env["db"].get(Document, uuid.UUID(renamed.json()["id"])).storage_path.endswith(".docx")
+
+
+def test_other_office_and_zip_files_are_refused(env):
+    import io
+    import zipfile
+
+    c = login("d1@uni.uz")
+    old_doc = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"0" * 100
+    r = upload(c, data=old_doc, filename="eski.doc")
+    assert r.status_code == 415 and ".docx" in r.json()["detail"]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:  # an XLSX-like package: a ZIP without word/document.xml
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("xl/workbook.xml", "<workbook/>")
+    assert upload(c, data=buf.getvalue(), filename="jadval.xlsx").status_code == 415
+    assert upload(c, data=b"PK\x03\x04 buzilgan", filename="x.docx").status_code == 415
+    assert not list((env["tmp"] / "uploads").glob("*"))
 
 
 def test_documents_are_private_to_owner(env):
@@ -308,7 +338,7 @@ def test_ask_requires_ready_owned_documents(env):
     rt = _runtime(FakeProvider("ollama", "local"))
     a = _client("d1@uni.uz", rt)
     status, body = ask(a, "Hausman testi")
-    assert status == 409 and "PDF yuklang" in body["detail"]
+    assert status == 409 and "(PDF yoki DOCX) yuklang" in body["detail"]
     d = _ready_doc(env, a)
     b = _client("d2@uni.uz", rt)
     assert ask(b, "Hausman testi", document_ids=[d["id"]])[0] == 404
