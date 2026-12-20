@@ -1,0 +1,10 @@
+PASS  LibreOffice DOCX accepted  (201, 'queued')
+PASS  LibreOffice DOCX parsed  6 s, chunks=4, pages=0
+PASS  EconoAI DOCX report exported  200
+PASS  EconoAI report DOCX accepted  201
+PASS  EconoAI report DOCX parsed  3 s, chunks=2
+PASS  sources from the DOCX, sections without pages  [(1, 'Metodologiya', None), (2, 'Kirish', None)]
+PASS  answer streamed by the local model  6 s
+      done: {"cited": [1], "uncited": false, "no_sources": false, "latency_ms": 6106, "input_tokens": 380, "output_tokens": 26}
+      javob: Panel ma'lumotlarda qat'iy effektlar modeli va Hausman testi qo'llaniladi [1].
+temporary user removed; RESULT: PASSED
