@@ -143,3 +143,15 @@ def test_work_without_doi_and_ownership(client):
 def test_requires_login(client):
     anon = TestClient(client.app)
     assert anon.get("/api/library").status_code == 401
+
+
+def test_work_with_doi_url_is_one_item_with_save_by_doi(client, state):
+    """A client-sent work whose DOI is a URL in upper case is stored under the normalized DOI, so saving the
+    same DOI again (by DOI or as a search result) finds it instead of creating a duplicate."""
+    w = {**SEARCH_WORK, "doi": "https://doi.org/10.1016/J.WORLDDEV.2010.10.006"}
+    r = client.post("/api/library", json={"work": w})
+    assert r.status_code == 201, r.text
+    assert r.json()["doi"] == "10.1016/j.worlddev.2010.10.006"
+    assert r.json()["meta_provenance"]["basis"] == "crossref_doi"
+    again = client.post("/api/library/doi", json={"doi": "10.1016/j.worlddev.2010.10.006"})
+    assert again.status_code == 200 and again.json()["id"] == r.json()["id"]

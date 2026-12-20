@@ -43,6 +43,26 @@ def test_normalize_doi():
     assert normalize_doi("doi:10.5/x") == "10.5/x"
     assert normalize_doi("not-a-doi") is None
     assert normalize_doi(None) is None
+    assert normalize_doi("DOI: 10.1016/J.WORLDDEV.2010.10.006.") == "10.1016/j.worlddev.2010.10.006"
+    assert normalize_doi("https://www.doi.org/10.1093/qje/qjx024") == "10.1093/qje/qjx024"
+    assert normalize_doi("doi.org/10.1093/qje/qjx024") == "10.1093/qje/qjx024"
+    assert normalize_doi("10.1002%2Fjae.1") == "10.1002/jae.1"
+    assert normalize_doi("10.1002/(SICI)1099-1255(199601)11:1<1::AID-JAE1>3.0.CO;2-Y") == (
+        "10.1002/(sici)1099-1255(199601)11:1<1::aid-jae1>3.0.co;2-y"
+    )
+    for bad in ("10.", "10.1234", "10.1234/", "10.abc/x", "10.1/a b", "  "):
+        assert normalize_doi(bad) is None, bad
+
+
+def test_work_doi_is_normalized_whatever_the_origin():
+    from datetime import UTC, datetime
+
+    from app.connectors.types import Provenance, Work
+
+    prov = Provenance(source="openalex", retrieved_at=datetime.now(UTC))
+    w = Work(source_id="x", title="T", doi="https://doi.org/10.1/ABC", provenance=prov)
+    assert w.doi == "10.1/abc"
+    assert Work(source_id="x", title="T", doi="not a doi", provenance=prov).doi is None
 
 
 def test_abstract_from_inverted_index():
