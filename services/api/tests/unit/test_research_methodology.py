@@ -75,6 +75,29 @@ def test_validate_answer_keeps_catalogue_methods_and_resolves_columns():
     assert any("Eksport" in d for d in out["dropped"]) and any("entity" in d for d in out["dropped"])
 
 
+def test_duplicate_hypotheses_are_dropped_whatever_the_wording():
+    # seen with the real local model: H1 and H2 had the same y, x, controls, tool and sign
+    base = {"y": "YHM", "x_main": "Investitsiya", "controls": ["Mehnat"], "expected_sign": "+",
+            "tool": "panel", "entity": "Hudud", "time": "Yil"}  # fmt: skip
+    data = {
+        "methods": [{"id": "panel_fe_re"}],
+        "hypotheses": [
+            {**base, "statement": "Investitsiya YHM ni oshiradi"},
+            {**base, "statement": "Investitsiya jon boshiga YHM ga ijobiy ta’sir ko‘rsatadi", "y": "yhm"},
+            {**base, "statement": "Investitsiya YHM ni kamaytiradi", "expected_sign": "-"},
+            {**base, "statement": "Mehnatsiz model", "controls": []},
+        ],
+    }
+    out = validate_answer(data, DS)
+    assert [h["statement"] for h in out["hypotheses"]] == [
+        "Investitsiya YHM ni oshiradi",
+        "Investitsiya YHM ni kamaytiradi",
+        "Mehnatsiz model",
+    ]
+    assert [h["n"] for h in out["hypotheses"]] == [1, 2, 3]
+    assert any(d.startswith("Takroriy gipoteza") for d in out["dropped"])
+
+
 def test_without_dataset_hypotheses_are_text_only():
     data = {"methods": [], "hypotheses": [{"statement": "Inflyatsiya o‘sishni sekinlashtiradi",
             "y": "iqtisodiy o‘sish", "x_main": "inflyatsiya", "expected_sign": "-"}]}  # fmt: skip

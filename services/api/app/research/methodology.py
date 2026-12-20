@@ -140,6 +140,19 @@ def _texts(v: Any, limit: int, chars: int) -> list[str]:
     return list(dict.fromkeys(out))[:limit]
 
 
+def _spec_key(item: dict[str, Any]) -> tuple:
+    """Hypotheses with the same variables, model and sign test the same thing, whatever the wording."""
+    spec = item.get("spec") or {}
+    return (
+        item["y"],
+        item["x_main"],
+        tuple(sorted(spec.get("controls") or [])),
+        item.get("tool"),
+        bool(spec.get("time_effects")),
+        item["expected_sign"],
+    )
+
+
 def validate_answer(data: dict[str, Any], ds: Dataset | None) -> dict[str, Any]:
     """Turns the model's JSON into the response body. Raises PlanError when nothing usable is left."""
     dropped: list[str] = []
@@ -195,6 +208,10 @@ def validate_answer(data: dict[str, Any], ds: Dataset | None) -> dict[str, Any]:
                 spec=spec.model_dump(),
             )
         item["h0"], item["h1"] = h0_h1(item["y"], item["x_main"], h.expected_sign)
+        key = _spec_key(item)
+        if any(_spec_key(x) == key for x in hypotheses):
+            errors.append(f"Takroriy gipoteza (bir xil o‘zgaruvchilar va ishora): «{item['statement'][:60]}»")
+            continue
         hypotheses.append(item)
         if len(hypotheses) >= MAX_HYPOTHESES:
             break
