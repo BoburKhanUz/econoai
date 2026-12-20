@@ -128,3 +128,59 @@ Natija: **PASS 15 · WARN 3 · FAIL 0** (oldin 13 · 5 · 0).
 - Avtomatik panel vaqt effektlarisiz va AI tanlagan o‘zgaruvchilar bilan hisoblanadi. Namoyishda 2-senariy
   qo‘lda sozlangan panel bilan qoladi.
 - GPU va boshqa modellar bilan sinalmagan.
+
+## 7. Yaxlitlash tuzatishidan keyin (Q4, `feature/describe-rounding`)
+
+**Sabab.** §6 dagi qolgan WARN (Q4, `179144.0`) model xatosi emas edi. Biz uni modelga o‘zimiz shunday
+yuborganmiz. `result_for_prompt` raqamlarni `float(f"{v:.6g}")` bilan yaxlitlardi: Investitsiya o‘rtachasi
+179144.25 → `179144.0`. Model shu qiymatni aynan ko‘chirgan. Tekshiruvchi esa uni to‘g‘ri rad etgan, chunki
+bir o‘nlik xonada 0.25 farq bor.
+
+**Tuzatish** (`c7d94d0`, `assistant._round`):
+- butun songa yaxlitlanadigan qiymat butun son sifatida yuboriladi;
+- 1e5 va undan katta qiymatlarda butun qismning barcha raqamlari saqlanadi (oldin 1234567.8 → 1234570.0);
+- shu funksiya tavsiyalar promptida ham ishlatiladi.
+
+**Prompt tekshiruvi** — [`probes/q4_prompt_check.py`](probes/q4_prompt_check.py), LLM siz, shu kod bilan:
+
+```
+computed mean of Investitsiya: 179144.25
+value in the prompt now:       179144
+old rounding would send:       179144.0
+```
+
+Natija deterministik: bir xil fayl va bir xil kod bir xil promptni beradi. Shuning uchun uchala takrorda ham
+modelga `179144` uzatilgan.
+
+**Real model bilan qayta sinov** — o‘sha skript, o‘sha PASS/WARN/FAIL mezonlari, 6 savol × 3. Log:
+[`logs/2026-12-20-p0-ai-planning-real-rounding-c7d94d0.log`](logs/2026-12-20-p0-ai-planning-real-rounding-c7d94d0.log).
+
+| Savol | P0-2 (`dea0fc1`) | D1–D3 dan keyin (`b46c40b`) | Yaxlitlashdan keyin (`c7d94d0`) |
+|---|---|---|---|
+| Q1 panel | WARN ×3 | PASS ×3 | PASS ×3 (`panel`: AI `ols` tanlagan, D3 almashtirgan 3/3; bir marta D1 ham) |
+| Q2 prognoz | PASS ×3 («17-yil») | PASS ×3 | PASS ×3 (`time: "Yil"` ni AI o‘zi yozgan, 2026–2028) |
+| Q3 korrelyatsiya | PASS ×3 | PASS ×3 | PASS ×3 |
+| Q4 tavsif | PASS ×1, WARN ×2 | WARN ×3 | **PASS ×3** |
+| Q5 OLS | PASS ×3 | PASS ×3 | PASS ×3 (AI `log_y: true` so‘ragan, D1 tuzatgan 3/3) |
+| Q6 ob-havo | PASS ×3 | PASS ×3 | PASS ×3 (`not_applicable`) |
+| **Jami** | **13 · 5 · 0** | **15 · 3 · 0** | **18 · 0 · 0** |
+
+Q4 tafsiloti (raqamlar tekshiruvi, har bir takror):
+
+| Takror | Tekshirilgan raqamlar | Model yozgani | Tekshirilmagan |
+|---|---|---|---|
+| 1 | 15 | `179144` | yo‘q |
+| 2 | 21 | `179144` | yo‘q |
+| 3 | 16 | `179144` | yo‘q |
+
+Model javobi prompt aniqligini saqlagan: `179144.0` yoki o‘ylab topilgan o‘nlik yo‘q. Tekshiruvchi `179144`
+ni 179144.25 bilan butun son aniqligida (±0.5) tasdiqlagan.
+
+**Testlar (real bajarilgan):**
+- `tests/unit/test_assistant_plan.py` ga 9 ta yangi test: yaxlitlash holatlari va Q4 regressiyasi;
+  tuzatish olib tashlansa, 5 tasi yiqiladi;
+- backend jami: 449 passed;
+- frontend: lint, typecheck va build o‘tdi (bu branchda frontend o‘zgarmagan).
+
+**Cheklovlar:** GPU va boshqa modellar bilan sinalmagan. Bitta CPU sinovi (18 chaqiriq) — model xatti-harakati
+boshqa ishga tushirishda farq qilishi mumkin.
