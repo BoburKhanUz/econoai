@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import __version__
+from app.auth.deps import OptionalUser
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.jobs import queue
@@ -93,9 +94,18 @@ def get_job(job_id: int, session: SessionDep) -> dict[str, Any]:
 
 
 @router.get("/api/system/llm")
-async def llm_status(runtime: RuntimeDep) -> dict[str, Any]:
+async def llm_status(runtime: RuntimeDep, user: OptionalUser) -> dict[str, Any]:
     """Per-adapter state.
 
     not_configured | disabled | ok | unreachable | unauthorized | model_missing | error
+
+    Public (home page). Without a login only the state is shown: model names and error details
+    (an upstream error text can echo part of a key or an internal address) need a signed-in user.
     """
-    return await runtime.status()
+    out = await runtime.status()
+    if user is None:
+        out["providers"] = [
+            {k: p[k] for k in ("name", "locality", "status")} | {"model": None, "detail": None}
+            for p in out["providers"]
+        ]
+    return out
