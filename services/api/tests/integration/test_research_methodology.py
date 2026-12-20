@@ -77,7 +77,8 @@ def test_methods_catalogue(env):
     r = client().get("/api/research/methods")
     assert r.status_code == 200
     ids = {m["id"]: m for m in r.json()}
-    assert ids["panel_fe_re"]["available"] and ids["unit_root"]["available"] is False
+    assert ids["panel_fe_re"]["available"] and ids["unit_root"]["available"]
+    assert ids["granger_var"]["tool"] == "granger" and ids["cointegration"]["available"] is False
 
 
 def test_methodology_validates_against_dataset_then_hypothesis_is_tested(env):

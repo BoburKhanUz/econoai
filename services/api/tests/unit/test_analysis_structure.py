@@ -95,6 +95,22 @@ def test_d2_forecast_gets_the_time_column():
     assert adjust_plan("forecast", plan, PANEL)[1]["time"] is None
 
 
+def test_d2_unit_root_and_granger_get_the_time_column_and_skip_testing_it():
+    ur = {"columns": ["Yil", "ln_YHM"], "time": None, "trend": "c", "max_lag": None, "differences": True}
+    tool, params, notes = adjust_plan("unit_root", ur, SERIES)
+    assert params["columns"] == ["ln_YHM"] and params["time"] == "Yil"
+    assert notes == [
+        "vaqt ustuni «Yil» test qilinadigan qatorlardan olib tashlandi",
+        "vaqt ustuni «Yil» qo‘yildi",
+    ]
+    gr = {"y": "ln_YHM", "x": "ln_Investitsiya", "time": None, "max_lag": 2, "differences": False}
+    assert adjust_plan("granger", gr, SERIES)[1]["time"] == "Yil"
+    # the year as the only tested series, or as a Granger variable, is left for the user to see
+    assert adjust_plan("unit_root", {**ur, "columns": ["Yil"]}, SERIES)[1] == {**ur, "columns": ["Yil"]}
+    assert adjust_plan("granger", {**gr, "x": "Yil"}, SERIES)[1]["time"] is None
+    assert adjust_plan("granger", gr, PANEL)[2] == []
+
+
 def test_d3_ols_on_panel_becomes_panel_after_d1():
     tool, params, notes = adjust_plan("ols", OLS, PANEL)
     assert tool == "panel"

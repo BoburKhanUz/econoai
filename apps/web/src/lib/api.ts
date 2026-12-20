@@ -167,7 +167,7 @@ export interface DatasetInfo {
   preview?: (string | number | boolean | null)[][];
 }
 
-export type ToolName = "describe" | "correlation" | "ols" | "panel" | "forecast";
+export type ToolName = "describe" | "correlation" | "ols" | "panel" | "forecast" | "unit_root" | "granger";
 
 export interface ResultTable {
   name: string;
