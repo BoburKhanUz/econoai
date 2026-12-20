@@ -14,6 +14,7 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 
 > Namoyish senariylari (qadamma-qadam): [namoyish-senariylari.md](namoyish-senariylari.md)
 > Namoyish noutbukini tayyorlash (GPU, model, isitish): [namoyish-noutbuk.md](namoyish-noutbuk.md)
+> Namoyish kuni va oflayn rejim (kesh, qat’iy so‘rovlar): [namoyish-kuni.md](namoyish-kuni.md)
 
 ## 1. Kirish
 

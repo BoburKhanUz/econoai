@@ -74,6 +74,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Hisobot/iqtiboslar: `app/references/` (APA/GOST, sharh), `app/reports/` (DOCX); `uv run pytest -q -m docx_render` — LibreOffice kerak
 - Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
   sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
+- Namoyishga tayyorgarlik (6-bosqich): `python3 scripts/bench_llm.py` (GPU/tezlik), `python3 scripts/warm_cache.py`
+  (oflayn namoyish uchun kesh; API jonli so‘rov bajarilmasa oxirgi haqiqiy javobni beradi); `docs/user-guide/namoyish-kuni.md`
 - Tadqiqot yordamchilari (5-bosqich): `services/api/app/research/` (mavzu, metodologiya, gipoteza, tavsiyalar);
   LangGraph faqat `app/research/deep/` da (ADR-016); namoyish: `python3 scripts/demo_scenarios.py --expect-llm --deep`
 
@@ -85,6 +87,7 @@ Backend (`services/api`, uv kerak):
 
 Frontend (`apps/web`, Node ≥ 20.9):
 - `npm ci` · `npm run dev` · `npm run lint && npm run typecheck && npm run build`
+- Brauzer e2e (Playwright, ADR-017; ishlab turgan stek kerak): `npm run test:e2e` — `e2e/README.md`
 - UI matnlari faqat `src/i18n/uz.ts` da.
 
 CI (`.github/workflows/ci.yml`): backend, frontend, golden testlar, compose e2e — hammasi yashil bo‘lishi shart.
