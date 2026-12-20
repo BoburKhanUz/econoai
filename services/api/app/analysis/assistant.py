@@ -85,6 +85,8 @@ TOOL_LABELS_UZ = {
     "ols": "OLS regressiya",
     "panel": "panel regressiya (FE/RE)",
     "forecast": "prognoz (ARIMA/ETS)",
+    "unit_root": "birlik ildiz testi (ADF)",
+    "granger": "Granger sababiyat testi",
 }
 
 
@@ -201,7 +203,8 @@ def adjust_plan(
     """Deterministic fixes of a validated LLM plan, each reported to the user (P0-2 findings D1–D3).
 
     D1: no log_y on a column that is already a logarithm (ln_/log_) — that would be log(log(y)).
-    D2: a forecast without a time column gets the dataset's unique time column (else periods are 1, 2, 3…).
+    D2: a forecast, unit root or Granger test without a time column gets the dataset's unique time column
+        (else rows are taken in file order); the time column itself is not tested as a series.
     D3: OLS on panel data becomes the panel tool (model «compare» still reports pooled OLS next to FE/RE).
     """
     params = dict(params)
@@ -210,7 +213,21 @@ def adjust_plan(
     if tool == "ols" and params.get("log_y") and is_log_column(str(params.get("y", ""))):
         params["log_y"] = False
         notes.append(f"«{params['y']}» allaqachon logarifm — log(y) qo‘llanmadi")
-    if tool == "forecast" and not params.get("time") and s.series:
+    if (
+        tool == "unit_root"
+        and s.series
+        and s.time in params.get("columns", [])
+        and len(params["columns"]) > 1
+    ):
+        params["columns"] = [c for c in params["columns"] if c != s.time]
+        notes.append(f"vaqt ustuni «{s.time}» test qilinadigan qatorlardan olib tashlandi")
+    series_cols = [params.get("value"), params.get("y"), params.get("x"), *params.get("columns", [])]
+    if (
+        tool in ("forecast", "unit_root", "granger")
+        and not params.get("time")
+        and s.series
+        and s.time not in series_cols
+    ):
         params["time"] = s.time
         notes.append(f"vaqt ustuni «{s.time}» qo‘yildi")
     if (

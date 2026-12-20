@@ -124,8 +124,8 @@ METHODS: dict[str, Method] = {
             "Birlik ildiz (statsionarlik) testi — Dickey–Fuller",
             "Vaqt qatori regressiyasidan oldin: qator statsionarmi yoki farqlash kerakmi — soxta regressiya "
             "xavfini kamaytirish.",
-            "Har bir ko‘rsatkichning vaqt qatori.",
-            None,
+            "Har bir ko‘rsatkichning vaqt qatori (kamida 10 kuzatuv).",
+            "unit_root",
             (
                 MethodRef(
                     "Dickey, D. A., & Fuller, W. A. (1979). Distribution of the estimators for "
@@ -158,9 +158,10 @@ METHODS: dict[str, Method] = {
             "granger_var",
             "VAR modeli va Granger sababiyat testi",
             "Bir nechta makro ko‘rsatkichning o‘zaro dinamik ta’sirini va qaysi biri boshqasini "
-            "oldindan bashorat qilishini o‘rganish.",
-            "Statsionar (yoki farqlangan) bir nechta vaqt qatori, yetarlicha uzun.",
-            None,
+            "oldindan bashorat qilishini o‘rganish. EconoAI ikki qator orasidagi Granger F testini "
+            "(ikkala yo‘nalishda) hisoblaydi; to‘liq VAR va impuls-javob funksiyalari hozircha yo‘q.",
+            "Statsionar (yoki farqlangan) ikki vaqt qatori, yetarlicha uzun.",
+            "granger",
             (
                 MethodRef(
                     "Granger, C. W. J. (1969). Investigating causal relations by econometric models and "

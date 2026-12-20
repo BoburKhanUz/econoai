@@ -10,6 +10,7 @@ from app.analysis.descriptive import CorrelationParams, DescribeParams, correlat
 from app.analysis.forecast import ForecastParams, forecast
 from app.analysis.panel import PanelParams, panel
 from app.analysis.regression import OLSParams, ols
+from app.analysis.timeseries import GrangerParams, UnitRootParams, granger, unit_root
 from app.analysis.types import AnalysisResult
 
 
@@ -35,6 +36,18 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool(
             "forecast", ForecastParams, forecast, "time series forecast (ARIMA/ETS) with confidence interval"
+        ),
+        Tool(
+            "unit_root",
+            UnitRootParams,
+            unit_root,
+            "ADF unit root (stationarity) test of time series, levels and first differences",
+        ),
+        Tool(
+            "granger",
+            GrangerParams,
+            granger,
+            "Granger causality F test: do past values of x help predict y (both directions)",
         ),
     ]
 }
