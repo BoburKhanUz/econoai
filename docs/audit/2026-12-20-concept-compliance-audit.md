@@ -328,6 +328,9 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
 1. RTX 3060 noutbukda `bench_llm.py`, `warm_cache.py`, namoyish `--expect-llm --deep`, Wi‑Fi o‘chiq holatda
    sinov (`docs/user-guide/namoyish-noutbuk.md`).
 2. Tahlilda AI vosita tanlashini (vositasiz savol) real model bilan sinash. O‘tmasa, namoyishda vositani aniq tanlash.
+   *Bajarildi 2026-12-20:* PASS 13 · WARN 5 · FAIL 0. Panel savolida AI 3/3 holatda OLS ni tanladi (ikki marta
+   logarifm bilan), shuning uchun namoyishda vosita aniq tanlanadi. Qo‘lda hisoblangan panel + «AI sharhi» real
+   model bilan 4/4 o‘tdi. Batafsil: `docs/audit/2026-12-20-p0-ai-planning-real.md`.
 3. DOCX hisobotlarni MS Word da ochib tekshirish.
 4. `develop` → `main` PR (faqat foydalanuvchi ruxsati bilan, yashil CI bilan) va reliz tegi.
 5. Namoyish kuni ro‘yxati bo‘yicha to‘liq repetitsiya (`docs/user-guide/namoyish-kuni.md`).
@@ -380,7 +383,7 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
 - Rollar va admin boshqaruvi; backup.
 - Bulut modellari (OpenAI, Anthropic); Semantic Scholar; Scopus natijalari.
 - Skan PDF (OCR).
-- Tahlilda vositani AI o‘zi tanlashi — P0-2 sinovidan o‘tmaguncha.
+- Tahlilda vositani AI o‘zi tanlashi (ayniqsa panel va prognoz) — P0-2 da to‘liq o‘tmadi; o‘rniga qo‘lda vosita + «AI sharhi».
 - GPU tezligi haqidagi har qanday raqam — noutbukda o‘lchanmaguncha.
 
 ---

@@ -12,7 +12,7 @@ professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanv
 > - PDF yuklash → Docling (worker) → parchalar (bo‘lim, sahifa) → savolga [n] iqtiboslar bilan javob;
 > - **ma’lumot tahlili**: CSV/XLSX yuklash va aniq tozalash hisoboti, World Bank WDI importi (CC BY 4.0);
 >   tavsifiy statistika, korrelyatsiya, OLS, panel FE/RE + Hausman, ARIMA/ETS prognoz (ishonch oralig‘i bilan);
->   SVG grafiklar; AI yordamchi vosita tanlaydi va natijani sharhlaydi — sharhdagi har bir raqam hisob bilan tekshiriladi;
+>   SVG grafiklar; AI yordamchi vosita tanlaydi (panel/prognozda qo‘lda tanlash tavsiya etiladi — P0-2 sinovi) va natijani sharhlaydi — sharhdagi har bir raqam hisob bilan tekshiriladi;
 > - **shaxsiy manbalar kutubxonasi** (Crossref bilan boyitish), APA 7 va GOST R 7.0.100-2018 iqtiboslari;
 >   AI adabiyotlar sharhi ([n] iqtiboslar, manbasiz xatboshi va raqamlar tekshiriladi);
 >   **DOCX hisobot** (jadvallar, grafiklar, AI sharhi, bibliografiya; LibreOffice da tekshirilgan, MS Word da sinalmagan);

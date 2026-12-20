@@ -1,0 +1,79 @@
+# 2026-12-20T10:08:10Z develop dea0fc1 (stack images from b3f4c45, same app code); model from .env: gemma4:e4b, CPU only
+=== Takrorlash 1/3 ===
+  FAIL  Q1 [panel]   120 s  tool=— expected=['panel'] params=null {}
+        error: providers_failed: Til modeli javob bera olmadi (ollama: ulanib bo‘lmadi). Keyinroq qayta urinib ko‘ring. Tahlil vositalarini AI’siz, qo‘lda ishga tushirishingiz mumkin.
+# 2026-12-20T10:12:32Z ABORTED by operator: Ollama was unreachable right after a Docker daemon restart (infrastructure, not model output). Temporary user from this attempt removed below. Model warmed, full run restarted.
+# removed p0plan-51ea72ce@example.invalid
+# 2026-12-20T10:12:47Z RUN 2 (full, after warm-up)
+=== Takrorlash 1/3 ===
+  WARN  Q1 [panel]    94 s  tool=ols expected=['panel'] params={"y": "ln_YHM", "x": ["Investitsiya_aholi_boshiga"], "robust": "HC1", "constant": true, "log_y": true} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 4, 'verified': ['1.231e-05', '2.885e-43', '0.6368', '0.46'], 'unverified': []}  model=None
+        sharh: Investitsiyalarning aholi jon boshiga yalpi hududiy mahsulot (YHM)ga ijobiy ta'siri mavjud. Natijalarga ko'ra, aholi jon boshiga investitsiyalar koeffitsienti 1.231e-05 bo'lib, bu statistik ahamiyatga ega (p_value 2.885e-43). Ushbu qiymatga asoslanib, aholi jon boshiga investitsiyalardagi o'zgarishl
+  PASS  Q2 [republic]   102 s  tool=forecast expected=['forecast'] params={"value": "YHM_aholi_boshiga", "time": null, "horizon": 3, "method": "auto", "confidence": 0.95} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 14, 'verified': ['17', '63491.2', '60610.1', '66372.3', '18', '71887.7', '65806.7', '77968.8', '19', '80116.4', '70127.0', '90105.7', '5361.75', '16'], 'unverified': []}  model=None
+        sharh: Prognozlash natijalariga ko'ra, YHM aholi boshiga ko'rsatkichlari keyingi uch yil uchun taxmin qilingan. Eng yaxshi natija bergan ETS (damped trend) modeli ishlatildi. Keyingi yil (17-yil) uchun prognoz 63491.2 ga teng, uning ishonch chegarasi 60610.1 dan 66372.3 gacha. 18-yil uchun prognoz 71887.7,
+  PASS  Q3 [republic]    82 s  tool=correlation expected=['correlation'] params={"columns": ["Investitsiya", "YHM_aholi_boshiga"], "method": "pearson"} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 4, 'verified': ['0.9904', '1.93e-13', '0.05', '16'], 'unverified': []}  model=None
+        sharh: Investitsiya va YHM aholi boshiga o‘rtasida kuchli ijobiy bog‘liqlik mavjud. Pearson korrelyatsiya koeffitsienti 0.9904 deb topilgan bo‘lib, bu juda yuqori darajada yaqinlikni ko‘rsatadi. Bu bog‘liqlik statistik jihatdan juda ahamiyatli hisoblanadi, chunki p-qiymat 1.93e-13 bo‘lib, bu 0.05 darajasid
+  WARN  Q4 [republic]   134 s  tool=describe expected=['describe'] params={"columns": []} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 23, 'verified': ['16', '2017.5', '2010.0', '2025.0', '19638.0', '16289.6', '2991.3', '54995.5', '185475.0', '33057.8', '29215.9', '38321.6', '19767.9', '19087.5', '21428.5', '5003.18', '4849.17', '59.49', '55.92', '61.77', '9.515', '8.004'], 'unverified': ['179144.0']}  model=None
+        sharh: Ma'lumotlar bazasi 16 ta kuzatuvdan iborat bo'lib, barcha statistik ko'rsatkichlar aniqlangan. "Yil" ustunining o'rtacha qiymati 2017.5 bo'lib, eng kichik qiymati 2010.0, eng kattasi esa 2025.0. "YHM_aholi_boshiga" ustunining o'rtacha qiymati 19638.0, standart og'ishuvi 16289.6, eng kichik qiymati 2
+  PASS  Q5 [republic]    98 s  tool=ols expected=['ols'] params={"y": "ln_YHM", "x": ["Investitsiya_aholi_boshiga"], "robust": "HC1", "constant": true, "log_y": false} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 6, 'verified': ['0.00017519', '1.05e-12', '0.05', '0.827903', '0.27', '16'], 'unverified': []}  model=None
+        sharh: Regressiya natijalariga ko'ra, aholi jon boshiga investitsiya o'zgaruvchisi ning koeffitsienti 0.00017519. Bu ko'rsatkich statistik jihatdan ahamiyatga ega bo'lib, p-qiymati 1.05e-12 ni tashkil etadi, bu esa 0.05 darajasidagi mezonni qattiq o'rinbosidan o'tadi. Regressiya natijasi 0.827903 miqdorida
+  PASS  Q6 [republic]    16 s  tool=None expected=['None'] params=null {"attempts": 1, "model": "gemma4:e4b", "reason": "Ma'lumotlar to'plami ob-havo ma'lumotlarini o'z ichiga olmaydi."}
+        error: not_applicable: Bu savol uchun mos tahlil vositasi topilmadi. Mavjud vositalar: tavsifiy statistika, korrelyatsiya, OLS regressiya, panel regressiya (FE/RE), prognoz (ARIMA/ETS).
+=== Takrorlash 2/3 ===
+  WARN  Q1 [panel]   128 s  tool=ols expected=['panel'] params={"y": "ln_YHM", "x": ["Investitsiya_aholi_boshiga"], "robust": "HC1", "constant": true, "log_y": true} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 5, 'verified': ['0.636808', '1.15614e-31', '1.23106e-05', '2.88545e-43', '0.46'], 'unverified': []}  model=None
+        sharh: Investitsiya aholi joniga ta'sirini ko'rsatuvchi model natijasi faol ahamiyatga ega. Modelning umumiy natijalari bo'yicha, $R$ kvadratiga 0.636808 qiymati qayd etildi, bu tadqiqot ob'ekti o'zgarishlarining katta qismini tushuntirishini ko'rsatadi. Ko'rsatkichlar nazorat qilinishining umumiy testinin
+  PASS  Q2 [republic]    89 s  tool=forecast expected=['forecast'] params={"value": "YHM_aholi_boshiga", "time": null, "horizon": 3, "method": "auto", "confidence": 0.95} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 17, 'verified': ['3', '17', '63491.2', '60610.1', '66372.3', '18', '71887.7', '65806.7', '77968.8', '19', '80116.4', '70127.0', '90105.7', '5361.75', '14050.0', '16', '95'], 'unverified': []}  model=None
+        sharh: Prognozga ko‘ra, YHM aholi boshiga ko‘rsatkichlari keyingi 3 yil uchun prognoz qilingan. Tanlangan ETS (damped trend) modeli hisoblangan. 17-yil uchun prognoz 63491.2 bo‘lgan, uning ishonch oralig‘i 60610.1 dan 66372.3 gacha. 18-yil uchun prognoz 71887.7, ishonch oralig‘i esa 65806.7 dan 77968.8 gac
+  PASS  Q3 [republic]    64 s  tool=correlation expected=['correlation'] params={"columns": ["Investitsiya", "YHM_aholi_boshiga"], "method": "pearson"} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 4, 'verified': ['0.990426', '1.92831e-13', '0.05', '16'], 'unverified': []}  model=None
+        sharh: Investitsiya va YHM aholi boshiga o'rtasida juda kuchli korrelyatsiya kuzatiladi. Pearson koeffitsienti qiymati 0.990426 ga teng va bu juda yuqori bog'liqlikni ko'rsatadi. P-qiymati 1.92831e-13 bo'lgani sababli, bu natija 0.05 darajasida statistik ahamiyatga ega. Biroq, bu korrelyatsiya faqat bog'li
+  PASS  Q4 [republic]    86 s  tool=describe expected=['describe'] params={"columns": []} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 11, 'verified': ['16', '2017.5', '2010.0', '2025.0', '19638.0', '16289.6', '2991.3', '54995.5', '59.49', '55.92', '61.77'], 'unverified': []}  model=None
+        sharh: Berilgan ma'lumotlar 16 ta kuzatuvni o'z ichiga oladi va hech qanday qator tashlab yuborilmagan. Har bir sonli ustun uchun asosiy statistik ko'rsatkichlar keltirilgan. Masalan, "Yil" ustunining o'rtacha qiymati 2017.5 bo'lib, minimal qiymati 2010.0, maksimal qiymati esa 2025.0 dir. "YHM_aholi_boshig
+  PASS  Q5 [republic]    97 s  tool=ols expected=['ols'] params={"y": "ln_YHM", "x": ["Investitsiya_aholi_boshiga"], "robust": "HC1", "constant": true, "log_y": false} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 5, 'verified': ['0.00017519', '1.05e-12', '0.827903', '16', '0.27'], 'unverified': []}  model=None
+        sharh: Investitsiya aholi boshiga o'zgarishi YHM ning logarifmik qiymati (ln_YHM) ga ijobiy ta'sir qiladi. Koeffitsient qiymati 0.00017519 kabi aniqlangan. Statistik test natijasi shuni ko'rsatadiki, ushbu o'zgaruvchining iqtisodiy ta'siri statistika jihatidan ahamiyatlidir, chunki p-qiymati 1.05e-12 dan k
+  PASS  Q6 [republic]    15 s  tool=None expected=['None'] params=null {"attempts": 1, "model": "gemma4:e4b", "reason": "Ma'lumotlar to'plami ob-havo ma'lumotlarini o'z ichiga olmaydi."}
+        error: not_applicable: Bu savol uchun mos tahlil vositasi topilmadi. Mavjud vositalar: tavsifiy statistika, korrelyatsiya, OLS regressiya, panel regressiya (FE/RE), prognoz (ARIMA/ETS).
+=== Takrorlash 3/3 ===
+  WARN  Q1 [panel]    89 s  tool=ols expected=['panel'] params={"y": "ln_YHM", "x": ["Investitsiya_aholi_boshiga"], "robust": "HC1", "constant": true, "log_y": true} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 4, 'verified': ['1.231e-05', '2.885e-43', '0.637', '0.46'], 'unverified': []}  model=None
+        sharh: Investitsiyalar aholi jon boshiga o‘rtacha yalpi hududiy mahsulotga ijobiy ta’sir qiladi. Koeffitsiyent qiymati 1.231e-05 bo‘lib, bu natija statistik jihatdan juda ahamiyatli (p-qiymat 2.885e-43). Modellarning umumiy tushuntirish kuchliligi R-kvadratga ko‘ra 0.637 ni tashkil etadi. Bu tahlil HC1 usu
+  PASS  Q2 [republic]   106 s  tool=forecast expected=['forecast'] params={"value": "YHM_aholi_boshiga", "time": null, "horizon": 3, "method": "auto", "confidence": 0.95} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 17, 'verified': ['17', '63491.2', '18', '71887.7', '19', '80116.4', '95', '60610.1', '66372.3', '65806.7', '77968.8', '70127.0', '90105.7', '16'], 'unverified': []}  model=None
+        sharh: Bu prognozga ko'ra, YHM aholi boshiga ko'rsatkichi kelgusi uch yil uchun quyidagicha prognoz qilinmoqda. Prognoz model turi ETS (damped trend) bo'lib, u eng yaxshi natija berdi. Prognoz natijalarida darhol statistik ahamiyatni baholash uchun p-qiymatlar berilmagan. Prognozlangan qiymatlar 17-yil uch
+  PASS  Q3 [republic]    75 s  tool=correlation expected=['correlation'] params={"columns": ["Investitsiya", "YHM_aholi_boshiga"], "method": "pearson"} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 4, 'verified': ['0.9904', '1.92831e-13', '0.05', '16'], 'unverified': []}  model=None
+        sharh: Investitsiya va YHM aholi boshiga o‘rtasida juda kuchli ijobiy korrelyatsiya mavjud, natija 0.9904. Bu ma'lumot statistik jihatdan juda ahamiyatli, chunki p-qiymati 1.92831e-13 ga teng, bu 0.05 darajasi standartiga qaraganda juda kichikdir. Bu degani, ikkala o‘zgaruvchi o‘rtasidagi bu bog‘liqlik tas
+  WARN  Q4 [republic]    98 s  tool=describe expected=['describe'] params={"columns": []} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 11, 'verified': ['16', '2017.5', '2010.0', '2025.0', '19638.0', '16289.6', '17179.8', '617009.0', '19767.9', '21428.5'], 'unverified': ['179144.0']}  model=None
+        sharh: Bu ma'lumotlar jadvalida 16 ta kuzatuv mavjud. "Yil" ustunining o'rtacha qiymati 2017.5 bo'lib, minimal qiymati 2010.0, maksimal qiymati esa 2025.0 ga teng. "YHM_aholi_boshiga" uchun o'rtacha qiymat 19638.0, standart og'ish 16289.6 dir. "Investitsiya" ustuni bo'yicha o'rtacha qiymat 179144.0, eng ki
+  PASS  Q5 [republic]   101 s  tool=ols expected=['ols'] params={"y": "ln_YHM", "x": ["Investitsiya_aholi_boshiga"], "robust": "HC1", "constant": true, "log_y": false} {"attempts": 1, "model": "gemma4:e4b"}
+        number check: {'checked': 6, 'verified': ['0.00017519', '1.05156e-12', '0.05', '0.827903', '0.271617', '16'], 'unverified': []}  model=None
+        sharh: Aholi jon boshiga investitsiya o'zgaruvchisi YHM ning tabiiy logarifmi ustidan ijobiy ta'sirga ega. Bu koeffitsient qiymati 0.00017519 deb aniqlandi. Iqtisodiy nuqtai nazardan, bu natija statistik ahamiyatga ega, chunki uning p-qiymati 1.05156e-12 bo'lib, bu 0.05 darajasida juda kichikdir. O'rtacha 
+  PASS  Q6 [republic]    13 s  tool=None expected=['None'] params=null {"attempts": 1, "model": "gemma4:e4b", "reason": "Ma'lumotlar to'plami ob-havo ma'lumotlarini o'z ichiga olmaydi."}
+        error: not_applicable: Bu savol uchun mos tahlil vositasi topilmadi. Mavjud vositalar: tavsifiy statistika, korrelyatsiya, OLS regressiya, panel regressiya (FE/RE), prognoz (ARIMA/ETS).
+temporary user removed; RESULT: PASS=13 WARN=5 FAIL=0
+EXIT=0
+# 2026-12-20T10:39:02Z RUN 3: UI path «manual panel -> AI sharhi» (interpret endpoint), 2 times
+panel run computed: HTTP 201 hausman_p=3.501244247078994e-24 preferred=fe
+  PASS  interpret #1   99 s  check={'checked': 6, 'verified': ['3.50e-24', '0.05', '0.116', '0.074', '0.034', '0.420'], 'unverified': []}  error=None
+        sharh: Investitsiyalar hududlarning YHMga bog'liqligini tahlil qilish natijasida, asosiy model sifatida o'zgaruvchilarni aniqlaydigan (fixed effects, FE) usul tanlangan. Bu tanlov Hausman testi natijasi (p = 3.50e-24) bo'yicha tasdiqlangan, chunki u 0.05 darajasidan juda kichik. FE modeliga ko'ra, investitsiyalarning logarifmi koeffitsiyenti 0.116 natija bergan, bu statistik jihatdan ahamiyatga ega emas 
+  PASS  interpret #2   82 s  check={'checked': 6, 'verified': ['3.501e-24', '0.116', '0.074', '0.034', '0.420', '0.1'], 'unverified': []}  error=None
+        sharh: Hausman testi natijasi (p = 3.501e-24) asosiy modelning "fixed effects" (FE) usuliga tayanishni ko'rsatadi. Ushbu modelda, investitsiyalarning logarifmi (ln_Investitsiya) YHMning logarifmi (ln_YHM) bilan bog'liq. "ln_Investitsiya" ning koeffitsiyenti 0.116 ga teng va bu qiymat statistik jihatdan ahamiyatli emas (p = 0.074). "Mehnat_ulushi" ning koeffitsiyenti 0.034 bo'lib, bu ham statistik ahamiya
+temporary user removed; RESULT: ['PASS', 'PASS']
+EXIT=0
+# 2026-12-20T10:43:55Z RUN 4: same as RUN 3 but empty question, exactly like the web «AI sharhi» button (body {}), 2 times
+panel run computed: HTTP 201 hausman_p=3.501244247078994e-24 preferred=fe
+  PASS  interpret #1   87 s  check={'checked': 7, 'verified': ['3.501e-24', '0.05', '0.116', '0.074', '0.034', '0.420', '0.131'], 'unverified': []}  error=None
+        sharh: Model tanlovi (Hausman testi) natijalariga ko'ra, odatiy etkisli modellardan (Fixed Effects) foydalanish to'g'ri deb hisoblanadi, chunki Hausman testi p = 3.501e-24 qiymati 0.05 dan juda kichik. Bu natija Fixed Effects (FE) modelining koeffitsiyentlari asosida xulosalar chiqarishni talab qiladi. FE modeliga ko'ra, "ln_Investitsiya" ning koeffitsiyenti 0.116 bo'lib, u statistik jihatdan ahamiyatga 
+  PASS  interpret #2   91 s  check={'checked': 6, 'verified': ['3.501e-24', '0.116', '0.074', '0.034', '0.420', '0.05'], 'unverified': []}  error=None
+        sharh: Hausman testi natijasi p = 3.501e-24 bo'lgani uchun, ta'sirli model Fixed Effects (FE) deb tanlanganda, xulosalar aynan shu modelga asoslanadi. FE modelida, "ln_Investitsiya" koeffitsiyenti 0.116 bo'lib, statistik ahamiyatga ega emas (p = 0.074). "Mehnat_ulushi" koeffitsiyenti esa 0.034 bo'lib, statistik ahamiyatga ega emas (p = 0.420). Bu natijalar shuni ko'rsatadiki, ko'rib chiqilgan o'zgaruvchi
+temporary user removed; RESULT: ['PASS', 'PASS']
+EXIT=0

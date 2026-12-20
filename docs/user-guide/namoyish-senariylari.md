@@ -74,10 +74,15 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
    - pooled, FE va RE koeffitsiyentlari;
    - klasterlangan xatolar;
    - Hausman testi (p < 0,05 bo‘lsa FE afzal).
-3. **AI tahlil yordamchisi:** «Investitsiyalar hududlar YHMiga qanday bog‘liq? Natijani sharhlang.»
-   - AI panel vositasini tanlaydi va natijani o‘zbek tilida sharhlaydi;
+3. **AI sharhi:** panel natijasi kartasidagi **AI sharhi** tugmasini bosing.
+   - AI hisoblangan natijani o‘zbek tilida sharhlaydi (Hausman testi bo‘yicha FE yoki RE asosida);
    - sharh ostida raqamlar tekshiruvi ko‘rsatiladi;
-   - log-log modelda koeffitsiyent elastiklik deb talqin qilinadi, sabab-oqibat deb emas.
+   - koeffitsiyent bog‘liqlik sifatida talqin qilinishi kerak, sabab-oqibat deb emas — sharhni shu jihatdan
+     ko‘zdan kechiring.
+
+   > **Muhim:** bu savolni «AI tahlil yordamchisi»ga erkin yozmang. Real model sinovida (P0-2,
+   > `docs/audit/2026-12-20-p0-ai-planning-real.md`) AI bu savol uchun 3/3 holatda panel o‘rniga OLS ni tanladi.
+   > Qo‘lda hisoblangan panel + «AI sharhi» yo‘li esa 4/4 marta o‘tdi, barcha raqamlar tasdiqlandi.
 4. `demo/data/respublika_2010_2025.xlsx` ni yuklang. **Prognoz (ARIMA/ETS)** vositasini tanlang:
    - qiymat — `YHM_aholi_boshiga`;
    - vaqt — `Yil`;
