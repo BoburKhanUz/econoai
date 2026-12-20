@@ -34,6 +34,7 @@ tadqiqotni o‘chiradi.
 | `06-chat-llm` | SSE chat: oqim, AI kartasi, «Lokal» belgisi, tugash (faqat tuzilma, sifat emas) | ha |
 | `07-deep-research` | chuqur tadqiqot navbatga qo‘yiladi, holat belgisi, o‘chirish (to‘liq bajarilishi kutilmaydi) | yo‘q* |
 | `08-admin` | oddiy foydalanuvchiga «Boshqaruv» menyusi yo‘q va `/admin` rad etiladi; administrator foydalanuvchini faolsizlantiradi (seansi tugaydi, kira olmaydi), qayta faollashtiradi va rolini almashtiradi | yo‘q |
+| `09-session` | seans tugaganda himoyalangan so‘rov `/login?next=...` ga yo‘naltiradi, «Seans tugagan» xabari, qayta kirgach o‘sha sahifaga qaytish (tashqi manbaga so‘rov ketmaydi) | yo‘q |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 
