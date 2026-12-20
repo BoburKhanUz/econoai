@@ -29,7 +29,7 @@ Web UI `.docx` ni qabul qiladi va «0 bet» yozuvi ko‘rsatilmaydi.
 | Test | Natija |
 |---|---|
 | `tests/integration/test_documents.py` (Postgres+pgvector): DOCX qabul qilinadi; `.pdf` nomli DOCX ham `.docx` sifatida saqlanadi; `.doc`, xlsx-ZIP, buzilgan ZIP 415, ZIP bomba 413 bilan rad etiladi va fayl saqlanmaydi | o‘tdi (19/19) |
-| Backend to‘liq to‘plami `uv run pytest -q` | 451 passed, 16 deselected |
+| Backend to‘liq to‘plami `uv run pytest -q` (commit `9d8a680`, ZIP bomba himoyasi bilan) | 451 passed, 16 deselected |
 | `tests/unit/test_docling_docx.py` (`-m docling`, haqiqiy Docling 2.159.1, worker image ichida) | o‘tdi |
 | Frontend `lint`, `typecheck`, `build` | o‘tdi |
 | `scripts/smoke_test.py --expect-llm` (ishlab turgan stek, commit `c14e8b0`, haqiqiy `gemma4:e4b`), log `logs/2026-12-20-p1-docx-smoke-c14e8b0.log` | ALL PASSED, 72 PASS, WARN/FAIL yo‘q |
@@ -65,5 +65,3 @@ Javob qisqa, lekin iqtibos to‘g‘ri.
 - Sahifa raqami yo‘q: DOCX parchasiga iqtibos faqat bo‘lim bo‘yicha.
 - Hajm chegarasi PDF bilan bir xil (`UPLOAD_MAX_MB`). Ochilgan hajm 20 × `UPLOAD_MAX_MB` bilan cheklangan;
   bu chegara ZIP sarlavhalaridagi o‘lchamga tayanadi.
-- Backend to‘liq to‘plami (451 passed) ZIP bomba himoyasidan oldin bajarilgan; himoyadan keyin hujjat testlari
-  (19/19) qayta bajarildi. To‘liq to‘plam CI da qayta bajariladi.
