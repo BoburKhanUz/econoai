@@ -7,7 +7,7 @@ import { api, ApiError, type AnalysisRun, type DatasetInfo, type ToolName } from
 
 const t = uz.analysis;
 const f = t.fields;
-const TOOLS: ToolName[] = ["describe", "correlation", "ols", "panel", "forecast"];
+const TOOLS: ToolName[] = ["describe", "correlation", "ols", "panel", "forecast", "unit_root", "granger"];
 
 function Checks({
   label,
@@ -91,6 +91,12 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const [horizon, setHorizon] = useState(5);
   const [fcMethod, setFcMethod] = useState("auto");
   const [confidence, setConfidence] = useState("0.95");
+  const [trend, setTrend] = useState("c");
+  const [adfLag, setAdfLag] = useState("");
+  const [differences, setDifferences] = useState(true);
+  const [grangerX, setGrangerX] = useState(numeric[1] ?? "");
+  const [grangerLag, setGrangerLag] = useState(2);
+  const [grangerDiff, setGrangerDiff] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,6 +112,16 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
         return { y, x, entity, time, model, time_effects: timeEffects };
       case "forecast":
         return { value: y, time: time || null, horizon, method: fcMethod, confidence: Number(confidence) };
+      case "unit_root":
+        return {
+          columns: columns.filter((c) => c !== time),
+          time: time || null,
+          trend,
+          max_lag: adfLag === "" ? null : Number(adfLag),
+          differences,
+        };
+      case "granger":
+        return { y, x: grangerX, time: time || null, max_lag: grangerLag, differences: grangerDiff };
     }
   }
 
@@ -175,6 +191,39 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
           </label>
           <Select label={f.method} value={fcMethod} options={["auto", "arima", "ets", "naive"]} labels={t.options} onChange={setFcMethod} />
           <Select label={f.confidence} value={confidence} options={["0.8", "0.9", "0.95", "0.99"]} onChange={setConfidence} />
+        </>
+      )}
+      {tool === "unit_root" && (
+        <>
+          <Checks label={f.adfColumns} options={numeric.filter((c) => c !== time)} value={columns} onChange={setColumns} testid="adf-checks" />
+          <Select label={f.timeOptional} value={time} options={timeLike} onChange={setTime} allowNone />
+          <Select label={f.trend} value={trend} options={["c", "ct"]} labels={t.options} onChange={setTrend} />
+          <Select
+            label={f.adfLag}
+            value={adfLag}
+            options={["", "0", "1", "2", "3", "4"]}
+            labels={{ "": t.options.aic }}
+            onChange={setAdfLag}
+          />
+          <label className="check">
+            <input type="checkbox" checked={differences} onChange={(e) => setDifferences(e.target.checked)} />
+            {f.adfDifferences}
+          </label>
+        </>
+      )}
+      {tool === "granger" && (
+        <>
+          <Select label={f.grangerY} value={y} options={numeric} onChange={setY} testid="granger-y" />
+          <Select label={f.grangerX} value={grangerX} options={numeric.filter((c) => c !== y)} onChange={setGrangerX} testid="granger-x" />
+          <Select label={f.timeOptional} value={time} options={timeLike} onChange={setTime} allowNone />
+          <label className="field">
+            {f.grangerLag}
+            <input type="number" min={1} max={8} value={grangerLag} onChange={(e) => setGrangerLag(Number(e.target.value))} />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={grangerDiff} onChange={(e) => setGrangerDiff(e.target.checked)} />
+            {f.grangerDifferences}
+          </label>
         </>
       )}
 
