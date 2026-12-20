@@ -2,12 +2,13 @@
 
 Flow: hybrid retrieval -> numbered sources [n] (title, section, page) -> routed LLM stream.
 Privacy (ADR-009/011): a confidential document among the sources, or sensitive data in the question,
-makes the request local-only. The LLM is told to cite [n]; which [n] it actually used is checked in code.
+makes the request local-only. The LLM is told to cite [n]; which [n] it actually used is checked in code:
+markers outside the retrieved chunks are reported as invalid, and every number of the answer must occur in
+the retrieved chunks or the question (rule 10, `numbers.check_numbers`) — otherwise it is reported unverified.
 """
 
 import asyncio
 import logging
-import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -17,6 +18,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.analysis.numbers import check_numbers
 from app.chat import prompts as chat_prompts
 from app.chat.sse import SSE_PING, sse_event
 from app.db.models import Document
@@ -26,12 +28,12 @@ from app.llm.privacy import detect_sensitive
 from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route, stream_routed
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, LLMError, Message
+from app.references.review import MARKER, expand_marker
 
 log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
 EXCERPT_CHARS = 300
 _END = object()
-_CITE = re.compile(r"\[(\d{1,2})\]")
 
 SYSTEM_PROMPT = """Siz EconoAI hujjat tahlili yordamchisisiz. Foydalanuvchi yuklagan hujjatlardan olingan
 raqamlangan parchalar ([1], [2], ...) asosida savolga javob berasiz.
@@ -82,7 +84,28 @@ def build_messages(question: str, hits: list[Retrieved]) -> list[Message]:
 
 
 def cited_numbers(answer: str, n_sources: int) -> list[int]:
-    return sorted({int(m) for m in _CITE.findall(answer) if 1 <= int(m) <= n_sources})
+    """Valid source numbers used in the answer: [2], [1, 3] and ranges [1–3] are all understood."""
+    return sorted(
+        {n for m in MARKER.finditer(answer) for n in expand_marker(m.group(1)) if 1 <= n <= n_sources}
+    )
+
+
+def answer_check(answer: str, n_sources: int, contexts: list[str]) -> dict[str, Any]:
+    """Deterministic check of a finished answer: cited sources, markers to sources that were not given
+    (invented citations) and numbers that occur in none of the retrieved chunks nor the question."""
+    invalid = [
+        m.group(0)
+        for m in MARKER.finditer(answer)
+        if any(not 1 <= n <= n_sources for n in expand_marker(m.group(1)))
+    ]
+    cited = cited_numbers(answer, n_sources)
+    numbers = check_numbers(MARKER.sub(" ", answer), [], contexts)
+    return {
+        "cited": cited,
+        "uncited": not cited,
+        "invalid_markers": list(dict.fromkeys(invalid)),
+        "numbers": numbers.as_dict(),
+    }
 
 
 @dataclass
@@ -94,6 +117,7 @@ class Ask:
     findings: list[str]
     retrieval: str  # hybrid | fulltext
     notes: list[str] = field(default_factory=list)
+    contexts: list[str] = field(default_factory=list)  # texts whose numbers the answer may quote
 
 
 def prepare_ask(
@@ -144,6 +168,7 @@ def prepare_ask(
         findings=[f.label_uz for f in findings],
         retrieval=retrieval,
         notes=notes,
+        contexts=[question, *(h.content for h in hits), *(h.heading or "" for h in hits)],
     )
 
 
@@ -227,12 +252,10 @@ async def stream_ask(ask: Ask, runtime: LLMRuntime) -> AsyncIterator[str]:
                 yield sse_event("error", {"code": "internal", "message": "Ichki xatolik yuz berdi."})
                 return
         answer = "".join(text)
-        cited = cited_numbers(answer, len(ask.sources))
         yield sse_event(
             "done",
             {
-                "cited": cited,
-                "uncited": not cited,
+                **answer_check(answer, len(ask.sources), ask.contexts),
                 "no_sources": False,
                 "latency_ms": int((time.monotonic() - started_at) * 1000),
                 **tokens,

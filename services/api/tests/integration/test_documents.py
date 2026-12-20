@@ -303,6 +303,7 @@ def test_ask_flags_answers_without_citations(env):
     _, events = ask(c, "Hausman testi")
     assert events[0][1]["retrieval"] == "fulltext"
     assert events[-1][1]["cited"] == [] and events[-1][1]["uncited"] is True  # [9] is not a real source
+    assert events[-1][1]["invalid_markers"] == ["[9]"]
 
 
 def test_ask_confidential_document_never_goes_to_cloud(env):

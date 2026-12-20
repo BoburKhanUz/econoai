@@ -1,6 +1,6 @@
 import uuid
 
-from app.documents.qa import build_messages, cited_numbers, page_label, source_out
+from app.documents.qa import answer_check, build_messages, cited_numbers, page_label, source_out
 from app.documents.service import Retrieved
 
 
@@ -41,3 +41,18 @@ def test_prompt_numbers_sources_and_omits_missing_parts():
 
 def test_cited_numbers_ignore_out_of_range():
     assert cited_numbers("a [2] b [1] c [2] d [7] e [0]", 3) == [1, 2]
+
+
+def test_cited_numbers_understand_lists_and_ranges():
+    assert cited_numbers("a [1, 3] b [2–3] c [4-5]", 4) == [1, 2, 3, 4]
+
+
+def test_answer_check_flags_invented_markers_and_numbers():
+    contexts = ["YaIM o‘sishi 5,6 foizni tashkil etdi.", "Inflyatsiya 9.8 foiz.", "Savol: 2024 yil"]
+    ok = answer_check("YaIM 5,6 foizga o‘sdi [1]; inflyatsiya 9.8 foiz [2] (2024).", 2, contexts)
+    assert ok["cited"] == [1, 2] and ok["uncited"] is False and ok["invalid_markers"] == []
+    assert ok["numbers"]["unverified"] == []
+    bad = answer_check("YaIM 7,2 foizga o‘sdi [1]. Boshqa manba [3].", 2, contexts)
+    assert bad["invalid_markers"] == ["[3]"] and bad["numbers"]["unverified"] == ["7,2"]
+    none = answer_check("Javob [9].", 2, contexts)
+    assert none["cited"] == [] and none["uncited"] is True and none["invalid_markers"] == ["[9]"]
