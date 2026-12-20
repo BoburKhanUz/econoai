@@ -24,7 +24,8 @@ _RULES = """Qoidalar:
 4. Raqamlarni (foiz, koeffitsient, yil) faqat annotatsiyada bo‘lsa va aynan o‘sha ko‘rinishda keltiring.
    Raqamlarni o‘zingiz hisoblamang (farq, nisbat, o‘rtacha).
 5. Manbalar bir-biriga zid bo‘lsa, buni ochiq ayting.
-6. Sarlavha va adabiyotlar ro‘yxatini yozmang — ularni dastur o‘zi qo‘shadi."""
+6. Sarlavha va adabiyotlar ro‘yxatini yozmang — ularni dastur o‘zi qo‘shadi.
+7. Izoh (¹, ², *) va «Xulosa:», «Natija:» kabi yorliqlar yozmang; matn faqat oddiy xatboshilardan iborat."""
 
 SECTION_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining bitta bo‘limini
 o‘zbek tilida (lotin yozuvida) yozasiz. Bo‘lim bitta kichik savolga manbalar asosida javob beradi:
@@ -42,7 +43,9 @@ Sizga bo‘limlar matni beriladi; ulardagi da’volarni o‘sha manba raqamlari 
 CONCLUSION_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining xulosa qismini
 o‘zbek tilida (lotin yozuvida) yozasiz: asosiy savolga qisqa javob, manbalar orasidagi kelishuv va farqlar,
 keyingi tadqiqot uchun ochiq savollar, 1–2 xatboshi. Sizga bo‘limlar matni beriladi; ulardagi da’volarni
-o‘sha manba raqamlari bilan keltiring.
+o‘sha manba raqamlari bilan keltiring. Ochiq savollar va yakuniy fikr uchun alohida xatboshi ochmang:
+ularni o‘zi tayangan manba raqami bilan oxirgi xatboshi ichida yozing. Oxirgi xatboshi ham kamida bitta
+manbaga ishora qilsin.
 {_RULES}"""
 
 
@@ -111,7 +114,10 @@ def problems(check: dict[str, Any], allowed: list[int]) -> list[str]:
             + "."
         )
     for para in check.get("paragraphs_without_citation") or []:
-        out.append(f"Bu xatboshida manbaga ishora yo‘q: «{para}»")
+        out.append(
+            f"Bu xatboshida manbaga ishora yo‘q: «{para}». Unga tayangan manba raqamini qo‘shing; "
+            "manbaga tayanmasa, uni manbali xatboshiga qo‘shib yuboring yoki olib tashlang."
+        )
     unverified = (check.get("numbers") or {}).get("unverified") or []
     if unverified:
         out.append(
