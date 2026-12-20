@@ -157,6 +157,29 @@ jobs:
       - name: Pull the CI model into the Ollama container
         run: docker compose exec -T ollama ollama pull "$CI_OLLAMA_MODEL"
       - run: python3 scripts/smoke_test.py --timeout 120 --parse-timeout 900 --expect-llm
+      # Browser e2e (Playwright, ADR-017) against the same running stack: no request mocking.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install web dependencies and Chromium for Playwright
+        working-directory: apps/web
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Browser e2e tests (Playwright, real stack)
+        working-directory: apps/web
+        env:
+          E2E_BASE_URL: http://localhost:3000
+          E2E_EXPECT_LLM: "1"
+        run: npx playwright test --trace retain-on-failure
+      - name: Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Logs on failure
         if: failure()
         run: docker compose --profile ollama logs --no-color --tail 200
