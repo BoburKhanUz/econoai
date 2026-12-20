@@ -2,8 +2,9 @@
 
 Every statistic is recomputed here by hand with numpy/scipy from its textbook formula, independently of the
 statsmodels helpers the tools call. Published reference: Hausman test on the Grunfeld data (10 firms),
-Baltagi, Econometric Analysis of Panel Data, Hausman test for the Grunfeld example: χ²(2) = 2.33, p = 0.3119
-(Stata `hausman` output reproduced in the book).
+Baltagi, Econometric Analysis of Panel Data (5th ed., 2013), sec. 4.3.1, example 1: m1 = 2.33 (χ²(2)); also
+reproduced by R plm `phtest` (plm's inst/tests/test_phtest_Hausman_regression.R). The p-value 0.3119 is
+χ²(2) upper tail at 2.33, i.e. exp(−2.33/2).
 """
 
 import numpy as np
