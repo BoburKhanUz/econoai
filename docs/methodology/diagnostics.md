@@ -17,7 +17,7 @@ Holat: 2026-12-20, `overnight/economic-ai` branch.
 | Multikollinearlik — VIF | `ols` (regressor ≥ 2) | `vif` jadvali; VIF > 10 bo‘lsa izoh | `variance_inflation_factor` (model matritsasida) |
 | Multikollinearlik — shart soni | `ols` (regressor ≥ 2) | `summary.condition_number`; > 30 bo‘lsa izoh | standartlashtirilgan regressorlar, `np.linalg.cond` |
 | Avtokorrelyatsiya — Durbin–Watson | `ols` | `summary.durbin_watson`; 1.5–2.5 dan tashqarida izoh | statsmodels |
-| Robust standart xatolar (HC1, HC3) | `ols` | `cov_type`; izoh | statsmodels |
+| Robust standart xatolar (HC1, HC3); p-qiymat va oraliq t(n−k) dan | `ols` | `cov_type`; izoh | statsmodels (`use_t=True`) |
 | Klasterlangan standart xatolar (obyekt bo‘yicha) | `panel` | `cov_type`; izoh; obyektlar < 20 bo‘lsa ogohlantirish | linearmodels |
 | FE va RE tanlovi — Hausman (klassik) | `panel` | `hausman` jadvali, `preferred_model`; cheklov izohi | `panel.hausman` |
 | Obyekt effektlari — F (poolability) | `panel` (FE) | `f_pooled_stat`, `f_pooled_p` | linearmodels |
@@ -61,12 +61,16 @@ Bular backlogda (`docs/audit/overnight/economic-ai.md`, 7-bo‘lim).
   varianti konstanta bilan bog‘liqlikni ham hisoblaydi: o‘rtachasi katta har qanday o‘zgaruvchini (masalan,
   logarifmlarni) «kollinear» deb ko‘rsatadi va VIF ga zid chiqadi. Demo ma’lumotda VIF ≈ 1.97 bo‘lganda u 102
   ko‘rsatdi. Shu sababli standartlashtirilgan variant tanlandi.
+- **Robust xatolar** (HC1/HC3) bilan p-qiymat va 95% oraliq t(n−k) taqsimotidan olinadi (Stata
+  `regress, vce(robust)` va R `coeftest` kabi). statsmodels sukuti normal taqsimot — qisqa qatorda p-qiymatni
+  kichraytiradi.
 - **Durbin–Watson** qatorlar fayldagi tartibda hisoblanadi. Faqat vaqt bo‘yicha tartiblangan ma’lumotda ma’noli.
 
 ### 3.2 Panel
 
 - Standart xatolar sukut bo‘yicha obyektlar bo‘yicha klasterlanadi. Ular geteroskedastiklik va obyekt ichidagi
-  avtokorrelyatsiyaga chidamli. Shuning uchun panelda alohida geteroskedastiklik testi qo‘shilmadi.
+  avtokorrelyatsiyaga chidamli. linearmodels sukuti ishlatiladi: G/(G−1) kichik klaster tuzatishisiz va normal
+  taqsimot bilan (Stata t(G−1) va tuzatish ishlatadi — farq ~3–5% SE; backlog B-14). Shuning uchun panelda alohida geteroskedastiklik testi qo‘shilmadi.
 - Obyektlar 20 tadan kam bo‘lsa, klasterlangan xatolar taxminiy (Cameron & Miller, 2015). Natijada bu haqda
   izoh chiqadi. SIAT demo ma’lumotida 14 hudud bor.
 - **Hausman** klassik shaklda, oddiy kovariatsiyalar bilan hisoblanadi. Grunfeld ma’lumotida (10 firma)
