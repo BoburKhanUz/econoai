@@ -1435,6 +1435,12 @@ mark.unverified {
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
 }
+p.doc-queued-long {
+  margin-top: 6px;
+}
+.request-urls a {
+  overflow-wrap: anywhere;
+}
 .notes {
   margin: 0;
   padding-left: 18px;
@@ -2030,6 +2036,13 @@ button.example .icon {
   flex-wrap: wrap;
   margin-top: 14px;
   font-size: var(--fs-xs);
+}
+.source-notes {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.source-notes:empty {
+  display: none;
 }
 .source-chip {
   display: inline-flex;

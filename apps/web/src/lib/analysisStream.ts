@@ -2,7 +2,7 @@
 // POST /api/analysis/ask (plan → computed result → interpretation) and POST /api/analysis/runs/{id}/interpret.
 
 import { errorFrom, type AnalysisRun, type NumberCheck, type ToolName } from "@/lib/api";
-import { parseSse } from "@/lib/chatStream";
+import { readSse } from "@/lib/chatStream";
 
 export type AnalysisEvent =
   | { type: "meta"; local_only: boolean; dataset_confidential: boolean; privacy_findings: string[] }
@@ -26,7 +26,12 @@ export type AnalysisEvent =
   | { type: "error"; code: string; message: string };
 
 /** POST a JSON body and dispatch the SSE events of the response (shared by the AI streaming endpoints). */
-export async function postSse<E>(url: string, body: unknown, onEvent: (e: E) => void, signal: AbortSignal) {
+export async function postSse<E extends { type: string }>(
+  url: string,
+  body: unknown,
+  onEvent: (e: E) => void,
+  signal: AbortSignal,
+) {
   const res = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "text/event-stream" },
@@ -35,16 +40,7 @@ export async function postSse<E>(url: string, body: unknown, onEvent: (e: E) => 
     signal,
   });
   if (!res.ok || !res.body) throw await errorFrom(res);
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value.replace(/\r\n/g, "\n");
-    const parsed = parseSse<E>(buffer);
-    buffer = parsed.rest;
-    parsed.events.forEach(onEvent);
-  }
+  await readSse<E>(res.body, onEvent, signal);
 }
 
 const stream = (url: string, body: unknown, onEvent: (e: AnalysisEvent) => void, signal: AbortSignal) =>

@@ -1,7 +1,8 @@
 // SSE client for POST /api/chat/conversations/{id}/messages.
 // EventSource only supports GET, so the stream is read with fetch + ReadableStream.
 
-import { ApiError, type Conversation } from "@/lib/api";
+import { uz } from "@/i18n/uz";
+import { ApiError, errorFrom, type Conversation } from "@/lib/api";
 
 export type ChatEvent =
   | {
@@ -41,6 +42,42 @@ export function parseSse<E = ChatEvent>(buffer: string): { events: E[]; rest: st
   return { events, rest };
 }
 
+/** Error code of a stream that ended without its final `done` / `error` event. */
+export const STREAM_CUT = "stream_cut";
+
+/**
+ * Reads an SSE response to the end and dispatches its events. Every EconoAI stream finishes with a `done` or an
+ * `error` event; if the connection ends (or breaks) before that, the text received so far is incomplete, so an
+ * ApiError with code STREAM_CUT is thrown instead of returning as if the answer were complete.
+ * An abort through `signal` is re-thrown unchanged (callers show "stopped").
+ */
+export async function readSse<E extends { type: string }>(
+  body: NonNullable<Response["body"]>,
+  onEvent: (e: E) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  let finished = false;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value.replace(/\r\n/g, "\n");
+      const parsed = parseSse<E>(buffer);
+      buffer = parsed.rest;
+      for (const e of parsed.events) {
+        if (e.type === "done" || e.type === "error") finished = true;
+        onEvent(e);
+      }
+    }
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    throw new ApiError(0, uz.errors.streamCut, STREAM_CUT);
+  }
+  if (!finished) throw new ApiError(0, uz.errors.streamCut, STREAM_CUT);
+}
+
 export async function streamChat(
   conversationId: string,
   content: string,
@@ -54,24 +91,6 @@ export async function streamChat(
     credentials: "same-origin",
     signal,
   });
-  if (!res.ok || !res.body) {
-    let detail = `HTTP ${res.status}`;
-    try {
-      const body = await res.json();
-      if (typeof body.detail === "string") detail = body.detail;
-    } catch {
-      // ignore
-    }
-    throw new ApiError(res.status, detail);
-  }
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value.replace(/\r\n/g, "\n");
-    const parsed = parseSse<ChatEvent>(buffer);
-    buffer = parsed.rest;
-    parsed.events.forEach(onEvent);
-  }
+  if (!res.ok || !res.body) throw await errorFrom(res);
+  await readSse<ChatEvent>(res.body, onEvent, signal);
 }

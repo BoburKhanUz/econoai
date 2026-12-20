@@ -2,6 +2,8 @@
 // by src/app/api/[...path]/route.ts (no CORS, backend URL set at runtime).
 // The session lives in an httpOnly cookie: JavaScript never sees the token.
 
+import { uz } from "@/i18n/uz";
+
 export type ComponentState = "ok" | "error" | "not_running";
 
 export interface SystemStatus {
@@ -374,17 +376,56 @@ export class ApiError extends Error {
   }
 }
 
+/** Same-origin path to return to after logging in again; anything else falls back to /chat. */
+export function safeNext(next: string | null): string {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/chat";
+}
+
+/**
+ * A 401 from a protected endpoint means the session ended (expired, logged out elsewhere, user deactivated):
+ * send the browser to the login form and come back afterwards. /api/auth/* is excluded because the login form
+ * and the public home page handle their own 401 (wrong password, no session yet).
+ */
+function onUnauthorized(res: Response) {
+  if (typeof window === "undefined") return;
+  let path = "";
+  try {
+    path = new URL(res.url, window.location.origin).pathname;
+  } catch {
+    // keep "" (treated as protected)
+  }
+  if (path.startsWith("/api/auth/")) return;
+  const here = window.location.pathname;
+  if (here === "/login" || here === "/register") return;
+  const next = `${here}${window.location.search}${window.location.hash}`;
+  // A full navigation on purpose: this runs outside React (any fetch helper), and it drops all page state.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+}
+
+/**
+ * FastAPI 422 item: our own validators raise Uzbek ValueErrors ("Value error, <uz text>"); Pydantic's built-in
+ * messages are English, so only the field name is shown with an Uzbek sentence.
+ */
+function validationText(item: { msg: string; loc?: unknown[] }): string {
+  const own = /^Value error, ([\s\S]+)$/.exec(item.msg);
+  if (own) return own[1];
+  const field = Array.isArray(item.loc) ? item.loc.filter((x) => x !== "body").join(".") : "";
+  return uz.errors.validation(field);
+}
+
 async function errorFrom(res: Response): Promise<ApiError> {
-  let detail = `HTTP ${res.status}`;
+  let detail = uz.errors.http(res.status);
   let code: string | undefined;
   try {
     const body = await res.json();
     if (typeof body.detail === "string") detail = body.detail;
-    else if (Array.isArray(body.detail) && typeof body.detail[0]?.msg === "string") detail = body.detail[0].msg;
+    else if (Array.isArray(body.detail) && typeof body.detail[0]?.msg === "string") detail = validationText(body.detail[0]);
     code = body.code;
   } catch {
-    // non-JSON error body
+    // non-JSON error body (e.g. an HTML error page from a proxy): keep the Uzbek fallback
   }
+  if (res.status === 401) onUnauthorized(res);
   return new ApiError(res.status, detail, code);
 }
 

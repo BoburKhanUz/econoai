@@ -24,15 +24,54 @@ type AskState = {
 
 const blankLive: LiveInterpretation = { text: "", check: null, provider: null, locality: null, error: null, streaming: true };
 
+type WbProvenance = {
+  source?: string;
+  retrieved_at?: string;
+  license?: string;
+  cached?: boolean;
+  endpoints?: string[];
+  request_urls?: string[];
+  indicators?: Record<string, string>;
+};
+
 function Provenance({ ds }: { ds: DatasetInfo }) {
-  const p = ds.provenance as { source?: string; retrieved_at?: string; license?: string; cached?: boolean; endpoints?: string[] } | null;
+  const p = ds.provenance as WbProvenance | null;
   if (!p || ds.source !== "worldbank") return null;
+  const indicators = Object.entries(p.indicators ?? {});
+  const urls = p.request_urls ?? [];
   return (
-    <p className="muted small" data-testid="provenance">
-      {t.provenance}: World Bank WDI ({(p.endpoints ?? []).join(", ")}) · {t.retrieved} {p.retrieved_at?.slice(0, 10)} · {t.license}{" "}
-      {p.license}
-      {p.cached ? ` · ${t.cached}` : ""}
-    </p>
+    <div data-testid="provenance">
+      <p className="muted small">
+        {t.provenance}: World Bank WDI ({(p.endpoints ?? []).join(", ")}) · {t.retrieved} {p.retrieved_at?.slice(0, 10)} · {t.license}{" "}
+        {p.license}
+        {p.cached ? ` · ${t.cached}` : ""}
+      </p>
+      {indicators.length > 0 && (
+        <p className="muted small">
+          {t.indicatorNames}:{" "}
+          {indicators.map(([code, name], i) => (
+            <span key={code}>
+              {i > 0 && "; "}
+              <code>{code}</code> — {name}
+            </span>
+          ))}
+        </p>
+      )}
+      {urls.length > 0 && (
+        <details className="small">
+          <summary>{t.requestUrls(urls.length)}</summary>
+          <ul className="notes request-urls">
+            {urls.map((u) => (
+              <li key={u}>
+                <a href={u} target="_blank" rel="noreferrer noopener">
+                  {u}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -64,6 +103,7 @@ function DatasetDetail({ ds }: { ds: DatasetInfo }) {
                 <th scope="col">{t.colOriginal}</th>
                 <th scope="col">{t.colType}</th>
                 <th scope="col">{t.colMissing}</th>
+                <th scope="col">{t.colInvalid}</th>
                 <th scope="col">{t.colNote}</th>
               </tr>
             </thead>
@@ -74,6 +114,7 @@ function DatasetDetail({ ds }: { ds: DatasetInfo }) {
                   <td>{c.original}</td>
                   <td>{t.types[c.type] ?? c.type}</td>
                   <td className="num">{c.missing}</td>
+                  <td className="num">{c.invalid ?? "—"}</td>
                   <td>{c.note ?? ""}</td>
                 </tr>
               ))}
@@ -414,6 +455,12 @@ export function AnalysisApp() {
                           {t.adjusted}: {a}
                         </span>
                       ))}
+                    </p>
+                  )}
+                  {ask.plan && !ask.plan.tool && ask.plan.reason && (
+                    <p className="small plan" data-testid="plan-no-tool">
+                      <strong>{t.planNoTool}:</strong> {ask.plan.reason}
+                      {ask.plan.provider && <span className="muted"> · {ask.plan.provider} · {ask.plan.model}</span>}
                     </p>
                   )}
                   {ask.error && (
