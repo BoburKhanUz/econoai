@@ -49,7 +49,9 @@ x-app-env: &app-env
 
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    # Pinned (pgvector 1.0.0 on PostgreSQL 16, the version the tests ran on): an unplanned image change
+    # right before the demo is a risk. Upgrade on purpose: change the tag, back up, then `docker compose pull`.
+    image: pgvector/pgvector:1.0.0-pg16
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-econoai}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -93,7 +95,9 @@ services:
         EXTRAS: docs
     image: econoai-worker:local
     command: ["python", "-m", "app.worker"]
-    environment: *app-env
+    environment:
+      <<: *app-env
+      WORKER_ALIVE_FILE: /tmp/econoai-worker.alive
     volumes:
       - appdata:/data
     extra_hosts:
@@ -101,6 +105,14 @@ services:
     depends_on:
       api:
         condition: service_healthy  # api runs migrations before it becomes healthy
+    # Healthy = the heartbeat thread reached the database within the last 60 s (it beats every 10 s,
+    # also while a long job runs). Reads only a file: no database call from the healthcheck itself.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/econoai-worker.alive') > 60)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
 
   web:
@@ -124,7 +136,8 @@ services:
   #   docker compose exec ollama ollama pull <model>
   # For the GPU, a native Ollama install on the host is simpler (see services/api/README.md).
   ollama:
-    image: ollama/ollama:latest
+    # Pinned to the version the CPU regression ran on (0.40.24, docs/audit/logs/2026-12-20-bench-cpu-no-gpu.log).
+    image: ollama/ollama:0.40.24
     profiles: ["ollama"]
     volumes:
       - ollama-models:/root/.ollama
