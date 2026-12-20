@@ -36,6 +36,9 @@ Noutbukda Wi‑Fi o‘chirilgan holatda **sinalmagan**.
    namoyishda ochib ko‘rsatiladi. Yangi chuqur tadqiqot oflayn ishlamaydi (model yangi qidiruv iboralarini
    yaratadi, ular keshda bo‘lmaydi).
 6. Ixtiyoriy: `python3 scripts/demo_scenarios.py --expect-llm` — barcha ssenariylar bir marta.
+7. Hammasi tayyor bo‘lgach, zaxira oling: `python3 scripts/backup.py create --with-models`, so‘ng `verify`.
+   Zaxirani tashqi diskka ham nusxalang. Namoyish kuni nimadir buzilsa:
+   `python3 scripts/backup.py restore <papka> --yes` (`docs/user-guide/backup.md`).
 
 ## Namoyishda yoziladigan qat’iy so‘rovlar
 

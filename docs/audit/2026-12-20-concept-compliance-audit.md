@@ -339,6 +339,8 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
 
 **P1 — namoyishdan oldin, vaqt va tasdiq bo‘lsa (kichik, mavjud kutubxonalar bilan):**
 1. Oddiy backup skripti (`pg_dump` + yuklangan fayllar) va tiklash yo‘riqnomasi.
+   *Bajarildi 2026-12-20:* `scripts/backup.py` va `docs/user-guide/backup.md`. Real o‘chirish/tiklash sinovi
+   `scripts/backup_check.py` bilan o‘tdi va CI e2e ga qo‘shildi. Windows da sinalmagan.
 2. Rolni kamida bitta joyda ishlatish (masalan, admin uchun foydalanuvchilar ro‘yxati) va unga testlar.
 3. DOCX hujjat yuklash (Docling DOCX ni qo‘llab-quvvatlaydi), real sinov bilan.
 4. Birlik ildiz (ADF) va Granger testlarini statsmodels orqali hisoblash (katalogda «hisoblanadi»ga o‘tadi).

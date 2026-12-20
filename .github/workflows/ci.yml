@@ -172,6 +172,10 @@ jobs:
           E2E_BASE_URL: http://localhost:3000
           E2E_EXPECT_LLM: "1"
         run: npx playwright test --trace retain-on-failure
+      # Backup/restore drill on the same stack (scripts/backup.py): backup -> delete the whole database and
+      # uploaded files -> restore -> compare, then the restored data is used through the web proxy.
+      - name: Backup and restore drill (real stack)
+        run: python3 scripts/backup_check.py --parse-timeout 900
       - name: Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v4
