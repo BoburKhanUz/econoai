@@ -110,6 +110,19 @@ def test_ordinary_year_series_is_not_flagged_sensitive(env):
     assert d["confidential"] is False and d["confidential_reason"] is None
 
 
+def test_full_precision_decimals_are_not_flagged_sensitive(env):
+    # Regression: str(17.5241796514054) has a 13-digit fractional tail matching the JSHSHIR pattern, so
+    # every full-precision World Bank import (and Excel export) became confidential and local-only.
+    rows = "\n".join(f"{y};{17.5241796514054 + y / 7}" for y in range(2001, 2021))
+    d = upload(login("u1@uni.uz"), data=f"yil;qiymat\n{rows}\n".encode()).json()
+    assert d["confidential"] is False and d["confidential_reason"] is None
+
+
+def test_whole_number_identifier_is_still_flagged(env):
+    d = upload(login("u1@uni.uz"), data=b"id;qiymat\n31234567890123;1,5\n41234567890124;2,5\n").json()
+    assert d["confidential"] is True and d["confidential_reason"] == "sensitive_data"
+
+
 def test_owner_only_patch_and_delete(env):
     a, b = login("u1@uni.uz"), login("u2@uni.uz")
     d = upload(a).json()

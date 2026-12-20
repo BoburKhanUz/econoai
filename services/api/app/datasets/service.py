@@ -39,7 +39,10 @@ def _sensitive_scan(frame: pd.DataFrame, columns: list[ColumnInfo]) -> list:
             continue
         values = frame[c.name].dropna().head(5000)
         if c.type in ("integer", "numeric"):
-            values = values.map(lambda v: str(int(v)) if float(v).is_integer() else str(v))
+            # Identifiers (JSHSHIR, card, account, phone) are whole numbers. Fractional values are not
+            # scanned: str(17.5241796514054) has a 13-digit tail that looked like a JSHSHIR, which made
+            # every full-precision World Bank import "confidential" (sticky, local-only AI).
+            values = values[values.map(lambda v: float(v).is_integer())].map(lambda v: str(int(v)))
         # " ; " cannot be part of any detector pattern, so a match never spans two cells
         # (space-joined years "2001 2002 2003 2004" looked like a card number).
         chunk = " ; ".join(str(v) for v in values)[:budget]
