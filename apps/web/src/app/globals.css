@@ -3037,6 +3037,9 @@ li.cited .src-n {
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+.self-badge {
+  margin-left: 0.4rem;
+}
 .data-table td .badge + .badge {
   margin-left: 0.3rem;
 }

@@ -103,8 +103,8 @@ export function AdminApp() {
                         <tr key={r.id} data-testid={`admin-row-${r.email}`}>
                           <td>
                             <strong>{r.full_name || r.email}</strong>
+                            {self && <span className="badge badge-muted self-badge">{t.you}</span>}
                             {r.full_name && <div className="muted">{r.email}</div>}
-                            {self && <span className="badge badge-muted">{t.you}</span>}
                           </td>
                           <td>
                             <span className={r.role === "admin" ? "badge badge-cloud" : "badge badge-muted"}>
