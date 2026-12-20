@@ -446,3 +446,24 @@ def test_langsmith_tracing_is_forced_off(monkeypatch):
 def test_intro_prompt_asks_for_a_short_intro_without_repeating_sections():
     # The real local model wrote an intro as long as a section; keep the limit stated in the prompt.
     assert "150 so‘z" in P.INTRO_SYSTEM and "takrorlamang" in P.INTRO_SYSTEM
+
+
+def test_clean_text_turns_footnote_lines_into_plain_sentences():
+    raw = "Matn [1].\n\n¹ Birinchi izoh [4].\n² Ikkinchi izoh [16]."
+    assert clean_text(raw, "Xulosa") == "Matn [1].\n\nBirinchi izoh [4].\nIkkinchi izoh [16]."
+
+
+def test_clean_text_keeps_superscripts_inside_sentences():
+    raw = "Maydon 5 km² ga teng, p = 3.5×10⁻²⁴ [1]."
+    assert clean_text(raw, "Xulosa") == raw
+
+
+@pytest.mark.parametrize("label", ["**Xulosa:** ", "**Xulosa**: ", "**XULOSA:**"])
+def test_clean_text_drops_inline_label_that_repeats_the_heading(label):
+    raw = f"Birinchi xatboshi [1].\n\n{label}Investitsiyalar muhim [2]."
+    assert clean_text(raw, "Xulosa") == "Birinchi xatboshi [1].\n\nInvestitsiyalar muhim [2]."
+
+
+def test_clean_text_keeps_other_inline_labels():
+    raw = "Birinchi xatboshi [1].\n\n**Muhim:** Investitsiyalar muhim [2]."
+    assert clean_text(raw, "Xulosa") == raw

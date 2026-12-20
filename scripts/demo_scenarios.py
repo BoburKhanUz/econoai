@@ -362,13 +362,36 @@ def scenario_report(c: Client, state: dict, keep: pathlib.Path | None) -> None:
 # --- scenario 4 ------------------------------------------------------------------------------------
 
 
-def report_check(what: str, chk: dict) -> None:
+def check_reasons(chk: dict, text: str) -> list[str]:
+    """Why the program's check flagged an AI text: each reason with the text it is about."""
+    reasons = ["no citation marker at all"] if chk.get("no_citations") else []
+    if chk.get("invalid_markers"):
+        reasons.append(f"invalid markers: {chk['invalid_markers']}")
+    reasons += [f"paragraph without citation: «{p}»" for p in chk.get("paragraphs_without_citation", [])]
+    for token in chk.get("numbers", {}).get("unverified", []):
+        at = text.find(token)
+        around = " ".join(text[max(at - 70, 0):at + len(token) + 70].split()) if at >= 0 else "(not found)"
+        reasons.append(f"number not in any result: {token}  …{around}…")
+    return reasons
+
+
+def show_flagged(what: str, chk: dict, text: str) -> None:
+    """A flagged AI text goes into the log whole, with the reasons, so the warning can be judged later."""
+    for reason in check_reasons(chk, text) or ["(no reason reported by the check)"]:
+        info(f"{what} flag: {reason}")
+    info(f"{what} full text ({len(text.split())} words):")
+    for line in text.strip().splitlines():
+        print(f"        | {line}")
+
+
+def report_check(what: str, chk: dict, text: str = "") -> None:
     """Print the program's check of an AI text; a failed check is a warning (model quality), never hidden."""
     unverified = chk.get("numbers", {}).get("unverified", [])
     info(f"{what} check: ok={chk.get('ok')} cited={chk.get('cited')} invalid={chk.get('invalid_markers')} "
          f"uncited_paragraphs={len(chk.get('paragraphs_without_citation', []))} unverified_numbers={unverified}")
     if not chk.get("ok"):
         warn(f"{what}: the program's check flagged the AI text (citations or numbers); shown to the user as such")
+        show_flagged(what, chk, text)
 
 
 def assistant_topics(c: Client, state: dict) -> list[str]:
@@ -401,7 +424,7 @@ def assistant_topics(c: Client, state: dict) -> list[str]:
     if done is not None:
         text = "".join(d.get("text", "") for e, d in events if e == "delta")
         info(f"topics ({done['llm']['model']}): {' '.join(text.split())[:240]}")
-        report_check("topics", done["check"])
+        report_check("topics", done["check"], text)
     saved = []
     for src in [x for x in meta["sources"] if x["work"].get("doi")][:3]:
         status, item, _ = c.call("/api/library", "POST", {"work": src["work"]}, timeout=60)
@@ -478,7 +501,7 @@ def assistant_recommendations(c: Client, run_id: int, work_ids: list[str]) -> No
         chk = done["check"]
         info(f"recommendations ({done['llm']['model']}): uses_result={chk['uses_result']}; "
              f"{' '.join(text.split())[:240]}")
-        report_check("recommendations", chk)
+        report_check("recommendations", chk, text)
 
 
 def assistant_deep(c: Client, state: dict, keep: pathlib.Path | None) -> None:
@@ -514,6 +537,12 @@ def assistant_deep(c: Client, state: dict, keep: pathlib.Path | None) -> None:
          f"invalid={chk['invalid_markers']} unverified_numbers={chk['unverified_numbers']}")
     if not chk["ok"]:
         warn(f"deep research: {len(chk['failed_parts'])} part(s) still fail the check after revisions; marked so")
+        for part in (p for p in res["parts"] if not p["check"]["ok"]):
+            info(f"failed part «{part['heading']}» ({part['kind']}): sources={part['sources']} "
+                 f"cited={part['check']['cited']} revisions={part['revisions']}")
+            show_flagged(f"«{part['heading']}»", part["check"], part["text"])
+    for w in res.get("warnings", []):
+        info(f"deep research warning: {w}")
     spec = {"title": "Chuqur tadqiqot", "author": "EconoAI namoyishi", "style": "apa",
             "sections": [{"kind": "research", "run_id": run["id"]}]}
     status, blob, _ = c.call("/api/reports/docx", "POST", spec, timeout=180)

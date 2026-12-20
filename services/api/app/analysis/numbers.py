@@ -22,9 +22,15 @@ _NUM = re.compile(
     re.UNICODE,
 )
 _SCI = re.compile(r"^(\d+)(?:[.,](\d+))?[eE]([-+\u2212]?\d+)$")
-# "3.50 × 10^-24", "3.50 \times 10^{-24}" (LaTeX), "3,5·10^-4": one number in scientific notation.
+# "3.50 × 10^-24", "3.50 \times 10^{-24}" (LaTeX), "3,5·10^-4", "3.5 x 10^(-4)", "3.5×10⁻²⁴" (superscript):
+# one number in scientific notation. The exponent is required, so "2 x 10" stays two numbers.
+_SUPERSCRIPT = str.maketrans(
+    "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079\u207b\u207a", "0123456789-+"
+)
 _SCI_TIMES = re.compile(
-    r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(?:×|\*|·|\\times|\\cdot)\s*10\s*\^\s*\{?\s*([-+\u2212]?\d+)\s*\}?"
+    r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(?:×|\*|·|\u22c5|\\times|\\cdot|[xX\u0445])\s*10\s*"
+    r"(?:\^\s*\{?\s*\(?\s*([-+\u2212]?\d+)\s*\)?\s*\}?"
+    r"|([\u207b\u207a]?[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+))"
 )
 CONVENTIONAL = (0.001, 0.01, 0.05, 0.1)
 SMALL_INT_MAX = 10
@@ -71,7 +77,8 @@ def extract_numbers(text: str) -> list[Number]:
     text = text or ""
     found: list[tuple[int, Number]] = []
     for m in _SCI_TIMES.finditer(text):
-        cands = _parse(f"{m.group(1)}e{m.group(2)}")
+        exponent = m.group(2) or m.group(3).translate(_SUPERSCRIPT)
+        cands = _parse(f"{m.group(1)}e{exponent}")
         if cands:
             found.append((m.start(), Number(m.group(0), cands)))
     # Blank the "a × 10^b" spans so their parts are not read again as separate numbers.
@@ -84,7 +91,9 @@ def extract_numbers(text: str) -> list[Number]:
 
 
 def _matches(value: float, decimals: int, allowed: Iterable[float]) -> bool:
-    tol = 0.5 * 10 ** (-decimals) + 1e-9
+    # Half a unit of the last shown digit, plus a relative margin for float error. (An absolute 1e-9 margin
+    # made every tiny number match every other tiny number, e.g. p = 4.2e-24 "verified" by p = 3.5e-24.)
+    tol = 0.5 * 10 ** (-decimals) * (1 + 1e-6)
     for a in allowed:
         a = abs(a)
         if abs(value - a) <= tol or abs(value - a * 100) <= tol:

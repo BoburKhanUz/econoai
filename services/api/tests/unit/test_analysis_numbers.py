@@ -1,5 +1,7 @@
 """Number verification of LLM interpretations (rule 10)."""
 
+import pytest
+
 from app.analysis.numbers import check_numbers, extract_numbers
 
 
@@ -75,3 +77,35 @@ def test_times_ten_power_notation():
     assert check_numbers("Hausman p = 3.50 \\times 10^{-24}", [3.5029e-24]).unverified == []
     assert check_numbers("p = 4.1 × 10^-3", [3.5029e-24]).unverified == ["4.1 × 10^-3"]
     assert tokens("10^3 va 2 × 5") == ["10", "3", "2", "5"]  # not scientific notation: read as written
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "p = 3.50124×10⁻²⁴",  # superscript exponent (suspected in a demo recommendations warning)
+        "p = 3.50124 × 10⁻²⁴",
+        "p = 3.50124 x 10^-24",  # Latin x
+        "p = 3.50124 х 10^-24",  # Cyrillic х
+        "p = 3,50124·10⁻²⁴",
+        "p = 3.50124 * 10^(-24)",
+        "p = 3.50124 ⋅ 10^{−24}",
+    ],
+)
+def test_more_times_ten_power_forms_are_one_number(text):
+    r = check_numbers(text, [3.501244247078994e-24])
+    assert r.unverified == [] and r.checked == 1
+
+
+def test_times_ten_forms_still_catch_wrong_values_and_plain_products():
+    assert check_numbers("p = 4.2×10⁻²⁴", [3.501244247078994e-24]).unverified == ["4.2×10⁻²⁴"]
+    assert check_numbers("p = 3.50124×10⁻²³", [3.501244247078994e-24]).unverified == ["3.50124×10⁻²³"]
+    assert tokens("2 x 10 marta") == ["2", "10"]  # no exponent: not scientific notation
+    assert tokens("3x10") == []  # glued to a letter: an identifier, as before
+
+
+def test_tiny_values_are_compared_to_their_shown_precision():
+    # An absolute 1e-9 margin used to make any tiny number match any other tiny number.
+    assert check_numbers("Hausman p = 4.2e-24", [3.501244247078994e-24]).unverified == ["4.2e-24"]
+    assert check_numbers("p = 1e-30", [3.5e-24]).unverified == ["1e-30"]
+    assert check_numbers("p = 3.5e-24", [3.501244247078994e-24]).unverified == []
+    assert check_numbers("koeffitsient 0.13", [0.125]).unverified == []  # half-unit boundary still rounds
