@@ -3030,3 +3030,16 @@ li.cited .src-n {
   font-weight: 550;
   color: var(--text-2);
 }
+
+/* Admin users table (P1 roles) */
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.self-badge {
+  margin-left: 0.4rem;
+}
+.data-table td .badge + .badge {
+  margin-left: 0.3rem;
+}

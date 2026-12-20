@@ -49,6 +49,18 @@ export interface User {
   role: "user" | "admin";
 }
 
+export interface AdminUserRow {
+  id: number;
+  email: string;
+  full_name: string;
+  role: "user" | "admin";
+  is_active: boolean;
+  locked: boolean;
+  active_sessions: number;
+  created_at: string | null;
+  last_login_at: string | null;
+}
+
 export interface Conversation {
   id: string;
   title: string;
@@ -394,6 +406,9 @@ const json = (method: string, body?: unknown): RequestInit => ({
 });
 
 export const api = {
+  adminUsers: () => request<AdminUserRow[]>("/api/admin/users"),
+  updateAdminUser: (id: number, patch: { is_active?: boolean; role?: "user" | "admin" }) =>
+    request<AdminUserRow>(`/api/admin/users/${id}`, json("PATCH", patch)),
   health: () => request<{ status: string }>("/api/health"),
   status: () => request<SystemStatus>("/api/system/status"),
   llmStatus: () => request<LlmStatus>("/api/system/llm"),

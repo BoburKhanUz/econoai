@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app import __version__
 from app.api import (
+    admin,
     analysis,
     auth,
     chat,
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
     app.include_router(deep_research.router)
     app.include_router(research.router)
     app.include_router(system.router)
+    app.include_router(admin.router)
     return app
 
 

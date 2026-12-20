@@ -2,6 +2,7 @@
 
     python -m app.cli create-user --email user@example.uz --name "Ism Familiya" [--admin] [--password-stdin]
     python -m app.cli delete-user --email user@example.uz      (also deletes the user's conversations)
+    python -m app.cli set-role --email user@example.uz --role admin|user
 
 Without --password-stdin the password is asked interactively (not echoed).
 """
@@ -10,7 +11,7 @@ import argparse
 import getpass
 import sys
 
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 
 from app.auth.service import AuthError, create_user, normalize_email
 from app.db.models import User
@@ -27,10 +28,15 @@ def main(argv: list[str] | None = None) -> int:
     cu.add_argument("--password-stdin", action="store_true", help="parolni stdin dan o‘qish")
     du = sub.add_parser("delete-user", help="foydalanuvchini o‘chirish")
     du.add_argument("--email", required=True)
+    sr = sub.add_parser("set-role", help="foydalanuvchi rolini o‘zgartirish")
+    sr.add_argument("--email", required=True)
+    sr.add_argument("--role", required=True, choices=["user", "admin"])
     args = parser.parse_args(argv)
 
     if args.cmd == "delete-user":
         return _delete_user(args.email)
+    if args.cmd == "set-role":
+        return _set_role(args.email, args.role)
 
     if args.password_stdin:
         password = sys.stdin.readline().rstrip("\n")
@@ -46,6 +52,22 @@ def main(argv: list[str] | None = None) -> int:
             print(e.message, file=sys.stderr)
             return 1
     print(f"Foydalanuvchi yaratildi: {user.email} (id={user.id}, rol={user.role})")
+    return 0
+
+
+def _set_role(email: str, role: str) -> int:
+    try:
+        email = normalize_email(email)
+    except AuthError as e:
+        print(e.message, file=sys.stderr)
+        return 1
+    with get_sessionmaker()() as db:
+        changed = db.execute(update(User).where(User.email == email).values(role=role)).rowcount
+        db.commit()
+    if not changed:
+        print(f"Foydalanuvchi topilmadi: {email}", file=sys.stderr)
+        return 1
+    print(f"Rol o‘zgartirildi: {email} → {role}")
     return 0
 
 
