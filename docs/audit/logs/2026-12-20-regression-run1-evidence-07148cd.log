@@ -1,0 +1,80 @@
+# Evidence for run 1 (aborted by FAIL) — api, ollama container logs and CPU load, collected 2026-12-20T17:16:05Z
+## api (docker compose logs -t api, without /api/health)
+api-1  | 2026-12-20T16:52:01.320359692Z INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+api-1  | 2026-12-20T16:52:01.320392766Z INFO  [alembic.runtime.migration] Will assume transactional DDL.
+api-1  | 2026-12-20T16:52:04.617705605Z INFO:     Started server process [9]
+api-1  | 2026-12-20T16:52:04.617774328Z INFO:     Waiting for application startup.
+api-1  | 2026-12-20T16:52:04.618900865Z INFO:     Application startup complete.
+api-1  | 2026-12-20T16:52:04.624392978Z INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+api-1  | 2026-12-20T16:52:26.447047906Z INFO:     172.18.0.5:43174 - "POST /api/auth/login HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:52:40.151505603Z 2026-12-20 16:52:40,150 INFO httpx: HTTP Request: POST http://host.docker.internal:11434/api/chat "HTTP/1.1 200 OK"
+api-1  | 2026-12-20T16:52:48.811880611Z INFO:     172.18.0.5:34364 - "POST /api/auth/login HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:04.958088169Z INFO:     172.18.0.5:43174 - "POST /api/search/query-builder HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:05.366430259Z 2026-12-20 16:53:05,366 INFO httpx: HTTP Request: POST http://host.docker.internal:11434/api/chat "HTTP/1.1 200 OK"
+api-1  | 2026-12-20T16:53:28.451452392Z INFO:     172.18.0.5:34364 - "POST /api/search/query-builder HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:28.490112822Z INFO:     172.18.0.5:46666 - "POST /api/search HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:28.526682684Z INFO:     172.18.0.5:46666 - "POST /api/library HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:53:28.551811475Z INFO:     172.18.0.5:46666 - "POST /api/library HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:53:28.566645935Z INFO:     172.18.0.5:46666 - "POST /api/library HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:53:28.596130429Z INFO:     172.18.0.5:46666 - "POST /api/documents?filename=pul_massasi_inflyatsiya.pdf HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:53:28.621246641Z INFO:     172.18.0.5:46666 - "POST /api/documents?filename=panel_regressiya.pdf HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:53:28.633556334Z INFO:     172.18.0.5:46666 - "GET /api/documents/1aa4f406-ba27-4c83-b788-b8435c086f7f HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:28.640281440Z INFO:     172.18.0.5:46666 - "GET /api/documents/ba796a26-b866-48ac-9b0c-799225140839 HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:31.652740995Z INFO:     172.18.0.5:46666 - "GET /api/documents/1aa4f406-ba27-4c83-b788-b8435c086f7f HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:31.665550489Z INFO:     172.18.0.5:46666 - "GET /api/documents/ba796a26-b866-48ac-9b0c-799225140839 HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:34.679518683Z INFO:     172.18.0.5:46666 - "GET /api/documents/1aa4f406-ba27-4c83-b788-b8435c086f7f HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:34.689946323Z INFO:     172.18.0.5:46666 - "GET /api/documents/ba796a26-b866-48ac-9b0c-799225140839 HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:37.706673188Z INFO:     172.18.0.5:46666 - "GET /api/documents/1aa4f406-ba27-4c83-b788-b8435c086f7f HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:37.717213315Z INFO:     172.18.0.5:46666 - "GET /api/documents/ba796a26-b866-48ac-9b0c-799225140839 HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:40.736446615Z INFO:     172.18.0.5:46666 - "GET /api/documents/1aa4f406-ba27-4c83-b788-b8435c086f7f HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:40.747085438Z INFO:     172.18.0.5:46666 - "GET /api/documents/ba796a26-b866-48ac-9b0c-799225140839 HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:43.762575709Z INFO:     172.18.0.5:46666 - "GET /api/documents/ba796a26-b866-48ac-9b0c-799225140839 HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:46.782540466Z INFO:     172.18.0.5:46666 - "POST /api/documents/ask HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:53:51.909202110Z 2026-12-20 16:53:51,908 INFO httpx: HTTP Request: POST http://host.docker.internal:11434/api/chat "HTTP/1.1 200 OK"
+api-1  | 2026-12-20T16:54:04.859503806Z INFO:     172.18.0.5:46666 - "POST /api/documents/ask HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:54:20.684555539Z 2026-12-20 16:54:20,684 INFO httpx: HTTP Request: POST http://host.docker.internal:11434/api/chat "HTTP/1.1 200 OK"
+api-1  | 2026-12-20T16:54:26.921674398Z INFO:     172.18.0.5:46666 - "POST /api/datasets?filename=hududlar_panel_2010_2025.xlsx HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:54:26.943334590Z INFO:     172.18.0.5:46666 - "POST /api/analysis/ask HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:54:44.202955543Z 2026-12-20 16:54:44,202 INFO httpx: HTTP Request: POST http://host.docker.internal:11434/api/chat "HTTP/1.1 200 OK"
+api-1  | 2026-12-20T16:56:16.885275009Z INFO:     172.18.0.5:46666 - "POST /api/datasets?filename=respublika_2010_2025.xlsx HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:56:17.362630180Z INFO:     172.18.0.5:46666 - "POST /api/analysis/runs HTTP/1.1" 201 Created
+api-1  | 2026-12-20T16:56:17.452556889Z INFO:     172.18.0.5:46666 - "GET /api/analysis/runs/157/chart.svg HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:56:17.880862327Z INFO:     172.18.0.5:46666 - "POST /api/reports/docx HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:56:19.129332575Z INFO:     172.18.0.5:46666 - "POST /api/reports/docx HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:56:19.733972488Z INFO:     172.18.0.5:46666 - "POST /api/research/topics HTTP/1.1" 200 OK
+api-1  | 2026-12-20T16:56:44.806310450Z 2026-12-20 16:56:44,806 INFO httpx: HTTP Request: POST http://host.docker.internal:11434/api/chat "HTTP/1.1 200 OK"
+api-1  | 2026-12-20T17:03:55.185773354Z INFO:     172.18.0.5:51976 - "GET /api/auth/config HTTP/1.1" 200 OK
+api-1  | 2026-12-20T17:03:58.909681246Z INFO:     172.18.0.5:51976 - "GET /api/auth/me HTTP/1.1" 401 Unauthorized
+api-1  | 2026-12-20T17:03:58.931992981Z INFO:     172.18.0.5:51976 - "GET /api/datasets HTTP/1.1" 401 Unauthorized
+api-1  | 2026-12-20T17:08:21.140392573Z INFO:     172.18.0.5:46666 - "POST /api/library HTTP/1.1" 201 Created
+api-1  | 2026-12-20T17:08:21.154834431Z INFO:     172.18.0.5:46666 - "POST /api/library HTTP/1.1" 201 Created
+api-1  | 2026-12-20T17:08:21.168375953Z INFO:     172.18.0.5:46666 - "POST /api/library HTTP/1.1" 201 Created
+api-1  | 2026-12-20T17:08:21.175834347Z INFO:     172.18.0.5:46666 - "GET /api/research/methods HTTP/1.1" 200 OK
+api-1  | 2026-12-20T17:08:41.274050974Z 2026-12-20 17:08:41,273 INFO httpx: HTTP Request: POST http://host.docker.internal:11434/api/chat "HTTP/1.1 200 OK"
+api-1  | 2026-12-20T17:13:23.383263920Z INFO:     172.18.0.5:35530 - "POST /api/research/hypotheses/test HTTP/1.1" 200 OK
+api-1  | 2026-12-20T17:13:23.421710344Z INFO:     172.18.0.5:35530 - "POST /api/research/recommendations HTTP/1.1" 200 OK
+api-1  | 2026-12-20T17:15:23.498402374Z INFO:     172.18.0.5:35530 - "DELETE /api/documents/1aa4f406-ba27-4c83-b788-b8435c086f7f HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.562837745Z INFO:     172.18.0.5:35530 - "DELETE /api/documents/ba796a26-b866-48ac-9b0c-799225140839 HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.620046853Z INFO:     172.18.0.5:35530 - "DELETE /api/datasets/5c719d4d-3cdc-4037-9899-790fe5b430a7 HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.667350827Z INFO:     172.18.0.5:35530 - "DELETE /api/datasets/f58049f7-493f-4eb1-815d-44f735ffa092 HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.707551152Z INFO:     172.18.0.5:35530 - "DELETE /api/library/dd7437b4-d1d7-44fd-a796-f3c9b178a510 HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.743086221Z INFO:     172.18.0.5:35530 - "DELETE /api/library/7949eaf6-d0b2-4d14-b313-153bad97e7c6 HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.820139694Z INFO:     172.18.0.5:35530 - "DELETE /api/library/659124e8-f20e-48c7-b7b6-da73ba976c58 HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.885975354Z INFO:     172.18.0.5:35530 - "DELETE /api/library/eac356a2-4de8-4ee0-a320-4683f74e5cbe HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.931522126Z INFO:     172.18.0.5:35530 - "DELETE /api/library/c01a057a-c393-4537-9662-c933541c3dc7 HTTP/1.1" 204 No Content
+api-1  | 2026-12-20T17:15:23.979933937Z INFO:     172.18.0.5:35530 - "DELETE /api/library/f6b4afe0-f9dc-4573-8344-65420065c4f1 HTTP/1.1" 204 No Content
+## ollama ([GIN] request lines)
+2026-12-20T16:53:04.951744933Z [GIN] 2026/12/20 - 16:53:04 | 200 |   38.43s |      172.18.0.3 | POST     "/api/chat"
+2026-12-20T16:53:28.448541571Z [GIN] 2026/12/20 - 16:53:28 | 200 |   39.61s |      172.18.0.3 | POST     "/api/chat"
+2026-12-20T16:54:04.845594743Z [GIN] 2026/12/20 - 16:54:04 | 200 |   18.05s |      172.18.0.3 | POST     "/api/chat"
+2026-12-20T16:54:26.507942258Z [GIN] 2026/12/20 - 16:54:26 | 200 |   21.63s |      172.18.0.3 | POST     "/api/chat"
+2026-12-20T16:56:16.842712422Z [GIN] 2026/12/20 - 16:56:16 | 200 |    1m40s |      172.18.0.3 | POST     "/api/chat"
+2026-12-20T17:08:21.118455984Z [GIN] 2026/12/20 - 17:08:21 | 200 |    12m0s |      172.18.0.3 | POST     "/api/chat"
+2026-12-20T17:15:23.444134736Z [GIN] 2026/12/20 - 17:15:23 | 500 |     2m0s |      172.18.0.3 | POST     "/api/chat"
+## load average samples (1/5/15 min) and llama-server %CPU
+2026-12-20T17:14:07Z 15.37 10.89 6.89 llama= 253
+2026-12-20T17:15:07Z 16.72 12.02 7.52 llama= 245
+## after the run: llama-server still busy
+%CPU     ELAPSED
+ 237       23:39
+ 17:16:05 up 26 min,  0 user,  load average: 19.33, 13.58, 8.34
