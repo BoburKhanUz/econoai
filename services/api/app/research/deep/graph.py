@@ -169,6 +169,12 @@ _ESCAPED = re.compile(r"\\([*_#`])")  # "\*1." -> "*1."
 _STAR_NUMBER = re.compile(r"^([ \t]*)\*(?=\d+[.)])", re.MULTILINE)  # "*1." (footnote) -> "1."
 _STAR_BULLET = re.compile(r"^([ \t]*)\*[ \t]+(?=\S)", re.MULTILINE)  # "* x" -> "- x"
 _ITALIC = re.compile(r"(?<![*\w])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\w])")  # *x* -> x (bold ** kept)
+# "¹ Matn [4]." — a footnote line with no anchor in the text: kept as a plain sentence. Line start only, so
+# "km²" or "10⁻²⁴" inside a sentence are untouched.
+_FOOTNOTE_MARK = re.compile(r"^([ \t]*)[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+[ \t]+(?=\S)", re.MULTILINE)
+# "**Xulosa:** Matn" — an inline label at a paragraph start (bold, with a colon); dropped when it repeats the
+# part's heading, which the program adds itself.
+_LEAD_LABEL = re.compile(r"^([ \t]*)\*\*([^*\n]{1,60}?)\s*(?::\s*\*\*|\*\*\s*:)[ \t]*", re.MULTILINE)
 _APOSTROPHES = re.compile("[\u02bb\u02bc\u2018\u2019'`]")
 _SENTENCE_END = re.compile(r"[.!?\u2026][\u00bb\u201d)\]]*(?=\s|$)")
 
@@ -189,10 +195,14 @@ def _is_title(line: str, heading: str) -> bool:
 
 
 def clean_text(text: str, heading: str = "") -> str:
-    """Strip code fences, a repeated title line and stray Markdown (lone '*' or '---', escapes, *italic*)."""
+    """Strip code fences, a repeated title line and stray Markdown (lone '*' or '---', escapes, *italic*),
+    anchorless footnote marks (¹ ²) and an inline label that repeats the heading ("**Xulosa:** …")."""
     t = _ESCAPED.sub(r"\1", text.strip())
     t = _ITALIC.sub(r"\1", t)
     t = _STAR_BULLET.sub(r"\1- ", _STAR_NUMBER.sub(r"\1", t))
+    t = _FOOTNOTE_MARK.sub(r"\1", t)
+    if heading:
+        t = _LEAD_LABEL.sub(lambda m: m.group(1) if _norm(m.group(2)) == _norm(heading) else m.group(0), t)
     m = re.fullmatch(r"```[a-zA-Z]*\s*(.*?)\s*```", t, re.DOTALL)
     lines = [ln for ln in (m.group(1) if m else t).split("\n") if not _NOISE_LINE.match(ln)]
     while lines and not lines[0].strip():
