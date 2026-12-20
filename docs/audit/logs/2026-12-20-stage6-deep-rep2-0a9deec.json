@@ -1,0 +1,1011 @@
+{
+ "note": "Deep research result copied read-only from research_runs (status=done) during demo_scenarios.py repetition 2 before its cleanup; code 0a9deec.",
+ "id": "a64ff1fe-25bd-42cc-b20d-0d5646aac290",
+ "question": "O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?",
+ "updated_at": "2026-12-20T05:54:08.27127+00:00",
+ "result": {
+  "llm": [
+   {
+    "model": "gemma4:e4b",
+    "locality": "local",
+    "provider": "ollama"
+   }
+  ],
+  "text": "## Kirish\n\nO‘zbekiston hududlaridagi investitsiyalarning iqtisodiy o‘sishga ta’siri dolzarb va muhim iqtisodiy masaladir, chunki sarmoyalar mamlakatning umumiy rivojlanishiga katta ta’sir ko‘rsatadi [4, 1]. Ushbu tadqiqot investitsiyalarning iqtisodiy taraqqiyotga ta’sirini tahlil qilishga qaratilgan. Hisobotda avvalo, O‘zbekistonda investorlarning kirib kelishi iqtisodiy o‘sish (GDP) darajalariga qanday ta’sir qilishi ko‘rib chiqiladi. Keyin, investitsiyalarning turli sektorlarga yo‘naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etishi, investitsiyalarni jalb qilishdagi eng samarali iqtisodiy siyosat choralari va oxirgi, investitsiyalarning geografik tarqalishi iqtisodiy taraqqiyotning muvozanatlanishiga qanday ta’sir qilishi chuqurroq o‘rganiladi.\n\n## O'zbekistonda investorlarning kirib kelishi iqtisodiy o'sish (GDP) darajalarini qanday ta'sir qilmoqda?\n\nO‘zbekistonda investitsiyalarning iqtisodiy o‘sish (GDP) darajalariga ta’siri keng o‘rganilgan. Tadqiqotlar shuni ko‘rsatadiki, investitsiyalar iqtisodiy o‘sishga sezilarli ta’sir ko‘rsatadi [1]. Xususan, privatizatsiya davrida O‘zbekistonda iqtisodiy o‘sish investitsiya va mehnat o‘sishiga bog‘liq ekanligi aniqlangan [1].\n\nXorijiy bevosita investitsiya (FDI) va iqtisodiy o‘sish o‘rtasidagi munosabatlar ham tahlil qilingan. Kobilov [4] tomonidan o‘tkazilgan empirik modelga ko‘ra, 2010-2019 yillar davridagi ma’lumotlar asosida GDP va FDI o‘rtasida ijobiy sezilarli ikki tomonlama bog‘liqlik mavjud. Bu tadqiqot shuni ko‘rsatadiki, FDI darajasidagi o‘zgarishlar GDP darajasidagi o‘zgarishlarni oldindan bildiradi. Bundan tashqari, variance dekompozitsiyasi natijalariga ko‘ra, FDIdagi tebranishlarning 55.0 foizi GDPdagi shoklar bilan tushuntiriladi, ammo O‘zbekistondagi mahalliy investitsiyaning o‘sishga FDIgacha katta ta’siri bor [4].\n\nGlobal miqyosdagi tahlillar esa FDI ta’sirining siyosiy barqarorlik, tartiblar va infratuzilma kabi omillarga bog‘liqligini ko‘rsatadi [3]. O‘zbekiston davlatining 2017-yilgidan boshlangan investitsiyaga asoslangan o‘sishi misol sifatida keltiriladi, bunda FDI sanoat, energiya va raqamli sektorlarga yo‘naltirilmoqda [3].\n\nImomkulov [5] ta’kidlaganidek, xorijiy bevosita investitsiyalarning o‘sishi daromad darajasini oshirishga va institutlar muhitining sifati bilan bog‘liq bo‘lgan ko‘plab rivojlanayotgan mamlakatlardagi iqtisodiy o‘sishga ijobiy ta’sir qiladi [5]. Shuningdek, Zaripov [2] tadqiqotida FDI va iqtisodiy o‘sish o‘rtasidagi munosabatlar va siyosiy islohotlarga oid ma’lumotlar taqdim etilgan. Batirovich [3] esa ijobiy iqtisodiy taraqqiyotni ta’minlash uchun strategik siyosatlarning ahamiyatini ta’kidlaydi.\n\n## Investitsiyalarning turli sektorlarga (masalan, sanoat, qishloq xo'jaligi) yo'naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etadi?\n\nInvestitsiyalarning turli sektorlarga yo'naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etadi?\n\nInvestitsiyalarning sektorlararo taqsimlanishi iqtisodiy rivojlanishni turli yo'nalishlarda ko'rsatib turibdi. Masalan, O‘zbekistonda hindiston investitsiyalari turli sektorlarga yo‘naltirilgan bo‘lib, shu jumladan farmatsevtika, axborot texnologiyalari, qishloq xo‘jaligi, konchilik va infratuzilma sektorlari ajralib turadi [10].\n\nInvestitsion iqtisodiyotda sektoriy investitsiya naqshlari chuqur tahlil qilinmoqda [6]. Investitsiyalarning maqsadi faqat iqtisodiy o'sishni ta'minlash emas, balki shu bilan birga atrof-muhitni himoya qilish, raqamli transformatsiyani qo'llab-quvvatlash va global qiymat zanjirida kuchliroq ishtirok etish kabi maqsadlarga erishish hamdir [9].\n\nQishloq xo'jaligi sektorida investitsiyalarning ijobiy ta'siriga misol sifatida, qishloq xo'jaligi sektorida energiya ta'minotining diversifikatsiyasi muhim ahamiyat kasb etmoqda. Bu sohadagi tahlil, ayniqsa meva va sabzavot ekishda, elektr energiyasini ta'minlash usullarini diversifikatsiyalashni ko'rsatmoqda [7].\n\nBoshqa mamlakatlar tajribasidan kelib chiqib, investitsiyalar sektorlarga yo'naltirilishi iqtisodiy o'sishga bevosita ta'sir qilishi aniqdir; masalan, qishloq xo'jaligi va unga bog'liq, sanoat va xizmatlar sektorlariga kiritilgan investitsiyalarning umumiy iqtisodiy o'sishga misli ko'rilmaydigan hissasi borligi tadqiq etilgan [8].\n\nUmuman olganda, O‘zbekistonda investitsion muhitning rivojlanishi, strukturali islohotlar kontekstida tahlil qilinmoqda, bu yerda sektoriy investitsiya naqshlari muhim o'rin tutadi [6].\n\n## Investitsiyalarni jalb qilishdagi qaysi iqtisodiy siyosat choralari (masalan, soliq imtiyozlari) eng samarali natija beradi?\n\nInvestitsiyalarni jalb qilish borasida eng samarali siyosat choralari turli omillarga bog'liq. FDI kabi investitsiya oqimlarining samaradorligi faqat investitsiya kirishiga bog'liq emas, balki investitsiya tuzilishi, texnologik transfer, institutsional muhit va Milliy Rivojlanish Maqsadlari (SDG) bilan uyg'unligi kabi omillarga ham bog'liq [11]. OECD hisobotiga ko'ra, investitsiya siyosati tadqiqoti O‘zbekistonning investitsiya iqlimini baholaydi va soliq imtiyozlari kabi mexanizmlarni ham o'rganadi [9].\n\nInvestitsiyalar jalb qilishda samarali strategiyalarni ishlab chiqish juda muhim, chunki O‘zbekiston kabi rivojlanayotgan mamlakatlar global miqyosda FDI uchun raqobatlashmoqda [12]. Ma’lumotlarga ko'ra, FDI orqali iqtisodiy rivojlanishni rag'batlantirish mumkin va bu fuqarolar uchun yangi ish o'rinlari yaratishi mumkin [12].\n\nUmumiy iqtisodiy ko'rinishda, O'zbekistonning investitsiya iqlimi bo'yicha strategik va uzoq muddatli ko'rinishda qarash talab etiladi [9]. Shuningdek, ba'zi tadqiqotlar shuni ko'rsatadiki, mamlakatlar mintaqalar va mamlakatlar bo'ylab tovarlar harakatini osonlashtirish mexanizmlarini joriy etish orqali kichik mahalliy bozorlarning jozibadorligini oshirishi mumkin [13].\n\n[9] Roadmap for Sustainable Investment Policy Reforms in Uzbekistan\n[11] FOREIGN DIRECT INVESTMENT AS A DRIVER OF SUSTAINABLE ECONOMIC DEVELOPMENT IN UZBEKISTAN\n[12] Strategies for Enhancing Foreign Direct Investment in Uzbekistan\n[13] Motivations and locational factors of FDI in CIS countries: Empirical evidence from South Korean FDI in Kazakhstan, Russia, and Uzbekistan\n[14] FDI trends in 2010–2011 and the challenge of investment policies for outward foreign direct investment\n\n## Investitsiyalarning geografik tarqalishi (hududiy farqlar) iqtisodiy taraqqiyotning muvozanatlanishiga qanday ta'sir qiladi?\n\nInvestitsiyalar iqtisodiy o'sishga ijobiy ta'sir ko'rsatsa-da, ularning hududiy tarqalishi iqtisodiy taraqqiyotning muvozanatlanishiga murakkab ta'sir o'tkazadi [15]. Infrastruktura infratuzilmasiga qilingan investitsiyalar hududlararo iqtisodiy rivojlanishni rag'batlantiruvchi ijobiy bog'lanishni ko'rsatadi, chunki infratuzilma yaxshilangan hududlarda YIM o'sish sur'atlari yuqoriroq bo'ladi [15].\n\nBiroq, sarmoyalarning geografik taqsimlanishidagi farqlar tengsizliklarni kuchaytiradi. Ma'lumotlar shuni ko'rsatadiki, sarmoyaga nisbatlangan mahsulot koeffitsiyentlari yuqori bo'lgan hududlar, aholi per konti daromadi milliy o'rtacha qiymatidan past bo'lgan holatlar mavjud [17]. Shuningdek, investitsiya natijalarining aholi daromadlariga yetarlicha aks etmayotgani va sarmoyalarning hudud ichidagi konsentratsiyasi kuzatilmoqda [17].\n\nInvestitsiya siyosati miqdoriy o'sishga ta'sir qilsa-da, bu foyda hududlararo teng taqsimlanmaydi [19]. Masalan, Tashkent va Samarqand kabi hududlar yaxshi infratuzilma va inson kapitali tufayli yuqori o'sish ko'rsatgan, ammo Karakalpakiston kabi hududlar institutsional va inson kapitali cheklovlari tufayli past natijalarga ega bo'lgan [19].\n\nXorijiy to'g'ridan-to'g'ri investitsiyalar (FDI) kontekstida ham hududiy farqlar mavjud. FDI hajmi milliy darajada o'sishiga qaramay, sarmoyalar cheklangan yetakchi hududlarda kuchli konsentratsiya qilinmoqda [18]. Karakalpakiston kabi hududlar o'sish ko'rsatsa-da, ular hali ham milliy o'rtacha darajadan past bo'lib, yetakchi hududlardan uzoqda qolishmoqda va bu to'liq yaqinlashishni ko'rsatmaydi [18]. Ushbu natijalar hududiy tengsizliklarni bartaraf etish uchun hududga xos investitsiya rag'batlantirish va boshqaruv tizimlarining yaxshilanishini talab qiladi [19].\n\n## Xulosa\n\nO'zbekiston hududlaridagi investitsiyalarning iqtisodiy o'sishga ta'siri kompleks va ko'p osonliqli jarayon hisoblanadi. Umuman olganda, investitsiyalar iqtisodiy o'sishga sezilarli ijobiy ta'sir ko'rsatadi [1]. Xorijiy bevosita investitsiyalar (FDI) ham iqtisodiy o'sishni rag'batlantiruvchi omil hisoblanadi [5], [2].\n\nManbalar orasida FDI va iqtisodiy o'sish o'rtasidagi munosabatlarda kelishuv mavjud; masalan, 2010-2019 yillar ma’lumotlarida GDP va FDI o‘rtasida ijobiy sezilarli ikki tomonlama bog‘liqlik kuzatilgan [4]. Biroq, farqlar ham bor: ba'zi tadqiqotlar FDI ta'sirining siyosiy barqarorlik va infratuzilma kabi omillarga bog'liqligini ta'kidlaydi [3], shu yerdagi bir boshqa tadqiqot esa FDIning o'sishi daromadni oshirishga ijobiy ta'sir ko'rsatayotganini aytadi [5].\n\nInvestitsiyalarning yo'nalishi iqtisodiy rivojlanishning farqlanishini namoyon etadi; masalan, Hindiston investitsiyalari farmatsevtika, qishloq xo'jaligi va infratuzilma kabi turli sektorlarga yo'naltirilgan [10]. Bundan tashqari, qishloq xo'jaligi sektorida energiya ta'minotini diversifikatsiyalash kabi sektoriy investitsiyalar iqtisodiy rivojlanishga ijobiy ta'sir qilishi tahlil qilingan [7], [8].\n\nHududiy taraqqiyot nuqtai nazaridan, investitsiyalar iqtisodiy o'sishni turtki bersa-da, ularning tarqalishi iqtisodiy tengsizliklarga olib kelmoqda [15]. Tashkent va Samarqand kabi hududlar sezilarli investitsiyalar va infratuzilma bilan yuqori o'sish ko'rsatgan [19], ammo Karakalpakiston kabi hududlar institutsional va inson kapitali cheklovlari tufayli ortda qolmoqda [19], [18]. Shu bilan birga, ba'zi hududlarda sarmoyaga nisbatan mahsulot koeffitsiyentlari milliy o'rtacha darajadan yuqori bo'lishiga qaramay, aholi daromadlari pasayganligi ham qayd etilgan [17].\n\nTadqiqot natijalari, investitsiyalarni jalb qilishda siyosat choralari va strategik yondashuvlarning ahamiyatini ta'kidlaydi [9], [12]. Ammo, investitsiyalar ta'sirining maksimal darajaga yetishi uchun, mamlakat siyosati faqat miqdoriy o'sishga emas, balki hududiy tengsizliklarni kamaytirishga qaratilishi zarur. Ushbu holatda, hududlarga xos investitsiya rag'batlantirish mexanizmlarini ishlab chiqish, shu bilan birga, uzoq muddatli strategik investitsion siyosatni (masalan, atrof-muhit va raqamli transformatsiyaga yo'naltirilgan) ishlab chiqish zarurati seziladi [9], [11].",
+  "check": {
+   "ok": true,
+   "failed_parts": [],
+   "invalid_markers": [],
+   "revision_rounds": 2,
+   "uncited_sources": [
+    16
+   ],
+   "unverified_numbers": []
+  },
+  "parts": [
+   {
+    "key": "intro",
+    "kind": "intro",
+    "text": "O‘zbekiston hududlaridagi investitsiyalarning iqtisodiy o‘sishga ta’siri dolzarb va muhim iqtisodiy masaladir, chunki sarmoyalar mamlakatning umumiy rivojlanishiga katta ta’sir ko‘rsatadi [4, 1]. Ushbu tadqiqot investitsiyalarning iqtisodiy taraqqiyotga ta’sirini tahlil qilishga qaratilgan. Hisobotda avvalo, O‘zbekistonda investorlarning kirib kelishi iqtisodiy o‘sish (GDP) darajalariga qanday ta’sir qilishi ko‘rib chiqiladi. Keyin, investitsiyalarning turli sektorlarga yo‘naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etishi, investitsiyalarni jalb qilishdagi eng samarali iqtisodiy siyosat choralari va oxirgi, investitsiyalarning geografik tarqalishi iqtisodiy taraqqiyotning muvozanatlanishiga qanday ta’sir qilishi chuqurroq o‘rganiladi.",
+    "check": {
+     "ok": true,
+     "cited": [
+      1,
+      4
+     ],
+     "numbers": {
+      "checked": 0,
+      "verified": [],
+      "unverified": []
+     },
+     "sources": 19,
+     "no_citations": false,
+     "invalid_markers": [],
+     "uncited_sources": [
+      2,
+      3,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+     ],
+     "paragraphs_without_citation": []
+    },
+    "heading": "Kirish",
+    "sources": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19
+    ],
+    "revisions": 0
+   },
+   {
+    "key": "s1",
+    "kind": "section",
+    "text": "O‘zbekistonda investitsiyalarning iqtisodiy o‘sish (GDP) darajalariga ta’siri keng o‘rganilgan. Tadqiqotlar shuni ko‘rsatadiki, investitsiyalar iqtisodiy o‘sishga sezilarli ta’sir ko‘rsatadi [1]. Xususan, privatizatsiya davrida O‘zbekistonda iqtisodiy o‘sish investitsiya va mehnat o‘sishiga bog‘liq ekanligi aniqlangan [1].\n\nXorijiy bevosita investitsiya (FDI) va iqtisodiy o‘sish o‘rtasidagi munosabatlar ham tahlil qilingan. Kobilov [4] tomonidan o‘tkazilgan empirik modelga ko‘ra, 2010-2019 yillar davridagi ma’lumotlar asosida GDP va FDI o‘rtasida ijobiy sezilarli ikki tomonlama bog‘liqlik mavjud. Bu tadqiqot shuni ko‘rsatadiki, FDI darajasidagi o‘zgarishlar GDP darajasidagi o‘zgarishlarni oldindan bildiradi. Bundan tashqari, variance dekompozitsiyasi natijalariga ko‘ra, FDIdagi tebranishlarning 55.0 foizi GDPdagi shoklar bilan tushuntiriladi, ammo O‘zbekistondagi mahalliy investitsiyaning o‘sishga FDIgacha katta ta’siri bor [4].\n\nGlobal miqyosdagi tahlillar esa FDI ta’sirining siyosiy barqarorlik, tartiblar va infratuzilma kabi omillarga bog‘liqligini ko‘rsatadi [3]. O‘zbekiston davlatining 2017-yilgidan boshlangan investitsiyaga asoslangan o‘sishi misol sifatida keltiriladi, bunda FDI sanoat, energiya va raqamli sektorlarga yo‘naltirilmoqda [3].\n\nImomkulov [5] ta’kidlaganidek, xorijiy bevosita investitsiyalarning o‘sishi daromad darajasini oshirishga va institutlar muhitining sifati bilan bog‘liq bo‘lgan ko‘plab rivojlanayotgan mamlakatlardagi iqtisodiy o‘sishga ijobiy ta’sir qiladi [5]. Shuningdek, Zaripov [2] tadqiqotida FDI va iqtisodiy o‘sish o‘rtasidagi munosabatlar va siyosiy islohotlarga oid ma’lumotlar taqdim etilgan. Batirovich [3] esa ijobiy iqtisodiy taraqqiyotni ta’minlash uchun strategik siyosatlarning ahamiyatini ta’kidlaydi.",
+    "check": {
+     "ok": true,
+     "cited": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "numbers": {
+      "checked": 4,
+      "verified": [
+       "2010",
+       "2019",
+       "55.0",
+       "2017"
+      ],
+      "unverified": []
+     },
+     "sources": 19,
+     "no_citations": false,
+     "invalid_markers": [],
+     "uncited_sources": [],
+     "paragraphs_without_citation": []
+    },
+    "heading": "O'zbekistonda investorlarning kirib kelishi iqtisodiy o'sish (GDP) darajalarini qanday ta'sir qilmoqda?",
+    "sources": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "revisions": 0,
+    "search_text": "investment impact on economic growth Uzbekistan GDP"
+   },
+   {
+    "key": "s2",
+    "kind": "section",
+    "text": "Investitsiyalarning turli sektorlarga yo'naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etadi?\n\nInvestitsiyalarning sektorlararo taqsimlanishi iqtisodiy rivojlanishni turli yo'nalishlarda ko'rsatib turibdi. Masalan, O‘zbekistonda hindiston investitsiyalari turli sektorlarga yo‘naltirilgan bo‘lib, shu jumladan farmatsevtika, axborot texnologiyalari, qishloq xo‘jaligi, konchilik va infratuzilma sektorlari ajralib turadi [10].\n\nInvestitsion iqtisodiyotda sektoriy investitsiya naqshlari chuqur tahlil qilinmoqda [6]. Investitsiyalarning maqsadi faqat iqtisodiy o'sishni ta'minlash emas, balki shu bilan birga atrof-muhitni himoya qilish, raqamli transformatsiyani qo'llab-quvvatlash va global qiymat zanjirida kuchliroq ishtirok etish kabi maqsadlarga erishish hamdir [9].\n\nQishloq xo'jaligi sektorida investitsiyalarning ijobiy ta'siriga misol sifatida, qishloq xo'jaligi sektorida energiya ta'minotining diversifikatsiyasi muhim ahamiyat kasb etmoqda. Bu sohadagi tahlil, ayniqsa meva va sabzavot ekishda, elektr energiyasini ta'minlash usullarini diversifikatsiyalashni ko'rsatmoqda [7].\n\nBoshqa mamlakatlar tajribasidan kelib chiqib, investitsiyalar sektorlarga yo'naltirilishi iqtisodiy o'sishga bevosita ta'sir qilishi aniqdir; masalan, qishloq xo'jaligi va unga bog'liq, sanoat va xizmatlar sektorlariga kiritilgan investitsiyalarning umumiy iqtisodiy o'sishga misli ko'rilmaydigan hissasi borligi tadqiq etilgan [8].\n\nUmuman olganda, O‘zbekistonda investitsion muhitning rivojlanishi, strukturali islohotlar kontekstida tahlil qilinmoqda, bu yerda sektoriy investitsiya naqshlari muhim o'rin tutadi [6].",
+    "check": {
+     "ok": true,
+     "cited": [
+      6,
+      7,
+      8,
+      9,
+      10
+     ],
+     "numbers": {
+      "checked": 0,
+      "verified": [],
+      "unverified": []
+     },
+     "sources": 19,
+     "no_citations": false,
+     "invalid_markers": [],
+     "uncited_sources": [],
+     "paragraphs_without_citation": []
+    },
+    "heading": "Investitsiyalarning turli sektorlarga (masalan, sanoat, qishloq xo'jaligi) yo'naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etadi?",
+    "sources": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "revisions": 0,
+    "search_text": "sectoral investment distribution economic diversification Uzbekistan"
+   },
+   {
+    "key": "s3",
+    "kind": "section",
+    "text": "Investitsiyalarni jalb qilish borasida eng samarali siyosat choralari turli omillarga bog'liq. FDI kabi investitsiya oqimlarining samaradorligi faqat investitsiya kirishiga bog'liq emas, balki investitsiya tuzilishi, texnologik transfer, institutsional muhit va Milliy Rivojlanish Maqsadlari (SDG) bilan uyg'unligi kabi omillarga ham bog'liq [11]. OECD hisobotiga ko'ra, investitsiya siyosati tadqiqoti O‘zbekistonning investitsiya iqlimini baholaydi va soliq imtiyozlari kabi mexanizmlarni ham o'rganadi [9].\n\nInvestitsiyalar jalb qilishda samarali strategiyalarni ishlab chiqish juda muhim, chunki O‘zbekiston kabi rivojlanayotgan mamlakatlar global miqyosda FDI uchun raqobatlashmoqda [12]. Ma’lumotlarga ko'ra, FDI orqali iqtisodiy rivojlanishni rag'batlantirish mumkin va bu fuqarolar uchun yangi ish o'rinlari yaratishi mumkin [12].\n\nUmumiy iqtisodiy ko'rinishda, O'zbekistonning investitsiya iqlimi bo'yicha strategik va uzoq muddatli ko'rinishda qarash talab etiladi [9]. Shuningdek, ba'zi tadqiqotlar shuni ko'rsatadiki, mamlakatlar mintaqalar va mamlakatlar bo'ylab tovarlar harakatini osonlashtirish mexanizmlarini joriy etish orqali kichik mahalliy bozorlarning jozibadorligini oshirishi mumkin [13].\n\n[9] Roadmap for Sustainable Investment Policy Reforms in Uzbekistan\n[11] FOREIGN DIRECT INVESTMENT AS A DRIVER OF SUSTAINABLE ECONOMIC DEVELOPMENT IN UZBEKISTAN\n[12] Strategies for Enhancing Foreign Direct Investment in Uzbekistan\n[13] Motivations and locational factors of FDI in CIS countries: Empirical evidence from South Korean FDI in Kazakhstan, Russia, and Uzbekistan\n[14] FDI trends in 2010–2011 and the challenge of investment policies for outward foreign direct investment",
+    "check": {
+     "ok": true,
+     "cited": [
+      9,
+      11,
+      12,
+      13,
+      14
+     ],
+     "numbers": {
+      "checked": 2,
+      "verified": [
+       "2010",
+       "2011"
+      ],
+      "unverified": []
+     },
+     "sources": 19,
+     "no_citations": false,
+     "invalid_markers": [],
+     "uncited_sources": [],
+     "paragraphs_without_citation": []
+    },
+    "heading": "Investitsiyalarni jalb qilishdagi qaysi iqtisodiy siyosat choralari (masalan, soliq imtiyozlari) eng samarali natija beradi?",
+    "sources": [
+     11,
+     12,
+     13,
+     9,
+     14
+    ],
+    "revisions": 0,
+    "search_text": "foreign direct investment policies effectiveness Uzbekistan"
+   },
+   {
+    "key": "s4",
+    "kind": "section",
+    "text": "Investitsiyalar iqtisodiy o'sishga ijobiy ta'sir ko'rsatsa-da, ularning hududiy tarqalishi iqtisodiy taraqqiyotning muvozanatlanishiga murakkab ta'sir o'tkazadi [15]. Infrastruktura infratuzilmasiga qilingan investitsiyalar hududlararo iqtisodiy rivojlanishni rag'batlantiruvchi ijobiy bog'lanishni ko'rsatadi, chunki infratuzilma yaxshilangan hududlarda YIM o'sish sur'atlari yuqoriroq bo'ladi [15].\n\nBiroq, sarmoyalarning geografik taqsimlanishidagi farqlar tengsizliklarni kuchaytiradi. Ma'lumotlar shuni ko'rsatadiki, sarmoyaga nisbatlangan mahsulot koeffitsiyentlari yuqori bo'lgan hududlar, aholi per konti daromadi milliy o'rtacha qiymatidan past bo'lgan holatlar mavjud [17]. Shuningdek, investitsiya natijalarining aholi daromadlariga yetarlicha aks etmayotgani va sarmoyalarning hudud ichidagi konsentratsiyasi kuzatilmoqda [17].\n\nInvestitsiya siyosati miqdoriy o'sishga ta'sir qilsa-da, bu foyda hududlararo teng taqsimlanmaydi [19]. Masalan, Tashkent va Samarqand kabi hududlar yaxshi infratuzilma va inson kapitali tufayli yuqori o'sish ko'rsatgan, ammo Karakalpakiston kabi hududlar institutsional va inson kapitali cheklovlari tufayli past natijalarga ega bo'lgan [19].\n\nXorijiy to'g'ridan-to'g'ri investitsiyalar (FDI) kontekstida ham hududiy farqlar mavjud. FDI hajmi milliy darajada o'sishiga qaramay, sarmoyalar cheklangan yetakchi hududlarda kuchli konsentratsiya qilinmoqda [18]. Karakalpakiston kabi hududlar o'sish ko'rsatsa-da, ular hali ham milliy o'rtacha darajadan past bo'lib, yetakchi hududlardan uzoqda qolishmoqda va bu to'liq yaqinlashishni ko'rsatmaydi [18]. Ushbu natijalar hududiy tengsizliklarni bartaraf etish uchun hududga xos investitsiya rag'batlantirish va boshqaruv tizimlarining yaxshilanishini talab qiladi [19].",
+    "check": {
+     "ok": true,
+     "cited": [
+      15,
+      17,
+      18,
+      19
+     ],
+     "numbers": {
+      "checked": 0,
+      "verified": [],
+      "unverified": []
+     },
+     "sources": 19,
+     "no_citations": false,
+     "invalid_markers": [],
+     "uncited_sources": [
+      16
+     ],
+     "paragraphs_without_citation": []
+    },
+    "heading": "Investitsiyalarning geografik tarqalishi (hududiy farqlar) iqtisodiy taraqqiyotning muvozanatlanishiga qanday ta'sir qiladi?",
+    "sources": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ],
+    "revisions": 1,
+    "search_text": "regional economic development investment disparities Uzbekistan"
+   },
+   {
+    "key": "conclusion",
+    "kind": "conclusion",
+    "text": "O'zbekiston hududlaridagi investitsiyalarning iqtisodiy o'sishga ta'siri kompleks va ko'p osonliqli jarayon hisoblanadi. Umuman olganda, investitsiyalar iqtisodiy o'sishga sezilarli ijobiy ta'sir ko'rsatadi [1]. Xorijiy bevosita investitsiyalar (FDI) ham iqtisodiy o'sishni rag'batlantiruvchi omil hisoblanadi [5], [2].\n\nManbalar orasida FDI va iqtisodiy o'sish o'rtasidagi munosabatlarda kelishuv mavjud; masalan, 2010-2019 yillar ma’lumotlarida GDP va FDI o‘rtasida ijobiy sezilarli ikki tomonlama bog‘liqlik kuzatilgan [4]. Biroq, farqlar ham bor: ba'zi tadqiqotlar FDI ta'sirining siyosiy barqarorlik va infratuzilma kabi omillarga bog'liqligini ta'kidlaydi [3], shu yerdagi bir boshqa tadqiqot esa FDIning o'sishi daromadni oshirishga ijobiy ta'sir ko'rsatayotganini aytadi [5].\n\nInvestitsiyalarning yo'nalishi iqtisodiy rivojlanishning farqlanishini namoyon etadi; masalan, Hindiston investitsiyalari farmatsevtika, qishloq xo'jaligi va infratuzilma kabi turli sektorlarga yo'naltirilgan [10]. Bundan tashqari, qishloq xo'jaligi sektorida energiya ta'minotini diversifikatsiyalash kabi sektoriy investitsiyalar iqtisodiy rivojlanishga ijobiy ta'sir qilishi tahlil qilingan [7], [8].\n\nHududiy taraqqiyot nuqtai nazaridan, investitsiyalar iqtisodiy o'sishni turtki bersa-da, ularning tarqalishi iqtisodiy tengsizliklarga olib kelmoqda [15]. Tashkent va Samarqand kabi hududlar sezilarli investitsiyalar va infratuzilma bilan yuqori o'sish ko'rsatgan [19], ammo Karakalpakiston kabi hududlar institutsional va inson kapitali cheklovlari tufayli ortda qolmoqda [19], [18]. Shu bilan birga, ba'zi hududlarda sarmoyaga nisbatan mahsulot koeffitsiyentlari milliy o'rtacha darajadan yuqori bo'lishiga qaramay, aholi daromadlari pasayganligi ham qayd etilgan [17].\n\nTadqiqot natijalari, investitsiyalarni jalb qilishda siyosat choralari va strategik yondashuvlarning ahamiyatini ta'kidlaydi [9], [12]. Ammo, investitsiyalar ta'sirining maksimal darajaga yetishi uchun, mamlakat siyosati faqat miqdoriy o'sishga emas, balki hududiy tengsizliklarni kamaytirishga qaratilishi zarur. Ushbu holatda, hududlarga xos investitsiya rag'batlantirish mexanizmlarini ishlab chiqish, shu bilan birga, uzoq muddatli strategik investitsion siyosatni (masalan, atrof-muhit va raqamli transformatsiyaga yo'naltirilgan) ishlab chiqish zarurati seziladi [9], [11].",
+    "check": {
+     "ok": true,
+     "cited": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      15,
+      17,
+      18,
+      19
+     ],
+     "numbers": {
+      "checked": 2,
+      "verified": [
+       "2010",
+       "2019"
+      ],
+      "unverified": []
+     },
+     "sources": 19,
+     "no_citations": false,
+     "invalid_markers": [],
+     "uncited_sources": [
+      6,
+      13,
+      14,
+      16
+     ],
+     "paragraphs_without_citation": []
+    },
+    "heading": "Xulosa",
+    "sources": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19
+    ],
+    "revisions": 2
+   }
+  ],
+  "sources": [
+   {
+    "n": 1,
+    "work": {
+     "doi": null,
+     "url": "https://dergipark.org.tr/en/pub/ijefi/article/353763",
+     "type": "article",
+     "year": 2016,
+     "title": "The Impact of Privatization on Economic Growth: The Case of Uzbekistan",
+     "venue": "International Journal of Economics and Financial Issues",
+     "authors": [
+      {
+       "name": "Sobir Mamasolievich Shukurov",
+       "orcid": null
+      },
+      {
+       "name": "Mansoor Maitah",
+       "orcid": "https://orcid.org/0000-0003-2797-3155"
+      },
+      {
+       "name": "Ľuboš Smutka",
+       "orcid": "https://orcid.org/0000-0001-5385-1333"
+      }
+     ],
+     "abstract": "This paper clarifies the macroeconomic gains from privatization during the transition period in Uzbekistan. The choice of this country is due to its stable macroeconomics performance beginning from 1996 onwards, and author's related work experience at The State Committee of the Republic of Uzbekistan for Privatization. Based on the macroeconomic empirical literature on growth, we supplement the standard model of GDP growth with other transition-specific variables to investigate the impact of privatization on economic growth. In so doing, we found that economic growth was significantly influenced by investment (more importantly investment to the education), and employment growth. Several other institutional components specific to the transition process, particularly the private sector and capital market development, and small-scale privatization were also found to be significant determinants of economic development in Uzbekistan.",
+     "cited_by": 14,
+     "source_id": "https://openalex.org/W2503410781",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=investment+impact+on+economic+growth+Uzbekistan+GDP&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:04.324343Z"
+     },
+     "open_access_url": "https://dergipark.org.tr/tr/pub/ijefi/issue/32012/353763"
+    },
+    "sub_questions": [
+     0
+    ]
+   },
+   {
+    "n": 2,
+    "work": {
+     "doi": "10.2139/ssrn.5204006",
+     "url": "https://doi.org/10.2139/ssrn.5204006",
+     "type": "posted-content",
+     "year": 2025,
+     "title": "The impact of Foreign Direct Investment on Economic Growth: Evidence from Uzbekistan",
+     "venue": null,
+     "authors": [
+      {
+       "name": "Feruz Zaripov",
+       "orcid": null
+      }
+     ],
+     "abstract": "This paper explores the relationship between foreign direct investment (FDI) and economic growth in Uzbekistan, highlighting policy reforms, capital inflow trends, and sectoral impact. It provides data-backed insights for investors, development institutions, and policy-makers focused on emerging market transformation.",
+     "cited_by": 0,
+     "source_id": "10.2139/ssrn.5204006",
+     "provenance": {
+      "cached": false,
+      "source": "crossref",
+      "is_sample": false,
+      "request_url": "https://api.crossref.org/works?query.bibliographic=investment+impact+on+economic+growth+Uzbekistan+GDP&rows=8&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Cabstract%2Cis-referenced-by-count%2CURL%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:04.819073Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     0
+    ]
+   },
+   {
+    "n": 3,
+    "work": {
+     "doi": "10.5281/zenodo.17736760",
+     "url": "https://doi.org/10.5281/zenodo.17736760",
+     "type": "article",
+     "year": 2025,
+     "title": "GREEN INVESTMENT AND ECONOMIC GROWTH: LESSONS FOR UZBEKISTAN",
+     "venue": "Latin American journal of education",
+     "authors": [
+      {
+       "name": "Valiyev Bobur Batirovich",
+       "orcid": null
+      }
+     ],
+     "abstract": "This study explores how green investment affects economic growth, focusing on foreign direct investment (FDI), domestic, and public investment. A literature review shows FDI’s impact depends on factors like political stability, regulations, and infrastructure. Econometric analysis confirms a strong link between investment and GDP growth, especially in developing countries. Uzbekistan’s post-2017 investment-led growth is a key example, with FDI flowing into manufacturing, energy, and digital sectors, driven by countries like China, Russia, and the U.S. However, challenges such as debt, regulatory issues, and dependence on a few trade partners remain. The study highlights the importance of strategic policies to ensure sustained economic progress.",
+     "cited_by": 0,
+     "source_id": "https://openalex.org/W7107863705",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=investment+impact+on+economic+growth+Uzbekistan+GDP&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:04.324343Z"
+     },
+     "open_access_url": "https://lajoe.org/index.php/LAJoE/article/download/181/308"
+    },
+    "sub_questions": [
+     0
+    ]
+   },
+   {
+    "n": 4,
+    "work": {
+     "doi": "10.5373/jardcs/v12sp7/20202317",
+     "url": "https://doi.org/10.5373/jardcs/v12sp7/20202317",
+     "type": "article",
+     "year": 2020,
+     "title": "The Impact of Investment on the Economic Development of Uzbekistan",
+     "venue": "Journal of Advanced Research in Dynamical and Control Systems",
+     "authors": [
+      {
+       "name": "Anvar Kobilov",
+       "orcid": "https://orcid.org/0000-0001-6019-7771"
+      }
+     ],
+     "abstract": "The present paper deals with the relationship between FDI, GDP, and DI using a vector error-correctionmodel (VECM). The empirical model is based on quarterly data for the period 2010-2019 in Uzbekistan. TheGranger causality test indicates a positive significant bidirectional relationship between GDP and GDP Grangercauses FDI and a change in the GDP indicate in advance a change in the level of FDI The variance decompositionindicates that fluctuations in FDI are explained by the shocks in GDP (55.0 percent) and Uzbekistan’s domesticinvestment has a greater impact on growth than FDI.",
+     "cited_by": 16,
+     "source_id": "https://openalex.org/W3046917821",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=investment+impact+on+economic+growth+Uzbekistan+GDP&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:04.324343Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     0
+    ]
+   },
+   {
+    "n": 5,
+    "work": {
+     "doi": "10.55439/eced/vol24_iss6/a4",
+     "url": "https://doi.org/10.55439/eced/vol24_iss6/a4",
+     "type": "journal-article",
+     "year": 2023,
+     "title": "THE IMPACT OF FOREIGN DIRECT INVESTMENT ON ECONOMIC GROWTH IN UZBEKISTAN",
+     "venue": "Economics and education",
+     "authors": [
+      {
+       "name": "Tulkin Imomkulov",
+       "orcid": null
+      }
+     ],
+     "abstract": "The article is devoted to the role of foreign direct investment in promoting economic growth in Uzbekistan. The growth of direct investment and its impact on the level of income and the quality of the institutional environment, the long-term and interrelated effects of growth on the level of national income in many developing countries and the economic growth of direct investment in Uzbekistan are studied.",
+     "cited_by": 2,
+     "source_id": "10.55439/eced/vol24_iss6/a4",
+     "provenance": {
+      "cached": false,
+      "source": "crossref",
+      "is_sample": false,
+      "request_url": "https://api.crossref.org/works?query.bibliographic=investment+impact+on+economic+growth+Uzbekistan+GDP&rows=8&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Cabstract%2Cis-referenced-by-count%2CURL%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:04.819073Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     0
+    ]
+   },
+   {
+    "n": 6,
+    "work": {
+     "doi": "10.84074/zzj46s78",
+     "url": "https://doi.org/10.84074/zzj46s78",
+     "type": "article",
+     "year": 2026,
+     "title": "UZBEKISTAN’s INVESTMENT CLIMATE AND ITS ECONOMIC POTENTIAL",
+     "venue": "FINANCE AND BANKING",
+     "authors": [
+      {
+       "name": "Gulnoza Juraeva",
+       "orcid": null
+      }
+     ],
+     "abstract": "The investment climate plays a decisive role in a country’s ability to attract foreign direct investment and ensure sustainable economic growth. This article analyzes the current state of Uzbekistan’s investment climate and evaluates its economic potential in the context of structural reforms implemented since 2017. Based on secondary data from national statistical authorities and international organizations, the study examines macroeconomic stability, institutional reforms, sectoral investment patterns, innovation dynamics, and infrastructure development. The findings indicate notable improvements in the investment environment; however, challenges related to institutional quality, innovation capacity, and sectoral diversification remain. The study concludes that Uzbekistan’s investment potential can be fully realized through a transition toward quality-oriented, innovation-driven, and institutionally supported investment strategies.",
+     "cited_by": 0,
+     "source_id": "https://openalex.org/W7252445471",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=sectoral+investment+distribution+economic+diversification+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:05.284314Z"
+     },
+     "open_access_url": "https://journal.bfa.uz/index.php/bfaj/article/download/420/283"
+    },
+    "sub_questions": [
+     1
+    ]
+   },
+   {
+    "n": 7,
+    "work": {
+     "doi": "10.1051/e3sconf/202126404022",
+     "url": "https://doi.org/10.1051/e3sconf/202126404022",
+     "type": "conference-paper",
+     "year": 2021,
+     "title": "Diversification of energy supply to the agricultural sector in the conditions of Uzbekistan",
+     "venue": "E3S Web of Conferences",
+     "authors": [
+      {
+       "name": "Abdujolol Bokiev",
+       "orcid": null
+      },
+      {
+       "name": "Nodira Nuralieva",
+       "orcid": "https://orcid.org/0009-0009-6155-4430"
+      },
+      {
+       "name": "Sanjarbek Sultonov",
+       "orcid": "https://orcid.org/0009-0008-3171-3018"
+      },
+      {
+       "name": "Abror Botirov",
+       "orcid": "https://orcid.org/0000-0002-1272-0924"
+      },
+      {
+       "name": "Urolboy Khaliknazarov",
+       "orcid": "https://orcid.org/0009-0003-8775-5333"
+      }
+     ],
+     "abstract": "At present, the power supply system of the agricultural sector consists only of centralized networks. There are no autonomous-stationary and mobile methods of supply. The current situation of energy consumption in horticulture, such as Beruni district, Karakalpakstan, and further diversification, is analyzed. A systematic approach is applied to the analysis of electrical installations and energy use during agricultural processes, and the corresponding calculation and analytical methods are used to ensure sufficient reliability of the results obtained. The energy balance is compiled in the context of agrotechnical and production processes in fruit and vegetable growing. The issues of central, local, and mobile power supply are studied based on the corresponding energy balance and schedules of electricity consumption. Economic experiments were carried out on a prototype of a mobile power plant “Sun-Wind,” with a capacity of 4.5-4.7 kW·h (in the daytime), 0.8-1.0 kW·h (in the evening). Based on the results obtained, the current and prospective ratios of all three power supply methods are justified. Based on the research results, a system of diversified electricity supply for fruit and vegetable farms was developed and proposed.",
+     "cited_by": 12,
+     "source_id": "https://openalex.org/W3167540624",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=sectoral+investment+distribution+economic+diversification+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:05.284314Z"
+     },
+     "open_access_url": "https://www.e3s-conferences.org/articles/e3sconf/pdf/2021/40/e3sconf_conmechydro2021_04022.pdf"
+    },
+    "sub_questions": [
+     1
+    ]
+   },
+   {
+    "n": 8,
+    "work": {
+     "doi": "10.33140/psi.01.01.05",
+     "url": "https://doi.org/10.33140/psi.01.01.05",
+     "type": "journal-article",
+     "year": 2023,
+     "title": "Assessing the Impact of Sectoral Investment on Bihar's Economic Growth.",
+     "venue": "Political Science International",
+     "authors": [],
+     "abstract": "This study aims to measure the influence of investment in key sectors, namely Agriculture & Allied, Industry, and Services, on Bihar's economic growth. To achieve this, we employ the decomposition methodology introduced by Jalava and Pohjola (2002) by formulating a set of structural relationships and establishing interconnections between the growth of these sectors and the role of investment. Firstly, we examine the stationarity of the variables in these structural relationships using the Augmented Dickey-Fuller test. Next, we estimate the structural relations through Ordinary Least Square (OLS) analysis to investigate the specific contribution of investment in the Agriculture & Allied sector to the overall economic growth rate. Finally, we explore alternate simulation scenarios that support the promotion of public sector investment in the Agriculture & Allied sector. Through this comprehensive analysis, we aim to provide valuable insights into the importance of investing in this sector for Bihar's sustainable economic development.",
+     "cited_by": 0,
+     "source_id": "10.33140/psi.01.01.05",
+     "provenance": {
+      "cached": false,
+      "source": "crossref",
+      "is_sample": false,
+      "request_url": "https://api.crossref.org/works?query.bibliographic=sectoral+investment+distribution+economic+diversification+Uzbekistan&rows=8&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Cabstract%2Cis-referenced-by-count%2CURL%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:05.512406Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     1
+    ]
+   },
+   {
+    "n": 9,
+    "work": {
+     "doi": "10.1787/20865f29-en",
+     "url": "https://doi.org/10.1787/20865f29-en",
+     "type": "book",
+     "year": 2025,
+     "title": "Roadmap for Sustainable Investment Policy Reforms in Uzbekistan",
+     "venue": "OECD Investment Policy Reviews",
+     "authors": [
+      {
+       "name": "OECD",
+       "orcid": null
+      }
+     ],
+     "abstract": "This report takes a strategic, long-term view of Uzbekistan’s investment climate while also offering practical recommendations for short- and medium-term improvements. It assesses the domestic and foreign investment climate, as well as the challenges and opportunities facing the Uzbekistan in its reform efforts. The analyses covers the legal and institutional framework for investment, tax incentives, and measures to promote responsible business conduct. Furthermore, it explores the trends and impacts of foreign direct investment on Uzbekistan’s economy and society focusing on how investment can support green growth, the digital transformation and stronger participation in global value chains. The roadmap draws on the OECD Policy Framework for Investment, the OECD FDI Qualities Policy Toolkit, the OECD Guidelines for Multinational Enterprises and the Asian Development Bank’s analytical tools on trade and investment.",
+     "cited_by": 182,
+     "source_id": "https://openalex.org/W7104290564",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=sectoral+investment+distribution+economic+diversification+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:05.284314Z"
+     },
+     "open_access_url": "https://www.oecd.org/content/dam/oecd/en/publications/reports/2025/11/roadmap-for-sustainable-investment-policy-reforms-in-uzbekistan_68204584/20865f29-en.pdf"
+    },
+    "sub_questions": [
+     1,
+     2
+    ]
+   },
+   {
+    "n": 10,
+    "work": {
+     "doi": "10.47390/spr1342v5si7y2025n04",
+     "url": "https://doi.org/10.47390/spr1342v5si7y2025n04",
+     "type": "article",
+     "year": 2025,
+     "title": "SECTORAL ANALYSIS OF INDIAN INVESTMENT IN UZBEKISTAN",
+     "venue": "Ижтимоий-гуманитар фанларнинг долзарб муаммолари / Актуальные проблемы социально-гуманитарных наук / Actual Problems of Humanities and Social Sciences",
+     "authors": [
+      {
+       "name": "Kucharov Abror Sobirjonovich",
+       "orcid": "https://orcid.org/0000-0003-2314-2805"
+      },
+      {
+       "name": "Jyoti Meshram",
+       "orcid": null
+      }
+     ],
+     "abstract": "This study presents a comprehensive sectoral analysis of Indian investment in Uzbekistan, a strategically significant and resource-rich country in Central Asia. Drawing on data from reputable global sources including UNCTAD, WITS, and the World Bank, the research identifies key sectors attracting Indian investment—namely pharmaceuticals, information technology, agriculture, mining, and infrastructure. The paper explores the economic rationale, patterns, and evolving dynamics of bilateral engagement, supported by quantitative analysis and illustrative case studies. Through a conceptual research design, the study critically evaluates regulatory, infrastructural, and policy-level challenges faced by Indian investors while highlighting the opportunities presented by Uzbekistan’s market liberalization and reform agenda. Visual tools such as sector-wise FDI distribution and trade trend charts complement the narrative. The paper concludes with strategic recommendations aimed at enhancing bilateral economic ties and promoting sustainable, mutually beneficial investments. This analysis contributes to a broader understanding of India's regional investment strategy and offers valuable insights for policymakers, businesses, and scholars interested in Indo-Central Asian economic relations.",
+     "cited_by": 2,
+     "source_id": "https://openalex.org/W4413850145",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=sectoral+investment+distribution+economic+diversification+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:05.284314Z"
+     },
+     "open_access_url": "https://scienceproblems.uz/index.php/journal/article/download/3861/3494"
+    },
+    "sub_questions": [
+     1
+    ]
+   },
+   {
+    "n": 11,
+    "work": {
+     "doi": null,
+     "url": "https://ijmri.de/index.php/jmsi/article/view/584/569",
+     "type": "article",
+     "year": 2025,
+     "title": "FOREIGN DIRECT INVESTMENT AS A DRIVER OF SUSTAINABLE ECONOMIC DEVELOPMENT IN UZBEKISTAN",
+     "venue": "Journal of Multidisciplinary Sciences and Innovations",
+     "authors": [
+      {
+       "name": "Isomidinova Mohizarkhon Gofurjon kizi",
+       "orcid": null
+      }
+     ],
+     "abstract": "This study explores the pivotal role of Foreign Direct Investment (FDI) in promoting sustainable economic development in Uzbekistan, especially in alignment with the United Nations Sustainable Development Goals (SDGs). The research combines theoretical analysis of FDI types, global policy frameworks, and Uzbekistan’s investment trends with empirical evaluation using economic indicators and econometric modeling. Findings indicate that while FDI inflows have significantly increased, especially in strategic regions, their effectiveness depends on factors such as investment structure, technological transfer, institutional environment, and SDG alignment. The study proposes a framework for evaluating FDI effectiveness and suggests policy directions to enhance its contribution to national development.",
+     "cited_by": 2,
+     "source_id": "https://openalex.org/W7220259039",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=foreign+direct+investment+policies+effectiveness+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:07.536201Z"
+     },
+     "open_access_url": "https://ijmri.de/index.php/jmsi/article/download/584/569/1112"
+    },
+    "sub_questions": [
+     2
+    ]
+   },
+   {
+    "n": 12,
+    "work": {
+     "doi": "10.54414/gveg2612",
+     "url": "https://doi.org/10.54414/gveg2612",
+     "type": "journal-article",
+     "year": 2025,
+     "title": "Strategies for Enhancing Foreign Direct Investment in Uzbekistan",
+     "venue": "The Research Journal of Business in Emerging Economics",
+     "authors": [
+      {
+       "name": "Mamurbek Karimov",
+       "orcid": "https://orcid.org/0000-0001-5707-1123"
+      }
+     ],
+     "abstract": "Recently, experts have emphasized the role of foreign direct investment in the economic development of emerging countries. Therefore, competition for FDIs among countries has been on the rise. Since Uzbekistan is an emerging country, it is It's vital to develop effective strategies for attracting FDIs from other countries. This paper seeks to conduct an evaluation This paper aims to evaluate Uzbekistan's efforts to enhance its competitiveness in the global environment for attracting FDIs. In analyzing the investment environment and formulating effective strategies for attracting FDIs, global RPM, and QSPM methods have been used in combination with expert interview techniques. In this research, Global RPM analysis is used for evaluating globalization, rationality, professionalism, and morality for FDIs in Uzbekistan Moreover, by using these strategies for attracting FDIs in Uzbekistan, economic development could be promoted, and new employment opportunities could be created for its citizens. Keywords: FDI, Development Strategies, Global RPM analysis, Uzbekistan",
+     "cited_by": 0,
+     "source_id": "10.54414/gveg2612",
+     "provenance": {
+      "cached": false,
+      "source": "crossref",
+      "is_sample": false,
+      "request_url": "https://api.crossref.org/works?query.bibliographic=foreign+direct+investment+policies+effectiveness+Uzbekistan&rows=8&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Cabstract%2Cis-referenced-by-count%2CURL%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:07.732161Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     2
+    ]
+   },
+   {
+    "n": 13,
+    "work": {
+     "doi": "10.15196/rs110404",
+     "url": "http://arxiv.org/abs/2212.13841v1",
+     "type": "preprint",
+     "year": 2022,
+     "title": "Motivations and locational factors of FDI in CIS countries: Empirical evidence from South Korean FDI in Kazakhstan, Russia, and Uzbekistan",
+     "venue": "Regional Statistics, Vol. 11. No. 4. 2021, 79_100;",
+     "authors": [
+      {
+       "name": "Han-Sol Lee",
+       "orcid": null
+      },
+      {
+       "name": "Sergey U. Chernikov",
+       "orcid": null
+      },
+      {
+       "name": "Szabolcs Nagy",
+       "orcid": null
+      }
+     ],
+     "abstract": "Considering the growing significance of Eurasian economic ties because of South Korea s New Northern Policy and Russia s New Eastern Policy, this study investigates the motivations and locational factors of South Korean foreign direct investment (FDI) in three countries in the Commonwealth of Independent States (CIS: Kazakhstan, Russia, and Uzbekistan) by employing panel analysis (pooled ordinary least squares (OLS), fixed effects, random effects) using data from 1993 to 2017. The results show the positive and significant coefficients of GDP, resource endowments, and inflation. Unlike conventional South Korean outward FDI, labour-seeking is not defined as a primary purpose. Exchange rates, political rights, and civil liberties are identified as insignificant. The authors conclude that South Korean FDI in Kazakhstan, Russia, and Uzbekistan is associated with market-seeking (particularly in Kazakhstan and Russia) and natural resource-seeking, especially the former. From a policy perspective, our empirical evidence suggests that these countries host governments could implement mechanisms to facilitate the movement of goods across regions and countries to increase the attractiveness of small local markets. The South Korean government could develop financial support and risk sharing programmes to enhance natural resource-seeking investments and mutual exchange programmes to overcome the red syndrome complex in South Korean society.",
+     "cited_by": null,
+     "source_id": "http://arxiv.org/abs/2212.13841v1",
+     "provenance": {
+      "cached": false,
+      "source": "arxiv",
+      "is_sample": false,
+      "request_url": "https://export.arxiv.org/api/query?search_query=%28all%3Aforeign+AND+all%3Adirect+AND+all%3Ainvestment+AND+all%3Apolicies+AND+all%3Aeffectiveness+AND+all%3AUzbekistan%29+AND+%28cat%3Aecon.%2A+OR+cat%3Aq-fin.%2A%29&max_results=8&sortBy=relevance",
+      "retrieved_at": "2026-12-20T05:23:10.160812Z"
+     },
+     "open_access_url": "https://arxiv.org/pdf/2212.13841v1"
+    },
+    "sub_questions": [
+     2
+    ]
+   },
+   {
+    "n": 14,
+    "work": {
+     "doi": "10.1093/law-iic/9780199983025.016.0001",
+     "url": "https://doi.org/10.1093/law-iic/9780199983025.016.0001",
+     "type": "book",
+     "year": 2013,
+     "title": "FDI trends in 2010–2011 and the challenge of investment policies for outward foreign direct investment",
+     "venue": "Investment Claims",
+     "authors": [
+      {
+       "name": "Economou Persephone",
+       "orcid": null
+      },
+      {
+       "name": "Karl P Sauvant",
+       "orcid": null
+      }
+     ],
+     "abstract": "This chapter begins with a brief discussion of the latest trends in foreign direct investment (FDI). It then turns to an analysis of policies related to outward foreign direct investment and discusses issues that relate to them. It argues that FDI flows have managed to sustain their recovery in the aftermath of the 2008 financial crisis, but considerable uncertainty about prospects over the next few years remains. Emerging markets have strengthened their position in the global FDI landscape in terms of both inward and outward investment. Outward FDI policies can play a vital role in creating an environment that allows domestic firms that have the capability to become multinational enterprises (MNEs) to invest overseas and strengthen their competitiveness. The challenge is to ensure that MNE efficiency and competitiveness gains from outward FDI translate into benefits for the home economies.",
+     "cited_by": 0,
+     "source_id": "10.1093/law-iic/9780199983025.016.0001",
+     "provenance": {
+      "cached": false,
+      "source": "crossref",
+      "is_sample": false,
+      "request_url": "https://api.crossref.org/works?query.bibliographic=foreign+direct+investment+policies+effectiveness+Uzbekistan&rows=8&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Cabstract%2Cis-referenced-by-count%2CURL%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:07.732161Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     2
+    ]
+   },
+   {
+    "n": 15,
+    "work": {
+     "doi": null,
+     "url": "https://semantjournals.org/index.php/AJMP/article/view/127",
+     "type": "article",
+     "year": 2024,
+     "title": "Impact OF Infrastructure Development on Regional Economic Growth in Uzbekistan",
+     "venue": "American Journal of Management Practice",
+     "authors": [
+      {
+       "name": "S. (Shoh-Jakhon) Khamdamov",
+       "orcid": null
+      }
+     ],
+     "abstract": "This paper examines the impact of infrastructure development on regional economic growth in Uzbekistan. As the country continues its transition towards a market-oriented economy, investments in infrastructure have become critical for enhancing productivity, facilitating trade, and promoting equitable economic development across regions. This study employs a mixed-methods approach, combining quantitative analysis of regional economic indicators with qualitative insights from stakeholders involved in infrastructure projects. The findings reveal a significant positive correlation between infrastructure investment and regional economic growth, with areas receiving substantial infrastructure improvements experiencing higher GDP growth rates and improved business environments. However, disparities in infrastructure development across regions highlight the need for targeted policies to address inequalities and ensure inclusive growth. The paper concludes with recommendations for policymakers to prioritize infrastructure investments in underserved areas, promote public-private partnerships, and enhance planning and management practices to optimize the benefits of infrastructure development for regional economic growth.",
+     "cited_by": 2,
+     "source_id": "https://openalex.org/W7161930076",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=regional+economic+development+investment+disparities+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:10.674900Z"
+     },
+     "open_access_url": "https://semantjournals.org/index.php/AJMP/article/download/127/105"
+    },
+    "sub_questions": [
+     3
+    ]
+   },
+   {
+    "n": 16,
+    "work": {
+     "doi": "10.60078/2026-vol4-iss2-pp394-396",
+     "url": "https://doi.org/10.60078/2026-vol4-iss2-pp394-396",
+     "type": "journal-article",
+     "year": 2026,
+     "title": "MEDICAL TOURISM AND REGIONAL ECONOMIC DEVELOPMENT IN UZBEKISTAN",
+     "venue": "Nashrlar",
+     "authors": [
+      {
+       "name": "Hao Xiaohui",
+       "orcid": null
+      }
+     ],
+     "abstract": "Medical tourism links healthcare with accommodation, transport, food services, tourism intermediation and other local activities. It can therefore generate demand beyond the clinic, but its contribution to regional development is conditional rather than automatic. Medical-tourism counts are sensitive to definitions, and international evidence also shows that output gains can be partly offset if scarce healthcare resources are diverted from residents",
+     "cited_by": 0,
+     "source_id": "10.60078/2026-vol4-iss2-pp394-396",
+     "provenance": {
+      "cached": false,
+      "source": "crossref",
+      "is_sample": false,
+      "request_url": "https://api.crossref.org/works?query.bibliographic=regional+economic+development+investment+disparities+Uzbekistan&rows=8&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Cabstract%2Cis-referenced-by-count%2CURL%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:10.592926Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     3
+    ]
+   },
+   {
+    "n": 17,
+    "work": {
+     "doi": "10.51699/economics.v39i6.2020",
+     "url": "https://doi.org/10.51699/economics.v39i6.2020",
+     "type": "article",
+     "year": 2026,
+     "title": "Investment Intensity and Household Income Disparities in Uzbekistan",
+     "venue": "Academic Journal of Digital Economics and Stability",
+     "authors": [
+      {
+       "name": "Орзу Давранов",
+       "orcid": "https://orcid.org/0009-0002-2460-0783"
+      }
+     ],
+     "abstract": "Capital formation is frequently treated as an indicator of territorial development, yet its geographic concentration and the income position of local residents do not necessarily coincide. Drawing on comparative regional statistics for Uzbekistan, this article investigates the coexistence of fixed-capital investment intensity, income disparities and changes in employment and poverty. In 2025, eight of 14 territorial units recorded investment-to-output ratios above the national reference while per-capita income remained below the national mean. Between 2023 and 2025, investment per resident increased in all 14 territories in nominal terms, but the relative income position deteriorated in 11. A further comparison of selected districts reveals pronounced within-region concentration of capital expenditure. The combined evidence distinguishes the location of capital spending, its scale relative to regional production and the extent to which economic gains are reflected in residents’ income. The results support differentiated interpretation of territorial investment indicators rather than mechanical allocation decisions based on capital intensity alone.",
+     "cited_by": 0,
+     "source_id": "https://openalex.org/W7251491187",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=regional+economic+development+investment+disparities+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:10.674900Z"
+     },
+     "open_access_url": "https://journal.academicjournal.online/index.php/economics/article/download/2020/1903"
+    },
+    "sub_questions": [
+     3
+    ]
+   },
+   {
+    "n": 18,
+    "work": {
+     "doi": "10.37547/ijmef/volume06issue05-04",
+     "url": "https://doi.org/10.37547/ijmef/volume06issue05-04",
+     "type": "journal-article",
+     "year": 2026,
+     "title": "Investment Attractiveness and Regional Development in Uzbekistan: The Case of Karakalpakstan",
+     "venue": "International Journal Of Management And Economics Fundamental",
+     "authors": [
+      {
+       "name": "Niyazov Saparmurat Spartakovich",
+       "orcid": null
+      }
+     ],
+     "abstract": "This article examines regional differentiation in fixed-asset investments financed through foreign direct investment and foreign loans in Uzbekistan, with particular attention to the Republic of Karakalpakstan. Using official regional statistics for 2020-2024 and 2021-2024, the study applies descriptive and comparative analysis based on growth dynamics, regional rankings, and case-focused interpretation. The findings show a substantial national increase in foreign-sourced fixed-asset investment, but also strong territorial concentration in a limited group of leading regions. Karakalpakstan recorded notable growth in per capita FDI in fixed assets and in the total volume of FDI- and loan-financed fixed-asset investment, with growth rates exceeding the national average in the later years. However, the region remained below the national average and far behind leading territories in absolute scale. The results indicate delayed and incomplete catch-up rather than full convergence. The article highlights the need to strengthen Karakalpakstan’s investment infrastructure, institutional support, project preparation capacity, and local absorptive conditions.",
+     "cited_by": 0,
+     "source_id": "10.37547/ijmef/volume06issue05-04",
+     "provenance": {
+      "cached": false,
+      "source": "crossref",
+      "is_sample": false,
+      "request_url": "https://api.crossref.org/works?query.bibliographic=regional+economic+development+investment+disparities+Uzbekistan&rows=8&select=DOI%2Ctitle%2Cauthor%2Cissued%2Ccontainer-title%2Cabstract%2Cis-referenced-by-count%2CURL%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:10.592926Z"
+     },
+     "open_access_url": null
+    },
+    "sub_questions": [
+     3
+    ]
+   },
+   {
+    "n": 19,
+    "work": {
+     "doi": null,
+     "url": "https://www.globalresearchnetwork.us/index.php/ajebm/article/view/3807",
+     "type": "article",
+     "year": 2025,
+     "title": "Regional Economic Growth Through Investment Policy: A Case Study of Uzbekistan",
+     "venue": "American Journal of Economics and Business Management",
+     "authors": [
+      {
+       "name": "Sarriev Kahraman Ramatullaevich",
+       "orcid": null
+      }
+     ],
+     "abstract": "Investment policy plays a crucial role in driving economic growth, particularly in countries undergoing structural transformation. Uzbekistan has embarked on extensive economic reforms since 2017, emphasizing investment-led regional development. However, the benefits of growth have remained unevenly distributed across its diverse territories. While national investment performance has improved, limited empirical research exists on the effectiveness of regional investment policy in reducing territorial disparities. This study aims to evaluate the role of regional investment policies in enhancing socio-economic development across Uzbek regions by analyzing investment trends and their impact on key economic indicators. Using econometric and comparative analyses of data from 2015 to 2023, the study finds a strong positive relationship between investment per capita and regional GDP growth. Regions such as Tashkent and Samarkand, which received substantial investment and exhibit better infrastructure and human capital indices, experienced higher growth. Conversely, areas like Karakalpakstan showed lower performance due to institutional and human capital constraints. The study integrates macroeconomic data, regional case studies, and regression modeling to produce evidence-based recommendations, highlighting the need for region-specific investment incentives and improved governance frameworks. Effective investment policy requires tailored approaches aligned with local capacities and needs. Policymakers are urged to prioritize digitalization, transparency, and targeted support to underdeveloped regions to ensure balanced and inclusive growth, reinforcing the strategic importance of localized planning in Uzbekistan’s economic trajectory.",
+     "cited_by": 1,
+     "source_id": "https://openalex.org/W7219387494",
+     "provenance": {
+      "cached": false,
+      "source": "openalex",
+      "is_sample": false,
+      "request_url": "https://api.openalex.org/works?search=regional+economic+development+investment+disparities+Uzbekistan&per_page=8&select=id%2Cdoi%2Cdisplay_name%2Cpublication_year%2Cauthorships%2Cprimary_location%2Cabstract_inverted_index%2Ccited_by_count%2Copen_access%2Ctype",
+      "retrieved_at": "2026-12-20T05:23:10.674900Z"
+     },
+     "open_access_url": "https://www.globalresearchnetwork.us/index.php/ajebm/article/download/3807/3327"
+    },
+    "sub_questions": [
+     3
+    ]
+   }
+  ],
+  "question": "O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?",
+  "searches": [
+   {
+    "new": 5,
+    "used": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "found": 15,
+    "question": "O'zbekistonda investorlarning kirib kelishi iqtisodiy o'sish (GDP) darajalarini qanday ta'sir qilmoqda?",
+    "search_text": "investment impact on economic growth Uzbekistan GDP",
+    "with_abstract": 13
+   },
+   {
+    "new": 5,
+    "used": [
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "found": 16,
+    "question": "Investitsiyalarning turli sektorlarga (masalan, sanoat, qishloq xo'jaligi) yo'naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etadi?",
+    "search_text": "sectoral investment distribution economic diversification Uzbekistan",
+    "with_abstract": 10
+   },
+   {
+    "new": 4,
+    "used": [
+     11,
+     12,
+     13,
+     9,
+     14
+    ],
+    "found": 14,
+    "question": "Investitsiyalarni jalb qilishdagi qaysi iqtisodiy siyosat choralari (masalan, soliq imtiyozlari) eng samarali natija beradi?",
+    "search_text": "foreign direct investment policies effectiveness Uzbekistan",
+    "with_abstract": 11
+   },
+   {
+    "new": 5,
+    "used": [
+     15,
+     16,
+     17,
+     18,
+     19
+    ],
+    "found": 16,
+    "question": "Investitsiyalarning geografik tarqalishi (hududiy farqlar) iqtisodiy taraqqiyotning muvozanatlanishiga qanday ta'sir qiladi?",
+    "search_text": "regional economic development investment disparities Uzbekistan",
+    "with_abstract": 10
+   }
+  ],
+  "warnings": [],
+  "sub_questions": [
+   {
+    "question": "O'zbekistonda investorlarning kirib kelishi iqtisodiy o'sish (GDP) darajalarini qanday ta'sir qilmoqda?",
+    "search_text": "investment impact on economic growth Uzbekistan GDP"
+   },
+   {
+    "question": "Investitsiyalarning turli sektorlarga (masalan, sanoat, qishloq xo'jaligi) yo'naltirilishi iqtisodiy rivojlanishning farqlanishini qanday namoyon etadi?",
+    "search_text": "sectoral investment distribution economic diversification Uzbekistan"
+   },
+   {
+    "question": "Investitsiyalarni jalb qilishdagi qaysi iqtisodiy siyosat choralari (masalan, soliq imtiyozlari) eng samarali natija beradi?",
+    "search_text": "foreign direct investment policies effectiveness Uzbekistan"
+   },
+   {
+    "question": "Investitsiyalarning geografik tarqalishi (hududiy farqlar) iqtisodiy taraqqiyotning muvozanatlanishiga qanday ta'sir qiladi?",
+    "search_text": "regional economic development investment disparities Uzbekistan"
+   }
+  ]
+ }
+}

@@ -369,19 +369,31 @@ def _highlight_pattern(tokens: list[str]) -> re.Pattern | None:
     return re.compile(rf"(?<![\d.,])(?:{alt})(?![\d])")
 
 
+_ITALIC = re.compile(r"(?<![*\w])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\w])")
+
+
 def _inline(p, text: str, highlight: re.Pattern | None) -> None:
+    """Runs for `**bold**`, `*italic*` and highlighted (unverified) numbers."""
     for i, chunk in enumerate(re.split(r"\*\*", text)):
         bold = i % 2 == 1
-        pos = 0
-        for m in highlight.finditer(chunk) if highlight else ():
-            if m.start() > pos:
-                p.add_run(chunk[pos : m.start()]).bold = bold
-            r = p.add_run(m.group(0))
-            r.bold = bold
-            r.font.highlight_color = WD_COLOR_INDEX.YELLOW
-            pos = m.end()
-        if pos < len(chunk):
-            p.add_run(chunk[pos:]).bold = bold
+        for j, piece in enumerate(_ITALIC.split(chunk)):  # odd indexes are the italic contents
+            italic = j % 2 == 1
+            pos = 0
+            for m in highlight.finditer(piece) if highlight else ():
+                if m.start() > pos:
+                    _run(p, piece[pos : m.start()], bold, italic)
+                _run(p, m.group(0), bold, italic).font.highlight_color = WD_COLOR_INDEX.YELLOW
+                pos = m.end()
+            if pos < len(piece):
+                _run(p, piece[pos:], bold, italic)
+
+
+def _run(p, text: str, bold: bool, italic: bool):
+    r = p.add_run(text)
+    r.bold = bold
+    if italic:
+        r.italic = True
+    return r
 
 
 def build_docx(data: ReportData) -> bytes:

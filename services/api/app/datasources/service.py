@@ -52,14 +52,22 @@ async def fetch_cached(
     key = cache_key("worldbank", code, {"c": sorted(countries), "y": [y1, y2]})
     factory = get_sessionmaker()
 
-    def read():
+    def read(allow_stale: bool = False):
         with factory() as db:
-            return get_payload(db, key)
+            return get_payload(db, key, allow_stale=allow_stale)
 
     hit = await asyncio.to_thread(read)
     if hit is not None:
         return _from_payload(*hit), True
-    data = await client.fetch(code, countries, y1, y2)
+    try:
+        data = await client.fetch(code, countries, y1, y2)
+    except WorldBankError as e:
+        # Stale-if-error: World Bank unreachable -> the last real response, with its original retrieval time.
+        if e.kind == "unavailable":
+            stale = await asyncio.to_thread(read, True)
+            if stale is not None:
+                return _from_payload(*stale), True
+        raise
 
     def write():
         with factory() as db:

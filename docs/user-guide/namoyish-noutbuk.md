@@ -1,0 +1,133 @@
+# Namoyish noutbukini tayyorlash (RTX 3060, lokal GPU)
+
+Bu hujjat 2027-01-17 namoyishi uchun noutbukni tayyorlash tartibini beradi. Stek lokal ishga tushadi
+(`docker compose up`); Ollama esa noutbukning o‘zida (konteynersiz) GPU bilan ishlaydi.
+
+> **Holat:** quyidagi qadamlar va `scripts/bench_llm.py` faqat GPU siz muhitda (CPU) sinalgan.
+> RTX 3060 dagi tezlik va GPU ulushi **sinalmagan** — ular siz skriptni noutbukda ishga tushirgandan
+> keyin ma’lum bo‘ladi. Natijani `docs/audit/logs/` ga saqlang.
+
+## 1. Talablar
+
+- NVIDIA drayveri o‘rnatilgan: `nvidia-smi` GPU nomini va xotirasini ko‘rsatishi kerak.
+  RTX 3060 Laptop da odatda 6 GB VRAM bo‘ladi.
+- Docker (Linux da Docker Engine + Compose, Windows da Docker Desktop + WSL2).
+- Ollama ning rasmiy o‘rnatuvchisi (<https://ollama.com/download>). Ollama `--profile ollama` konteyneri
+  orqali emas, noutbukning o‘zida ishlaydi: shunda GPU ni qo‘shimcha sozlamasiz ishlatadi.
+- Python 3 (skriptlar faqat standart kutubxonadan foydalanadi).
+
+## 2. Model va `.env`
+
+```bash
+ollama pull gemma4:e4b
+```
+
+`.env` (repozitoriyga joylanmaydi):
+
+```
+LLM_OLLAMA_BASE_URL=http://host.docker.internal:11434
+LLM_OLLAMA_MODEL=gemma4:e4b
+LLM_OLLAMA_MAX_CONTEXT=8192
+LLM_OLLAMA_THINK=off
+```
+
+Linux da Ollama faqat `127.0.0.1` ni tinglaydi, konteynerlar esa unga `host.docker.internal` orqali
+murojaat qiladi. Shuning uchun Ollama xizmatiga `OLLAMA_HOST=0.0.0.0:11434` beriladi
+(`sudo systemctl edit ollama` → `[Service]` ostida `Environment="OLLAMA_HOST=0.0.0.0:11434"`), so‘ng
+`sudo systemctl restart ollama`. Windows/macOS dagi Docker Desktop da bu kerak emas.
+
+Model nomi faqat `.env` da turadi (ADR-002, ADR-009) — boshqa modelga o‘tish uchun kodni o‘zgartirish
+shart emas.
+
+## 3. GPU va tezlikni o‘lchash (RTX 3060 noutbukda bajariladi)
+
+> **Muhim:** bu sinovni faqat NVIDIA GPU bor noutbukda o‘tkazing. Ishlab chiqish konteynerida GPU yo‘q;
+> u yerdagi o‘lchovlar (pastda) **GPU benchmarki emas** va RTX 3060 natijasi sifatida ishlatilmaydi.
+
+Repozitoriy ildizida, stek ishga tushirilgandan keyin (`docker compose up -d --build --wait`), quyidagi
+buyruqlarni ketma-ket bajaring. `SANA` o‘rniga sinov sanasini yozing (masalan `2027-01-10`).
+Windows (PowerShell) da `python3` o‘rniga `python`, `tee` o‘rniga `Tee-Object` ishlating.
+
+1. GPU va drayverni tekshirish:
+
+```bash
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+```
+
+2. Ollama versiyasi va model:
+
+```bash
+ollama --version
+```
+
+```bash
+ollama pull gemma4:e4b
+```
+
+3. Benchmark (sovuq start + har bir so‘rov 3 martadan; 10–20 daqiqa):
+
+```bash
+python3 scripts/bench_llm.py --runs 3 --out docs/audit/logs/SANA-rtx3060-bench.json | tee docs/audit/logs/SANA-rtx3060-bench.log
+```
+
+4. Model qayerda ishlayotganini Ollama’ning o‘zidan tekshirish (benchmarkdan darhol keyin, model hali yuklangan):
+
+```bash
+ollama ps | tee -a docs/audit/logs/SANA-rtx3060-bench.log
+```
+
+5. Namoyish ssenariylari GPU bilan (chuqur tadqiqot ham):
+
+```bash
+python3 scripts/demo_scenarios.py --expect-llm --render --deep | tee docs/audit/logs/SANA-rtx3060-demo.log
+```
+
+### Qabul mezonlari
+
+Bu jadval o‘lchangan natija emas — natijani shu mezonlar bilan solishtirasiz.
+
+| Tekshiruv | Qayerdan o‘qiladi | Mezon |
+|---|---|---|
+| GPU ko‘rinadi | 1-buyruq | `NVIDIA GeForce RTX 3060 ...` qatori, xotira ~6144 MiB |
+| Benchmark yakunlandi | 3-buyruq | chiqish kodi 0, «Xatolar» qatori yo‘q |
+| Model to‘liq GPU da | 3-buyruqdagi «Xotira … GPU da …%» va 4-buyruqdagi `PROCESSOR` | ≥ 99% va `100% GPU` |
+| nvidia-smi mustaqil tekshiruvi | 3-buyruqdagi «nvidia-smi:» qatori | band xotira model hajmiga yaqin; «topilmadi» bo‘lmasligi kerak |
+| Generatsiya tezligi | 3-buyruqdagi «Baho» qatori | ≥ 15 tok/s — tez; 6–15 — qoniqarli; < 6 — 4-bo‘limni bajaring |
+| Sovuq start | 3-buyruqdagi «Sovuq start» qatori | qiymatni yozib qo‘ying — namoyishdan oldin model shuncha vaqt oldin yuklanishi kerak (5-bo‘lim) |
+| Ssenariylar | 5-buyruq oxiri | `=== 1/1 passed ...`; WARN bo‘lsa, sababini logdan o‘qing |
+
+Model qisman GPU da bo‘lsa (masalan `ollama ps` da `35%/65% CPU/GPU`) — 4-bo‘limga o‘ting.
+Natija loglarini (`docs/audit/logs/SANA-rtx3060-*`) commit qiling: shundan keyingina GPU tezligi
+«sinalgan» deb hisoblanadi.
+
+### GPU siz muhitdagi o‘lchov (faqat solishtirish uchun, GPU benchmarki emas)
+
+Ishlab chiqish konteynerida (4 yadroli CPU, GPU yo‘q, `nvidia-smi` topilmadi) skript ikki o‘lchovda
+2.2–3.7 tok/s ko‘rsatdi; Ollama `/api/ps` bu muhitda ma’nosiz GPU ulushini (15%) qaytardi — shuning uchun
+skript `nvidia-smi` bilan alohida tekshiradi. Shu muhitda bitta chuqur tadqiqot 1543 s (≈ 26 daqiqa)
+davom etgan (`docs/audit/2026-12-19-stage5-verification.md`). RTX 3060 dagi natija hali **sinalmagan**.
+
+## 4. Model GPU ga to‘liq sig‘masa-sig‘masa
+
+`GPU da 100%` va `ollama ps` dagi `PROCESSOR` ustunida `100% GPU` bo‘lsa — hammasi joyida.
+Agar qisman (masalan `35%/65% CPU/GPU`) bo‘lsa, quyidagi tartibda sinab ko‘ring va har safar skriptni
+qayta ishga tushiring:
+
+1. Ollama xizmatiga kontekst xotirasini kichraytiruvchi sozlamalar:
+   `OLLAMA_FLASH_ATTENTION=1` va `OLLAMA_KV_CACHE_TYPE=q8_0` (2-bo‘limdagi kabi `Environment=` qatorlari),
+   so‘ng Ollama ni qayta ishga tushiring.
+2. `.env` da `LLM_OLLAMA_MAX_CONTEXT=6144` (uzun hujjat savollari uchun kontekst qisqaradi).
+3. Kichikroq model: `ollama pull qwen3.5:4b` va `.env` da `LLM_OLLAMA_MODEL=qwen3.5:4b`
+   (ADR-010 baholashida sifati pastroq edi — namoyish ssenariylarini qayta ishga tushirib tekshiring).
+
+`EMBEDDING_MODEL` yoqilgan bo‘lsa, embedding modeli ham shu GPU xotirasidan joy oladi; bu holda
+Ollama modellarni almashtirib yuklashi mumkin (birinchi so‘rov sekinlashadi).
+
+## 5. Namoyish kuni: modelni oldindan «isitish»
+
+Ollama modelni 5 daqiqa ishlatilmasa xotiradan chiqaradi; qayta yuklash sovuq start vaqtini oladi.
+
+- Namoyish oldidan Ollama xizmatiga `OLLAMA_KEEP_ALIVE=2h` bering (yoki `-1` — doimiy).
+- Boshlashdan 5 daqiqa oldin: `python3 scripts/bench_llm.py --warm --runs 1` — model yuklanadi va
+  tezlik yana bir bor tekshiriladi.
+- So‘ng `python3 scripts/smoke_test.py --expect-llm` — butun stek va model javobi tekshiriladi.

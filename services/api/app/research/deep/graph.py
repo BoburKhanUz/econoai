@@ -165,6 +165,10 @@ def problem_count(check: dict[str, Any]) -> int:
 
 
 _NOISE_LINE = re.compile(r"^\s*[*_\-\u2013\u2014\u2022]+\s*$")
+_ESCAPED = re.compile(r"\\([*_#`])")  # "\*1." -> "*1."
+_STAR_NUMBER = re.compile(r"^([ \t]*)\*(?=\d+[.)])", re.MULTILINE)  # "*1." (footnote) -> "1."
+_STAR_BULLET = re.compile(r"^([ \t]*)\*[ \t]+(?=\S)", re.MULTILINE)  # "* x" -> "- x"
+_ITALIC = re.compile(r"(?<![*\w])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\w])")  # *x* -> x (bold ** kept)
 _APOSTROPHES = re.compile("[\u02bb\u02bc\u2018\u2019'`]")
 _SENTENCE_END = re.compile(r"[.!?\u2026][\u00bb\u201d)\]]*(?=\s|$)")
 
@@ -185,8 +189,10 @@ def _is_title(line: str, heading: str) -> bool:
 
 
 def clean_text(text: str, heading: str = "") -> str:
-    """Strip code fences, a repeated title line and stray Markdown markers (a lone '*' or '---')."""
-    t = text.strip()
+    """Strip code fences, a repeated title line and stray Markdown (lone '*' or '---', escapes, *italic*)."""
+    t = _ESCAPED.sub(r"\1", text.strip())
+    t = _ITALIC.sub(r"\1", t)
+    t = _STAR_BULLET.sub(r"\1- ", _STAR_NUMBER.sub(r"\1", t))
     m = re.fullmatch(r"```[a-zA-Z]*\s*(.*?)\s*```", t, re.DOTALL)
     lines = [ln for ln in (m.group(1) if m else t).split("\n") if not _NOISE_LINE.match(ln)]
     while lines and not lines[0].strip():

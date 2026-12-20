@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/01-auth.spec.ts:8:5 › kirish: noto‘g‘ri parol o‘zbekcha xato, to‘g‘ri parol bilan kirish va chiqish (875ms)
+  ✓  2 [chromium] › e2e/02-navigation.spec.ts:39:5 › yon panel: uchta guruh va har bir sahifa xatosiz ochiladi (1.5s)
+  ✓  3 [chromium] › e2e/02-navigation.spec.ts:72:7 › telefon ekrani (390px) › asosiy sahifalarda gorizontal siljish yo‘q (4.5s)
+  ✓  4 [chromium] › e2e/02-navigation.spec.ts:84:7 › telefon ekrani (390px) › menyu tortmasi ochiladi va yopiladi (657ms)
+  ✓  5 [chromium] › e2e/03-analysis.spec.ts:24:5 › panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» kartasi (LLM kerak emas) (938ms)
+  ✓  6 [chromium] › e2e/04-methodology.spec.ts:6:5 › metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan (LLM kerak emas) (592ms)
+  ✓  7 [chromium] › e2e/05-search.spec.ts:13:5 › ilmiy qidiruv: haqiqiy API natijalari DOI va manba bilan (yoki manba javob bermadi holati) (765ms)
+  ✓  8 [chromium] › e2e/06-chat-llm.spec.ts:9:5 › AI suhbat: javob oqim bilan keladi va lokal model belgisi bilan tugaydi (32.6s)
+  ✓  9 [chromium] › e2e/07-deep-research.spec.ts:19:5 › chuqur tadqiqot: savol navbatga qo‘yiladi, holat belgisi bilan ro‘yxatda, so‘ng o‘chiriladi (493ms)
+
+  9 passed (46.1s)

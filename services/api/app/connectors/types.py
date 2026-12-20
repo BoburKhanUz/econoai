@@ -52,6 +52,7 @@ class SearchPage(BaseModel):
     works: list[Work] = Field(default_factory=list)
     detail: str | None = None  # human-readable reason when status != ok
     seconds: float | None = None
+    stale: bool = False  # served from an expired cache row because the live request failed
 
 
 class ConnectorError(Exception):

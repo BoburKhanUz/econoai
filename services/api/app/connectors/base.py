@@ -113,7 +113,7 @@ class HttpConnector:
         try:
             async with self.client() as c:
                 resp = await c.get(url, params={**params, **self.secret_params()})
-        except (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError) as e:
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError, httpx.ProxyError) as e:
             raise ConnectorError(self.source, "unavailable", type(e).__name__) from e
         except httpx.HTTPError as e:
             raise ConnectorError(self.source, "error", type(e).__name__) from e

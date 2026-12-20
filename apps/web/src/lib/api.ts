@@ -102,6 +102,8 @@ export interface SourceSummary {
   total: number | null;
   returned: number;
   cached: boolean;
+  /** expired cache shown because the live request failed (stale-if-error); `detail` says why */
+  stale?: boolean;
   seconds: number | null;
   detail: string | null;
 }

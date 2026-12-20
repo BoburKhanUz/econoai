@@ -79,6 +79,10 @@ def test_panel_matches_baltagi_grunfeld(grunfeld_df):
     assert res.summary["entities"] == 10 and res.summary["periods"] == 20 and res.n_obs == 200
     # Hausman: computed, valid range. (No published reference value is asserted here.)
     assert res.summary["hausman_df"] == 2 and 0 <= res.summary["hausman_p"] <= 1
+    # the FE/RE decision is made by the program and stated in a note (not left to the AI interpretation)
+    expected = "fe" if res.summary["hausman_p"] < 0.05 else "re"
+    assert res.summary["preferred_model"] == expected
+    assert any(n.startswith("Hausman testi p = ") and f"({expected.upper()})" in n for n in res.notes)
 
 
 def test_panel_time_effects_in_every_model(grunfeld_df):

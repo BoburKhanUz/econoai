@@ -50,6 +50,7 @@ def _panel_data(df: pd.DataFrame, p: PanelParams) -> tuple[pd.DataFrame, int]:
 
 
 TIME_PREFIX = "_vaqt_"
+HAUSMAN_ALPHA = 0.05  # FE vs RE decision (also used by the hypothesis verdict)
 
 
 def _exog(data: pd.DataFrame, p: PanelParams) -> pd.DataFrame:
@@ -168,8 +169,17 @@ def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
                     rows=[[clean_float(stat), hdf, clean_float(pval)]],
                 )
             )
+            fe_chosen = pval < HAUSMAN_ALPHA
+            summary["preferred_model"] = "fe" if fe_chosen else "re"
+            p_txt = f"{pval:.3e}" if pval != 0 and abs(pval) < 1e-3 else f"{pval:.4g}"
             notes.append(
-                "Hausman testi: p < 0.05 — fixed effects afzal; p ≥ 0.05 — random effects ham izchil."
+                f"Hausman testi p = {p_txt} "
+                + (
+                    "< 0.05 — asosiy model: fixed effects (FE)."
+                    if fe_chosen
+                    else "≥ 0.05 — asosiy model: random effects (RE)."
+                )
+                + " Xulosa shu modelga tayanadi; boshqa modellar faqat solishtirish uchun berilgan."
             )
     if summary["periods"] < 3:
         notes.append("Davrlar soni juda kam; panel natijalari ishonchsiz bo‘lishi mumkin.")

@@ -55,7 +55,11 @@ function WorkCard({
             {t.sourceNames[s] ?? s}
           </span>
         ))}
-        {work.provenance.cached && <span className="badge">{t.cached}</span>}
+        {work.provenance.cached && (
+          <span className="badge" title={t.retrievedAt(new Date(work.provenance.retrieved_at).toLocaleString("uz"))}>
+            {t.cached}
+          </span>
+        )}
         {work.doi ? (
           <a className="small" href={`https://doi.org/${work.doi}`} target="_blank" rel="noreferrer noopener" data-testid="doi">
             doi:{work.doi}
@@ -306,7 +310,7 @@ export function SearchApp() {
               <span key={s.source} className="source-chip" title={s.detail ?? undefined} data-testid={`source-${s.source}`}>
                 <span className={`dot dot-${stateClass(s.status)}`} aria-hidden="true" /> {t.sourceNames[s.source]}:{" "}
                 {t.sourceStates[s.status] ?? s.status}
-                {"returned" in s && s.status === "ok" && ` (${s.returned}${s.cached ? `, ${t.cached}` : ""})`}
+                {"returned" in s && s.status === "ok" && ` (${s.returned}${s.stale ? `, ${t.staleCache}` : s.cached ? `, ${t.cached}` : ""})`}
               </span>
             ))}
           </div>

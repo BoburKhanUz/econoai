@@ -1,0 +1,11 @@
+# 2026-12-20 bench_llm.py in the development container: 4-core CPU, NO GPU (nvidia-smi not found).
+# NOT a GPU benchmark; kept only for comparison. Command: python3 scripts/bench_llm.py --runs 1 --warm
+Ollama 0.40.24 · model gemma4:e4b · num_ctx 8192 · think off
+Xotira: 0.62 GB, shundan GPU da 0.09 GB (15%) — qisman GPU da
+nvidia-smi: nvidia-smi topilmadi (NVIDIA drayveri o‘rnatilmagan yoki PATH da yo‘q) — GPU ulushi raqamlari ishonchli emas
+  qisqa: generatsiya 2.19 tok/s, prompt 131.11 tok/s, 81 token javob 37.32 s (mediana, 1/1 urinish)
+  sharh: generatsiya 3.69 tok/s, prompt 130.39 tok/s, 182 token javob 66.7 s (mediana, 1/1 urinish)
+  bolim: generatsiya 3.14 tok/s, prompt 90.89 tok/s, 700 token javob 389.21 s (mediana, 1/1 urinish)
+Baho: eng sekin generatsiya 2.19 tok/s — sekin — kichikroq model yoki GPU sozlamasini tekshiring
+
+[exited with code 0]

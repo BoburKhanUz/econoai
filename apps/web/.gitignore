@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# playwright e2e (e2e/README.md): reports, traces and the temporary user's session cookie
+/test-results/
+/playwright-report/
+/blob-report/
+/e2e/.auth/

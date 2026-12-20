@@ -1,0 +1,42 @@
+# 2026-12-20 offline check: api container with a dead HTTP(S) proxy (127.0.0.1:9), cache rows expired by 2 days
+# warm_cache.py (online, before):
+#   OK    search 'money supply inflation': 28 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=ok/kesh, scopus=not_configured)
+#   OK    crossref: 10/10 DOI cached
+#   OK    search 'regional investment economic growth Uzbekistan': 20 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=rate_limited, scopus=not_configured)
+#           10.5281/zenodo.6772169: crossref: bad_request
+#           10.5281/zenodo.23097232: crossref: bad_request
+#           10.5281/zenodo.23339263: crossref: bad_request
+#           10.5281/zenodo.24826924: crossref: bad_request
+#           10.5281/zenodo.24597406: crossref: bad_request
+#   OK    crossref: 5/10 DOI cached, 5 not registered at Crossref (search metadata is used)
+#   OK    topics 'regional investment economic growth Uzbekistan': stages ['trend', 'works', 'write']
+#   OK    temporary user and its library removed (cache kept)
+#   RESULT: cache warmed
+SEARCH 'money supply inflation': HTTP 200, 28 works, 0.2 s
+   openalex          status=ok              cached=True  stale=True  returned=10  Jonli so‘rov bajarilmadi (unavailable: ConnectError); oxirgi saqlangan haqiqiy javob ko‘rsatildi.
+   crossref          status=ok              cached=True  stale=True  returned=10  Jonli so‘rov bajarilmadi (unavailable: ConnectError); oxirgi saqlangan haqiqiy javob ko‘rsatildi.
+   semantic_scholar  status=not_configured  cached=False stale=False returned=0  SEMANTIC_SCHOLAR_API_KEY o‘rnatilmagan (kalitsiz umumiy limit deyarli har doim 429 qaytaradi)
+   arxiv             status=ok              cached=True  stale=True  returned=10  Jonli so‘rov bajarilmadi (unavailable: ConnectError); oxirgi saqlangan haqiqiy javob ko‘rsatildi.
+   scopus            status=not_configured  cached=False stale=False returned=0  Scopus API kaliti yo‘q (kutubxona orqali institutsional ruxsat kerak)
+   first work: 'Money Supply, Inflation and Capital Accumulation in Nigeria' doi=None prov={'source': 'openalex', 'retrieved_at': '2026-12-19T15:40:10.858318Z', 'cached': True, 'is_sample': False}
+SEARCH 'regional investment economic growth Uzbekistan': HTTP 200, 20 works, 3.0 s
+   openalex          status=ok              cached=True  stale=True  returned=10  Jonli so‘rov bajarilmadi (unavailable: ConnectError); oxirgi saqlangan haqiqiy javob ko‘rsatildi.
+   crossref          status=ok              cached=True  stale=True  returned=10  Jonli so‘rov bajarilmadi (unavailable: ConnectError); oxirgi saqlangan haqiqiy javob ko‘rsatildi.
+   semantic_scholar  status=not_configured  cached=False stale=False returned=0  SEMANTIC_SCHOLAR_API_KEY o‘rnatilmagan (kalitsiz umumiy limit deyarli har doim 429 qaytaradi)
+   arxiv             status=unavailable     cached=False stale=False returned=0  ConnectError
+   scopus            status=not_configured  cached=False stale=False returned=0  Scopus API kaliti yo‘q (kutubxona orqali institutsional ruxsat kerak)
+   first work: 'Regional investment potential and economic growth in Uzbekis' doi=10.5281/zenodo.6772169 prov={'source': 'openalex', 'retrieved_at': '2026-12-20T03:49:49.945783Z', 'cached': True, 'is_sample': False}
+SEARCH 'query never cached before xyz': HTTP 200, 0 works, 3.0 s
+   openalex          status=unavailable     cached=False stale=False returned=0  ConnectError
+   crossref          status=unavailable     cached=False stale=False returned=0  ConnectError
+   semantic_scholar  status=not_configured  cached=False stale=False returned=0  SEMANTIC_SCHOLAR_API_KEY o‘rnatilmagan (kalitsiz umumiy limit deyarli har doim 429 qaytaradi)
+   arxiv             status=unavailable     cached=False stale=False returned=0  ConnectError
+   scopus            status=not_configured  cached=False stale=False returned=0  Scopus API kaliti yo‘q (kutubxona orqali institutsional ruxsat kerak)
+LIBRARY DOI 10.4135/cqresrre1969022600: HTTP 201 meta={'source': 'crossref', 'cached': True, 'retrieved_at': '2026-12-19T15:42:44.177630+00:00', 'basis': 'crossref_doi'}
+LIBRARY uncached DOI: HTTP 503 {'detail': 'Crossref hozir javob bermayapti. Keyinroq urinib ko‘ring.'}
+TOPICS query: {"search_text": "regional investment economic growth Uzbekistan", "scopus_query": "", "year_from": 2016, "llm": null}
+TOPICS stage trend
+TOPICS stage works
+TOPICS meta: {"trend": {"years": [{"year": 2016, "count": 2, "partial": false}, {"year": 2017, "count": 5, "partial": false}, {"year": 2018, "count": 1, "partial": false}, {"year": 2019, "count": 1, "partial": false}, {"year": 2020, "count": 5, "partial": false}, {"year": 2021, "count": 6, "partial": false}, {"y
+TOPICS stage write
+cleanup: True
