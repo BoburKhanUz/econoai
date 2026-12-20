@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     # Empty = off (docker-compose.yml sets a path inside the worker container).
     worker_alive_file: str = ""
 
+    # JSON request bodies (file uploads have UPLOAD_MAX_MB); larger requests get 413 before parsing.
+    request_max_body_mb: int = 10
+
     # --- Auth ---
     auth_cookie_name: str = "econoai_session"
     auth_cookie_secure: bool = Field(default=False, description="true on a server behind HTTPS")

@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 
 from app import __version__
@@ -18,15 +20,28 @@ from app.api import (
 )
 from app.core.config import get_settings
 from app.core.csrf import CSRFOriginMiddleware
+from app.core.limits import BodySizeLimitMiddleware
 from app.core.logging import setup_logging
 from app.core.request_id import RequestIdMiddleware
 
+log = logging.getLogger("econoai.api")
+
 
 def create_app() -> FastAPI:
-    setup_logging(get_settings().log_level)
+    settings = get_settings()
+    setup_logging(settings.log_level)
+    server = settings.app_env == "server"
+    if server and not settings.auth_cookie_secure:
+        log.warning("APP_ENV=server without AUTH_COOKIE_SECURE=true: the session cookie can travel over HTTP")
     app = FastAPI(
-        title="EconoAI API", version=__version__, docs_url="/api/docs", openapi_url="/api/openapi.json"
+        title="EconoAI API",
+        version=__version__,
+        # The API description is not published on a server (it maps every endpoint for an attacker).
+        docs_url=None if server else "/api/docs",
+        openapi_url=None if server else "/api/openapi.json",
+        redoc_url=None,
     )
+    app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(CSRFOriginMiddleware)
     app.add_middleware(RequestIdMiddleware)  # outermost: every response and log line gets the id
     app.include_router(health.router)
