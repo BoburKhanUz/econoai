@@ -22,11 +22,12 @@ from typing import Any
 
 from app.analysis import runs
 from app.analysis.numbers import check_numbers
+from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
 from app.analysis.tools import TOOLS
 from app.analysis.types import AnalysisResult, result_numbers
 from app.chat import prompts as chat_prompts
 from app.chat.sse import sse_event
-from app.datasets.service import get_owned
+from app.datasets.service import get_owned, load_frame
 from app.db.models import AnalysisRun, Dataset
 from app.db.session import get_sessionmaker
 from app.llm.complete import complete
@@ -51,6 +52,8 @@ Vositalar:
 
 Ma’lumotlar to‘plami: «{title}», {rows} qator. Ustunlar (nom: tur, bo‘sh qiymatlar soni):
 {columns}
+{structure}
+Nomi ln_ yoki log_ bilan boshlanadigan ustun allaqachon logarifmlangan: unga log_y=true qo‘ymang.
 
 Javobni FAQAT bitta JSON obyekt sifatida yozing, boshqa matnsiz:
 {{"tool": "<vosita nomi>", "params": {{...}}}}
@@ -113,9 +116,12 @@ def tool_signatures() -> str:
     return "\n".join(lines)
 
 
-def plan_messages(ds: Dataset, question: str) -> list[Message]:
+def plan_messages(ds: Dataset, question: str, structure: Structure | None = None) -> list[Message]:
     cols = "\n".join(f"- {c['name']}: {c['type']}, {c.get('missing', 0)}" for c in ds.columns)
-    system = PLAN_PROMPT.format(tools=tool_signatures(), title=ds.title, rows=ds.rows, columns=cols)
+    hint = describe_uz(structure) if structure else ""
+    system = PLAN_PROMPT.format(
+        tools=tool_signatures(), title=ds.title, rows=ds.rows, columns=cols, structure=hint
+    )
     return [Message("system", system), Message("user", f"Savol: {question}")]
 
 
@@ -186,6 +192,49 @@ def validate_plan(plan: dict[str, Any], ds: Dataset) -> tuple[str, dict[str, Any
             f"Bunday ustun yo‘q: {', '.join(missing)}. Mavjud ustunlar: {', '.join(sorted(names))}."
         )
     return str(tool), clean, corrections
+
+
+def adjust_plan(
+    tool: str, params: dict[str, Any], structure: Structure | None
+) -> tuple[str, dict[str, Any], list[str]]:
+    """Deterministic fixes of a validated LLM plan, each reported to the user (P0-2 findings D1–D3).
+
+    D1: no log_y on a column that is already a logarithm (ln_/log_) — that would be log(log(y)).
+    D2: a forecast without a time column gets the dataset's unique time column (else periods are 1, 2, 3…).
+    D3: OLS on panel data becomes the panel tool (model «compare» still reports pooled OLS next to FE/RE).
+    """
+    params = dict(params)
+    notes: list[str] = []
+    s = structure or Structure()
+    if tool == "ols" and params.get("log_y") and is_log_column(str(params.get("y", ""))):
+        params["log_y"] = False
+        notes.append(f"«{params['y']}» allaqachon logarifm — log(y) qo‘llanmadi")
+    if tool == "forecast" and not params.get("time") and s.series:
+        params["time"] = s.time
+        notes.append(f"vaqt ustuni «{s.time}» qo‘yildi")
+    if (
+        tool == "ols"
+        and s.panel
+        and not params.get("log_y")
+        and s.entity not in [params.get("y"), *params.get("x", [])]
+        and s.time not in [params.get("y"), *params.get("x", [])]
+    ):
+        tool = "panel"
+        panel = {"y": params["y"], "x": params["x"], "entity": s.entity, "time": s.time, "model": "compare"}
+        params = runs.validate_params("panel", panel)
+        notes.append(
+            f"panel ma’lumot (obyekt «{s.entity}», vaqt «{s.time}»): OLS o‘rniga panel regressiya "
+            "(pooled OLS, FE va RE taqqoslanadi)"
+        )
+    return tool, params, notes
+
+
+def _frame_structure(ds: Dataset) -> Structure:
+    try:
+        return detect_structure(load_frame(ds), ds.columns)
+    except Exception:  # a hint only: planning works without it
+        log.warning("dataset structure detection failed", exc_info=True)
+        return Structure()
 
 
 def _round(v: Any) -> Any:
@@ -317,9 +366,11 @@ def _no_provider(e: NoProviderAvailable, manual_hint: bool) -> str:
     return _error(code, message)
 
 
-async def _plan(runtime: LLMRuntime, p: Prepared, ds: Dataset) -> tuple[str | None, dict | None, dict]:
+async def _plan(
+    runtime: LLMRuntime, p: Prepared, ds: Dataset, structure: Structure | None = None
+) -> tuple[str | None, dict | None, dict]:
     """LLM plan with one repair round. Returns (tool, params, info); tool None = not applicable."""
-    messages = plan_messages(ds, p.question or "")
+    messages = plan_messages(ds, p.question or "", structure)
     info: dict[str, Any] = {"attempts": 0}
     last_error = ""
     for _ in range(2):
@@ -341,6 +392,9 @@ async def _plan(runtime: LLMRuntime, p: Prepared, ds: Dataset) -> tuple[str | No
             tool, params, corrections = validate_plan(plan, ds)
             if corrections:
                 info["column_corrections"] = corrections
+            tool, params, adjustments = adjust_plan(tool, params, structure)
+            if adjustments:
+                info["adjustments"] = adjustments
             return tool, params, info
         except PlanError as e:
             last_error = str(e)
@@ -431,7 +485,8 @@ async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
     tool, params, info = p.tool, p.params, {"source": "user"}
     if tool is None:
         try:
-            tool, params, plan_info = await _plan(runtime, p, ds)
+            structure = await asyncio.to_thread(_frame_structure, ds)
+            tool, params, plan_info = await _plan(runtime, p, ds, structure)
         except NoProviderAvailable as e:
             yield _no_provider(e, manual_hint=True)
             return
