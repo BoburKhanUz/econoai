@@ -183,3 +183,23 @@ def test_exact_duplicate_rows_are_reported_not_removed():
     p = parse_table(b"yil;v\n2020;1,5\n2020;1,5\n2021;2,5\n", "x.csv")
     assert len(p.frame) == 3
     assert any("1 ta qator boshqa qatorning aynan takrori" in r for r in p.report)
+
+
+def test_xlsx_numeric_columns_with_empty_cells_stay_numeric():
+    # Regression: a float column with one empty Excel cell was typed "text" and stored "nan" strings.
+    data = xlsx_bytes(
+        {
+            "S": [
+                ["yil", "yaim", "aholi"],
+                [2020, 1.5, 100],
+                [2021, None, 101],
+                [2022, 3.5, None],
+                [2023, 4.5, 103],
+            ]
+        }
+    )
+    p = parse_table(data, "f.xlsx")
+    assert info(p, "yaim").type == "numeric" and info(p, "yaim").missing == 1
+    assert info(p, "aholi").type == "integer" and info(p, "aholi").missing == 1
+    assert p.frame["yaim"].tolist()[0] == 1.5 and pd.isna(p.frame["yaim"][1])
+    assert pd.isna(p.frame["aholi"][2]) and p.frame["aholi"][3] == 103

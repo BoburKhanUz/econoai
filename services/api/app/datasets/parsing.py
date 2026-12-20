@@ -194,7 +194,12 @@ def _to_number(v: str, dec: str) -> float | None:
 
 def _infer(name: str, original: str, raw: pd.Series) -> tuple[pd.Series, ColumnInfo]:
     """raw: object series (strings, numbers, datetimes from Excel, or None)."""
-    filled = raw.map(lambda v: None if v is None or (isinstance(v, float) and np.isnan(v)) else v)
+    # Built as an object Series on purpose: Series.map() re-infers the dtype, so an Excel column of floats
+    # with one empty cell came back as float64 with NaN (not None); NaN then counted as a filled cell and
+    # the whole column was typed "text" with "nan" strings.
+    filled = pd.Series(
+        [None if v is None or (isinstance(v, float) and np.isnan(v)) else v for v in raw], dtype=object
+    )
     strs = filled.map(lambda v: None if v is None else (v if isinstance(v, str) else None))
     nonempty_mask = filled.map(lambda v: v is not None and not (isinstance(v, str) and _is_na(v)))
     n_nonempty = int(nonempty_mask.sum())
