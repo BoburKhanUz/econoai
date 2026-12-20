@@ -75,6 +75,11 @@ sozlamasiga qarab o‘zi yoqiladi.
 3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
+   - Vosita tanlashni tekshiring. Real model sinovida (`docs/audit/2026-12-20-p0-ai-planning-real.md`)
+     oddiy savollarda (korrelyatsiya, tavsif, OLS, prognoz) vosita to‘g‘ri tanlandi. Panel ma’lumotida esa AI
+     OLS ni tanladi.
+   - Panel va prognoz uchun vositani qo‘lda sozlab hisoblang, so‘ng natija kartasidagi **AI sharhi** tugmasini
+     bosing.
 
 ## 5. Kutubxona, sharh va hisobot (`Kutubxona va hisobotlar`)
 
