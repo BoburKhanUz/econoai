@@ -9,6 +9,14 @@ from pydantic import BaseModel, Field
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.stats.stattools import durbin_watson
 
+from app.analysis.diagnostics import (
+    CONDITION_THRESHOLD,
+    breusch_pagan,
+    condition_number,
+    diagnostics_table,
+    jarque_bera_row,
+    p_text,
+)
 from app.analysis.frame import complete_rows, numeric_frame
 from app.analysis.types import AnalysisError, AnalysisResult, Table, clean_float
 
@@ -45,6 +53,14 @@ def ols(df: pd.DataFrame, p: OLSParams) -> AnalysisResult:
         raise AnalysisError("Bog‘liq o‘zgaruvchi (y) mustaqil o‘zgaruvchilar ro‘yxatida bo‘lmasligi kerak.")
     data, dropped = complete_rows(numeric_frame(df, [p.y, *p.x]), min_obs=len(p.x) + 3)
     y = data[p.y]
+    if np.ptp(y.to_numpy()) == 0:
+        raise AnalysisError(f"«{p.y}» o‘zgarmas (barcha qiymatlari bir xil) — regressiya qilib bo‘lmaydi.")
+    constant_x = [c for c in p.x if np.ptp(data[c].to_numpy()) == 0]
+    if constant_x and p.constant:
+        raise AnalysisError(
+            f"O‘zgarmas (bir xil qiymatli) ustun: {', '.join(constant_x)}. "
+            "U konstanta bilan to‘liq kollinear — uni olib tashlang."
+        )
     if p.log_y:
         if (y <= 0).any():
             raise AnalysisError("log(y) uchun y ning barcha qiymatlari musbat bo‘lishi kerak.")
@@ -63,13 +79,45 @@ def ols(df: pd.DataFrame, p: OLSParams) -> AnalysisResult:
     notes = []
     if p.robust != "none":
         notes.append(f"Standart xatolar geteroskedastiklikka chidamli ({p.robust}).")
+    tables = [table]
+    resid = np.asarray(res.resid, dtype="float64")
+    bp = breusch_pagan(resid, sm.add_constant(data[p.x], has_constant="add").to_numpy())
+    jb = jarque_bera_row(resid)
+    diag = diagnostics_table([bp, jb])
+    if diag is not None:
+        tables.append(diag)
+    if bp is not None and bp[3] < 0.05:
+        notes.append(
+            f"Breusch–Pagan testi geteroskedastiklikni ko‘rsatdi (p = {p_text(bp[3])}). "
+            + (
+                f"Standart xatolar robust ({p.robust}), shuning uchun p-qiymatlar bunga chidamli."
+                if p.robust != "none"
+                else "Oddiy standart xatolar va p-qiymatlar ishonchsiz: "
+                "robust (HC1 yoki HC3) variantni tanlang."
+            )
+        )
+    if jb is not None and jb[3] < 0.05:
+        notes.append(
+            f"Qoldiqlar normal taqsimlanmagan (Jarque–Bera p = {p_text(jb[3])}). "
+            "Katta tanlamada bu jiddiy emas; kichik tanlamada t va F testlarining p-qiymatlari taxminiy."
+        )
+    cond = None
     if len(p.x) > 1:
         Xv = X.to_numpy()
         start = 1 if p.constant else 0
         vifs = {p.x[i - start]: variance_inflation_factor(Xv, i) for i in range(start, Xv.shape[1])}
+        tables.append(
+            Table(name="vif", columns=["term", "vif"], rows=[[k, clean_float(v)] for k, v in vifs.items()])
+        )
         high = [f"{k} ({v:.1f})" for k, v in vifs.items() if np.isfinite(v) and v > 10]
         if high:
             notes.append("Multikollinearlik ehtimoli yuqori (VIF > 10): " + ", ".join(high) + ".")
+        cond = condition_number(data[p.x].to_numpy(dtype="float64"))
+        if cond is not None and cond > CONDITION_THRESHOLD:
+            notes.append(
+                f"Shart soni (condition number, standartlashtirilgan regressorlar) = {cond:.1f} > 30: "
+                "regressorlar orasida kuchli chiziqli bog‘liqlik bor."
+            )
     dw = float(durbin_watson(res.resid))
     if dw < 1.5 or dw > 2.5:
         notes.append(
@@ -90,9 +138,10 @@ def ols(df: pd.DataFrame, p: OLSParams) -> AnalysisResult:
             "aic": clean_float(res.aic),
             "bic": clean_float(res.bic),
             "durbin_watson": clean_float(dw),
+            **({"condition_number": cond} if cond is not None else {}),
             "cov_type": p.robust,
         },
-        tables=[table],
+        tables=tables,
         notes=notes,
         n_obs=int(res.nobs),
         dropped_rows=dropped,
