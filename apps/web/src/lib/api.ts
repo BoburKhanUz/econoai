@@ -429,7 +429,8 @@ export const api = {
     return request<DocumentInfo>(`/api/documents?${q}`, {
       method: "POST",
       body: file,
-      headers: { "content-type": "application/pdf" },
+      // The server detects PDF or DOCX from the content, not from this header.
+      headers: { "content-type": file.type || "application/octet-stream" },
     });
   },
   updateDocument: (id: string, patch: { title?: string; confidential?: boolean }) =>

@@ -231,7 +231,7 @@ export function DocumentsApp() {
               <input
                 ref={fileRef}
                 type="file"
-                accept="application/pdf,.pdf"
+                accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
                 disabled={uploading}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
@@ -272,7 +272,7 @@ export function DocumentsApp() {
                       {[
                         d.filename,
                         formatSize(d.size_bytes),
-                        d.pages !== null && t.pages(d.pages),
+                        !!d.pages && t.pages(d.pages),
                         d.chunks !== null && t.chunks(d.chunks),
                         d.status === "ready" && !d.embedding_model && t.noEmbeddings,
                       ]
