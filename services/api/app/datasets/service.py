@@ -136,10 +136,10 @@ def store_upload(
     )
 
 
-def load_frame(ds: Dataset) -> pd.DataFrame:
+def load_frame(ds: Dataset, nrows: int | None = None) -> pd.DataFrame:
     types = {c["name"]: c["type"] for c in ds.columns}
     dtypes = {n: "string" for n, t in types.items() if t == "text"}
-    frame = pd.read_csv(ds.data_path, dtype=dtypes, keep_default_na=True)
+    frame = pd.read_csv(ds.data_path, dtype=dtypes, keep_default_na=True, nrows=nrows)
     for n, t in types.items():
         if t == "datetime":
             frame[n] = pd.to_datetime(frame[n], errors="coerce")
@@ -174,7 +174,7 @@ def dataset_out(ds: Dataset) -> dict[str, Any]:
 
 
 def preview(ds: Dataset, n: int = PREVIEW_ROWS) -> list[list[Any]]:
-    head = load_frame(ds).head(n)
+    head = load_frame(ds, nrows=n)  # not the whole file: GET /datasets/{id} calls this every time
     rows = []
     for rec in head.itertuples(index=False):
         out = []
