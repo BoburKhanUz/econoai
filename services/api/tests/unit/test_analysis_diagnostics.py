@@ -277,3 +277,33 @@ def test_new_diagnostic_numbers_pass_the_ai_number_check(longley, drifting):
     text = f"Ljung–Box Q = {lb[1]:.2f} (p = {lb[3]:.3f}); RMSE {hold[2]:.2f}, MAPE {hold[3]:.1f}%."
     assert check_numbers(text, result_numbers(fc), fc.notes).unverified == []
     assert check_numbers("Q = 123.45", result_numbers(fc), fc.notes).unverified == ["123.45"]
+
+
+@pytest.mark.parametrize("hc", ["HC1", "HC3"])
+def test_robust_inference_uses_t_distribution_like_stata(longley, hc):
+    """HC p-values and 95% intervals from t(n − k) (Stata `regress, vce(robust)`, R `coeftest(vcovHC)`).
+
+    Hand sandwich: (X'X)⁻¹ X' diag(w·e²) X (X'X)⁻¹ with HC1 w = n/(n−k), HC3 w = 1/(1−h)². Before the fix the
+    p-values came from the normal distribution — smaller than the reference on this 16-row sample.
+    """
+    xs = ["GNPDEFL", "UNEMP", "ARMED"]
+    res = run_tool("ols", longley, {"y": "TOTEMP", "x": xs, "robust": hc})
+    e, X = _ols_resid(longley, "TOTEMP", xs)
+    n, k = X.shape
+    xtx_inv = np.linalg.inv(X.T @ X)
+    if hc == "HC1":
+        w = np.full(n, n / (n - k))
+    else:
+        h = np.einsum("ij,jk,ik->i", X, xtx_inv, X)
+        w = 1 / (1 - h) ** 2
+    cov = xtx_inv @ (X.T * (w * e**2)) @ X @ xtx_inv
+    beta = xtx_inv @ X.T @ longley["TOTEMP"].to_numpy()
+    se = np.sqrt(np.diag(cov))
+    tq = stats.t.ppf(0.975, n - k)
+    rows = res.tables[0].rows
+    assert res.tables[0].columns[3] == "t"
+    for row, b, s in zip(rows, beta, se, strict=True):
+        assert row[1] == pytest.approx(b, rel=1e-7) and row[2] == pytest.approx(s, rel=1e-7)
+        assert row[4] == pytest.approx(2 * stats.t.sf(abs(b / s), n - k), rel=1e-6)
+        assert row[5] == pytest.approx(b - tq * s, rel=1e-7) and row[6] == pytest.approx(b + tq * s, rel=1e-7)
+        assert row[4] > 2 * stats.norm.sf(abs(b / s))  # the old normal-based p-value was too small

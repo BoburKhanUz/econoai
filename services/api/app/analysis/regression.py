@@ -74,7 +74,9 @@ def ols(df: pd.DataFrame, p: OLSParams) -> AnalysisResult:
             "Ulardan birini olib tashlang."
         )
     model = sm.OLS(y, X)
-    res = model.fit(cov_type=p.robust) if p.robust != "none" else model.fit()
+    # use_t: robust p-values and intervals from t(n − k), as Stata `regress, vce(robust)` and R `coeftest`;
+    # statsmodels would otherwise use the normal distribution (too small p-values in short samples).
+    res = model.fit(cov_type=p.robust, use_t=True) if p.robust != "none" else model.fit()
     table = coef_table(res.params, res.bse, res.tvalues, res.pvalues, res.conf_int(alpha=0.05))
     notes = []
     if p.robust != "none":
