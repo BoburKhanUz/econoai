@@ -80,9 +80,13 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
    - koeffitsiyent bog‘liqlik sifatida talqin qilinishi kerak, sabab-oqibat deb emas — sharhni shu jihatdan
      ko‘zdan kechiring.
 
-   > **Muhim:** bu savolni «AI tahlil yordamchisi»ga erkin yozmang. Real model sinovida (P0-2,
-   > `docs/audit/2026-12-20-p0-ai-planning-real.md`) AI bu savol uchun 3/3 holatda panel o‘rniga OLS ni tanladi.
-   > Qo‘lda hisoblangan panel + «AI sharhi» yo‘li esa 4/4 marta o‘tdi, barcha raqamlar tasdiqlandi.
+   > **Muhim:** namoyishda panelni qo‘lda sozlang. Real model sinovida (P0-2,
+   > `docs/audit/2026-12-20-p0-ai-planning-real.md`) qo‘lda hisoblangan panel + «AI sharhi» yo‘li 4/4 marta
+   > o‘tdi, barcha raqamlar tasdiqlandi.
+   > «AI tahlil yordamchisi»ga erkin savolda AI hali ham OLS ni tanlaydi. Dastur buni panel regressiyaga
+   > almashtiradi va reja ostida «reja tuzatildi» belgisi bilan ko‘rsatadi (3/3). Lekin AI o‘zgaruvchilarni
+   > boshqacha tanlaydi (`ln_Investitsiya` va `Mehnat_ulushi` o‘rniga `Investitsiya_aholi_boshiga`) va vaqt
+   > effektlarisiz hisoblaydi. Shuning uchun natija yuqoridagi sozlamadan farq qiladi.
 4. `demo/data/respublika_2010_2025.xlsx` ni yuklang. **Prognoz (ARIMA/ETS)** vositasini tanlang:
    - qiymat — `YHM_aholi_boshiga`;
    - vaqt — `Yil`;

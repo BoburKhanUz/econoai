@@ -48,7 +48,8 @@ try:
                 verdict = "PASS"
             counts[verdict] += 1
             params = json.dumps(plan.get("params") if plan else None, ensure_ascii=False)
-            extra = {k: plan.get(k) for k in ("attempts", "corrections", "model", "reason") if plan and plan.get(k)}
+            keys = ("attempts", "column_corrections", "adjustments", "model", "reason")
+            extra = {k: plan.get(k) for k in keys if plan and plan.get(k)}
             print(
                 f"  {verdict}  Q{qi} [{dk}] {dt:5.0f} s  tool={tool} expected={sorted(map(str, expected))} "
                 f"params={params} {json.dumps(extra, ensure_ascii=False)}",

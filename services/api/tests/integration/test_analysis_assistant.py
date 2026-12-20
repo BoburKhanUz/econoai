@@ -6,6 +6,7 @@ number in its text that is not in the computed result is flagged and stored as u
 
 import json
 import re
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -263,3 +264,52 @@ def test_validation_and_ownership(env):
     run = c1.post("/api/analysis/runs", json={"dataset_id": ds, "tool": "describe", "params": {}}).json()
     assert c2.post(f"/api/analysis/runs/{run['id']}/interpret", json={}).status_code == 404
     assert re.match(r"^\d+$", str(run["id"]))
+
+
+DEMO = Path(__file__).resolve().parents[4] / "demo" / "data"
+
+
+def upload(c, name: str) -> str:
+    r = c.post(
+        "/api/datasets",
+        params={"filename": name},
+        content=(DEMO / name).read_bytes(),
+        headers={"content-type": "application/octet-stream"},
+    )
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def test_real_model_mistakes_are_corrected_and_reported(env):
+    """The exact plans the real model produced on the demo data in P0-2
+    (docs/audit/2026-12-20-p0-ai-planning-real.md): OLS with log_y on ln_YHM for the panel question,
+    and a forecast without a time column."""
+    plans = iter(
+        [
+            '{"tool": "ols", "params": {"y": "ln_YHM", "x": ["Investitsiya_aholi_boshiga"], "log_y": true}}',
+            '{"tool": "forecast", "params": {"value": "YHM_aholi_boshiga", "time": null, "horizon": 3}}',
+        ]
+    )
+    prompts = []
+
+    def respond(messages):
+        if "rejalashtiruvchisisiz" in messages[0].content:
+            prompts.append(messages[0].content)
+            return next(plans)
+        return "Sharh."
+
+    c = client(FakeProvider("ollama", "local", respond=respond))
+    status, events = ask(c, dataset_id=upload(c, "hududlar_panel_2010_2025.xlsx"), question="Ta’sir?")
+    plan = by_kind(events)["plan"][0]
+    assert "obyekt ustuni «Hudud» (14 ta), vaqt ustuni «Yil» (16 davr)" in prompts[0]
+    assert plan["tool"] == "panel" and plan["params"]["entity"] == "Hudud" and plan["params"]["time"] == "Yil"
+    assert "log_y" not in plan["params"] and len(plan["adjustments"]) == 2
+    summary = by_kind(events)["result"][0]["run"]["result"]["summary"]
+    assert summary["entities"] == 14 and "hausman_p" in summary
+
+    status, events = ask(c, dataset_id=upload(c, "respublika_2010_2025.xlsx"), question="Prognoz?")
+    plan = by_kind(events)["plan"][0]
+    assert "vaqt qatori, vaqt ustuni «Yil» (16 davr)" in prompts[1]
+    assert plan["params"]["time"] == "Yil" and plan["adjustments"] == ["vaqt ustuni «Yil» qo‘yildi"]
+    periods = [r[0] for r in by_kind(events)["result"][0]["run"]["result"]["tables"][0]["rows"]]
+    assert periods == [2026, 2027, 2028]

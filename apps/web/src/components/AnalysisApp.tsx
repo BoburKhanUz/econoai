@@ -409,6 +409,11 @@ export function AnalysisApp() {
                           {t.corrected}: {c}
                         </span>
                       ))}
+                      {(ask.plan.adjustments ?? []).map((a) => (
+                        <span key={a} className="badge" data-testid="plan-adjustment">
+                          {t.adjusted}: {a}
+                        </span>
+                      ))}
                     </p>
                   )}
                   {ask.error && (

@@ -69,7 +69,7 @@ shuning uchun matnning qolgan qismi bu yerda baholanmaydi.
 4. Namoyishda «AI tahlil yordamchisi»ga erkin savol **ko‘rsatilmaydi**. Ko‘rsatilsa, faqat oddiy savol bilan
    (masalan, korrelyatsiya) va natija oldindan tekshirilgan bo‘lishi kerak.
 
-## 4. Topilgan nuqsonlar (tuzatilmagan — alohida tasdiq bilan)
+## 4. Topilgan nuqsonlar (tuzatildi — §6 ga qarang)
 
 | # | Nuqson | Joy | Taklif (deterministik, LLM ga bog‘liq emas) |
 |---|---|---|---|
@@ -87,3 +87,44 @@ boshqacha bo‘lishi mumkin — u yerda ham `probes/p0_ai_planning.py` ni ishlat
 - Sharh matnining to‘liq sifati (logda qisqartirilgan).
 - Veb brauzer orqali qo‘lda bosish: B yo‘li veb tugma yuboradigan aynan shu so‘rov bilan sinaldi (body `{}`),
   lekin brauzerda emas. Brauzer e2e (Playwright) natija kartasini tekshiradi, «AI sharhi» tugmasini esa bosmaydi.
+
+## 6. Tuzatishdan keyin (2026-12-20, `feature/plan-validation`)
+
+Foydalanuvchi tasdig‘i bilan D1–D3 tuzatildi. Hammasi deterministik, LLM ga bog‘liq emas:
+- `app/analysis/structure.py` — vaqt ustunini va panel ma’lumotida obyekt ustunini aniqlaydi, faqat nomzod
+  bitta va bir ma’noli bo‘lsa;
+- `assistant.adjust_plan` — tasdiqlangan rejani tuzatadi; har bir tuzatish `plan` hodisasida `adjustments`
+  maydoni bilan qaytadi va UI da «reja tuzatildi» belgisi bilan ko‘rsatiladi;
+- rejalovchi promptiga ma’lumot tuzilmasi va logarifm ustunlari haqida ishora qo‘shildi.
+
+| Nuqson | Tuzatish |
+|---|---|
+| D1 | `ln_`/`log_` ustunga `log_y` qo‘llanmaydi |
+| D2 | `time` bo‘sh va ma’lumot vaqt qatori bo‘lsa, yagona vaqt ustuni qo‘yiladi |
+| D3 | Panel ma’lumotida `ols` → `panel` (`model: compare`, ya’ni pooled OLS ham FE/RE yonida chiqadi). Almashtirish qilinmaydigan holatlar: `log_y` daraja o‘zgaruvchisiga so‘ralgan bo‘lsa (panel vositasida `log_y` yo‘q) yoki obyekt/vaqt ustuni regressor bo‘lsa |
+
+**Testlar (real bajarilgan):**
+- `tests/unit/test_analysis_structure.py` — 16 ta test;
+- integratsiya testi `test_real_model_mistakes_are_corrected_and_reported` — real model P0-2 da bergan aynan
+  o‘sha rejalarni demo fayllarda qayta o‘ynaydi;
+- backend jami: 440 passed;
+- mutatsiya tekshiruvi: `adjust_plan` o‘chirilsa, 4 ta test yiqiladi.
+
+**Real model bilan qayta sinov** — o‘sha skript va o‘sha mezonlar, 6 savol × 3, log
+[`logs/2026-12-20-p0-ai-planning-real-fix-b46c40b.log`](logs/2026-12-20-p0-ai-planning-real-fix-b46c40b.log).
+Natija: **PASS 15 · WARN 3 · FAIL 0** (oldin 13 · 5 · 0).
+
+| Savol | Oldin | Keyin | Nima o‘zgardi |
+|---|---|---|---|
+| Q1 panel | WARN ×3 (`ols`, log(log)) | PASS ×3 (`panel`) | AI hali ham `ols` tanlaydi (bir marta `log_y: true` bilan). D3 (va bir marta D1) uni tuzatdi; tuzatish rejada ko‘rsatilgan |
+| Q2 prognoz | PASS ×3, lekin «17-yil» | PASS ×3, 2026–2028 | AI `time: "Yil"` ni o‘zi yozdi (prompt ishorasi). D2 ishga tushmadi |
+| Q3 korrelyatsiya | PASS ×3 | PASS ×3 | — |
+| Q4 tavsif | PASS ×1, WARN ×2 | WARN ×3 | O‘sha `179144.0` (o‘rtacha 179144.25 ni noto‘g‘ri aniqlikda yozish). D1–D3 ga aloqasi yo‘q, tekshiruvchi to‘g‘ri belgilaydi. **Tuzatilmagan** |
+| Q5 OLS | PASS ×3 | PASS ×3 | Bu safar AI `ln_YHM` ga `log_y: true` qo‘ydi (oldin qo‘ymagan edi) — D1 uni 3/3 tuzatdi |
+| Q6 ob-havo | PASS ×3 | PASS ×3 | — |
+
+**Cheklovlar:**
+- AI panel savoliga o‘zi `panel` ni tanlamaydi; to‘g‘ri natija dastur tuzatishi hisobiga.
+- Avtomatik panel vaqt effektlarisiz va AI tanlagan o‘zgaruvchilar bilan hisoblanadi. Namoyishda 2-senariy
+  qo‘lda sozlangan panel bilan qoladi.
+- GPU va boshqa modellar bilan sinalmagan.

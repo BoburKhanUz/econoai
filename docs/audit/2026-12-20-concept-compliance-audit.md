@@ -383,7 +383,8 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
 - Rollar va admin boshqaruvi; backup.
 - Bulut modellari (OpenAI, Anthropic); Semantic Scholar; Scopus natijalari.
 - Skan PDF (OCR).
-- Tahlilda vositani AI o‘zi tanlashi (ayniqsa panel va prognoz) — P0-2 da to‘liq o‘tmadi; o‘rniga qo‘lda vosita + «AI sharhi».
+- Tahlilda vositani AI o‘zi tanlashi — panel savolida AI hali ham OLS tanlaydi, dastur esa uni panelga almashtiradi
+  (P0-2 tuzatishidan keyin). Namoyishda qo‘lda sozlangan panel + «AI sharhi» ishlatiladi.
 - GPU tezligi haqidagi har qanday raqam — noutbukda o‘lchanmaguncha.
 
 ---

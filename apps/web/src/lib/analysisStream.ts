@@ -15,6 +15,8 @@ export type AnalysisEvent =
       provider?: string;
       model?: string;
       column_corrections?: string[];
+      /** deterministic fixes of the AI plan (e.g. log of a log, missing time column, OLS on panel data) */
+      adjustments?: string[];
       reason?: string;
     }
   | { type: "result"; run: AnalysisRun }
