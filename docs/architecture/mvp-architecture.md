@@ -8,7 +8,10 @@
 > **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
 > RTX 3060 dagi tezlik va bulutli API bilan solishtirish **hali o‘lchanmagan**.
 
-## 0. Joriy holat (5-bosqich, `feature/research`)
+## 0. Joriy holat (6-bosqich yakunlangan, `develop`, 2026-12-20)
+
+Sinov natijalari: `docs/audit/2026-12-20-stage6-acceptance.md` (loglar `docs/audit/logs/`). Hamma haqiqiy model
+sinovlari **faqat CPU** da (`gemma4:e4b`); RTX 3060 noutbukda hali sinalmagan.
 
 | Qism | Holat |
 |---|---|
@@ -22,7 +25,7 @@
 | O‘zbekcha SSE chat, tarix PostgreSQL da, web UI | ✅ amalga oshirilgan |
 | Compose profili `ollama` (CPU) | ✅ amalga oshirilgan (CI da kichik model bilan) |
 | Compose profillari `search`, `server` (Caddy) | ⏳ rejalashtirilgan, hali yo‘q |
-| Model tanlovi | 🟡 Spike 5 (CPU): taklif `gemma4:e4b` + `bge-m3` (ADR-010); GPU tekshiruvi kutilmoqda; model `.env` da beriladi |
+| Model tanlovi | 🟡 Spike 5 (CPU): taklif `gemma4:e4b` + `bge-m3` (ADR-010); GPU tekshiruvi kutilmoqda (`scripts/bench_llm.py` tayyor, noutbukda bajarilmagan); model `.env` da beriladi |
 | Connectorlar: OpenAlex, Crossref, arXiv (kalitsiz), Postgres kesh, DOI bo‘yicha birlashtirish (ADR-011) | ✅ amalga oshirilgan (real API testlari: `pytest -m live`) |
 | Semantic Scholar | 🟡 kod bor, kalit bilan sinalmagan (kalitsiz 429) |
 | Scopus | 🟡 faqat holat (`not_configured`); qidiruv kalit va obuna tasdiqlangach |
@@ -40,14 +43,17 @@
 | DOCX hisobot: jadval, grafik (PNG), AI sharhi, bibliografiya (ADR-014) | ✅ amalga oshirilgan; LibreOffice da tekshirilgan (CI `reports`), MS Word da sinalmagan |
 | AI adabiyotlar sharhi: tanlangan manbalar annotatsiyasi → [n] iqtiboslar → tekshiruv | ✅ amalga oshirilgan (oddiy funksiya, LangGraph emas); `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU, ~15 daqiqa) |
 | Web: `/reports` (kutubxona, sharh, hisobot) | ✅ amalga oshirilgan |
-| Namoyish: 3 senariy skripti, o‘zbekcha qo‘llanma | ✅ amalga oshirilgan (`scripts/demo_scenarios.py`, `docs/user-guide/`) |
-| Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi. OpenAlex dan ma’lumot olish jonli tekshirilgan; mavzu matni lokal `gemma4:e4b` bilan namoyishda 2 marta yozilgan va tekshiruvdan o‘tgan |
-| Metodologiya (A5) va gipotezalar (A6): usullar katalogi (Crossref da tekshirilgan DOI), LLM faqat id/ustun tanlaydi, H0/H1 va parametrlar kodda | ✅ amalga oshirilgan; katalogdagi 4 usul EconoAI da hisoblanmaydi (birlik ildiz, kointegratsiya, VAR/Granger, DiD) — UI da shunday ko‘rsatiladi. Compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
+| Namoyish: 4 ssenariy skripti, o‘zbekcha qo‘llanma, noutbuk va namoyish kuni ro‘yxatlari | ✅ amalga oshirilgan (`scripts/demo_scenarios.py`, `docs/user-guide/`) |
+| Mavzu yordamchisi (A1): OpenAlex yillik nashrlar soni (`group_by`, joriy yil «to‘liq emas»), eng ko‘p iqtibos olgan ishlar → [n] iqtibosli 3–5 mavzu → tekshiruv | ✅ amalga oshirilgan; o‘sish foizi kodda hisoblanadi. OpenAlex dan ma’lumot olish jonli tekshirilgan; mavzu matni lokal `gemma4:e4b` (CPU) bilan 2026-12-20 dagi ikki qabul sinovida 6 marta (2×3) yozilgan va har safar tekshiruvdan o‘tgan |
+| Metodologiya (A5) va gipotezalar (A6): usullar katalogi (Crossref da tekshirilgan DOI), LLM faqat id/ustun tanlaydi, H0/H1 va parametrlar kodda | ✅ amalga oshirilgan; katalogdagi 4 usul EconoAI da hisoblanmaydi (birlik ildiz, kointegratsiya, VAR/Granger, DiD) — UI da shunday ko‘rsatiladi. Compose stekida `gemma4:e4b` (CPU) bilan namoyish 4-ssenariysida 6 marta o‘tgan |
 | Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan (AI ishtirok etmaydi); compose stekidagi smoke sinovida tekshirilgan; panel testida vaqt effektlari ixtiyoriy (`time_effects`, veb UI da tugma yo‘q) |
-| Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan; compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
-| Chuqur tadqiqot (Deep Research): LangGraph grafi (`app/research/deep/`), `research_runs` (migratsiya `0008`), worker vazifasi `deep_research`, DOCX bo‘lim turi `research` (ADR-016) | ✅ amalga oshirilgan; soxta LLM bilan testlangan, lokal `gemma4:e4b` (CPU) bilan namoyishda 2 marta ishlagan. Web tab («Chuqur tadqiqot») faqat mock bilan sinalgan |
-| Web: `/research` — «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar», «Chuqur tadqiqot» tablari | ✅ amalga oshirilgan (PR #8, #9). Chuqur tadqiqot backend’i haqiqiy lokal model bilan namoyish ssenariysi 4 da sinalgan; tabning brauzer e2e testi — 6-bosqichda |
-| Namoyish 4-senariysi «Tadqiqot yordamchisi» (`--deep` bilan chuqur tadqiqot ham) | 🟡 compose stekida lokal `gemma4:e4b` bilan 2 marta o‘tgan (ikkinchisida 1 ogohlantirish); qabul mezoni (3 marta ketma-ket) hali bajarilmagan |
+| Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan; `gemma4:e4b` (CPU) bilan 6 marta: birinchi qabul sinovida 1 marta tekshiruv ogohlantirishi (son yozuvi, iqtibossiz xatboshi), PR #11 tuzatishlaridan keyin 3/3 toza |
+| Chuqur tadqiqot (Deep Research): LangGraph grafi (`app/research/deep/`), `research_runs` (migratsiya `0008`), worker vazifasi `deep_research`, DOCX bo‘lim turi `research` (ADR-016) | ✅ amalga oshirilgan; soxta LLM bilan testlangan; lokal `gemma4:e4b` (CPU) bilan 6 marta yakunlangan: birinchi qabul sinovida 2 marta qismlar tekshiruvdan o‘tmagan, PR #11 dan keyin 3/3 `ok`. Model birinchi qoralamada hali ham 1–2 qismda qoidani buzadi, revise raundi tuzatadi |
+| Web: `/research` — «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar», «Chuqur tadqiqot» tablari | ✅ amalga oshirilgan (PR #8, #9). Chuqur tadqiqot backend’i haqiqiy lokal model bilan namoyish ssenariysi 4 da sinalgan; tabning brauzer e2e testi navbatga qo‘yish va o‘chirishni tekshiradi (natija kutilmaydi) |
+| Namoyish 4-senariysi «Tadqiqot yordamchisi» (`--deep` bilan chuqur tadqiqot ham) | ✅ qabul mezoni (3 marta ketma-ket) bajarilgan: PR #11 dan keyin 3/3, 0 ogohlantirish, 0 xato (`docs/audit/logs/2026-12-20-warnfix-demo-x3-b3f4c45.log`); avvalgi sinovda 3/3 o‘tgan, 3 ogohlantirish bilan. Faqat CPU |
+| Brauzer e2e: Playwright, 9 test — kirish, navigatsiya, tahlil, metodologiya, qidiruv, AI suhbat, chuqur tadqiqot (ADR-017) | ✅ amalga oshirilgan; CI compose e2e joblarida va lokal stekda 9/9 |
+| Oflayn namoyish: connector keshi stale-if-error (30 kun, natijada «keshdan» belgisi va olingan sana), `scripts/warm_cache.py`, `docs/user-guide/namoyish-kuni.md` | ✅ amalga oshirilgan; tarmoq uzilganda keshdan javob berish sandboxda tekshirilgan (`logs/2026-12-20-offline-check.log`); noutbukda Wi‑Fi o‘chirilgan holat sinalmagan |
+| Hausman bo‘yicha `preferred_model` (FE/RE), sharh va tavsiyalar shu modelga tayanadi | ✅ amalga oshirilgan (6-bosqich) |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
 
@@ -401,7 +407,7 @@ Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
 | integration | API + Postgres + worker (docker) | ha |
 | golden | ekonometrik natijalar etalon bilan | ha |
 | live | haqiqiy OpenAlex/Crossref/Scopus/LLM | yo‘q (qo‘lda, kalit bilan) |
-| e2e | 3 ta namoyish senariysi (Playwright) | 4-bosqichda |
+| e2e | Playwright, 9 test (ADR-017); to‘liq namoyish ssenariylari — `scripts/demo_scenarios.py` | ha (compose e2e); demo skripti qo‘lda, haqiqiy model bilan |
 | uz-eval | 30 ta o‘zbekcha savol, model solishtirish | qo‘lda |
 
 ## 15. Ochiq savollar holati
