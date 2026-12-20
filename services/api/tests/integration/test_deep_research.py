@@ -331,6 +331,7 @@ def test_research_section_in_docx_report(make_client, openalex, session):
     ]
     body = "\n".join(texts)
     assert "AI yaratgan chuqur tadqiqot" in body and "Barcha qismlar tekshirildi" in body
+    assert "Model: ollama / ollama-model (lokal)" in body  # which model wrote the AI text
     # APA: [n] markers become (Author, year); every source is in the reference list
     section = texts[texts.index(h2[1]) + 1]
     assert "[" not in section and "(Karimov1, 2019)" in section

@@ -289,6 +289,7 @@ def _research_block(
         parts=parts,
         ok=all(p.check["ok"] for p in parts),
         warnings=list(result.get("warnings") or []),
+        llm=[x for x in result.get("llm") or [] if isinstance(x, dict)],
     )
 
 
