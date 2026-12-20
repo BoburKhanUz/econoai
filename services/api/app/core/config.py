@@ -24,8 +24,14 @@ class Settings(BaseSettings):
         description="SQLAlchemy URL; psycopg 3 driver",
     )
     worker_poll_seconds: float = 1.0
+    # A running job whose lock is older than this is taken for abandoned (its worker died). A live
+    # worker refreshes the lock every WORKER_HEARTBEAT_SECONDS, also during long jobs.
     worker_stale_job_seconds: int = 600
+    worker_heartbeat_seconds: float = 10.0
     worker_heartbeat_fresh_seconds: int = 30
+    # Touched after every successful heartbeat; the compose healthcheck reads its age (no DB call).
+    # Empty = off (docker-compose.yml sets a path inside the worker container).
+    worker_alive_file: str = ""
 
     # --- Auth ---
     auth_cookie_name: str = "econoai_session"
