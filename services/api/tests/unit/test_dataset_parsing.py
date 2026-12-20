@@ -113,3 +113,132 @@ def test_xlsx_typed_cells_and_sheet_choice():
 def test_parse_errors_are_uzbek(data, name, msg):
     with pytest.raises(DatasetParseError, match=msg):
         parse_table(data, name)
+
+
+def test_semicolon_wins_when_header_has_a_comma_and_values_use_decimal_commas():
+    # Both "," and ";" split every line into 2 fields; csv.Sniffer used to pick "," (wrong columns).
+    data = "Йил;ЯИМ, млрд сўм\n2020;580 203,2\n2021;734 587,7\n".encode()
+    p = parse_table(data, "yaim.csv")
+    assert list(p.frame.columns) == ["Йил", "ЯИМ, млрд сўм"]
+    assert p.frame["ЯИМ, млрд сўм"].tolist() == [580203.2, 734587.7]
+
+
+def test_comma_and_tab_files_still_detected():
+    assert list(parse_table(b"a,b\n1.5,2\n2.5,3\n", "x.csv").frame.columns) == ["a", "b"]
+    p = parse_table(b"a\tb\n1,5\t2\n2,5\t3\n", "x.tsv")
+    assert p.frame["a"].tolist() == [1.5, 2.5]
+
+
+def test_csv_title_above_table_and_notes_below_are_reported_not_parsed():
+    data = (
+        "Ялпи ички маҳсулот (жорий нархларда)\n"
+        "\n"
+        "Йил;ЯИМ;Аҳоли\n"
+        "2020;580 203,2;34 558,9\n"
+        "2021;734 587,7;35 271,3\n"
+        "Izoh: 2021 yil ma’lumoti dastlabki\n"
+    ).encode()
+    p = parse_table(data, "siat.csv")  # rows of different length used to raise a pandas C error
+    assert list(p.frame.columns) == ["Йил", "ЯИМ", "Аҳоли"]
+    assert p.frame["Йил"].tolist() == [2020, 2021] and p.frame["Аҳоли"].tolist() == [34558.9, 35271.3]
+    assert any("sarlavhasi" in r and "Ялпи ички маҳсулот" in r for r in p.report)
+    assert any("izoh qatori" in r and "dastlabki" in r for r in p.report)
+
+
+def test_single_cell_header_row_is_not_mistaken_for_a_title():
+    p = parse_table(b"yil;\n2020;5\n2021;6\n", "x.csv")
+    assert list(p.frame.columns) == ["yil", "ustun_2"] and p.frame["yil"].tolist() == [2020, 2021]
+    assert not any("sarlavhasi" in r for r in p.report)
+
+
+def test_data_row_with_only_a_name_is_kept():
+    p = parse_table(b"Hudud;2020;2021\nAndijon;1,5;2,5\nNavoiy;;\n", "x.csv")
+    assert p.frame["Hudud"].tolist() == ["Andijon", "Navoiy"]
+    assert not any("izoh qatori" in r for r in p.report)
+
+
+def test_siat_like_wide_xlsx_with_title_and_footnote():
+    data = xlsx_bytes(
+        {
+            "Sheet": [
+                ["Doimiy aholi soni (jami), ming kishi"],
+                [None],
+                ["Code", "Hudud", 2019, 2020, 2021],
+                [1700, "O‘zbekiston Respublikasi", 33255.5, 33905.2, 34558.9],
+                [1703, "Andijon viloyati", 3127.7, 3188.7, 3253.5],
+                [None],
+                ["Izoh: 2021 yil dastlabki ma'lumot"],
+            ]
+        }
+    )
+    p = parse_table(data, "siat.xlsx")
+    assert list(p.frame.columns) == ["Code", "Hudud", "2019", "2020", "2021"]
+    assert p.frame["2021"].tolist() == [34558.9, 3253.5] and info(p, "2019").type == "numeric"
+    joined = "\n".join(p.report)
+    assert "Doimiy aholi soni" in joined and "izoh qatori" in joined
+    assert "keng formatda" in joined and "2019–2021" in joined
+
+
+def test_exact_duplicate_rows_are_reported_not_removed():
+    p = parse_table(b"yil;v\n2020;1,5\n2020;1,5\n2021;2,5\n", "x.csv")
+    assert len(p.frame) == 3
+    assert any("1 ta qator boshqa qatorning aynan takrori" in r for r in p.report)
+
+
+SIAT_WIDE = [
+    ["Doimiy aholi soni (jami), ming kishi"],
+    ["Code", "Hudud", 2019, 2020, 2021],
+    [1700, "O‘zbekiston Respublikasi", 33255.5, 33905.2, 34558.9],
+    [1703, "Andijon viloyati", 3127.7, None, 3253.5],
+]
+
+
+def test_to_long_moves_values_without_changing_them():
+    from app.datasets.parsing import to_long
+
+    p = to_long(parse_table(xlsx_bytes({"Sheet": SIAT_WIDE}), "siat.xlsx"))
+    assert list(p.frame.columns) == ["Code", "Hudud", "Yil", "Qiymat"]
+    assert p.frame[["Code", "Yil"]].values.tolist() == [
+        [1700, 2019],
+        [1700, 2020],
+        [1700, 2021],
+        [1703, 2019],
+        [1703, 2020],
+        [1703, 2021],
+    ]
+    assert p.frame["Qiymat"].tolist()[:3] == [33255.5, 33905.2, 34558.9]
+    assert pd.isna(p.frame["Qiymat"][4]) and info(p, "Qiymat").missing == 1  # not filled
+    assert info(p, "Yil").type == "integer" and p.frame["Yil"].dtype == "int64"
+    assert p.report[0] == "6 ta qator, 4 ta ustun (uzun format)."
+    joined = "\n".join(p.report)
+    assert "uzun formatga o‘tkazildi" in joined and "1 ta bo‘sh katak" in joined
+    assert "Doimiy aholi soni" in joined and "keng formatda" not in joined
+
+
+def test_to_long_refuses_tables_without_numeric_year_columns():
+    from app.datasets.parsing import to_long
+
+    with pytest.raises(DatasetParseError, match="kamida 2 ta yil"):
+        to_long(parse_table(b"yil;v\n2020;1\n2021;2\n", "x.csv"))
+    with pytest.raises(DatasetParseError, match="son emas"):
+        to_long(parse_table(b"Hudud;2020;2021\nA;bor;yo'q\nB;bor;bor\n", "x.csv"))
+
+
+def test_xlsx_numeric_columns_with_empty_cells_stay_numeric():
+    # Regression: a float column with one empty Excel cell was typed "text" and stored "nan" strings.
+    data = xlsx_bytes(
+        {
+            "S": [
+                ["yil", "yaim", "aholi"],
+                [2020, 1.5, 100],
+                [2021, None, 101],
+                [2022, 3.5, None],
+                [2023, 4.5, 103],
+            ]
+        }
+    )
+    p = parse_table(data, "f.xlsx")
+    assert info(p, "yaim").type == "numeric" and info(p, "yaim").missing == 1
+    assert info(p, "aholi").type == "integer" and info(p, "aholi").missing == 1
+    assert p.frame["yaim"].tolist()[0] == 1.5 and pd.isna(p.frame["yaim"][1])
+    assert pd.isna(p.frame["aholi"][2]) and p.frame["aholi"][3] == 103

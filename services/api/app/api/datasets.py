@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -47,6 +48,9 @@ async def upload(
     title: Annotated[str, Query(max_length=300)] = "",
     sheet: Annotated[str, Query(max_length=200)] = "",
     confidential: bool = False,
+    long_format: Annotated[
+        bool, Query(description="years-as-columns table (SIAT export) -> one row per object and year")
+    ] = False,
 ) -> Any:
     limit = get_settings().upload_max_mb * 1024 * 1024
     too_big = DatasetError(413, f"Fayl juda katta (ko‘pi bilan {get_settings().upload_max_mb} MB).")
@@ -59,7 +63,10 @@ async def upload(
         if len(data) > limit:
             return _err(too_big)
     try:
-        ds = service.store_upload(
+        # Parsing a large table takes seconds (CPU-bound pandas); off the event loop so other
+        # requests (SSE progress, health checks) are not frozen meanwhile.
+        ds = await run_in_threadpool(
+            service.store_upload,
             db,
             user.id,
             bytes(data),
@@ -67,10 +74,11 @@ async def upload(
             title=unquote(title),
             sheet=unquote(sheet),
             confidential=confidential,
+            long_format=long_format,
         )
     except DatasetError as e:
         return _err(e)
-    return {**service.dataset_out(ds), "preview": service.preview(ds)}
+    return {**service.dataset_out(ds), "preview": await run_in_threadpool(service.preview, ds)}
 
 
 @router.post("/worldbank", status_code=201)

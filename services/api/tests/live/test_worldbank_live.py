@@ -29,3 +29,24 @@ async def test_uzbekistan_inflation_real_values():
     assert years >= {2016, 2017, 2018, 2019}
     assert all(-50 < o.value < 1000 for o in d.observations if o.value is not None)
     assert d.request_urls and all("worldbank.org" in u for u in d.request_urls)
+    assert d.meta.get("source_id") == "2" and d.meta.get("non_annual_skipped") == 0
+    if d.endpoint == "v2":
+        assert all("source=2" in u for u in d.request_urls)
+        assert d.meta.get("last_updated")  # WDI data version, kept in provenance
+
+
+async def test_unknown_country_among_valid_ones_is_reported_not_hidden():
+    """v2 rejects the whole request when one ISO3 code is unknown; Data360 then answers for the valid
+    ones. The dataset report must name the country that has no data."""
+    from app.datasources.service import build_frame
+
+    client = WorldBankClient(user_agent="EconoAI/0.1 (research prototype)", timeout_seconds=30)
+    try:
+        d = await client.fetch("FP.CPI.TOTL.ZG", ["UZB", "XXX"], 2023, 2024)
+    except WorldBankError as e:
+        if e.kind == "unavailable":
+            pytest.skip(e.message)
+        raise
+    assert {o.iso3 for o in d.observations} == {"UZB"}
+    report = "\n".join(build_frame([d], ["UZB", "XXX"], (2023, 2024)).report)
+    assert "umuman qiymat yo‘q: XXX" in report

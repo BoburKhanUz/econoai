@@ -110,6 +110,34 @@ def test_ordinary_year_series_is_not_flagged_sensitive(env):
     assert d["confidential"] is False and d["confidential_reason"] is None
 
 
+def test_full_precision_decimals_are_not_flagged_sensitive(env):
+    # Regression: str(17.5241796514054) has a 13-digit fractional tail matching the JSHSHIR pattern, so
+    # every full-precision World Bank import (and Excel export) became confidential and local-only.
+    rows = "\n".join(f"{y};{17.5241796514054 + y / 7}" for y in range(2001, 2021))
+    d = upload(login("u1@uni.uz"), data=f"yil;qiymat\n{rows}\n".encode()).json()
+    assert d["confidential"] is False and d["confidential_reason"] is None
+
+
+def test_whole_number_identifier_is_still_flagged(env):
+    d = upload(login("u1@uni.uz"), data=b"id;qiymat\n31234567890123;1,5\n41234567890124;2,5\n").json()
+    assert d["confidential"] is True and d["confidential_reason"] == "sensitive_data"
+
+
+def test_long_format_upload_of_a_wide_year_table(env):
+    wide = b"Hudud;2020;2021;2022\nAndijon;1,5;2,5;3,5\nBuxoro;4,5;;6,5\n"
+    c = login("u1@uni.uz")
+    plain = upload(c, data=wide).json()
+    assert plain["rows"] == 2 and any("keng formatda" in r for r in plain["report"])
+    r = upload(c, data=wide, long_format="true")
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["rows"] == 6 and [col["name"] for col in d["columns"]] == ["Hudud", "Yil", "Qiymat"]
+    assert d["preview"][:3] == [["Andijon", 2020, 1.5], ["Andijon", 2021, 2.5], ["Andijon", 2022, 3.5]]
+    assert d["preview"][4] == ["Buxoro", 2021, None]
+    bad = upload(c, data=b"yil;v\n2020;1\n2021;2\n", long_format="true")
+    assert bad.status_code == 422 and "yil ustuni" in bad.json()["detail"]
+
+
 def test_owner_only_patch_and_delete(env):
     a, b = login("u1@uni.uz"), login("u2@uni.uz")
     d = upload(a).json()

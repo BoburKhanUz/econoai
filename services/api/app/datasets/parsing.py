@@ -8,6 +8,7 @@ gives no evidence (`1,234` only) the interpretation is reported as ambiguous.
 import csv
 import io
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -23,6 +24,16 @@ _SPACES = re.compile(r"[\s\u00a0\u202f\u2009]+")
 _NUMBER_CHARS = re.compile(r"^[+-]?[\d.,]+$")
 _COMMA_DEC = re.compile(r"^[+-]?(\d+,\d{1,2}|\d+,\d{4,}|0,\d+)$")
 _DOT_DEC = re.compile(r"^[+-]?(\d+\.\d{1,2}|\d+\.\d{4,}|0\.\d+)$")
+# Tie-break order: ";" first, because files that use ";" do so precisely because "," is the decimal
+# separator (and units in headers such as "YaIM, mlrd so‘m" add one comma per line too).
+DELIMITERS = (";", "\t", ",", "|")
+SNIFF_CHARS = 65536
+_YEAR_HEADER = re.compile(r"^(1[89]|20)\d{2}$")
+# Trailing footnotes in statistical tables (SIAT, stat.uz, ministries): "Izoh: ...", "Manba: ...", "*) ..."
+_NOTE_PREFIX = re.compile(
+    r"^\s*(izoh|manba|eslatma|изоҳ|манба|эслатма|примечани|источник|note|source|[*¹²³]|\d\))",
+    re.IGNORECASE,
+)
 
 
 class DatasetParseError(Exception):
@@ -59,13 +70,36 @@ def _decode(data: bytes) -> tuple[str, str]:
     raise DatasetParseError("Fayl kodlashini aniqlab bo‘lmadi (UTF-8 yoki Windows-1251 kutilgan).")
 
 
+def _sniff_delimiter(sample: str, truncated: bool) -> str:
+    """The delimiter that splits the most lines into the same number (>= 2) of fields.
+
+    csv.Sniffer preferred "," whenever both "," and ";" were consistent, so a semicolon file with
+    decimal commas and a comma in a header ("Yil;YaIM, mlrd so‘m") was split on commas.
+    """
+    best, best_score = ",", 0.0
+    for d in DELIMITERS:
+        try:
+            rows = [r for r in csv.reader(io.StringIO(sample), delimiter=d) if any(c.strip() for c in r)]
+        except csv.Error:
+            continue
+        if truncated and len(rows) > 1:
+            rows = rows[:-1]  # the last line of a truncated sample may be cut in half
+        rows = rows[:200]
+        if not rows:
+            continue
+        counts = Counter(len(r) for r in rows)
+        width = max(counts, key=lambda w: (counts[w], w))
+        if width < 2:
+            continue
+        score = counts[width] / len(rows)
+        if score > best_score:
+            best, best_score = d, score
+    return best
+
+
 def _read_csv(data: bytes, report: list[str]) -> pd.DataFrame:
     textdata, enc = _decode(data)
-    sample = textdata[:65536]
-    try:
-        delim = csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
-    except csv.Error:
-        delim = ";" if sample.count(";") > sample.count(",") else ","
+    delim = _sniff_delimiter(textdata[:SNIFF_CHARS], truncated=len(textdata) > SNIFF_CHARS)
     if enc != "utf-8-sig":
         report.append(f"Fayl kodlashi: {enc}.")
     try:
@@ -77,8 +111,16 @@ def _read_csv(data: bytes, report: list[str]) -> pd.DataFrame:
             header=None,
             skip_blank_lines=True,
         )
-    except (pd.errors.ParserError, ValueError) as e:
+    except pd.errors.ParserError:
+        pass  # rows of different length (title line above the table, notes below): read them as they are
+    except ValueError as e:
         raise DatasetParseError(f"CSV faylni o‘qib bo‘lmadi: {e}") from e
+    try:
+        rows = [r for r in csv.reader(io.StringIO(textdata), delimiter=delim) if any(c.strip() for c in r)]
+    except csv.Error as e:
+        raise DatasetParseError(f"CSV faylni o‘qib bo‘lmadi: {e}") from e
+    width = max((len(r) for r in rows), default=0)
+    return pd.DataFrame([r + [""] * (width - len(r)) for r in rows], dtype=str)
 
 
 def _read_xlsx(data: bytes, sheet: str | None) -> tuple[pd.DataFrame, list[str], str]:
@@ -152,7 +194,12 @@ def _to_number(v: str, dec: str) -> float | None:
 
 def _infer(name: str, original: str, raw: pd.Series) -> tuple[pd.Series, ColumnInfo]:
     """raw: object series (strings, numbers, datetimes from Excel, or None)."""
-    filled = raw.map(lambda v: None if v is None or (isinstance(v, float) and np.isnan(v)) else v)
+    # Built as an object Series on purpose: Series.map() re-infers the dtype, so an Excel column of floats
+    # with one empty cell came back as float64 with NaN (not None); NaN then counted as a filled cell and
+    # the whole column was typed "text" with "nan" strings.
+    filled = pd.Series(
+        [None if v is None or (isinstance(v, float) and np.isnan(v)) else v for v in raw], dtype=object
+    )
     strs = filled.map(lambda v: None if v is None else (v if isinstance(v, str) else None))
     nonempty_mask = filled.map(lambda v: v is not None and not (isinstance(v, str) and _is_na(v)))
     n_nonempty = int(nonempty_mask.sum())
@@ -203,6 +250,59 @@ def _infer(name: str, original: str, raw: pd.Series) -> tuple[pd.Series, ColumnI
     return text.astype(object), ColumnInfo(name, original, "text", missing)
 
 
+def _empty(v: object) -> bool:
+    return v is None or (isinstance(v, float) and np.isnan(v)) or (isinstance(v, str) and _is_na(v))
+
+
+def _numberlike(v: object) -> bool:
+    if isinstance(v, int | float | np.integer | np.floating) and not isinstance(v, bool):
+        return True
+    s = _SPACES.sub("", str(v)).replace("\u2212", "-").rstrip("%")
+    return bool(_NUMBER_CHARS.match(s))
+
+
+def _strip_titles_and_notes(raw: pd.DataFrame, report: list[str]) -> pd.DataFrame:
+    """Drop a table title above the header and footnotes below the data, and say so.
+
+    Title: leading rows with a single filled cell, when the row after them looks like a header (its
+    filled cells are text or year numbers, not data values). Notes: trailing single-cell rows that start
+    like a footnote ("Izoh:", "Manba:", "*", "1)"). A data row such as "Navoiy viloyati;;;" is kept.
+    """
+    edge = 50  # titles and notes live at the edges; do not scan a 200 000-row body row by row
+    idx = sorted(set(range(min(edge, len(raw)))) | set(range(max(0, len(raw) - edge), len(raw))))
+    cells = {i: [v for v in raw.iloc[i] if not _empty(v)] for i in idx}
+    if raw.shape[1] < 2 or max(len(c) for c in cells.values()) < 2:
+        return raw
+    lead = 0
+    while lead < min(edge, len(raw)) - 1 and len(cells[lead]) <= 1:
+        lead += 1
+    if 0 < lead < len(raw):
+        header = cells[lead]
+        values = [v for v in header if _numberlike(v) and not _YEAR_HEADER.match(str(v).split(".")[0])]
+        has_text = any(not _numberlike(v) for v in header)
+        if len(header) < 2 or not has_text or len(values) * 2 > len(header):
+            lead = 0  # the next row is data, so the single-cell row is the (partly empty) header itself
+    tail = len(raw)
+    while tail > max(lead + 1, len(raw) - edge):
+        last = cells[tail - 1]
+        if len(last) == 1 and isinstance(last[0], str) and _NOTE_PREFIX.match(last[0]):
+            tail -= 1
+        else:
+            break
+    if lead:
+        titles = [str(cells[i][0]) for i in range(lead) if cells[i]]
+        report.append(
+            f"Jadval sarlavhasi deb {lead} ta yuqori qator o‘tkazib yuborildi"
+            + (f": «{' / '.join(titles)[:200]}»" if titles else "")
+            + "."
+        )
+    if tail < len(raw):
+        notes = [str(cells[i][0]) for i in range(tail, len(raw))]
+        text = " / ".join(notes)[:300]
+        report.append(f"Jadval ostidagi {len(notes)} ta izoh qatori ma’lumotga qo‘shilmadi: «{text}».")
+    return raw.iloc[lead:tail]
+
+
 def parse_table(data: bytes, filename: str, sheet: str | None = None) -> Parsed:
     if not data:
         raise DatasetParseError("Fayl bo‘sh.")
@@ -225,6 +325,7 @@ def parse_table(data: bytes, filename: str, sheet: str | None = None) -> Parsed:
     raw = raw.loc[~raw.apply(lambda r: all(isinstance(v, str) and _is_na(v) or v is None for v in r), axis=1)]
     if raw.empty:
         raise DatasetParseError("Faylda ma’lumot topilmadi.")
+    raw = _strip_titles_and_notes(raw, report)
     names, originals = _clean_names(list(raw.iloc[0]))
     body = raw.iloc[1:].reset_index(drop=True)
     body.columns = names
@@ -274,5 +375,68 @@ def parse_table(data: bytes, filename: str, sheet: str | None = None) -> Parsed:
     for info in infos:
         if info.type == "integer" and frame[info.name].notna().all():
             frame[info.name] = frame[info.name].astype("int64")
+    dups = int(frame.duplicated().sum())
+    if dups:
+        report.append(
+            f"{dups} ta qator boshqa qatorning aynan takrori (olib tashlanmadi — manba faylni tekshiring)."
+        )
+    years = [c for c in frame.columns if _YEAR_HEADER.match(str(c))]
+    if len(years) >= 3:
+        report.append(
+            f"Jadval keng formatda: yillar ustunlarda ({years[0]}–{years[-1]}, {len(years)} ta). Vaqt qatori "
+            "va panel tahlili uchun uzun format kerak (har qatorda: obyekt, yil, qiymat)."
+        )
     report.insert(0, f"{len(frame)} ta qator, {len(frame.columns)} ta ustun o‘qildi.")
     return Parsed(frame=frame, columns=infos, report=report, sheets=sheets, sheet=sheet_name)
+
+
+def year_columns(parsed: Parsed) -> list[str]:
+    return [c.name for c in parsed.columns if _YEAR_HEADER.match(c.name)]
+
+
+def to_long(parsed: Parsed) -> Parsed:
+    """Wide table with years as columns (SIAT/stat.uz exports) -> one row per (object, year).
+
+    Opt-in only (the user asks for it at upload). Values are moved, never changed: missing cells stay
+    missing and are counted. Non-year columns (code, region name, unit, ...) are repeated on every row.
+    """
+    years = year_columns(parsed)
+    if len(years) < 2:
+        raise DatasetParseError(
+            "Uzun formatga o‘tkazish uchun kamida 2 ta yil ustuni kerak (masalan «2020», «2021»)."
+        )
+    info = {c.name: c for c in parsed.columns}
+    not_numeric = [y for y in years if info[y].type not in ("integer", "numeric")]
+    if not_numeric:
+        raise DatasetParseError(
+            "Yil ustunlaridagi qiymatlar son emas, uzun formatga o‘tkazilmadi: " + ", ".join(not_numeric[:10])
+        )
+    ids = [c.name for c in parsed.columns if c.name not in years]
+    year_col = "Yil" if "Yil" not in ids else "Yil_2"
+    value_col = "Qiymat" if "Qiymat" not in ids else "Qiymat_2"
+    if len(parsed.frame) * len(years) > MAX_ROWS:
+        raise DatasetParseError(
+            f"Uzun formatda qatorlar juda ko‘p ({len(parsed.frame) * len(years)}). Ko‘pi bilan {MAX_ROWS} ta."
+        )
+    wide = parsed.frame.reset_index(drop=True).assign(_row=lambda f: range(len(f)))
+    long = wide.melt(id_vars=[*ids, "_row"], value_vars=years, var_name=year_col, value_name=value_col)
+    long[year_col] = long[year_col].astype("int64")
+    long[value_col] = long[value_col].astype("float64")
+    long = long.sort_values(["_row", year_col], kind="stable").drop(columns="_row").reset_index(drop=True)
+    missing = int(long[value_col].isna().sum())
+    is_int = bool(long[value_col].dropna().map(float.is_integer).all())
+    cols = [info[n] for n in ids] + [
+        ColumnInfo(year_col, year_col, "integer", 0, note=f"asl yil ustunlari: {years[0]}–{years[-1]}"),
+        ColumnInfo(value_col, value_col, "integer" if is_int else "numeric", missing),
+    ]
+    if is_int and not missing:
+        long[value_col] = long[value_col].astype("int64")
+    report = [f"{len(long)} ta qator, {len(long.columns)} ta ustun (uzun format)."]
+    report += [r for r in parsed.report[1:] if "keng formatda" not in r]
+    report.append(
+        f"Keng jadval uzun formatga o‘tkazildi: {len(years)} ta yil ustuni ({years[0]}–{years[-1]}) → "
+        f"«{year_col}» va «{value_col}»; qiymatlar o‘zgartirilmadi"
+        + (f", {missing} ta bo‘sh katak bo‘sh qoldi" if missing else "")
+        + "."
+    )
+    return Parsed(frame=long, columns=cols, report=report, sheets=parsed.sheets, sheet=parsed.sheet)
