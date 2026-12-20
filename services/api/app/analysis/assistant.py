@@ -21,9 +21,12 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
+import pandas as pd
+
 from app.analysis import runs
 from app.analysis.numbers import check_numbers
 from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
+from app.analysis.timeseries import granger_level_unit_roots
 from app.analysis.tools import TOOLS
 from app.analysis.types import AnalysisResult, result_numbers
 from app.chat import prompts as chat_prompts
@@ -77,7 +80,10 @@ Qoidalar:
 7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\times) va formulalar ishlatmang. Juda kichik p-qiymatni
    natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
 8. Natijada `preferred_model` bo‘lsa (panel: Hausman testi bo‘yicha tanlangan model), asosiy xulosani shu
-   modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating."""
+   modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating.
+9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
+   p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini ishlatmang:
+   test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik."""
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",
@@ -198,7 +204,7 @@ def validate_plan(plan: dict[str, Any], ds: Dataset) -> tuple[str, dict[str, Any
 
 
 def adjust_plan(
-    tool: str, params: dict[str, Any], structure: Structure | None
+    tool: str, params: dict[str, Any], structure: Structure | None, frame: pd.DataFrame | None = None
 ) -> tuple[str, dict[str, Any], list[str]]:
     """Deterministic fixes of a validated LLM plan, each reported to the user (P0-2 findings D1–D3).
 
@@ -206,6 +212,8 @@ def adjust_plan(
     D2: a forecast, unit root or Granger test without a time column gets the dataset's unique time column
         (else rows are taken in file order); the time column itself is not tested as a series.
     D3: OLS on panel data becomes the panel tool (model «compare» still reports pooled OLS next to FE/RE).
+    D4: a Granger test on levels of a series that ADF finds non-stationary is run on first differences
+        (needs the data `frame`; skipped when differences would be too short for the chosen lags).
     """
     params = dict(params)
     notes: list[str] = []
@@ -244,15 +252,26 @@ def adjust_plan(
             f"panel ma’lumot (obyekt «{s.entity}», vaqt «{s.time}»): OLS o‘rniga panel regressiya "
             "(pooled OLS, FE va RE taqqoslanadi)"
         )
+    if tool == "granger" and not params.get("differences") and frame is not None:
+        roots = granger_level_unit_roots(
+            frame, params["y"], params["x"], params.get("time"), params["max_lag"]
+        )
+        if roots:
+            params["differences"] = True
+            listed = ", ".join(f"«{c}» ADF p = {pv:.3f}" for c, pv in roots.items())
+            notes.append(
+                f"darajada nostatsionar qator ({listed}): Granger testi birinchi farqlar bilan hisoblandi"
+            )
     return tool, params, notes
 
 
-def _frame_structure(ds: Dataset) -> Structure:
+def _frame_structure(ds: Dataset) -> tuple[Structure, pd.DataFrame | None]:
     try:
-        return detect_structure(load_frame(ds), ds.columns)
+        frame = load_frame(ds)
+        return detect_structure(frame, ds.columns), frame
     except Exception:  # a hint only: planning works without it
         log.warning("dataset structure detection failed", exc_info=True)
-        return Structure()
+        return Structure(), None
 
 
 def _round(v: Any) -> Any:
@@ -394,7 +413,11 @@ def _no_provider(e: NoProviderAvailable, manual_hint: bool) -> str:
 
 
 async def _plan(
-    runtime: LLMRuntime, p: Prepared, ds: Dataset, structure: Structure | None = None
+    runtime: LLMRuntime,
+    p: Prepared,
+    ds: Dataset,
+    structure: Structure | None = None,
+    frame: pd.DataFrame | None = None,
 ) -> tuple[str | None, dict | None, dict]:
     """LLM plan with one repair round. Returns (tool, params, info); tool None = not applicable."""
     messages = plan_messages(ds, p.question or "", structure)
@@ -419,7 +442,7 @@ async def _plan(
             tool, params, corrections = validate_plan(plan, ds)
             if corrections:
                 info["column_corrections"] = corrections
-            tool, params, adjustments = adjust_plan(tool, params, structure)
+            tool, params, adjustments = adjust_plan(tool, params, structure, frame)
             if adjustments:
                 info["adjustments"] = adjustments
             return tool, params, info
@@ -512,8 +535,8 @@ async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
     tool, params, info = p.tool, p.params, {"source": "user"}
     if tool is None:
         try:
-            structure = await asyncio.to_thread(_frame_structure, ds)
-            tool, params, plan_info = await _plan(runtime, p, ds, structure)
+            structure, frame = await asyncio.to_thread(_frame_structure, ds)
+            tool, params, plan_info = await _plan(runtime, p, ds, structure, frame)
         except NoProviderAvailable as e:
             yield _no_provider(e, manual_hint=True)
             return

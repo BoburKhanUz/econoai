@@ -313,3 +313,25 @@ def test_real_model_mistakes_are_corrected_and_reported(env):
     assert plan["params"]["time"] == "Yil" and plan["adjustments"] == ["vaqt ustuni «Yil» qo‘yildi"]
     periods = [r[0] for r in by_kind(events)["result"][0]["run"]["result"]["tables"][0]["rows"]]
     assert periods == [2026, 2027, 2028]
+
+
+def test_granger_on_non_stationary_levels_is_run_on_differences(env):
+    """P1-2 real-model finding: the model asked for Granger on levels of two I(1) series (ADF p 0.77 and 0.92
+    on the demo data, docs/audit/2026-12-20-p1-adf-granger.md §4). D4 switches to first differences."""
+
+    def respond(messages):
+        if "rejalashtiruvchisisiz" in messages[0].content:
+            return (
+                '{"tool": "granger", "params": {"y": "ln_YHM", "x": "ln_Investitsiya", "time": "Yil", '
+                '"max_lag": 1, "differences": false}}'
+            )
+        return "Sharh."
+
+    c = client(FakeProvider("ollama", "local", respond=respond))
+    status, events = ask(c, dataset_id=upload(c, "respublika_2010_2025.xlsx"), question="Granger?")
+    plan = by_kind(events)["plan"][0]
+    assert plan["params"]["differences"] is True
+    assert len(plan["adjustments"]) == 1
+    assert "«ln_YHM» ADF p = 0.766" in plan["adjustments"][0] and "birinchi farqlar" in plan["adjustments"][0]
+    summary = by_kind(events)["result"][0]["run"]["result"]["summary"]
+    assert summary["series"] == "1-farq" and summary["n_obs"] == 15
