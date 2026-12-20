@@ -15,6 +15,7 @@ import {
   IconFlask,
   IconHome,
   IconLibrary,
+  IconLock,
   IconLogout,
   IconMenu,
   IconSearch,
@@ -90,6 +91,13 @@ export const NAV_GROUPS: { id: string; letter?: string; label: string; items: Na
     ],
   },
 ];
+
+/** Shown only to the admin role (P1 roles); the API checks the role again on every request. */
+const ADMIN_GROUP: (typeof NAV_GROUPS)[number] = {
+  id: "admin",
+  label: s.admin,
+  items: [{ href: "/admin", label: s.users, icon: <IconLock /> }],
+};
 
 function isCurrent(item: NavItem, path: string, hash: string): boolean {
   if (item.href !== path) return false;
@@ -185,7 +193,7 @@ export function AppNav({ user, userLoading = false }: { user: User | null; userL
           </button>
         </div>
         <nav className="side-nav" aria-label={s.navLabel}>
-          {NAV_GROUPS.map((g) => (
+          {(user?.role === "admin" ? [...NAV_GROUPS, ADMIN_GROUP] : NAV_GROUPS).map((g) => (
             <div key={g.id} className={`nav-group nav-group-${g.id}`}>
               <h2 className="nav-group-title" id={`nav-${g.id}`}>
                 {g.letter && <span className="module-letter">{g.letter}</span>}

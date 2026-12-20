@@ -66,6 +66,37 @@ export const uz = {
     recommendations: "Dalilga asoslangan tavsiyalar",
     login: "Tizimga kirish",
     moduleBoth: "A + B modullar",
+    admin: "Boshqaruv",
+    users: "Foydalanuvchilar",
+  },
+  admin: {
+    title: "Foydalanuvchilar",
+    eyebrow: "Boshqaruv (administrator)",
+    intro:
+      "Platforma foydalanuvchilari ro‘yxati. Faolsizlantirilgan foydalanuvchi tizimga kira olmaydi va uning barcha seanslari darhol tugaydi; ma’lumotlari saqlanib qoladi.",
+    forbidden: "Bu sahifa faqat administrator uchun.",
+    tableCaption: "Foydalanuvchilar ro‘yxati",
+    columns: {
+      user: "Foydalanuvchi",
+      role: "Rol",
+      status: "Holat",
+      sessions: "Faol seanslar",
+      lastLogin: "Oxirgi kirish",
+      actions: "Amallar",
+    },
+    roles: { user: "Foydalanuvchi", admin: "Administrator" } as Record<string, string>,
+    active: "Faol",
+    inactive: "Faolsizlantirilgan",
+    locked: "Vaqtincha bloklangan",
+    you: "siz",
+    never: "hali kirmagan",
+    deactivate: "Faolsizlantirish",
+    activate: "Faollashtirish",
+    makeAdmin: "Administrator qilish",
+    makeUser: "Oddiy foydalanuvchi qilish",
+    confirmDeactivate: (email: string) =>
+      `${email} faolsizlantirilsinmi? U tizimdan darhol chiqariladi, ma’lumotlari saqlanadi.`,
+    loadError: "Ro‘yxatni yuklab bo‘lmadi.",
   },
   // Shared AI / computed-result treatment.
   ai: {
