@@ -35,6 +35,7 @@ def _capture(logger_name: str, level: int, msg: str, *args) -> str:
 
 
 def test_setup_logging_silences_httpx_url_logs_and_redacts(monkeypatch):
+    monkeypatch.setattr(logging.getLogger("econoai.test"), "disabled", False)
     setup_logging("INFO")
     assert logging.getLogger("httpx").getEffectiveLevel() >= logging.WARNING
     assert logging.getLogger("httpcore").getEffectiveLevel() >= logging.WARNING
@@ -60,7 +61,9 @@ def test_every_response_has_a_request_id_and_a_safe_incoming_id_is_kept():
     assert r.headers["x-request-id"] != "bad id"
 
 
-def test_unhandled_error_is_logged_with_request_id_and_user_gets_uzbek_message(caplog):
+def test_unhandled_error_is_logged_with_request_id_and_user_gets_uzbek_message(caplog, monkeypatch):
+    # alembic's fileConfig (integration tests run migrations in-process) disables existing loggers
+    monkeypatch.setattr(logging.getLogger("econoai.request"), "disabled", False)
     app = create_app()
     router = APIRouter()
 
@@ -81,7 +84,8 @@ def test_unhandled_error_is_logged_with_request_id_and_user_gets_uzbek_message(c
     assert rec.request_id == "trace-abcdef12" and rec.exc_info and "/api/_boom" in rec.getMessage()
 
 
-def test_log_lines_from_sync_endpoints_carry_the_request_id(caplog):
+def test_log_lines_from_sync_endpoints_carry_the_request_id(caplog, monkeypatch):
+    monkeypatch.setattr(logging.getLogger("econoai.test"), "disabled", False)
     app = create_app()
     router = APIRouter()
 
