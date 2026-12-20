@@ -26,6 +26,7 @@ PDF_MIME = "application/pdf"
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"  # legacy .doc (and .xls/.ppt) container
 UNSUPPORTED = "Faqat PDF va Word (.docx) fayllar qabul qilinadi."
+DOCX_MAX_UNPACKED = 20  # × the upload limit: a DOCX that unpacks to more is refused (ZIP bomb guard)
 _WORD = re.compile(r"\w{2,}", re.UNICODE)
 
 
@@ -82,10 +83,14 @@ def detect_kind(data: bytes) -> tuple[str, str]:
     if data.startswith(b"PK\x03\x04"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
-                names = set(z.namelist())
+                infos = z.infolist()
         except zipfile.BadZipFile as e:
             raise DocumentError(415, "Fayl buzilgan: Word (.docx) sifatida ochilmadi.") from e
+        names = {i.filename for i in infos}
         if "word/document.xml" in names and "[Content_Types].xml" in names:
+            limit = get_settings().upload_max_mb * 1024 * 1024 * DOCX_MAX_UNPACKED
+            if sum(i.file_size for i in infos) > limit:
+                raise DocumentError(413, "Word fayli ochilganda juda katta hajmga ega — qabul qilinmaydi.")
             return "docx", DOCX_MIME
     raise DocumentError(415, UNSUPPORTED)
 

@@ -132,6 +132,13 @@ def test_other_office_and_zip_files_are_refused(env):
         z.writestr("xl/workbook.xml", "<workbook/>")
     assert upload(c, data=buf.getvalue(), filename="jadval.xlsx").status_code == 415
     assert upload(c, data=b"PK\x03\x04 buzilgan", filename="x.docx").status_code == 415
+    bomb = io.BytesIO()  # 21 MB of zeros compress to ~20 KB; the upload limit here is 1 MB (× 20 unpacked)
+    with zipfile.ZipFile(bomb, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("word/document.xml", b"\0" * (21 * 1024 * 1024))
+    assert len(bomb.getvalue()) < 1024 * 1024
+    r = upload(c, data=bomb.getvalue(), filename="katta.docx")
+    assert r.status_code == 413 and "ochilganda" in r.json()["detail"]
     assert not list((env["tmp"] / "uploads").glob("*"))
 
 
