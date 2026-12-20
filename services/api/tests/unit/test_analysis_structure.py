@@ -142,3 +142,32 @@ def test_planner_prompt_carries_the_structure_hint():
     assert describe_uz(PANEL) in system and "entity=«Hudud», time=«Yil»" in system
     assert "log_y=true qo‘ymang" in system
     assert "Ma’lumot tuzilmasi" not in plan_messages(ds, "Savol")[0].content
+
+
+def _series_frame(n=60, seed=7):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    return pd.DataFrame(
+        {
+            "Yil": range(1960, 1960 + n),
+            "walk1": np.cumsum(rng.normal(size=n)),
+            "walk2": np.cumsum(rng.normal(size=n)),
+            "noise1": rng.normal(size=n),
+            "noise2": rng.normal(size=n),
+        }
+    )
+
+
+def test_d4_granger_on_non_stationary_levels_uses_differences():
+    frame = _series_frame()
+    gr = {"y": "walk1", "x": "walk2", "time": "Yil", "max_lag": 2, "differences": False}
+    tool, params, notes = adjust_plan("granger", gr, SERIES, frame)
+    assert params["differences"] is True and len(notes) == 1
+    assert notes[0].startswith("darajada nostatsionar qator (") and "birinchi farqlar" in notes[0]
+    # stationary series, an explicit differences=true, no frame, or too few rows: the plan is kept
+    noise = {**gr, "y": "noise1", "x": "noise2"}
+    assert adjust_plan("granger", noise, SERIES, frame) == ("granger", noise, [])
+    assert adjust_plan("granger", {**gr, "differences": True}, SERIES, frame)[2] == []
+    assert adjust_plan("granger", gr, SERIES, None)[1]["differences"] is False
+    assert adjust_plan("granger", {**gr, "max_lag": 8}, SERIES, frame.head(30))[2] == []

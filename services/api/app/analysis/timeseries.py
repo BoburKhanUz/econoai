@@ -189,6 +189,24 @@ def _significant(rows: list[list]) -> str:
     return ", ".join(lags) if lags else "yo‘q"
 
 
+def granger_level_unit_roots(
+    df: pd.DataFrame, y: str, x: str, time: str | None, max_lag: int
+) -> dict[str, float]:
+    """ADF p-values (levels) of the series that look non-stationary, for the AI plan check (D4).
+
+    Empty when both look stationary, when the data cannot be tested, or when first differences would be too
+    short for the Granger test with `max_lag` — then the plan is left as it is.
+    """
+    try:
+        data, _ = _trim(_ordered(df, [y, x], time))
+        if len(data) - 1 < 3 * max_lag + 6:
+            return {}
+        pvalues = {c: float(_adf(data[c].to_numpy(dtype="float64"), "c", None, c).pvalue) for c in (y, x)}
+    except (AnalysisError, KeyError):
+        return {}
+    return {c: pv for c, pv in pvalues.items() if pv >= ALPHA}
+
+
 def granger(df: pd.DataFrame, p: GrangerParams) -> AnalysisResult:
     if p.x == p.y:
         raise AnalysisError("x va y turli ustunlar bo‘lishi kerak.")

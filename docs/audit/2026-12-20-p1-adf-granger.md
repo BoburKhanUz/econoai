@@ -86,9 +86,48 @@ Mezonlar sezmaydigan sifat kuzatuvlari (ochiq yozildi):
   uchun bu metodik jihatdan zaif tanlov. Natijadagi ogohlantirish bu haqda yozadi va birinchi farqlarni taklif
   qiladi, lekin reja avtomatik tuzatilmaydi.
 
+### 4.1. Tuzatishdan keyingi qayta sinov (D4 va H0 qoidasi, 2026-12-20)
+
+Yuqoridagi kuzatuvlar asosida ikki tuzatish qilindi (commit `a3ad74e`):
+- **D4 (reja tekshiruvi, `adjust_plan`).** Agar AI Granger ni darajada (`differences` berilmagan) rejalashtirsa,
+  dastur avval ikkala qatorga ADF (darajada, konstanta bilan) hisoblaydi. Biror qator nostatsionar bo‘lsa
+  (p ≥ 0.05), test birinchi farqlarda hisoblanadi va bu reja tuzatishlari ro‘yxatida ADF p-qiymati bilan
+  ochiq yoziladi. Foydalanuvchi `differences=true` ni o‘zi bergan bo‘lsa yoki qator juda qisqa bo‘lsa, reja
+  o‘zgarmaydi. Testlar: `test_d4_granger_on_non_stationary_levels_uses_differences` (unit),
+  `test_granger_on_non_stationary_levels_is_run_on_differences` (integratsiya).
+- **Sharh qoidasi 9 (`INTERPRET_PROMPT`).** Test xulosasi H0 orqali yoziladi: H0 matni natijadagi izohdan olinadi,
+  p < 0.05 da «H0 rad etildi», aks holda «H0 rad etilmadi». «Isbotlaydi» so‘zi taqiqlangan.
+
+Qayta sinov xuddi shu skript, savollar va mezonlar bilan (oldindan belgilangan, o‘zgartirilmagan):
+- log: `docs/audit/logs/2026-12-20-p1-granger-d4-a3ad74e.log`;
+- model: lokal `gemma4:e4b`, CPU; stek: `docker compose`, commit `a3ad74e`.
+
+| Savol | Kutilgan | 3 takror | Izoh |
+|---|---|---|---|
+| Q1 birlik ildiz | `unit_root` | PASS, PASS, PASS | |
+| Q2 Granger | `granger` | PASS, PASS, PASS | 3/3 da D4 ishladi: «ln_YHM» ADF p = 0.766, «ln_Investitsiya» ADF p = 0.925 → birinchi farqlar, n = 15 |
+| Q3 OLS | `ols` | PASS, PASS, PASS | D1 (log_y) tuzatishi kutilganidek |
+
+**Jami: PASS 9 · WARN 0 · FAIL 0.** Barcha sharhlarda `unverified: []`. Javob vaqti 86–265 s (CPU).
+
+Avvalgi sinov bilan solishtirish:
+
+| Kuzatuv | Oldin (`e32bbeb`) | Keyin (`a3ad74e`) |
+|---|---|---|
+| Granger darajada nostatsionar qatorlarda | 3/3 (`differences: false`) | 0/3: dastur 3/3 da farqlarga o‘tkazdi va buni yozdi |
+| H0 teskari ifodalangan sharh | 1/9 | 0/9 (logdagi ko‘rinadigan qismda) |
+| «isbotlaydi» | 1/9 | 0/9 |
+| «H0 rad etildi / rad etilmadi» ibora | kam | 6 ta aniq ibora, hammasi p-qiymatiga mos |
+
+Qolgan kuzatuv (ochiq yozildi): 1-takror Q2 sharhida «… Granger sababi emasligini ko‘rsatadi» degan gap bor.
+H0 ni rad eta olmaslik bog‘liqlik yo‘qligini isbotlamaydi, shuning uchun bu ibora biroz kuchli. Log sharhning faqat
+boshini saqlaydi, shuning uchun tekshiruv shu qism bo‘yicha qilindi.
+
 ## 5. Cheklovlar
 
 - To‘liq VAR, IRF, kointegratsiya hisoblanmaydi; katalog buni ko‘rsatadi.
 - Qisqa yillik qatorlarda (16 kuzatuv) ADF va Granger testlarining kuchi past; dastur bunga ogohlantiradi.
 - AI sharhi faqat lokal `gemma4:e4b` bilan sinaldi. Bulut provayderlari bilan sinalmagan.
-- Granger uchun «darajami yoki farqmi» tanlovi foydalanuvchida (yoki AI rejasida) qoladi.
+- Granger uchun «darajami yoki farqmi»: AI darajani tanlasa va ADF nostatsionarlikni ko‘rsatsa, dastur farqlarga
+  o‘tkazadi (D4). Qo‘lda `/api/analysis/runs` orqali chaqirilganda tanlov foydalanuvchida qoladi (ogohlantirish bilan).
+  Kointegratsiya tekshirilmaydi: kointegratsiyalangan qatorlarda farqlardagi Granger testi ma’lumotni yo‘qotishi mumkin.
