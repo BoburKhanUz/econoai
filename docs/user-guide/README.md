@@ -64,7 +64,9 @@ sozlamasiga qarab o‘zi yoqiladi.
    - korrelyatsiya;
    - OLS regressiya;
    - **Panel regressiya (FE/RE)**;
-   - **Prognoz (ARIMA/ETS)**.
+   - **Prognoz (ARIMA/ETS)**;
+   - **Statsionarlik testi (ADF)**;
+   - **Granger sababiyat testi**.
 
    So‘ng **Hisoblash** tugmasini bosing.
    - *Panel:* «Obyekt» — hudud ustuni, «Vaqt» — yil ustuni, model — «Taqqoslash». Bu pooled, FE, RE va
@@ -72,6 +74,16 @@ sozlamasiga qarab o‘zi yoqiladi.
      Joriy narxlardagi ko‘rsatkichlar uchun bu tavsiya etiladi.
    - *Prognoz:* qiymat va yil ustunini tanlang. Dastur ARIMA va ETS modellarini oxirgi kuzatuvlarda
      solishtiradi va 95% ishonch oralig‘i bilan grafik chizadi.
+   - *Statsionarlik testi (ADF):* tekshiriladigan qatorlarni va yil ustunini tanlang. Dastur (statsmodels)
+     Dickey–Fuller testini darajada va birinchi farqda hisoblaydi. Natijada p-qiymat, MacKinnon kritik
+     qiymatlari va integratsiya tartibi (I(0), I(1) yoki «aniqlanmadi») chiqadi. Lag soni sukut bo‘yicha AIC
+     bilan tanlanadi. Qisqa qatorda (masalan, 16 yillik ma’lumot) testning kuchi past — dastur buni yozib
+     qo‘yadi.
+   - *Granger sababiyat testi:* natija qatori (y), ehtimoliy sabab (x), yil ustuni va eng ko‘p lag sonini
+     tanlang. Dastur F testini ikkala yo‘nalishda (x → y va y → x) hisoblaydi va har bir qatorning
+     statsionarligini ADF bilan tekshiradi. Qatorlar statsionar bo‘lmasa, **Birinchi farqlar bilan
+     hisoblash** ni belgilang. Granger natijasi bashorat ma’nosidagi bog‘liqlik: u haqiqiy sabab-oqibatni
+     isbotlamaydi. To‘liq VAR modeli, impuls-javob (IRF) va kointegratsiya hisoblanmaydi.
 3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.

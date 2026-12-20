@@ -86,10 +86,13 @@ Manba: `app/research/methods_kb.py` (`Method.tool`), `GET /api/research/methods`
 | OLS, robust xatolar (`ols_robust`) | **Ha** | `ols` (`regression.py`) | **ha** (`methodology.py:89` `tool: ols|panel`) | real hisob, golden test |
 | Panel FE/RE + Hausman (`panel_fe_re`) | **Ha** | `panel` (`panel.py`, linearmodels) | **ha** | real hisob, golden test |
 | ARIMA / ETS (`arima_ets`) | **Ha** | `forecast` (`forecast.py`, statsmodels) | yo‘q | real hisob |
-| Birlik ildiz — Dickey–Fuller (`unit_root`) | **Yo‘q** | `None` | — | faqat tavsiya (DOI bilan) |
+| Birlik ildiz — Dickey–Fuller (`unit_root`) | **Ha** (P1-2, 2026-12-20; audit paytida yo‘q edi) | `unit_root` (`timeseries.py`, statsmodels) | yo‘q | real hisob, mustaqil numpy tekshiruvi |
 | Kointegratsiya, ECM (`cointegration`) | **Yo‘q** | `None` | — | faqat tavsiya |
-| VAR va Granger (`granger_var`) | **Yo‘q** | `None` | — | faqat tavsiya |
+| VAR va Granger (`granger_var`) | **Qisman** (P1-2, 2026-12-20): faqat juft Granger F testi | `granger` (`timeseries.py`, statsmodels) | yo‘q | real hisob; to‘liq VAR/IRF yo‘q |
 | Farqlar farqi (`difference_in_differences`) | **Yo‘q** | `None` | — | faqat tavsiya |
+
+*Yangilanish 2026-12-20 (P1-2):* ADF va Granger testlari qo‘shildi — `docs/audit/2026-12-20-p1-adf-granger.md`.
+Katalogda endi 6 usul hisoblanadi (Granger — faqat juft F testi). Kointegratsiya va DiD hali hisoblanmaydi.
 
 UI hisoblanmaydigan usulni «EconoAI da hisoblanmaydi» deb ko‘rsatadi (`as_dict()["available"]`). Bu holat namoyishda
 yashirilmasligi kerak.
@@ -342,6 +345,8 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
 2. Rolni kamida bitta joyda ishlatish (masalan, admin uchun foydalanuvchilar ro‘yxati) va unga testlar.
 3. DOCX hujjat yuklash (Docling DOCX ni qo‘llab-quvvatlaydi), real sinov bilan.
 4. Birlik ildiz (ADF) va Granger testlarini statsmodels orqali hisoblash (katalogda «hisoblanadi»ga o‘tadi).
+   *Bajarildi 2026-12-20:* `unit_root` va `granger` vositalari, web forma, e2e test. Haqiqiy model bilan AI
+   rejalashtirish va sharh: PASS 9 · WARN 0 · FAIL 0 (`docs/audit/2026-12-20-p1-adf-granger.md`).
 5. Bitta qo‘shimcha ochiq manba (IMF yoki OECD SDMX API), foydalanish shartlarini tekshirgan holda.
 
 **P2 — namoyishdan keyin:**
