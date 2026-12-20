@@ -41,7 +41,9 @@ export const uz = {
     streamCut: "Aloqa uzildi: javob oxirigacha kelmadi. Ko‘rsatilgan matn to‘liq emas — qayta urinib ko‘ring.",
     /** The web proxy could not reach the API. */
     backendDown: "Backend bilan aloqa yo‘q",
-    backendTimeout: "Backend javobi kutish vaqti tugadi. Birozdan so‘ng qayta urinib ko‘ring.",
+    /** The proxy waited 300 s for the response headers (slow non-streaming AI endpoint, e.g. a CPU-only model). */
+    backendTimeout:
+      "Server 5 daqiqa ichida javob bermadi (lokal model sekin ishlayotgan bo‘lishi mumkin). Backend ishlayapti — birozdan so‘ng qayta urinib ko‘ring yoki savolni qisqartiring.",
     /** 422 from Pydantic's own (English) validators: only the field name is kept. */
     validation: (field: string) =>
       field ? `Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas: ${field}.` : "Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas.",
@@ -493,6 +495,7 @@ export const uz = {
     obs: (n: number) => `${n} kuzatuv`,
     dropped: (n: number) => `${n} qator bo‘sh qiymat sababli chiqarildi`,
     chartAlt: (tool: string) => `${tool} grafigi`,
+    chartFailed: "Grafikni yuklab bo‘lmadi. Hisoblangan natija quyidagi jadvallarda.",
     interpret: "AI sharhi",
     interpretation: "AI sharhi",
     reinterpret: "Qayta sharhlash",

@@ -91,3 +91,28 @@ test("safeNext: only same-origin paths are followed after login", () => {
     assert.equal(safeNext(bad), "/chat");
   }
 });
+
+test("proxyErrorResponse: a real undici headers timeout gives 504 'timed out', other failures 502", async () => {
+  const { proxyErrorResponse } = await import("@/lib/proxyError");
+  const http = await import("node:http");
+  const srv = http.createServer((_req, res) => setTimeout(() => res.end("late"), 2000)).listen(0, "127.0.0.1");
+  await new Promise((r) => srv.once("listening", r));
+  try {
+    // Test only: a short headersTimeout through the Agent class behind Node's global fetch (no undici package).
+    await fetch("http://127.0.0.1:1/").catch(() => undefined); // makes Node create its global dispatcher
+    const Agent = (globalThis as Record<symbol, { constructor: new (o: object) => unknown }>)[
+      Symbol.for("undici.globalDispatcher.1")
+    ].constructor;
+    const { port } = srv.address() as { port: number };
+    const err = await settle(fetch(`http://127.0.0.1:${port}/`, { dispatcher: new Agent({ headersTimeout: 200 }) } as RequestInit));
+    const timeout = proxyErrorResponse(err);
+    assert.equal(timeout.status, 504);
+    assert.equal((await timeout.json()).detail, uz.errors.backendTimeout);
+
+    const refused = proxyErrorResponse(await settle(fetch("http://127.0.0.1:1/")));
+    assert.equal(refused.status, 502);
+    assert.equal((await refused.json()).detail, uz.errors.backendDown);
+  } finally {
+    srv.close();
+  }
+});
