@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import { AiMark, Caret, CheckChip, ComputedLabel, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
@@ -101,6 +103,27 @@ export function Highlighted({
   return <>{out}</>;
 }
 
+/** Server-rendered SVG; if it cannot be loaded (404/5xx), an Uzbek note replaces the broken image. */
+function Chart({ run }: { run: AnalysisRun }) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <p className="muted small" data-testid="chart-failed">
+        {t.chartFailed}
+      </p>
+    );
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- server-rendered SVG from our own API
+    <img
+      className="chart"
+      src={api.chartUrl(run.id)}
+      alt={t.chartAlt(t.tools[run.tool] ?? run.tool)}
+      onError={() => setFailed(true)}
+      data-testid="chart"
+    />
+  );
+}
+
 export function RunCard({
   run,
   live,
@@ -168,10 +191,7 @@ export function RunCard({
               ))}
             </dl>
           )}
-          {run.has_chart && (
-            // eslint-disable-next-line @next/next/no-img-element -- server-rendered SVG from our own API
-            <img className="chart" src={api.chartUrl(run.id)} alt={t.chartAlt(t.tools[run.tool] ?? run.tool)} data-testid="chart" />
-          )}
+          {run.has_chart && <Chart run={run} />}
           {r.tables.map((tbl) => (
             <DataTable
               key={tbl.name}
