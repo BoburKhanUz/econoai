@@ -50,6 +50,8 @@ PROMPTS = {
     ),
 }
 
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
 FAST_TPS = 15.0  # tokens/s at which a 700-token section takes under a minute
 OK_TPS = 6.0
 
@@ -77,7 +79,8 @@ def call(url: str, path: str, body: dict | None = None, timeout: float = 600) ->
         method="POST" if body is not None else "GET",
         headers={"Content-Type": "application/json", "User-Agent": "EconoAI/0.1 (research prototype)"},
     )
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310
+    # Ollama runs on this machine: never send the request through an HTTP(S)_PROXY from the environment.
+    with _OPENER.open(req, timeout=timeout) as r:
         return json.loads(r.read().decode())
 
 
@@ -138,14 +141,25 @@ def nvidia_smi() -> dict:
         ).stdout
     except (subprocess.SubprocessError, OSError) as e:
         return {"error": str(e)}
+    return parse_nvidia_smi(out)
+
+
+def _int_or_none(value: str) -> int | None:
+    return int(value) if value.isdigit() else None  # "[N/A]" on some laptop GPUs
+
+
+def parse_nvidia_smi(out: str) -> dict:
     gpus = []
     for line in out.strip().splitlines():
-        name, total, used, util, driver = (x.strip() for x in line.split(","))
+        fields = [x.strip() for x in line.split(",")]
+        if len(fields) != 5:
+            return {"error": f"nvidia-smi: kutilmagan qator: {line[:120]}"}
+        name, total, used, util, driver = fields
         gpus.append(
             {
                 "name": name,
-                "memory_total_mb": int(total),
-                "memory_used_mb": int(used),
+                "memory_total_mb": _int_or_none(total),
+                "memory_used_mb": _int_or_none(used),
                 "util_pct": util,
                 "driver": driver,
             }
