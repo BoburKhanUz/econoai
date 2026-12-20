@@ -371,3 +371,63 @@ def test_research_section_errors(make_client, openalex):
     other = make_client({"openalex": openalex}, email="boshqa@uni.uz")
     assert _report(other, queued).status_code == 404
     assert _report(c, "00000000-0000-0000-0000-000000000000").status_code == 404
+
+
+# ---------------------------------------------------------------- job lifecycle edge cases
+
+
+def test_run_whose_job_ended_without_finishing_it_is_marked_failed(make_client, openalex, session):
+    """A run stays queued/running only while its job is queued/running; otherwise it is an orphan (the
+    handler died before touching it) and must not poll forever or block new runs (MAX_ACTIVE_PER_USER)."""
+    c = make_client({"openalex": openalex})
+    a = c.post("/api/research/deep", json={"question": QUESTION}).json()["id"]
+    b = c.post("/api/research/deep", json={"question": QUESTION + " (2)"}).json()["id"]
+    assert c.post("/api/research/deep", json={"question": QUESTION + " (3)"}).status_code == 429
+    # job of run a failed outside run_job (e.g. the worker could not import the handler)
+    session.execute(text("UPDATE jobs SET status = 'failed' WHERE payload->>'run_id' = :id"), {"id": a})
+    session.commit()
+    full = c.get(f"/api/research/deep/{a}").json()
+    assert full["status"] == "failed" and full["error"] == runs.ORPHANED_ERROR
+    assert c.get(f"/api/research/deep/{b}").json()["status"] == "queued"  # its job is still queued
+    assert c.post("/api/research/deep", json={"question": QUESTION + " (3)"}).status_code == 201
+    # a stale-requeued job (worker crash) keeps its run active
+    session.execute(text("UPDATE jobs SET status = 'queued' WHERE payload->>'run_id' = :id"), {"id": b})
+    session.commit()
+    assert {r["id"]: r["status"] for r in c.get("/api/research/deep").json()}[b] == "queued"
+
+
+def test_configuration_error_fails_the_run_instead_of_leaving_it_queued(
+    make_client, openalex, session, monkeypatch
+):
+    def broken(settings):
+        raise RuntimeError("bad LLM configuration")
+
+    monkeypatch.setattr(runs, "build_runtime", broken)
+    c = make_client({"openalex": openalex})
+    run_id = c.post("/api/research/deep", json={"question": QUESTION}).json()["id"]
+    out = runs.run_job({"run_id": run_id}, connectors={"openalex": openalex})
+    assert out == {"run_id": run_id, "status": "failed", "code": "internal"}
+    full = c.get(f"/api/research/deep/{run_id}").json()
+    assert full["status"] == "failed" and full["error"] == runs.INTERNAL_ERROR
+
+
+def test_deletion_stops_the_run_at_the_next_llm_call(make_client, openalex, factory):
+    """Deleting a running run stops it after the current LLM call, not after the whole node: no further
+    section is written."""
+    c = make_client({"openalex": openalex})
+    run_id = c.post("/api/research/deep", json={"question": QUESTION}).json()["id"]
+    sections: list[str] = []
+
+    def delete_during_first_section(messages):
+        if messages[0].content == P.SECTION_SYSTEM:
+            sections.append(messages[1].content)
+            if len(sections) == 1:
+                with factory() as db:
+                    db.execute(text("DELETE FROM research_runs WHERE id = :id"), {"id": run_id})
+                    db.commit()
+        return respond(messages)
+
+    llm = FakeProvider("ollama", "local", respond=delete_during_first_section)
+    out = runs.run_job({"run_id": run_id}, runtime=fake_runtime(llm), connectors={"openalex": openalex})
+    assert out == {"run_id": run_id, "status": "deleted"}
+    assert len(sections) == 1  # the second section (same write node) was never requested
