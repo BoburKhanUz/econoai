@@ -13,6 +13,7 @@ prognozlar statsmodels/linearmodels kutubxonalarida hisoblanadi. AI matnidagi ha
 dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 
 > Namoyish senariylari (qadamma-qadam): [namoyish-senariylari.md](namoyish-senariylari.md)
+> Namoyish noutbukini tayyorlash (GPU, model, isitish): [namoyish-noutbuk.md](namoyish-noutbuk.md)
 
 ## 1. Kirish
 
