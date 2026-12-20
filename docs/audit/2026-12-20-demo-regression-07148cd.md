@@ -65,13 +65,18 @@ Natijalar mazmuni (1–3-ssenariy, 4-ssenariyning boshi — hammasi PASS):
 
 **Root cause (dalillar bilan, ikkalasi bitta zanjir):**
 1. Yuklama: shu vaqtda parallel muhandislik vazifalari (testlar, build) ham ishlayotgan edi. Load average 10–19
-   (4 vCPU), llama-server ~240–255% CPU. Natijada LLM juda sekinlashdi: mavzular so‘rovi Ollama’da **12m0s** davom etdi.
+   (4 vCPU). Natijada LLM juda sekinlashdi: mavzular so‘rovi Ollama’da **12m0s** davom etdi.
 2. `POST /api/research/methodology` LLM javobini oqim bilan emas, bir martada qaytaradi. So‘rov 17:08:21 da boshlandi.
    Web proxy (`apps/web/src/app/api/[...path]/route.ts`, Node `fetch`/undici) javob sarlavhasini **300 s** kutadi
    (undici standart `headersTimeout`) — 17:13:21 da xato bilan tugadi va `catch` bloki 502 «Backend bilan aloqa yo‘q»
    qaytardi (route.ts:49–50). Backend aslida ishlab turgan edi — xabar chalg‘ituvchi. → **WARN**.
 3. Mijoz uzilgandan keyin ham backend/Ollama metodologiya generatsiyasini davom ettirdi (bekor qilish yo‘q):
-   sinov tugagach ham llama-server ~238% CPU’da ishlayotgan edi.
+   Dalil: Ollama har so‘rovni tugaganda logga yozadi. 17:16 da (recommendations yiqilgandan keyin) ham methodology
+   so‘rovining log qatori yo‘q edi, ya’ni u hali bajarilayotgan edi. Keyinroq olingan log uni tasdiqlaydi: so‘rov 17:18:52 da
+   `200 | 10m30s` bilan tugagan, ya’ni proxy uzgandan (17:13:21) keyin yana ~5.5 daqiqa ishlagan (evidence log, postscript). `07148cd` da oqimsiz endpoint uchun bekor qilish
+   kodi yo‘q (devops audit, `docs/audit/overnight/devops.md` §4). Eslatma: evidence log’dagi «llama-server %CPU»
+   ustuni `ps` qiymati, ya’ni jarayon umri bo‘yicha o‘rtacha CPU. U o‘sha paytdagi yuklamani isbotlamaydi va dalil
+   sifatida ishlatilmadi.
 4. Ollama bir vaqtda bitta so‘rovni bajaradi. Keyingi `POST /api/research/recommendations` (SSE, 17:13:23) navbatda
    kutib qoldi va `llm_read_timeout_seconds = 120` (`app/core/config.py:65`) ichida birinchi token kelmadi →
    Ollama log: `500 | 2m0s` (17:15:23) → SSE `error` hodisasi → **FAIL**.
@@ -98,7 +103,8 @@ Log: [`logs/2026-12-20-regression-run2-demo-x3-07148cd.log`](logs/2026-12-20-reg
 [`logs/2026-12-20-regression-run2-evidence-07148cd.log`](logs/2026-12-20-regression-run2-evidence-07148cd.log).
 
 Sharoit: parallel muhandislik ishlari to‘xtatilgan edi, mashinada faqat stek ishladi. Load average 1.5–5.7 (4 vCPU),
-bu deyarli butunlay llama-server’ning o‘zi (~300–375% CPU). Stek, model va buyruq 1-ishga tushirishdagi bilan bir xil.
+bu deyarli butunlay model generatsiyasi (boshqa og‘ir jarayon ishlamadi; evidence log’dagi «llama» ustuni `ps` ning
+jarayon umri bo‘yicha o‘rtacha CPU qiymati). Stek, model va buyruq 1-ishga tushirishdagi bilan bir xil.
 
 Skript natijasi: `RESULT: all 3 repetitions passed (2173 s, 2209 s, 2045 s); 3 warning(s)`.
 

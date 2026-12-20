@@ -78,3 +78,7 @@ api-1  | 2026-12-20T17:15:23.979933937Z INFO:     172.18.0.5:35530 - "DELETE /ap
 %CPU     ELAPSED
  237       23:39
  17:16:05 up 26 min,  0 user,  load average: 19.33, 13.58, 8.34
+
+## postscript, collected 2026-12-20T20:2xZ: ollama log 17:15-17:51 (the abandoned methodology request)
+[GIN] 2026/12/20 - 17:15:23 | 500 |     2m0s |      172.18.0.3 | POST     "/api/chat"
+[GIN] 2026/12/20 - 17:18:52 | 200 |   10m30s |      172.18.0.3 | POST     "/api/chat"
