@@ -14,6 +14,7 @@ import asyncio
 import difflib
 import json
 import logging
+import math
 import re
 import time
 from collections.abc import AsyncIterator
@@ -238,8 +239,17 @@ def _frame_structure(ds: Dataset) -> Structure:
 
 
 def _round(v: Any) -> Any:
-    if isinstance(v, float):
-        return float(f"{v:.6g}")
+    """Numbers for the prompt: 6 significant digits, never a precision the result does not have.
+
+    `float(f"{179144.25:.6g}")` is 179144.0: the model copied «179144.0» and the number check rightly
+    flagged it (0.25 off at one decimal). A value that rounds to a whole number is therefore sent as an int,
+    and from 1e5 up every integer digit is kept (6 significant digits would turn 1234567.8 into 1234570).
+    """
+    if isinstance(v, float) and math.isfinite(v):
+        if abs(v) >= 1e5:
+            return int(round(v))
+        r = float(f"{v:.6g}")
+        return int(r) if r.is_integer() and r != v else r
     if isinstance(v, list):
         return [_round(x) for x in v]
     return v
