@@ -71,7 +71,11 @@ class Settings(BaseSettings):
     llm_temperature: float | None = Field(default=None, description="empty = provider default")
     llm_max_output_tokens: int = 2048
     llm_connect_timeout_seconds: float = 5.0
+    # Longest gap between two pieces of a reply that is already streaming (a stalled stream).
     llm_read_timeout_seconds: float = 120.0
+    # Longest wait for the first piece: includes waiting behind other requests (Ollama answers one at a
+    # time unless OLLAMA_NUM_PARALLEL > 1), loading the model and reading a long prompt on a slow machine.
+    llm_first_token_timeout_seconds: float = 300.0
     llm_health_ttl_seconds: float = 30.0
     llm_failure_cooldown_seconds: float = 60.0
 

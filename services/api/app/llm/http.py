@@ -1,5 +1,12 @@
-"""Shared HTTP plumbing for adapters: client creation, error mapping, SSE parsing."""
+"""Shared HTTP plumbing for adapters: client creation, error mapping, SSE parsing.
 
+Two read timeouts (see `Timeouts`): waiting for the FIRST data of a reply includes waiting in the model
+server's queue (Ollama runs one request at a time on a small GPU/CPU), loading the model and reading the
+prompt, so it gets the longer `first_token` budget. Once text flows, a gap longer than `read` means the
+stream stalled.
+"""
+
+import asyncio
 import json
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
@@ -14,7 +21,8 @@ from app.llm.types import LLMError, Locality, error_kind_for_status
 @dataclass(frozen=True)
 class Timeouts:
     connect: float = 5.0
-    read: float = 120.0
+    read: float = 120.0  # longest gap between two pieces of a reply that is already streaming
+    first_token: float = 300.0  # longest wait for the first data (queue + model load + prompt)
 
 
 class HttpProvider:
@@ -42,7 +50,9 @@ class HttpProvider:
         t = self._timeouts
         return httpx.AsyncClient(
             transport=self._transport,
-            timeout=httpx.Timeout(t.read, connect=t.connect),
+            # httpx's read timeout covers the wait for the headers and the first data; the shorter
+            # mid-stream limit is enforced by `lines()`.
+            timeout=httpx.Timeout(max(t.read, t.first_token), connect=t.connect),
             headers=self.headers(),
             # A local model server must never be reached through an outbound proxy.
             trust_env=self.locality == "cloud",
@@ -62,6 +72,23 @@ class HttpProvider:
         except httpx.HTTPError as e:
             raise LLMError(self.name, "upstream", type(e).__name__) from e
 
+    async def lines(self, resp: httpx.Response) -> AsyncIterator[str]:
+        """Response lines; after the first one, at most `Timeouts.read` seconds may pass between two.
+
+        asyncio.timeout keeps the read in the current task (the httpx stream never changes task)."""
+        it = resp.aiter_lines().__aiter__()
+        stall: float | None = None  # no extra limit before the first line: the client timeout applies
+        while True:
+            try:
+                async with asyncio.timeout(stall):
+                    line = await it.__anext__()
+            except StopAsyncIteration:
+                return
+            except TimeoutError as e:
+                raise LLMError(self.name, "unreachable", f"stream stalled: no data for {stall:.0f} s") from e
+            stall = self._timeouts.read
+            yield line
+
     async def raise_for_status(self, resp: httpx.Response) -> None:
         if resp.status_code >= 400:
             body = (await resp.aread()).decode("utf-8", errors="replace")
@@ -70,11 +97,11 @@ class HttpProvider:
             )
 
 
-async def iter_sse(resp: httpx.Response) -> AsyncIterator[tuple[str | None, str]]:
-    """Yield (event, data) pairs from a text/event-stream response (WHATWG SSE framing)."""
+async def iter_sse(lines: AsyncIterator[str]) -> AsyncIterator[tuple[str | None, str]]:
+    """Yield (event, data) pairs from the lines of a text/event-stream response (WHATWG SSE framing)."""
     event: str | None = None
     data: list[str] = []
-    async for line in resp.aiter_lines():
+    async for line in lines:
         if line == "":
             if data:
                 yield event, "\n".join(data)

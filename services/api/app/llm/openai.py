@@ -40,7 +40,7 @@ class OpenAIProvider(HttpProvider):
                 c.stream("POST", f"{self.base_url}/chat/completions", json=body) as resp,
             ):
                 await self.raise_for_status(resp)
-                async for _event, data in iter_sse(resp):
+                async for _event, data in iter_sse(self.lines(resp)):
                     if data == "[DONE]":
                         finished = True
                         break
