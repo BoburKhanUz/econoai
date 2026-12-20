@@ -16,6 +16,10 @@ from app.db.models import Dataset
 from app.db.session import get_sessionmaker
 
 STATUS_FOR_KIND = {"bad_request": 422, "not_found": 404, "unavailable": 502}
+# Whole import (all indicators) must answer within this budget. Per request the client allows
+# 20 s x 3 attempts on v2 and again on Data360, so a hanging World Bank could keep one HTTP request
+# open for minutes per indicator; past the budget the import fails (or uses stale cache) honestly.
+IMPORT_DEADLINE_SECONDS = 90.0
 
 
 def client_from_settings() -> WorldBankClient:
@@ -49,8 +53,15 @@ def _from_payload(p: dict[str, Any], retrieved_at: datetime) -> IndicatorData:
 
 
 async def fetch_cached(
-    client: WorldBankClient, code: str, countries: list[str], y1: int, y2: int, ttl_hours: float
+    client: WorldBankClient,
+    code: str,
+    countries: list[str],
+    y1: int,
+    y2: int,
+    ttl_hours: float,
+    deadline: float | None = None,
 ) -> tuple[IndicatorData, bool]:
+    """deadline: event-loop time (loop.time()) by which the live request must finish."""
     key = cache_key("worldbank", code, {"c": sorted(countries), "y": [y1, y2]})
     factory = get_sessionmaker()
 
@@ -62,7 +73,18 @@ async def fetch_cached(
     if hit is not None:
         return _from_payload(*hit), True
     try:
-        data = await client.fetch(code, countries, y1, y2)
+        if deadline is None:
+            data = await client.fetch(code, countries, y1, y2)
+        else:
+            budget = max(0.5, deadline - asyncio.get_running_loop().time())
+            try:
+                data = await asyncio.wait_for(client.fetch(code, countries, y1, y2), budget)
+            except TimeoutError as t:
+                raise WorldBankError(
+                    "unavailable",
+                    f"World Bank {IMPORT_DEADLINE_SECONDS:.0f} soniya ichida javob bermadi. "
+                    "Keyinroq urinib ko‘ring.",
+                ) from t
     except WorldBankError as e:
         # Stale-if-error: World Bank unreachable -> the last real response, with its original retrieval time.
         if e.kind == "unavailable":
@@ -194,7 +216,8 @@ async def import_worldbank(
     client = client or client_from_settings()
     ttl = get_settings().worldbank_cache_ttl_hours if ttl_hours is None else ttl_hours
     try:
-        results = [await fetch_cached(client, c, countries, year_from, year_to, ttl) for c in codes]
+        end = asyncio.get_running_loop().time() + IMPORT_DEADLINE_SECONDS
+        results = [await fetch_cached(client, c, countries, year_from, year_to, ttl, end) for c in codes]
         parsed = build_frame([r for r, _ in results], countries, (year_from, year_to))
     except WorldBankError as e:
         raise DatasetError(STATUS_FOR_KIND.get(e.kind, 502), e.message) from e

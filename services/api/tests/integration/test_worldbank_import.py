@@ -1,6 +1,7 @@
 """World Bank import endpoint on real PostgreSQL; the HTTP side is an httpx MockTransport serving a
 recorded Data360 response (tests/fixtures/datasources), so no network is used."""
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -178,3 +179,46 @@ def test_provenance_records_indicator_metadata_and_coverage(filtering_env):
     assert "UZB: 2014" in report  # year outside the recorded data is reported, not filled
     col = next(x for x in d["columns"] if x["name"] == "FP.CPI.TOTL.ZG")
     assert col["note"] == "Inflation, consumer prices (annual %) [PC_A]"
+
+
+@pytest.fixture
+def hanging_env(session, tmp_path, monkeypatch):
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path))
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    session.execute(text("TRUNCATE connector_cache"))
+    session.commit()
+    create_user(session, "wb@uni.uz", PW)
+    mode = {"hang": False}
+
+    async def handler(r: httpx.Request):
+        if mode["hang"]:
+            await asyncio.sleep(5)  # World Bank accepts the connection and never answers in time
+        if r.url.host == "api.worldbank.org" and "/country/" in r.url.path:
+            return httpx.Response(502)
+        if r.url.host == "api.worldbank.org":
+            return httpx.Response(200, json=V2_INDICATOR)
+        return httpx.Response(200, json=DATA360)
+
+    fake = WorldBankClient(user_agent="EconoAI/0.1 (test)", retries=0, transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(wb_service, "client_from_settings", lambda: fake)
+    monkeypatch.setattr(wb_service, "IMPORT_DEADLINE_SECONDS", 0.5)
+    return mode
+
+
+def test_hanging_world_bank_hits_the_import_deadline_then_stale_cache_is_used(hanging_env, session):
+    mode = hanging_env
+    c = login()
+    mode["hang"] = True
+    r = c.post("/api/datasets/worldbank", json=BODY)
+    assert r.status_code == 502 and "soniya ichida javob bermadi" in r.json()["detail"]
+
+    mode["hang"] = False
+    first = c.post("/api/datasets/worldbank", json=BODY).json()
+    session.execute(text("UPDATE connector_cache SET expires_at = now() - interval '1 hour'"))
+    session.commit()
+    mode["hang"] = True
+    r = c.post("/api/datasets/worldbank", json=BODY)
+    assert r.status_code == 201, r.text  # expired but real response, served because the live call timed out
+    assert r.json()["provenance"]["cached"] is True and r.json()["preview"] == first["preview"]
