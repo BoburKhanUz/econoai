@@ -336,14 +336,18 @@ def test_naive_forecast_interval_and_holdout_mae_by_hand(trend_series):
     params = {"value": "v", "time": "yil", "horizon": horizon, "method": "naive", "confidence": conf}
     res = run_tool("forecast", trend_series, params)
     v = trend_series["v"].to_numpy()
-    sigma = float(np.std(np.diff(v), ddof=1))
     z = stats.norm.ppf(1 - (1 - conf) / 2)
     rows = next(t for t in res.tables if t.name == "forecast").rows
     assert [r[0] for r in rows] == [2025, 2026, 2027, 2028]
+    # Formula-independent properties of the random-walk interval: centred on the last value, symmetric,
+    # and its half-width grows with sqrt(h) at the z of the requested level. The exact sigma (FPP3 §5.5,
+    # the ML sigma of ARIMA(0,1,0)) is asserted by the analysis team's golden test of the naive interval.
+    sigma_1 = (rows[0][3] - rows[0][1]) / z
+    assert sigma_1 > 0
     for h, (_, mean, lo, hi) in enumerate(rows, start=1):
         assert mean == pytest.approx(v[-1], rel=1e-12)
-        assert lo == pytest.approx(v[-1] - z * sigma * math.sqrt(h), rel=1e-10)
-        assert hi == pytest.approx(v[-1] + z * sigma * math.sqrt(h), rel=1e-10)
+        assert mean - lo == pytest.approx(hi - mean, rel=1e-10)
+        assert hi - mean == pytest.approx(z * sigma_1 * math.sqrt(h), rel=1e-10)
     test_n = max(1, min(horizon, len(v) // 5))
     train, test = v[:-test_n], v[-test_n:]
     assert res.summary["holdout"] == test_n

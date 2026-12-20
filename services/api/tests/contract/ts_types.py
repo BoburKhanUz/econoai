@@ -155,7 +155,10 @@ def client_paths() -> set[str]:
         if base:
             src = src.replace("${BASE}", base.group(1))
             paths.add(base.group(1))
-        for lit in re.findall(r'["`](/api/[^"`]*)["`]', src):
+        # A literal passed to startsWith(...) is a prefix check (e.g. "/api/auth/"), not a request path.
+        for prefix_check, lit in re.findall(r'(startsWith\(\s*)?["`](/api/[^"`]*)["`]', src):
+            if prefix_check:
+                continue
             p = lit.split("?", 1)[0]
             p = re.sub(r"\$\{[^}]*\}", "{}", p)
             paths.add(p.rstrip("/") if p != "/api/" else p)
