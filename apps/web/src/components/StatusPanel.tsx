@@ -5,21 +5,36 @@ import { useCallback, useEffect, useState } from "react";
 import { uz } from "@/i18n/uz";
 import { api, type ComponentState, type SystemStatus } from "@/lib/api";
 
-type Row = { key: keyof typeof uz.status.components; state: ComponentState | "unknown"; note?: string };
+type Row = { key: keyof typeof uz.status.components; state: ComponentState | "unknown"; note?: string; title?: string };
 
 function rowsFrom(s: SystemStatus | null, apiUp: boolean | null): Row[] {
   const t = uz.status;
   return [
     { key: "api", state: apiUp === null ? "unknown" : apiUp ? "ok" : "error" },
-    { key: "database", state: s?.database.status ?? "unknown", note: s?.database.detail },
-    { key: "pgvector", state: s?.pgvector?.status ?? "unknown", note: s?.pgvector?.version ?? s?.pgvector?.detail },
+    // The backend `detail` strings are technical English (exception names etc.): Uzbek notes are derived from
+    // the status itself; the raw detail stays available as a tooltip.
+    {
+      key: "database",
+      state: s?.database.status ?? "unknown",
+      note: s?.database.status === "error" ? t.databaseError : undefined,
+      title: s?.database.detail,
+    },
+    {
+      key: "pgvector",
+      state: s?.pgvector?.status ?? "unknown",
+      note: s?.pgvector?.version ?? (s?.pgvector?.status === "error" ? t.pgvectorMissing : undefined),
+      title: s?.pgvector?.detail,
+    },
     {
       key: "worker",
       state: s?.worker?.status ?? "unknown",
       note:
         s?.worker?.last_seen_seconds_ago !== undefined
           ? t.lastSeen(s.worker.last_seen_seconds_ago)
-          : s?.worker?.detail,
+          : s?.worker?.status === "not_running"
+            ? t.noHeartbeat
+            : undefined,
+      title: s?.worker?.detail,
     },
   ];
 }
@@ -83,7 +98,11 @@ export function StatusPanel() {
             <span className={`dot dot-${r.state}`} aria-hidden />
             <span className="label">{uz.status.components[r.key]}</span>
             <span className="state">{uz.status.states[r.state]}</span>
-            {r.note && <span className="note">{r.note}</span>}
+            {r.note && (
+              <span className="note" title={r.title}>
+                {r.note}
+              </span>
+            )}
           </li>
         ))}
       </ul>
