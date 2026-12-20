@@ -94,11 +94,19 @@ catch (`route.ts:50` base, endi `src/lib/proxyError.ts`).
 6. **Testlar**: `apps/web/test/lib.test.ts` (+ `register.mjs`, `alias-hooks.mjs`, `README.md`), e2e
    `09-session.spec.ts` + `e2e/README.md` qatori.
 
+7. **Economic-ai yangi kalitlari** (Tech Lead topshirig‘i; `overnight/economic-ai` `832ae3a` dagi
+   `app/analysis/{diagnostics,forecast,regression,panel,timeseries,descriptive}.py` 07148cd bilan solishtirildi):
+   `tableNames.diagnostics` «Model diagnostikasi», `tableNames.vif` «Multikollinearlik (VIF)»; `columnNames.test`
+   «Test», `vif` «VIF», `rmse` «RMSE», `mape_pct` «MAPE, %»; `summaryNames.condition_number`
+   «Shart soni (standartlashtirilgan)». Boshqa yangi natija kaliti topilmadi (`diagnostics` jadvalining qolgan
+   ustunlari — `statistic`, `df`, `p_value`, `conclusion` — oldindan tarjima qilingan; `"naive"`, `"add"`,
+   `"none"` — kalit emas, qiymat/parametr). Komponent o‘zgarmadi: `RunCard` shu lug‘atlardan o‘qiydi.
+
 ## 4. Ishga tushirilgan testlar (aniq buyruq va natija)
 
 Hammasi `apps/web` ichida, `nice -n 19` bilan:
 - `npm ci` — 0 vulnerabilities.
-- `npm run lint` — 0 xato, 0 ogohlantirish (oxirgi ishga tushirish, `dd6fc0b` holati).
+- `npm run lint` — 0 xato, 0 ogohlantirish (oxirgi ishga tushirish: economic-ai kalitlari qo‘shilgandan keyin).
 - `npm run typecheck` — o‘tdi.
 - `npm run build` — o‘tdi (12/12 sahifa).
 - `node --experimental-transform-types --import ./test/register.mjs --test test/lib.test.ts` — **10 pass, 0 fail**.
@@ -140,7 +148,7 @@ Hammasi `apps/web` ichida, `nice -n 19` bilan:
 | FE-3 | `lib.test.ts` ni CI ga ulash (devops) | P1 | 0.5 | CI frontend jobida 10/10 |
 | FE-4 | Oqimlar uchun umumiy «Qayta urinish» tugmasi (stream_cut / error) | P1 | 2 | uzilgan javobda bir bosishda qayta yuboriladi, qisman matn belgili |
 | FE-5 | `useRequireUser` ham `?next=` bilan (e2e `01-auth` regex yangilanadi, xabar matni «avval kiring») | P2 | 0.5 | himoyalangan sahifa linki kirgandan keyin ochiladi |
-| FE-6 | Econ diagnostika kalitlari va WB birliklari uchun `uz.ts` tarjimalari (economic-ai/data PR laridan keyin) | P1 | 1 | yangi kalitlar xom ko‘rinmaydi |
+| FE-6 | WB birliklari (data PR dan keyin) va economic-ai keyingi kalitlari uchun `uz.ts` tarjimalari (`832ae3a` gacha bo‘lgan kalitlar qo‘shildi) | P2 | 0.5 | yangi kalitlar xom ko‘rinmaydi |
 | FE-7 | Analysis/documents `privacy_findings` ni ko‘rsatish (chatdagi kabi) | P2 | 0.5 | maxfiy ma’lumot topilganda nimalar topilgani aytiladi |
 | FE-8 | Bosh sahifada ilmiy manbalar holati (`status.connectors`) | P2 | 0.5 | sozlanmagan manba ko‘rinadi |
 | FE-9 | Proxy: `req.signal` ni upstream fetch ga uzatish va mijoz uzilishini sinash | P2 | 1 | chatda «To‘xtatish» bosilganda backend logida `client_disconnected` |

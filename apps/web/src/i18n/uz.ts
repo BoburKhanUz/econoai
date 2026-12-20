@@ -521,6 +521,8 @@ export const uz = {
       granger: "Granger testi: x → y",
       granger_reverse: "Teskari yo‘nalish: y → x",
       stationarity: "Qatorlarning statsionarligi (ADF)",
+      diagnostics: "Model diagnostikasi",
+      vif: "Multikollinearlik (VIF)",
     } as Record<string, string>,
     columnNames: {
       column: "Ustun",
@@ -565,6 +567,10 @@ export const uz = {
       df_num: "df (surat)",
       df_denom: "df (maxraj)",
       adf_p_value: "ADF p",
+      test: "Test",
+      vif: "VIF",
+      rmse: "RMSE",
+      mape_pct: "MAPE, %",
     } as Record<string, string>,
     summaryNames: {
       dependent: "Bog‘liq o‘zgaruvchi",
@@ -576,6 +582,7 @@ export const uz = {
       aic: "AIC",
       bic: "BIC",
       durbin_watson: "Durbin-Watson",
+      condition_number: "Shart soni (standartlashtirilgan)",
       strongest_pair: "Eng kuchli bog‘liqlik",
       strongest_r: "r",
       strongest_p: "p",
