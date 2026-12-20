@@ -1,6 +1,7 @@
 """Academic search orchestration: cached, parallel per-source search and DOI-based merging."""
 
 import asyncio
+import logging
 import re
 from collections.abc import Callable
 from typing import Any
@@ -11,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.connectors.base import HttpConnector
 from app.connectors.cache import STALE_OK_STATUSES, cache_key, get_cached, put_cached
 from app.connectors.types import SearchPage, SearchQuery, SourceName, Work
+
+log = logging.getLogger(__name__)
 
 
 class SourceSummary(BaseModel):
@@ -105,13 +108,21 @@ async def stale_page(
 
 
 def _read(factory: Callable[[], Session], key: str, allow_stale: bool = False) -> SearchPage | None:
-    with factory() as db:
-        return get_cached(db, key, allow_stale=allow_stale)
+    """A cache failure (database hiccup, unreadable old row) means a cache miss, never a failed search."""
+    try:
+        with factory() as db:
+            return get_cached(db, key, allow_stale=allow_stale)
+    except Exception:  # noqa: BLE001 - the live API is still asked
+        log.warning("connector cache read failed; treating as a miss", exc_info=True)
+        return None
 
 
 def _write(factory: Callable[[], Session], key: str, page: SearchPage, ttl: float, url: str) -> None:
-    with factory() as db:
-        put_cached(db, key, page, ttl, url)
+    try:
+        with factory() as db:
+            put_cached(db, key, page, ttl, url)
+    except Exception:  # noqa: BLE001 - the live result is still returned
+        log.warning("connector cache write failed; result not cached", exc_info=True)
 
 
 async def run_search(
@@ -134,6 +145,9 @@ async def run_search(
             if stale is not None:
                 return stale, True
             return SearchPage(source=name, status="unavailable", detail="timeout"), False
+        except Exception as e:  # noqa: BLE001 - one broken source must not fail the others
+            log.exception("search: source %s failed unexpectedly", name)
+            return SearchPage(source=name, status="error", detail=f"ichki xatolik: {type(e).__name__}"), False
 
     results: list[Any] = await asyncio.gather(*(one(n) for n in names))
     pages = [p for p, _ in results]

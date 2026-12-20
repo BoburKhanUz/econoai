@@ -232,3 +232,29 @@ def test_registry_respects_settings(monkeypatch):
     s = Settings(search_sources="openalex, arxiv ,bogus")
     assert enabled_sources(s) == ["openalex", "arxiv"]
     assert set(build_connectors(s)) == {"openalex", "arxiv"}
+
+
+@pytest.mark.anyio
+async def test_broken_cache_falls_back_to_live_and_broken_source_does_not_fail_others():
+    from app.connectors.service import run_search
+
+    def broken_factory():
+        raise RuntimeError("database is down")
+
+    oa = OpenAlexConnector(user_agent=UA, transport=transport(200, fixture("openalex_search.json")))
+
+    class Exploding(CrossrefConnector):
+        async def search(self, q):
+            raise RuntimeError("bug in a parser")
+
+    cr = Exploding(user_agent=UA, transport=transport(200, b"{}"))
+    res = await run_search(
+        SearchQuery(text="xx", limit=3),
+        {"openalex": oa, "crossref": cr},
+        session_factory=broken_factory,
+        ttl_hours=1,
+        overall_timeout=5,
+    )
+    status = {s.source: (s.status, s.cached) for s in res.sources}
+    assert status == {"openalex": ("ok", False), "crossref": ("error", False)}
+    assert len(res.works) == 3 and all(m.sources == ["openalex"] for m in res.works)
