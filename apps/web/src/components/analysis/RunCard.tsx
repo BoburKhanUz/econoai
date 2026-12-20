@@ -36,10 +36,14 @@ function paramsSummary(params: Record<string, unknown>): string {
     .join(" · ");
 }
 
-function DataTable({ table }: { table: ResultTable }) {
+function DataTable({ table, confidence }: { table: ResultTable; confidence?: number }) {
   // Correlation matrices use dataset column names as headers: translate only the first column.
   const matrix = table.name === "correlation" || table.name === "p_values";
-  const header = (c: string, i: number) => (matrix && i > 0 ? c : (t.columnNames[c] ?? c));
+  const label = (c: string) => t.columnNames[c] ?? c;
+  // Forecast intervals: show the level the backend computed with (0.8 … 0.99), not a fixed 95%.
+  const bound = (c: string) =>
+    table.name === "forecast" && (c === "lower" || c === "upper") && confidence ? t.boundWithLevel(label(c), confidence) : label(c);
+  const header = (c: string, i: number) => (matrix && i > 0 ? c : bound(c));
   return (
     <div className="table-wrap">
       <table className="data-table">
@@ -169,7 +173,11 @@ export function RunCard({
             <img className="chart" src={api.chartUrl(run.id)} alt={t.chartAlt(t.tools[run.tool] ?? run.tool)} data-testid="chart" />
           )}
           {r.tables.map((tbl) => (
-            <DataTable key={tbl.name} table={tbl} />
+            <DataTable
+              key={tbl.name}
+              table={tbl}
+              confidence={typeof r.summary.confidence === "number" ? r.summary.confidence : undefined}
+            />
           ))}
           {r.notes.length > 0 && (
             <ul className="notes">
