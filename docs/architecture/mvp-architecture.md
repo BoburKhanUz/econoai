@@ -46,7 +46,7 @@
 | Gipoteza testi: vosita (OLS/panel) → koeffitsiyent ishorasi va p-qiymat bo‘yicha deterministik xulosa (panelda FE/RE — Hausman) | ✅ amalga oshirilgan (AI ishtirok etmaydi); compose stekidagi smoke sinovida tekshirilgan; panel testida vaqt effektlari ixtiyoriy (`time_effects`, veb UI da tugma yo‘q) |
 | Dalilga asoslangan tavsiyalar (B10): hisob natijasi [R] + saqlangan manbalar [n] → har bir band dalil bilan → tekshiruv | ✅ amalga oshirilgan; compose stekida `gemma4:e4b` (CPU) bilan bir martalik smoke sinovidan o‘tgan |
 | Chuqur tadqiqot (Deep Research): LangGraph grafi (`app/research/deep/`), `research_runs` (migratsiya `0008`), worker vazifasi `deep_research`, DOCX bo‘lim turi `research` (ADR-016) | ✅ amalga oshirilgan; soxta LLM bilan testlangan, lokal `gemma4:e4b` (CPU) bilan namoyishda 2 marta ishlagan. Web tab («Chuqur tadqiqot») faqat mock bilan sinalgan |
-| Web: `/research` — «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» tablari | ✅ amalga oshirilgan; «Chuqur tadqiqot» tabi ⏳ jarayonda (backend tayyor) |
+| Web: `/research` — «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar», «Chuqur tadqiqot» tablari | ✅ amalga oshirilgan (PR #8, #9). Chuqur tadqiqot backend’i haqiqiy lokal model bilan namoyish ssenariysi 4 da sinalgan; tabning brauzer e2e testi — 6-bosqichda |
 | Namoyish 4-senariysi «Tadqiqot yordamchisi» (`--deep` bilan chuqur tadqiqot ham) | 🟡 compose stekida lokal `gemma4:e4b` bilan 2 marta o‘tgan (ikkinchisida 1 ogohlantirish); qabul mezoni (3 marta ketma-ket) hali bajarilmagan |
 
 Quyidagi bo‘limlar **maqsadli** arxitekturani tasvirlaydi; amalga oshirilganlari yuqoridagi jadvalda.
