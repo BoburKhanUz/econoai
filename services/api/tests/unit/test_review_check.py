@@ -1,7 +1,15 @@
 """Literature-review checks (citation markers, uncited paragraphs, numbers) and citation conversion."""
 
 from app.references.model import Name, Reference
-from app.references.review import PreparedReview, Source, check_review, context_texts, expand_marker
+from app.references.review import (
+    PreparedReview,
+    Source,
+    author_year_citations,
+    check_review,
+    citation_units,
+    context_texts,
+    expand_marker,
+)
 from app.references.styles import apa_in_text
 from app.reports.service import _ref_key, convert_markers
 
@@ -96,3 +104,54 @@ def test_convert_markers_apa_and_gost():
         "Da’vo (Combes & Ebeke, 2011). Ikki manba (Pesaran et al., 2015; Sul, 2019). "
         "Oraliq (Combes & Ebeke, 2011; Sul, 2019; Pesaran et al., 2015). Noto‘g‘ri [9]."
     )
+
+
+LONG = "pul o‘tkazmalari uy xo‘jaliklarining iste’mol tuzilmasini uzoq muddatda sezilarli o‘zgartiradi va "
+
+
+def test_paragraph_right_under_a_heading_is_still_checked():
+    """The topic prompt asks for «## 1. Mavzu» followed by its paragraph without a blank line; such a
+    paragraph used to be skipped together with the heading, so an uncited topic passed the check."""
+    p = PreparedReview(topic="", sources=sources()[:2], sensitive=False)
+    text = f"## 1. Pul o‘tkazmalari va iste’mol\n{LONG * 2}\n\nDolzarb muammo [1]."
+    c = check_review(text, 2, context_texts(p))
+    assert len(c["paragraphs_without_citation"]) == 1
+    assert c["ok"] is False
+    cited = f"## 1. Pul o‘tkazmalari va iste’mol\n{LONG * 2} [1]\n\nDolzarb muammo [2]."
+    assert check_review(cited, 2, context_texts(p))["ok"] is True
+
+
+def test_long_uncited_list_item_is_not_hidden_by_a_cited_neighbour():
+    p = PreparedReview(topic="", sources=sources()[:2], sensitive=False)
+    text = f"Asosiy yo‘nalishlar [1]:\n- {LONG * 2}\n- Ikkinchi yo‘nalish [2]."
+    c = check_review(text, 2, context_texts(p))
+    assert len(c["paragraphs_without_citation"]) == 1
+    assert c["ok"] is False
+
+
+def test_citation_units():
+    text = "## Sarlavha\nMatn [1].\nDavomi.\n\n- band [1]\n- band 2\n\n### Faqat sarlavha"
+    assert citation_units(text) == ["Matn [1]. Davomi.", "- band [1]", "- band 2"]
+
+
+def test_author_year_citations_outside_the_sources_are_flagged():
+    src = sources()
+    assert author_year_citations("Combes va Ebeke (2011) ko‘rsatadi [1]. Sul (2019) [2].", src) == []
+    assert author_year_citations("(Combes & Ebeke, 2011; Pesaran et al., 2015)", src) == []
+    found = author_year_citations(
+        "Smith (2018) ta’kidlaydi [1]. Boshqa tadqiqot (Acemoglu et al., 2001). Sul (2005) ham [2].", src
+    )
+    assert found == ["(Acemoglu et al., 2001)", "Smith (2018)", "Sul (2005)"]
+    # Not citations: years alone, ranges, lowercase words, numbers with digits in the name.
+    plain = "O‘zbekistonda (2017–2022) [1], masalan (2019), (1-jadval, 2020), Covid-19 (2020), (p < 0,05)."
+    assert author_year_citations(plain, src) == []
+
+
+def test_check_review_reports_invented_author_year_citation_as_invalid():
+    p = PreparedReview(topic="", sources=sources()[:2], sensitive=False)
+    text = "Beqarorlik kamayadi [1] (Smith, 2011). Omil modellari [2]."
+    c = check_review(text, 2, context_texts(p), p.sources)
+    assert c["invalid_markers"] == ["(Smith, 2011)"]
+    assert c["ok"] is False
+    # Without the sources (old callers) the author-year check is skipped.
+    assert check_review(text, 2, context_texts(p))["invalid_markers"] == []

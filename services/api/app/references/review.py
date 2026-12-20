@@ -123,7 +123,106 @@ def context_texts(p: PreparedReview) -> list[str]:
     return out
 
 
-def check_review(text: str, n_sources: int, contexts: list[str]) -> dict[str, Any]:
+HEADING_LINE = re.compile(r"^\s*#{1,6}\s")
+LIST_ITEM = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+")
+
+
+def preview(unit: str) -> str:
+    return unit[:80] + ("…" if len(unit) > 80 else "")
+
+
+def citation_units(text: str) -> list[str]:
+    """Units that must each carry a citation: paragraphs (blank-line separated), with Markdown heading lines
+    removed and every list item counted as its own unit.
+
+    A heading line directly followed by its paragraph (no blank line, as the topic prompt asks) no longer
+    exempts that paragraph from the check, and a long uncited list item is not hidden by a cited neighbour."""
+    out: list[str] = []
+    for para in re.split(r"\n\s*\n", text.strip()):
+        current: list[str] = []
+        for line in para.split("\n"):
+            if not line.strip():
+                continue
+            if HEADING_LINE.match(line):
+                if current:
+                    out.append(" ".join(current))
+                current = []
+                continue
+            if LIST_ITEM.match(line) and current:
+                out.append(" ".join(current))
+                current = []
+            current.append(line.strip())
+        if current:
+            out.append(" ".join(current))
+    return [" ".join(u.split()) for u in out if u.strip()]
+
+
+# Author-year citations ("(Smith, 2019)", "(Smith & Lee, 2019; Wang et al., 2020)", "Smith (2019)"). The
+# prompts allow only [n] markers, so such a citation is legitimate only when it names an author of one of
+# the given sources with that source's year; anything else is an invented reference (rule 11).
+_YEAR = r"(?:1[6-9]\d{2}|20\d{2})[a-z]?"
+_PAREN = re.compile(r"\(([^()\[\]\n]{2,200}?)\)")
+_PAREN_ITEM = re.compile(rf"^\s*(?P<names>[^\d;]{{2,100}}?),?\s+(?P<year>{_YEAR})\s*$")
+_WORD = r"[^\W\d_][\w\u2018\u2019\u02bb\u02bc'`-]*"
+_NARRATIVE = re.compile(
+    rf"(?<![\w\u2018\u2019\u02bb\u02bc'`-])(?P<names>{_WORD}(?:\s+(?:va|and|&)\s+{_WORD})?"
+    r"(?:\s+(?:et\s+al\.?|va\s+boshq(?:alar|\.)?|va\s+hammualliflar))?)"
+    rf"\s+\((?P<year>{_YEAR})\)"
+)
+
+
+def _name_key(s: str) -> str:
+    return re.sub(r"[\W_]+", "", re.sub("[\u02bb\u02bc\u2018\u2019'`]", "", s).casefold())
+
+
+def source_authors(sources: list["Source"]) -> set[tuple[str, int | None]]:
+    """(normalized family name or organization, year) of every given source."""
+    out: set[tuple[str, int | None]] = set()
+    for s in sources:
+        r = s.reference
+        names = [a.family for a in r.authors] + ([r.organization] if r.organization else [])
+        for name in names:
+            for key in {_name_key(name), _name_key(name.split()[-1]) if name.split() else ""}:
+                if key:
+                    out.add((key, r.year))
+    return out
+
+
+def _lead_name(names: str) -> str | None:
+    """The first author's family name of a citation, or None when it does not look like a citation."""
+    first = re.split(r"\s+(?:va|and|&|et\s+al\.?)\s*|,", names.strip(), maxsplit=1)[0].strip()
+    words = first.split()
+    if not words or len(words) > 4 or not words[0][0].isupper() or any(c.isdigit() for c in first):
+        return None
+    return words[-1]
+
+
+def author_year_citations(text: str, sources: list["Source"]) -> list[str]:
+    """Author-year citations that do not match any given source's author and year (invented references)."""
+    known = source_authors(sources)
+    found: list[str] = []
+
+    def unknown(names: str, year: str) -> bool:
+        lead = _lead_name(names)
+        if lead is None:
+            return False
+        return (_name_key(lead), int(year[:4])) not in known
+
+    for m in _PAREN.finditer(text):
+        items = [_PAREN_ITEM.match(x) for x in m.group(1).split(";")]
+        if any(it is not None and unknown(it.group("names"), it.group("year")) for it in items):
+            found.append(m.group(0))
+    for m in _NARRATIVE.finditer(text):
+        if unknown(m.group("names"), m.group("year")):
+            found.append(m.group(0))
+    return list(dict.fromkeys(found))
+
+
+def check_review(
+    text: str, n_sources: int, contexts: list[str], sources: list["Source"] | None = None
+) -> dict[str, Any]:
+    """Citation/number check. With `sources`, author-year citations that match none of them ("(Smith, 2019)"
+    for a work that is not in the list) are reported as invalid markers too."""
     cited: set[int] = set()
     invalid: list[str] = []
     for m in MARKER.finditer(text):
@@ -132,11 +231,11 @@ def check_review(text: str, n_sources: int, contexts: list[str]) -> dict[str, An
         if bad:
             invalid.append(m.group(0))
         cited.update(n for n in nums if 1 <= n <= n_sources)
-    uncited_paragraphs = []
-    for para in re.split(r"\n\s*\n", text.strip()):
-        flat = " ".join(para.split())
-        if len(flat) >= MIN_PARAGRAPH_CHARS and not MARKER.search(flat) and not flat.startswith("#"):
-            uncited_paragraphs.append(flat[:80] + ("…" if len(flat) > 80 else ""))
+    if sources is not None:
+        invalid += author_year_citations(text, sources)
+    uncited_paragraphs = [
+        preview(u) for u in citation_units(text) if len(u) >= MIN_PARAGRAPH_CHARS and not MARKER.search(u)
+    ]
     numbers = check_numbers(MARKER.sub(" ", text), [], contexts)
     return {
         "sources": n_sources,
@@ -242,7 +341,7 @@ async def stream_review(p: PreparedReview, runtime: LLMRuntime) -> AsyncIterator
             yield _error("internal", "Ichki xatolik yuz berdi.")
             return
     answer = "".join(text)
-    check = check_review(answer, len(p.sources), context_texts(p))
+    check = check_review(answer, len(p.sources), context_texts(p), p.sources)
     yield sse_event(
         "done",
         {

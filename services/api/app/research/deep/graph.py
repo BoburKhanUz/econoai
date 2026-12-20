@@ -226,8 +226,10 @@ def cut_incomplete(text: str) -> str:
     return t[: ends[-1].end()]
 
 
-def checked(part: dict[str, Any], n_sources: int, contexts: list[str]) -> dict[str, Any]:
-    check = check_part(part["text"], part["allowed"], n_sources, contexts)
+def checked(
+    part: dict[str, Any], n_sources: int, contexts: list[str], sources: list[Source] | None = None
+) -> dict[str, Any]:
+    check = check_part(part["text"], part["allowed"], n_sources, contexts, sources)
     if part.get("truncated"):
         check["truncated"] = True
         check["ok"] = False
@@ -398,12 +400,12 @@ def build_graph(deps: Deps):
         return {"parts": [out["intro"], *state["parts"], out["conclusion"]], "llm": used}
 
     async def check(state: DeepState) -> DeepState:
-        n, ctx = len(state["sources"]), contexts(state)
-        parts = [{**p, "check": checked(p, n, ctx)} for p in state["parts"]]
+        n, ctx, srcs = len(state["sources"]), contexts(state), sources_of(state)
+        parts = [{**p, "check": checked(p, n, ctx, srcs)} for p in state["parts"]]
         return {"parts": parts, "round": state.get("round", 0)}
 
     async def revise(state: DeepState) -> DeepState:
-        n, ctx = len(state["sources"]), contexts(state)
+        n, ctx, srcs = len(state["sources"]), contexts(state), sources_of(state)
         used = list(state.get("llm", []))
         parts = []
         for p in state["parts"]:
@@ -417,7 +419,7 @@ def build_graph(deps: Deps):
             used = _add_llm({"llm": used}, c)
             text = clean_text(c.text, p["heading"])
             candidate = {**p, "text": text, "truncated": is_truncated(c, max_tokens)}
-            new_check = checked(candidate, n, ctx)
+            new_check = checked(candidate, n, ctx, srcs)
             p = {**p, "revisions": p["revisions"] + 1}
             if candidate["text"] and problem_count(new_check) <= problem_count(p["check"]):
                 p.update(text=candidate["text"], truncated=candidate["truncated"], check=new_check)

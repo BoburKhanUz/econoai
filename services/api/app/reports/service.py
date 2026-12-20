@@ -190,7 +190,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
         if isinstance(s, ReviewSection):
             sources = reviews[i]
             prepared = review_mod.PreparedReview(topic=s.topic, sources=sources, sensitive=False)
-            check = review_mod.check_review(s.text, len(sources), review_mod.context_texts(prepared))
+            check = review_mod.check_review(s.text, len(sources), review_mod.context_texts(prepared), sources)
             local = {src.n: src.reference for src in sources}
             blocks.append(
                 ReviewBlock(
@@ -270,7 +270,7 @@ def _research_block(
     parts = []
     for p in result.get("parts") or []:
         allowed = [n for n in p.get("sources") or [] if n in refs]
-        check = deep_checks.check_part(p["text"], allowed, len(sources), contexts)
+        check = deep_checks.check_part(p["text"], allowed, len(sources), contexts, sources)
         local = {n: refs[n] for n in allowed}
         parts.append(
             ResearchPart(

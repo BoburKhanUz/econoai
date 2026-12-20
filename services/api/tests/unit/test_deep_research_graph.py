@@ -467,3 +467,42 @@ def test_clean_text_drops_inline_label_that_repeats_the_heading(label):
 def test_clean_text_keeps_other_inline_labels():
     raw = "Birinchi xatboshi [1].\n\n**Muhim:** Investitsiyalar muhim [2]."
     assert clean_text(raw, "Xulosa") == raw
+
+
+def test_invented_author_year_citation_fails_the_part_and_is_fed_back_to_revise():
+    """A section citing «(Smith, 2014)» — a work that is not among its sources — is not reported as verified;
+    the revise prompt names the invented citation and a clean revision replaces the text."""
+    seen: list[str] = []
+
+    def section(nums, sub):
+        return good_section(nums).replace("qayd etilgan", "qayd etilgan (Smith, 2014)", 1)
+
+    def revise(messages):
+        seen.append(messages[-1].content)
+        return good_section(allowed_of(messages) or [1])
+
+    result, _ = run(Script(section=section, revise=revise))
+    assert seen and all("(Smith, 2014)" in s for s in seen)
+    assert result["check"]["ok"] is True
+    assert all("Smith" not in p["text"] for p in result["parts"])
+
+
+def test_author_year_citation_of_a_given_source_is_accepted():
+    from app.research.deep.checks import to_sources
+
+    w1 = work(1).model_copy(update={"authors": [Author(name="Ali Karimov")]})
+    w2 = work(2).model_copy(
+        update={"authors": [Author(name="Bobur Rahimov"), Author(name="Dilnoza Aliyeva")]}
+    )
+    srcs = to_sources(
+        [
+            {"n": 1, "work": w1.model_dump(mode="json"), "sub_questions": [0]},
+            {"n": 2, "work": w2.model_dump(mode="json"), "sub_questions": [0]},
+        ]
+    )
+    text = "Karimov (2016) iste’mol oshganini ko‘rsatadi [1]. Boshqa ish (Rahimov va Aliyeva, 2017) [2]."
+    assert check_part(text, [1, 2], 2, ["2016 2017"], srcs)["invalid_markers"] == []
+    wrong = check_part("Iste’mol oshgan (Rahimov, 2017) [1].", [1], 2, ["2017"], srcs)  # 2 not given here
+    assert wrong["invalid_markers"] == ["(Rahimov, 2017)"] and wrong["ok"] is False
+    year = check_part("Karimov (2011) ko‘rsatadi [1].", [1], 2, ["2011"], srcs)  # right author, other year
+    assert year["invalid_markers"] == ["Karimov (2011)"]

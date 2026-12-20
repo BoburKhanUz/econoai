@@ -389,7 +389,7 @@ async def stream_topics(
     yield sse_event(
         "done",
         {
-            "check": check_review(sink.text, len(ctx.works), context_texts(ctx)),
+            "check": check_review(sink.text, len(ctx.works), context_texts(ctx), ctx.sources),
             "llm": sink.llm(),
             "latency_ms": int((time.monotonic() - started) * 1000),
         },
