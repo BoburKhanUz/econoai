@@ -43,6 +43,10 @@ def check_password_policy(password: str) -> None:
         raise AuthError("weak_password", f"Parol kamida {MIN_PASSWORD} belgidan iborat bo‘lishi kerak.", 422)
 
 
+def hash_password(password: str) -> str:
+    return _hasher.hash(password)
+
+
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
