@@ -21,6 +21,30 @@ export const uz = {
       unknown: "Noma’lum",
     },
     lastSeen: (s: number) => `${s} soniya oldin`,
+    // Structural fallbacks for the technical (English) `detail` of /api/system/status.
+    noHeartbeat: "Worker hali ishga tushmagan (signal yo‘q)",
+    pgvectorMissing: "pgvector kengaytmasi o‘rnatilmagan",
+    databaseError: "Bazaga ulanib bo‘lmadi",
+  },
+  // Errors shared by every page (src/lib/api.ts, SSE readers, the /api proxy).
+  errors: {
+    /** Error response without a JSON `detail` (e.g. an HTML page from a proxy). */
+    http: (status: number) =>
+      status === 413
+        ? "So‘rov yoki fayl juda katta."
+        : status === 504 || status === 524
+          ? "Server javobi kutish vaqti tugadi. Birozdan so‘ng qayta urinib ko‘ring."
+          : status >= 500
+            ? `Serverda xatolik yuz berdi (HTTP ${status}). Birozdan so‘ng qayta urinib ko‘ring.`
+            : `So‘rov bajarilmadi (HTTP ${status}).`,
+    /** The SSE stream ended without its final event (connection lost, server restarted). */
+    streamCut: "Aloqa uzildi: javob oxirigacha kelmadi. Ko‘rsatilgan matn to‘liq emas — qayta urinib ko‘ring.",
+    /** The web proxy could not reach the API. */
+    backendDown: "Backend bilan aloqa yo‘q",
+    backendTimeout: "Backend javobi kutish vaqti tugadi. Birozdan so‘ng qayta urinib ko‘ring.",
+    /** 422 from Pydantic's own (English) validators: only the field name is kept. */
+    validation: (field: string) =>
+      field ? `Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas: ${field}.` : "Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas.",
   },
   workerCheck: {
     title: "Worker tekshiruvi",
