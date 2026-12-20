@@ -100,6 +100,16 @@ def test_highlight_does_not_match_inside_other_numbers():
     assert marked == ["0.25"]  # "10.25" is left alone
 
 
+def test_bold_and_italic_markdown_become_runs():
+    data = sample_report()
+    data.blocks[0].body = "Bu **muhim** va *asosiy* omil; 2*3 va 4 * 5 o‘zgarmaydi."
+    doc = Document(io.BytesIO(build_docx(data)))
+    para = next(p for p in doc.paragraphs if "omil" in p.text)
+    assert para.text == "Bu muhim va asosiy omil; 2*3 va 4 * 5 o‘zgarmaydi."
+    assert [r.text for r in para.runs if r.bold] == ["muhim"]
+    assert [r.text for r in para.runs if r.italic] == ["asosiy"]
+
+
 @pytest.mark.docx_render
 @pytest.mark.parametrize("style", ["apa", "gost"])
 def test_libreoffice_opens_report(tmp_path, style):

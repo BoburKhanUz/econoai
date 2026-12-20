@@ -334,6 +334,21 @@ def test_clean_text_drops_repeated_title_and_stray_markers(raw):
     assert clean_text(raw, "Kirish") == "Matn [1]."
 
 
+@pytest.mark.parametrize(
+    ("raw", "want"),
+    [
+        ("Matn [1].\n\n\\*1. Izoh [2].", "Matn [1].\n\n1. Izoh [2]."),
+        ("Bu *muhim* omil [1].", "Bu muhim omil [1]."),
+        ("Bu **muhim** omil [1].", "Bu **muhim** omil [1]."),
+        ("Ro‘yxat [1]:\n* birinchi\n* ikkinchi", "Ro‘yxat [1]:\n- birinchi\n- ikkinchi"),
+        ("Narx 2*3 va 4 * 5 [1].", "Narx 2*3 va 4 * 5 [1]."),
+        ("Belgi \\_x\\_ va \\# [1].", "Belgi _x_ va # [1]."),
+    ],
+)
+def test_clean_text_removes_markdown_residue(raw, want):
+    assert clean_text(raw, "Kirish") == want
+
+
 def test_clean_text_matches_heading_across_apostrophe_variants():
     heading = "Investitsiyalarning umumiy taʼsiri qanday baholanadi?"
     raw = "Investitsiyalarning umumiy ta’siri qanday baholanadi?\nMatn [1]."

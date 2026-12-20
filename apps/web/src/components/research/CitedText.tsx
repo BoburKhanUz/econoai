@@ -15,6 +15,8 @@ export interface CitedTextLabels {
 
 const RESULT = /\[R\]/; // not global: .test() must not keep state between calls
 const BOLD = /\*\*([^*\n]+?)\*\*/; // a closed **bold** pair; an unclosed one (while streaming) stays as typed
+// A closed *italic* pair (not part of **bold**, not "2*3" or "4 * 5"); unclosed ones stay as typed.
+const ITALIC = /(?<![*\p{L}\p{N}])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\p{L}\p{N}])/u;
 const BOLD_LINE = /^\s*\*\*([^*\n]+?)\*\*:?\s*$/; // a whole line in bold, used by models as a heading
 
 function Marker({ body, nSources, prefix, labels }: { body: string; nSources: number; prefix: string; labels: CitedTextLabels }) {
@@ -60,6 +62,22 @@ function Inline(props: {
             <strong key={i}>
               <Inline {...props} text={part} />
             </strong>
+          ) : (
+            <Inline key={i} {...props} text={part} />
+          ),
+        )}
+      </>
+    );
+  }
+  if (ITALIC.test(text)) {
+    const parts = text.split(new RegExp(ITALIC.source, "gu")); // odd indexes are the italic contents
+    return (
+      <>
+        {parts.map((part, i) =>
+          !part ? null : i % 2 ? (
+            <em key={i}>
+              <Inline {...props} text={part} />
+            </em>
           ) : (
             <Inline key={i} {...props} text={part} />
           ),
@@ -116,7 +134,7 @@ function MarkedInline({
 }
 
 /**
- * AI text with `## ` headings (and whole-line `**bold**` headings) rendered as headings, inline `**bold**`, [n] markers linked to `#{prefix}{n}` (numbers outside
+ * AI text with `## ` headings (and whole-line `**bold**` headings) rendered as headings, inline `**bold**` and `*italic*`, [n] markers linked to `#{prefix}{n}` (numbers outside
  * the source list flagged) and unverified numbers highlighted. Works on partial (streaming) text too.
  */
 export function CitedText({
