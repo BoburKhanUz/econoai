@@ -2,19 +2,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { AiMark } from "@/components/ui/ai";
 import { uz } from "@/i18n/uz";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, safeNext } from "@/lib/api";
 
 const t = uz.auth;
+
+const noSubscribe = () => () => {};
+const readNext = () => new URLSearchParams(window.location.search).get("next");
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState<boolean | null>(null);
+  // /login?next=/analysis: set by src/lib/api.ts when a session ends while a page is open.
+  const nextParam = useSyncExternalStore(noSubscribe, readNext, () => null);
+  const next = mode === "login" ? nextParam : null;
 
   useEffect(() => {
     let ignore = false;
@@ -44,7 +50,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           invite_code: field("invite_code"),
         });
       }
-      router.push("/chat");
+      router.push(safeNext(next));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.networkError);
       setBusy(false);
@@ -65,6 +71,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </header>
         <section className="card" aria-labelledby="auth-title">
           <h2 id="auth-title">{mode === "login" ? t.loginTitle : t.registerTitle}</h2>
+          {next && !error && (
+            <p className="warning" role="status" data-testid="session-expired">
+              {t.sessionExpired}
+            </p>
+          )}
           {closed ? (
             <p className="error" role="alert">
               {t.registrationClosed}

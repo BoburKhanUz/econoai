@@ -2,6 +2,8 @@
 // Read per request (not at build time) so the same image works locally and on a server (ADR-007).
 // Response bodies are streamed through unchanged (SSE chat).
 
+import { uz } from "@/i18n/uz";
+
 const HOP_BY_HOP = new Set([
   "connection",
   "keep-alive",
@@ -46,8 +48,11 @@ async function proxy(req: Request, ctx: { params: Promise<{ path: string[] }> })
       outHeaders.append(key, value);
     });
     return new Response(upstream.body, { status: upstream.status, headers: outHeaders });
-  } catch {
-    return Response.json({ detail: "Backend bilan aloqa yo‘q" }, { status: 502 });
+  } catch (e) {
+    // Node fetch (undici) waits at most 300 s for the response headers of a non-streaming request.
+    const code = (e as { cause?: { code?: string } })?.cause?.code;
+    if (code === "UND_ERR_HEADERS_TIMEOUT") return Response.json({ detail: uz.errors.backendTimeout }, { status: 504 });
+    return Response.json({ detail: uz.errors.backendDown }, { status: 502 });
   }
 }
 
