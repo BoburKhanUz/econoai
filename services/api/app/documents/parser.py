@@ -38,6 +38,7 @@ def _converter(ocr: bool):
 
 
 def parse_pdf(path: Path, *, ocr: bool = False) -> ParsedDocument:
+    """PDF or DOCX (P1-3): Docling picks the backend from the file; a DOCX has no pages (page = None)."""
     from docling_core.types.doc import SectionHeaderItem, TableItem, TextItem, TitleItem
 
     doc = _converter(ocr).convert(str(path)).document

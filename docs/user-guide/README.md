@@ -27,7 +27,7 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 **Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
 ☰ tugmasi bilan ochiladi):
 - **Umumiy:** Bosh sahifa, AI suhbat;
-- **A. Ilmiy tadqiqot AI:** Tadqiqot yordamchisi, Ilmiy qidiruv, Hujjatlar (PDF), Kutubxona va hisobotlar;
+- **A. Ilmiy tadqiqot AI:** Tadqiqot yordamchisi, Ilmiy qidiruv, Hujjatlar (PDF, DOCX), Kutubxona va hisobotlar;
 - **B. Iqtisodiy tahlil AI:** Ma’lumot tahlili, Metodologiya va gipoteza, Dalilga asoslangan tavsiyalar.
 
 AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» belgisi bilan ko‘rsatiladi.
@@ -46,12 +46,16 @@ sozlamasiga qarab o‘zi yoqiladi.
 - Har bir natija yonidagi **Saqlash** tugmasi uni shaxsiy kutubxonaga qo‘shadi. DOI bo‘lsa, to‘liq
   bibliografik ma’lumot Crossref dan olinadi.
 
-## 3. Hujjatlar (`Hujjatlar (PDF)`)
+## 3. Hujjatlar (`Hujjatlar (PDF, DOCX)`)
 
-1. **PDF yuklash** tugmasini bosing. Fayl worker da Docling orqali tahlil qilinadi; bu bir necha daqiqa
-   olishi mumkin. Holat «tayyor» bo‘lishini kuting.
+1. **PDF yoki DOCX yuklash** tugmasini bosing. PDF va Word (.docx) fayllar qabul qilinadi; fayl turi nomidan
+   emas, mazmunidan aniqlanadi. Eski Word formati (.doc) qabul qilinmaydi — uni Word da .docx yoki PDF qilib
+   saqlang. Fayl worker da Docling orqali tahlil qilinadi; bu bir necha daqiqa olishi mumkin. Holat «tayyor»
+   bo‘lishini kuting.
 2. **Hujjatlar bo‘yicha savol** maydoniga savol yozing va **So‘rash** tugmasini bosing. Javobda [1], [2]
-   belgilari bor. Har bir belgi hujjat nomi, bo‘limi va sahifasini ko‘rsatadi.
+   belgilari bor. Har bir belgi hujjat nomi, bo‘limi va sahifasini ko‘rsatadi. Word faylida sahifa
+   tushunchasi yo‘q (sahifalar Word ochganda hisoblanadi), shuning uchun DOCX parchalarida faqat bo‘lim
+   ko‘rsatiladi.
 3. Maxfiy deb belgilangan hujjat faqat lokal modelda tahlil qilinadi.
 
 ## 4. Ma’lumot tahlili (`Ma’lumot tahlili`)
@@ -299,7 +303,7 @@ yozilgandan keyin ham uzilgan bo‘lsa, oxirgi to‘liq gapgacha qisqartiriladi 
 | Belgi | Sabab va yechim |
 |---|---|
 | «Til modeli hozir mavjud emas» | Ollama ishlamayapti yoki model yuklanmagan: `docker compose exec ollama ollama pull <model>` |
-| PDF uzoq vaqt «navbatda» | Worker ishlamayapti: `docker compose ps`, `docker compose logs worker` |
+| Hujjat (PDF/DOCX) uzoq vaqt «navbatda» | Worker ishlamayapti: `docker compose ps`, `docker compose logs worker` |
 | Qidiruvda manba «xato» holatida | Tashqi API vaqtincha javob bermayapti yoki limitga yetilgan; birozdan keyin qayta urinib ko‘ring |
 | XLSX dagi kerakli varaq o‘qilmadi | Faqat birinchi varaq o‘qiladi; ma’lumotni birinchi varaqqa qo‘ying |
 | «OpenAlex hozir javob bermayapti» / «so‘rovlar limiti tugadi» | Internet yoki OpenAlex vaqtincha ishlamayapti; birozdan keyin qayta urinib ko‘ring |

@@ -74,8 +74,10 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Hisobot/iqtiboslar: `app/references/` (APA/GOST, sharh), `app/reports/` (DOCX); `uv run pytest -q -m docx_render` — LibreOffice kerak
 - Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
   sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
+  Vaqt qatorlari (P1): `unit_root` (ADF) va `granger` — `app/analysis/timeseries.py`; VAR/IRF/kointegratsiya yo‘q
 - Zaxira (P1): `python3 scripts/backup.py create|verify|restore --yes|drill --yes` (`docs/user-guide/backup.md`);
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
+- Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da
 - Namoyishga tayyorgarlik (6-bosqich): `python3 scripts/bench_llm.py` (GPU/tezlik), `python3 scripts/warm_cache.py`
   (oflayn namoyish uchun kesh; API jonli so‘rov bajarilmasa oxirgi haqiqiy javobni beradi); `docs/user-guide/namoyish-kuni.md`
 - Tadqiqot yordamchilari (5-bosqich): `services/api/app/research/` (mavzu, metodologiya, gipoteza, tavsiyalar);

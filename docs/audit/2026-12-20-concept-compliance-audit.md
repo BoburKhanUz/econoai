@@ -346,6 +346,9 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
    `scripts/backup_check.py` bilan o‘tdi va CI e2e ga qo‘shildi. Windows da sinalmagan.
 2. Rolni kamida bitta joyda ishlatish (masalan, admin uchun foydalanuvchilar ro‘yxati) va unga testlar.
 3. DOCX hujjat yuklash (Docling DOCX ni qo‘llab-quvvatlaydi), real sinov bilan.
+   *Bajarildi 2026-12-20:* PDF va DOCX qabul qilinadi (tur mazmunidan aniqlanadi). Real Docling, compose smoke
+   (ALL PASSED) va haqiqiy model bilan savol-javob sinovi o‘tdi: `docs/audit/2026-12-20-p1-docx-upload.md`.
+   MS Word ning o‘zida yaratilgan fayl sinalmagan.
 4. Birlik ildiz (ADF) va Granger testlarini statsmodels orqali hisoblash (katalogda «hisoblanadi»ga o‘tadi).
    *Bajarildi 2026-12-20:* `unit_root` va `granger` vositalari, web forma, e2e test. Haqiqiy model bilan AI
    rejalashtirish va sharh: PASS 9 · WARN 0 · FAIL 0 (`docs/audit/2026-12-20-p1-adf-granger.md`).

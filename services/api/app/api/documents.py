@@ -1,4 +1,4 @@
-"""Document endpoints (login required). Upload body is the raw PDF (no multipart dependency)."""
+"""Document endpoints (login required). Upload body is the raw PDF or DOCX (no multipart dependency)."""
 
 import uuid
 from typing import Annotated, Any

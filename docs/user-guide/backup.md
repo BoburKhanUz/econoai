@@ -8,7 +8,7 @@ macOS va Windows (Docker Desktop) da ishlaydi; Windows PowerShell da `python3` o
 | Fayl | Mazmuni |
 |---|---|
 | `db.dump` | Butun ma’lumotlar bazasi (`pg_dump -Fc`): foydalanuvchilar, suhbatlar, hujjat bo‘laklari va embeddinglar, ma’lumotlar to‘plamlari, tahlil natijalari, kutubxona, chuqur tadqiqotlar, kesh |
-| `files.tar` | `appdata` hajmidan yuklangan fayllar: `uploads/` (PDF), `datasets/`. Docling model keshi (`hf-cache/`) faqat `--with-models` bilan qo‘shiladi |
+| `files.tar` | `appdata` hajmidan yuklangan fayllar: `uploads/` (PDF, DOCX), `datasets/`. Docling model keshi (`hf-cache/`) faqat `--with-models` bilan qo‘shiladi |
 | `manifest.json` | Vaqt, git commit, Alembic versiyasi, har jadvaldagi qatorlar soni, har yuklangan faylning sha256 si, `db.dump` va `files.tar` ning hajmi va sha256 si |
 
 Zaxirada **shaxsiy ma’lumotlar** bor: akkauntlar, parol xeshlari, yuklangan hujjatlar. Uni GitHub ga
