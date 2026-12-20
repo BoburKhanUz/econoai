@@ -165,12 +165,20 @@ def compose_cli(*cli_args, stdin=""):
     )
 
 
+def sse_diag(events) -> str:
+    """Failure details for an SSE step: the `error` event's payload (Uzbek message, code) first, so the
+    400-character cut in step() never hides it, then the event names. Diagnostics only, not a criterion."""
+    kinds = [e for e, _ in events]
+    errors = [d for e, d in events if e == "error"]
+    return (f"error={json.dumps(errors[-1], ensure_ascii=False)} " if errors else "") + f"events={kinds}"
+
+
 def llm_step(desc, events, expect_kinds=("delta",)):
     """An AI step: the model must answer with --expect-llm; otherwise an Uzbek no-model error is fine."""
     kinds = [e for e, _ in events]
     last = events[-1] if events else ("", {})
     if args.expect_llm:
-        step(desc, all(k in kinds for k in expect_kinds) and last[0] == "done", kinds)
+        step(desc, all(k in kinds for k in expect_kinds) and last[0] == "done", sse_diag(events))
     else:
         ok = last[0] == "done" or (last[0] == "error" and last[1].get("code") in NO_MODEL)
         step(desc + " (or Uzbek no-model message)", ok, last)
@@ -269,7 +277,8 @@ def scenario_economist(c: Client, state: dict) -> None:
     events = c.sse("/api/analysis/ask", {"dataset_id": panel["id"], "question": "Investitsiyalar hududlar "
                    "YHMiga qanday bog‘liq? Natijani sharhlang.", "tool": "panel", "params": params})
     kinds = [e for e, _ in events]
-    step("panel regression computed by linearmodels (plan -> result)", kinds[:3] == ["meta", "plan", "result"], kinds)
+    step("panel regression computed by linearmodels (plan -> result)", kinds[:3] == ["meta", "plan", "result"],
+         sse_diag(events))
     run = events[2][1]["run"]
     summary = run["result"]["summary"]
     step("FE, RE and Hausman test reported", "hausman_p" in summary and summary["entities"] == 14, summary)
