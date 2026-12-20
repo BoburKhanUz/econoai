@@ -1,0 +1,204 @@
+[
+    {
+        "page": 1,
+        "pages": 1,
+        "per_page": 1000,
+        "total": 12,
+        "sourceid": "2",
+        "lastupdated": "2026-12-16"
+    },
+    [
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "KZ",
+                "value": "Kazakhstan"
+            },
+            "countryiso3code": "KAZ",
+            "date": "2020",
+            "value": 6.80371915011852,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "KZ",
+                "value": "Kazakhstan"
+            },
+            "countryiso3code": "KAZ",
+            "date": "2019",
+            "value": 5.33356098916675,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "KZ",
+                "value": "Kazakhstan"
+            },
+            "countryiso3code": "KAZ",
+            "date": "2018",
+            "value": 6.16366247577757,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "KZ",
+                "value": "Kazakhstan"
+            },
+            "countryiso3code": "KAZ",
+            "date": "2017",
+            "value": 7.44266321306793,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "KZ",
+                "value": "Kazakhstan"
+            },
+            "countryiso3code": "KAZ",
+            "date": "2016",
+            "value": 14.3610942386247,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "KZ",
+                "value": "Kazakhstan"
+            },
+            "countryiso3code": "KAZ",
+            "date": "2015",
+            "value": 6.67828585615228,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "UZ",
+                "value": "Uzbekistan"
+            },
+            "countryiso3code": "UZB",
+            "date": "2020",
+            "value": 12.8677297362606,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "UZ",
+                "value": "Uzbekistan"
+            },
+            "countryiso3code": "UZB",
+            "date": "2019",
+            "value": 14.5257359560686,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "UZ",
+                "value": "Uzbekistan"
+            },
+            "countryiso3code": "UZB",
+            "date": "2018",
+            "value": 17.5241796514054,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "UZ",
+                "value": "Uzbekistan"
+            },
+            "countryiso3code": "UZB",
+            "date": "2017",
+            "value": 13.8757425441635,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "UZ",
+                "value": "Uzbekistan"
+            },
+            "countryiso3code": "UZB",
+            "date": "2016",
+            "value": 8.13088669523599,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        },
+        {
+            "indicator": {
+                "id": "FP.CPI.TOTL.ZG",
+                "value": "Inflation, consumer prices (annual %)"
+            },
+            "country": {
+                "id": "UZ",
+                "value": "Uzbekistan"
+            },
+            "countryiso3code": "UZB",
+            "date": "2015",
+            "value": 8.75188196737507,
+            "unit": "",
+            "obs_status": "",
+            "decimal": 1
+        }
+    ]
+]
