@@ -1,0 +1,341 @@
+=== Takrorlash 1/3 ===
+  PASS  [1] temporary user logged in
+Senariy 1 — Tadqiqotchi
+  INFO  AI query builder (gemma4:e4b): search_text='Inflation Money supply Uzbekistan'
+  INFO  Scopus query (text to copy, not a result): TITLE-ABS-KEY(("Inflation" OR "Price increase") AND ("Money supply" OR "Monetary mass") AND ("Uzbekistan")) AND SUBJAREA(ECON)
+  PASS  academic search answered
+  INFO  sources: {'openalex': 'ok', 'crossref': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+  PASS  at least 10 works with DOI (17 of 28)
+        1969  Money Supply in Inflation  doi:10.4135/cqresrre1969022600
+        2024  Autonomous Money Supply Strategy Utilizing Control Theory  doi:10.2139/ssrn.4844212
+        2019  Money supply, inflation and economic growth in Libya  doi:10.1504/ajesd.2019.103561
+        2017  Thoughts on Money Supply and Inflation: Money Ssupply, the Extra “S” I  doi:10.4324/9780203792773-11
+        None  Two essays on money supply growth, inflation, and interest rates  doi:10.31274/rtd-180813-6850
+        2021  Money supply, inflation and output: an empirically comparative analysi  doi:10.1108/ajeb-03-2021-0040
+        2007  Money and Inflation Dynamics: A Lag between Change in Money Supply and  doi:10.2139/ssrn.1021227
+        2013  Money Supply, Inflation and the Balance  doi:10.4324/9781315034751-3
+        2026  Theories of Money Supply, Inflation and Unemployment  doi:10.4324/9781003686347-16
+        None  The endogeneity of money supply in Brazil : credit money creation afte  doi:10.70675/1e350c2dz1ca3z4730zb561z243ff01f8cb4
+  PASS  Scopus is not_configured without a key (no sample results)
+  PASS  saved to library: Money Supply in Inflation
+  PASS  saved to library: Autonomous Money Supply Strategy Utilizing Control
+  PASS  saved to library: Money supply, inflation and economic growth in Lib
+  PASS  PDF uploaded: pul_massasi_inflyatsiya.pdf
+  PASS  PDF uploaded: panel_regressiya.pdf
+  INFO  parsed: pul_massasi_inflyatsiya.pdf — 2 pages, 7 chunks
+  INFO  parsed: panel_regressiya.pdf — 2 pages, 8 chunks
+  PASS  both PDFs parsed by Docling in the worker
+  PASS  «Almashinuv tenglamasi M·V = P·Y nimani ifodalaydi?» -> sources from pul_massasi_inflyatsiya.pdf
+  PASS  answer streamed with [n] citations
+  INFO  cited=[1] uncited=False answer: Almashinuv tenglamasi $M \cdot V = P \cdot Y$ (tenglama o'sish sur'atlarida yozilsa) inflyatsiya taxminan pul massasining o'sishi va aylanish tezligining o'zgarishi yig'indisidan real o'sishni ayirganiga teng bo'ladi: $\
+  PASS  answer cites at least one source
+  PASS  «Hausman testi nima uchun ishlatiladi?» -> sources from panel_regressiya.pdf
+  PASS  answer streamed with [n] citations
+  INFO  cited=[1] uncited=False answer: Hausman testi FE va RE dan qaysi birini tanlash uchun ishlatiladi [1].
+  PASS  answer cites at least one source
+Senariy 2 — Iqtisodchi
+  PASS  dataset uploaded: hududlar_panel_2010_2025.xlsx (224 rows)
+  PASS  panel: 224 rows, 14 regions × 16 years
+  PASS  panel regression computed by linearmodels (plan -> result)
+  PASS  FE, RE and Hausman test reported
+  INFO  FE (time effects): ln_Investitsiya=0.116, Hausman p=0.000, N=224
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 6 numbers, unverified=[]; Panel model tahlili natijalariga ko'ra, investitsiyalarning hududlarning YHMga ta'siri faqat fiks effektlar (fixed effects) modelida ko'rib chiqilishi kerak, chunki Hausman testi p = 3.501e-24 qiymati 0.05 dan kichikdir. Ushbu modelda inves
+  PASS  dataset uploaded: respublika_2010_2025.xlsx (16 rows)
+  PASS  forecast 2026–2028 with confidence interval
+  INFO  model: ETS (damped trend), better than naive: True
+  PASS  forecast chart (SVG) served
+Senariy 3 — Hisobot
+  PASS  apa: DOCX downloaded (151158 bytes)
+  PASS  apa: file name with date
+  PASS  apa: valid DOCX with 2 charts
+  PASS  apa: tables present
+  PASS  apa: bibliography with saved works, data source and software
+  PASS  LibreOffice available for --render
+  PASS  apa: LibreOffice opened the DOCX and produced a PDF
+  PASS  apa: PDF has 5 pages and the bibliography
+  PASS  gost: DOCX downloaded (151148 bytes)
+  PASS  gost: file name with date
+  PASS  gost: valid DOCX with 2 charts
+  PASS  gost: tables present
+  PASS  gost: bibliography with saved works, data source and software
+  PASS  LibreOffice available for --render
+  PASS  gost: LibreOffice opened the DOCX and produced a PDF
+  PASS  gost: PDF has 5 pages and the bibliography
+Senariy 4 — Tadqiqot yordamchisi
+  PASS  topics: the given English keywords were used (no AI query step)
+  PASS  topics: OpenAlex yearly publication counts with provenance
+  PASS  topics: the current year 2026 is marked partial
+  INFO  trend 2016–2026: total 435 works; growth 2020→2025: 5→130 (+2500.0%), computed by the program
+        [1] 2017  An impact evaluation of investment in infrastructure: The case of a ra  doi:10.1016/j.asieco.2017.02.001
+        [2] 2025  FOREIGN DIRECT INVESTMENT AND REGIONAL ECONOMIC DEVELOPMENT: OPPORTUNI  doi:None
+        [3] 2026  REGIONAL INDUSTRIAL ZONES AND INVESTMENT ATTRACTIVENESS: AN EMPIRICAL   doi:None
+        [4] 2024  Capital inflow and investment attractiveness of Central Asian countrie  doi:10.1016/j.rspp.2024.100039
+        [5] 2023  Assessment on the sustainability of water resources utilization in Cen  doi:10.1007/s11442-023-2161-3
+  PASS  topic proposals streamed with [n] citations
+  INFO  topics (gemma4:e4b): **Dolzarb muammolar** O'zbekiston hududlarida investitsiyalar va iqtisodiy o'sish mavzusidagi tadqiqotlar bir qator dolzarb muammolarni yuzaga keltiradi. Birinchidan, investitsiyalarning hududlararo taqsimlanishi va manfaatlar teng taqsimla
+  INFO  topics check: ok=True cited=[1, 2, 3, 4, 6, 7, 9] invalid=[] uncited_paragraphs=0 unverified_numbers=[]
+  PASS  saved to library: [1] An impact evaluation of investment in infrastructu
+  PASS  saved to library: [4] Capital inflow and investment attractiveness of Ce
+  PASS  saved to library: [5] Assessment on the sustainability of water resource
+  PASS  method catalogue: every method has a DOI reference
+  PASS  catalogue: 8 methods, 4 computed by EconoAI, the rest marked as not computed
+  PASS  methodology: methods only from the catalogue, hypotheses with H0/H1
+  PASS  methodology: answer tied to the uploaded panel
+  INFO  methods (gemma4:e4b, attempt 1): panel_fe_re
+  INFO  H1: Aholi jon boshiga investitsiyalar oshishi yalpi hududiy mahsulotni oshiradi. — ln_YHM ~ Investitsiya_aholi_boshiga (+), testable=True
+  INFO  H2: Investitsiya jon boshiga aholi soni yalpi hududiy mahsulotga ijobiy ta'sir ko'rsatadi. — ln_YHM ~ Investitsiya_aholi_boshiga (+), testable=True
+  PASS  hypothesis test computed by the panel tool (no AI)
+  INFO  H0: «ln_Investitsiya» ning «ln_YHM» ga ta’siri yo‘q (β = 0).
+  INFO  H1: «ln_Investitsiya» «ln_YHM» ga ijobiy ta’sir qiladi (β > 0).
+  PASS  verdict computed: Tasdiqlanmadi: ta’sir statistik ahamiyatsiz
+  PASS  model chosen by Hausman: fe (p = 3.501244247078994e-24)
+  PASS  verdict uses the coefficient and p-value of the computed table
+  INFO  Hausman testi p = 3.501e-24 < 0.05 — fixed effects tanlandi. «ln_Investitsiya» koeffitsiyenti 0.1158, p = 0.07385 (ikki tomonlama), ahamiyatlilik darajasi 0.05. Kutilgan ishora: +. Tasdiqlanmadi: ta’sir statistik ahamiyatsiz.
+  PASS  recommendations: based on hypothesis run #60 [R] and 3 saved works [n]
+  PASS  recommendations streamed with [R]/[n] evidence
+  INFO  recommendations (gemma4:e4b): uses_result=True; ## Asosiy xulosa Panel regressiya tahlili natijalariga ko‘ra, hududlar miqyosida investitsiyalar miqdori (ln_Investitsiya) hududning YHM ning tabiiy logarifmiga (ln_YHM) ijobiy ta'sir qiladi. Hausman testi p-qiymati (3.50124e-24) deb ko'rsa
+  INFO  recommendations check: ok=True cited=[1, 2, 3] invalid=[] uncited_paragraphs=0 unverified_numbers=[]
+  PASS  deep research queued as a worker job
+  INFO      0 s  queued: node=None next=plan sub_questions=0 sources=None sections=None round=None failing=None
+  INFO     10 s  running: node=None next=plan sub_questions=0 sources=None sections=None round=None failing=None
+  INFO     70 s  running: node=plan next=search sub_questions=3 sources=0 sections=0 round=0 failing=0
+  INFO     80 s  running: node=search next=write sub_questions=3 sources=15 sections=0 round=0 failing=0
+  INFO    901 s  running: node=write next=synthesize sub_questions=3 sources=15 sections=3 round=0 failing=0
+  INFO   1282 s  running: node=check next=revise sub_questions=3 sources=15 sections=3 round=0 failing=1
+  INFO   1432 s  done: node=assemble next=None sub_questions=3 sources=15 sections=3 round=1 failing=0
+  PASS  deep research finished within 3600 s
+  PASS  deep research: 3 sub-questions, 15 sources with provenance
+  PASS  every source has a DOI or URL
+  INFO  deep research check: ok=True failed_parts=[] rounds=1 invalid=[] unverified_numbers=[]
+  PASS  deep research as a DOCX `research` section with the bibliography
+  PASS  [1] uploads and temporary user removed
+=== 1/3 passed in 2438 s ===
+=== Takrorlash 2/3 ===
+  PASS  [2] temporary user logged in
+Senariy 1 — Tadqiqotchi
+  INFO  AI query builder (gemma4:e4b): search_text='Inflation Money supply Uzbekistan'
+  INFO  Scopus query (text to copy, not a result): TITLE-ABS-KEY(("Inflation" OR "Price increase") AND ("Money supply" OR "Money stock") AND ("Uzbekistan")) AND SUBJAREA(ECON)
+  PASS  academic search answered
+  INFO  sources: {'openalex': 'ok', 'crossref': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+  PASS  at least 10 works with DOI (17 of 28)
+        1969  Money Supply in Inflation  doi:10.4135/cqresrre1969022600
+        2024  Autonomous Money Supply Strategy Utilizing Control Theory  doi:10.2139/ssrn.4844212
+        2019  Money supply, inflation and economic growth in Libya  doi:10.1504/ajesd.2019.103561
+        2017  Thoughts on Money Supply and Inflation: Money Ssupply, the Extra “S” I  doi:10.4324/9780203792773-11
+        None  Two essays on money supply growth, inflation, and interest rates  doi:10.31274/rtd-180813-6850
+        2021  Money supply, inflation and output: an empirically comparative analysi  doi:10.1108/ajeb-03-2021-0040
+        2007  Money and Inflation Dynamics: A Lag between Change in Money Supply and  doi:10.2139/ssrn.1021227
+        2013  Money Supply, Inflation and the Balance  doi:10.4324/9781315034751-3
+        2026  Theories of Money Supply, Inflation and Unemployment  doi:10.4324/9781003686347-16
+        None  The endogeneity of money supply in Brazil : credit money creation afte  doi:10.70675/1e350c2dz1ca3z4730zb561z243ff01f8cb4
+  PASS  Scopus is not_configured without a key (no sample results)
+  PASS  saved to library: Money Supply in Inflation
+  PASS  saved to library: Autonomous Money Supply Strategy Utilizing Control
+  PASS  saved to library: Money supply, inflation and economic growth in Lib
+  PASS  PDF uploaded: pul_massasi_inflyatsiya.pdf
+  PASS  PDF uploaded: panel_regressiya.pdf
+  INFO  parsed: panel_regressiya.pdf — 2 pages, 8 chunks
+  INFO  parsed: pul_massasi_inflyatsiya.pdf — 2 pages, 7 chunks
+  PASS  both PDFs parsed by Docling in the worker
+  PASS  «Almashinuv tenglamasi M·V = P·Y nimani ifodalaydi?» -> sources from pul_massasi_inflyatsiya.pdf
+  PASS  answer streamed with [n] citations
+  INFO  cited=[1] uncited=False answer: Almashinuv tenglamasi (M - pul massasi, V - pulning aylanish tezligi, P - narxlar darajasi, Y - real ishlab chiqarish hajmi) pul massasi va narxlar darajasi o'rtasidagi bog'liqlikni tushuntirishda eng ko'p qo'llaniladiga
+  PASS  answer cites at least one source
+  PASS  «Hausman testi nima uchun ishlatiladi?» -> sources from panel_regressiya.pdf
+  PASS  answer streamed with [n] citations
+  INFO  cited=[1] uncited=False answer: Hausman testi FE va RE dan qaysi birini tanlash uchun ishlatiladi [1].
+  PASS  answer cites at least one source
+Senariy 2 — Iqtisodchi
+  PASS  dataset uploaded: hududlar_panel_2010_2025.xlsx (224 rows)
+  PASS  panel: 224 rows, 14 regions × 16 years
+  PASS  panel regression computed by linearmodels (plan -> result)
+  PASS  FE, RE and Hausman test reported
+  INFO  FE (time effects): ln_Investitsiya=0.116, Hausman p=0.000, N=224
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 6 numbers, unverified=[]; Asosiy tahlil uchun Fixed Effects (FE) modeli tanlandi, chunki Hausman testi p < 0.001 ni ko‘rsatdi. Ushbu model bo‘yicha, Investitsiyalar ning hududlarning YHMiga ta'siri koeffitsiyenti 0.115764 ni tashkil etadi va u 0.0738517 darajasida s
+  PASS  dataset uploaded: respublika_2010_2025.xlsx (16 rows)
+  PASS  forecast 2026–2028 with confidence interval
+  INFO  model: ETS (damped trend), better than naive: True
+  PASS  forecast chart (SVG) served
+Senariy 3 — Hisobot
+  PASS  apa: DOCX downloaded (151189 bytes)
+  PASS  apa: file name with date
+  PASS  apa: valid DOCX with 2 charts
+  PASS  apa: tables present
+  PASS  apa: bibliography with saved works, data source and software
+  PASS  LibreOffice available for --render
+  PASS  apa: LibreOffice opened the DOCX and produced a PDF
+  PASS  apa: PDF has 5 pages and the bibliography
+  PASS  gost: DOCX downloaded (151183 bytes)
+  PASS  gost: file name with date
+  PASS  gost: valid DOCX with 2 charts
+  PASS  gost: tables present
+  PASS  gost: bibliography with saved works, data source and software
+  PASS  LibreOffice available for --render
+  PASS  gost: LibreOffice opened the DOCX and produced a PDF
+  PASS  gost: PDF has 5 pages and the bibliography
+Senariy 4 — Tadqiqot yordamchisi
+  PASS  topics: the given English keywords were used (no AI query step)
+  PASS  topics: OpenAlex yearly publication counts with provenance
+  PASS  topics: the current year 2026 is marked partial
+  INFO  trend 2016–2026: total 435 works; growth 2020→2025: 5→130 (+2500.0%), computed by the program
+        [1] 2017  An impact evaluation of investment in infrastructure: The case of a ra  doi:10.1016/j.asieco.2017.02.001
+        [2] 2025  FOREIGN DIRECT INVESTMENT AND REGIONAL ECONOMIC DEVELOPMENT: OPPORTUNI  doi:None
+        [3] 2026  REGIONAL INDUSTRIAL ZONES AND INVESTMENT ATTRACTIVENESS: AN EMPIRICAL   doi:None
+        [4] 2024  Capital inflow and investment attractiveness of Central Asian countrie  doi:10.1016/j.rspp.2024.100039
+        [5] 2023  Assessment on the sustainability of water resources utilization in Cen  doi:10.1007/s11442-023-2161-3
+  PASS  topic proposals streamed with [n] citations
+  INFO  topics (gemma4:e4b): **Dolzarb Muammolar** O'zbekiston hududlarida iqtisodiy o'sish va investitsiyalar samaradorligiga oid bir qator dolzarb muammolar mavjud. Birinchidan, investitsiyalarning hududlararo taqsimlanishi va uning notekisligi, ya'ni FDI kabi kapita
+  INFO  topics check: ok=True cited=[2, 3, 7, 9] invalid=[] uncited_paragraphs=0 unverified_numbers=[]
+  PASS  saved to library: [1] An impact evaluation of investment in infrastructu
+  PASS  saved to library: [4] Capital inflow and investment attractiveness of Ce
+  PASS  saved to library: [5] Assessment on the sustainability of water resource
+  PASS  method catalogue: every method has a DOI reference
+  PASS  catalogue: 8 methods, 4 computed by EconoAI, the rest marked as not computed
+  PASS  methodology: methods only from the catalogue, hypotheses with H0/H1
+  PASS  methodology: answer tied to the uploaded panel
+  INFO  methods (gemma4:e4b, attempt 1): panel_fe_re
+  INFO  H1: Aholi jon boshiga investitsiyalar oshishi yalpi hududiy mahsulotni oshiradi. — ln_YHM ~ Investitsiya_aholi_boshiga (+), testable=True
+  INFO  H2: Investitsiya hajmi yalpi hududiy mahsulot o'sishiga ijobiy ta'sir ko'rsatadi. — ln_YHM ~ Investitsiya (+), testable=True
+  PASS  hypothesis test computed by the panel tool (no AI)
+  INFO  H0: «ln_Investitsiya» ning «ln_YHM» ga ta’siri yo‘q (β = 0).
+  INFO  H1: «ln_Investitsiya» «ln_YHM» ga ijobiy ta’sir qiladi (β > 0).
+  PASS  verdict computed: Tasdiqlanmadi: ta’sir statistik ahamiyatsiz
+  PASS  model chosen by Hausman: fe (p = 3.501244247078994e-24)
+  PASS  verdict uses the coefficient and p-value of the computed table
+  INFO  Hausman testi p = 3.501e-24 < 0.05 — fixed effects tanlandi. «ln_Investitsiya» koeffitsiyenti 0.1158, p = 0.07385 (ikki tomonlama), ahamiyatlilik darajasi 0.05. Kutilgan ishora: +. Tasdiqlanmadi: ta’sir statistik ahamiyatsiz.
+  PASS  recommendations: based on hypothesis run #63 [R] and 3 saved works [n]
+  PASS  recommendations streamed with [R]/[n] evidence
+  INFO  recommendations (gemma4:e4b): uses_result=True; ## Asosiy xulosa Panel regressiya tahlili o'tkazilgan natijalar shuni ko'rsatadiki, hududlar darajasida investitsiyalarning logarifmik qiymati (ln_Investitsiya) YHM ning logarifmik qiymati (ln_YHM) bilan ma'lum darajada bog'liq. Hausman tes
+  INFO  recommendations check: ok=True cited=[1, 2, 3] invalid=[] uncited_paragraphs=0 unverified_numbers=[]
+  PASS  deep research queued as a worker job
+  INFO      0 s  queued: node=None next=plan sub_questions=0 sources=None sections=None round=None failing=None
+  INFO     10 s  running: node=None next=plan sub_questions=0 sources=None sections=None round=None failing=None
+  INFO     80 s  running: node=plan next=search sub_questions=3 sources=0 sections=0 round=0 failing=0
+  INFO     90 s  running: node=search next=write sub_questions=3 sources=15 sections=0 round=0 failing=0
+  INFO    721 s  running: node=write next=synthesize sub_questions=3 sources=15 sections=3 round=0 failing=0
+  INFO   1142 s  running: node=check next=revise sub_questions=3 sources=15 sections=3 round=0 failing=2
+  INFO   1392 s  done: node=assemble next=None sub_questions=3 sources=15 sections=3 round=1 failing=0
+  PASS  deep research finished within 3600 s
+  PASS  deep research: 3 sub-questions, 15 sources with provenance
+  PASS  every source has a DOI or URL
+  INFO  deep research check: ok=True failed_parts=[] rounds=1 invalid=[] unverified_numbers=[]
+  PASS  deep research as a DOCX `research` section with the bibliography
+  PASS  [2] uploads and temporary user removed
+=== 2/3 passed in 2214 s ===
+=== Takrorlash 3/3 ===
+  PASS  [3] temporary user logged in
+Senariy 1 — Tadqiqotchi
+  INFO  AI query builder (gemma4:e4b): search_text='Inflation Money supply Uzbekistan'
+  INFO  Scopus query (text to copy, not a result): TITLE-ABS-KEY(("Inflation" OR "Price increase") AND ("Money supply" OR "Monetary mass") AND ("Uzbekistan" OR "Uzbek")) AND SUBJAREA(ECON)
+  PASS  academic search answered
+  INFO  sources: {'openalex': 'ok', 'crossref': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+  PASS  at least 10 works with DOI (17 of 28)
+        1969  Money Supply in Inflation  doi:10.4135/cqresrre1969022600
+        2024  Autonomous Money Supply Strategy Utilizing Control Theory  doi:10.2139/ssrn.4844212
+        2019  Money supply, inflation and economic growth in Libya  doi:10.1504/ajesd.2019.103561
+        2017  Thoughts on Money Supply and Inflation: Money Ssupply, the Extra “S” I  doi:10.4324/9780203792773-11
+        None  Two essays on money supply growth, inflation, and interest rates  doi:10.31274/rtd-180813-6850
+        2021  Money supply, inflation and output: an empirically comparative analysi  doi:10.1108/ajeb-03-2021-0040
+        2007  Money and Inflation Dynamics: A Lag between Change in Money Supply and  doi:10.2139/ssrn.1021227
+        2013  Money Supply, Inflation and the Balance  doi:10.4324/9781315034751-3
+        2026  Theories of Money Supply, Inflation and Unemployment  doi:10.4324/9781003686347-16
+        None  The endogeneity of money supply in Brazil : credit money creation afte  doi:10.70675/1e350c2dz1ca3z4730zb561z243ff01f8cb4
+  PASS  Scopus is not_configured without a key (no sample results)
+  PASS  saved to library: Money Supply in Inflation
+  PASS  saved to library: Autonomous Money Supply Strategy Utilizing Control
+  PASS  saved to library: Money supply, inflation and economic growth in Lib
+  PASS  PDF uploaded: pul_massasi_inflyatsiya.pdf
+  PASS  PDF uploaded: panel_regressiya.pdf
+  INFO  parsed: pul_massasi_inflyatsiya.pdf — 2 pages, 7 chunks
+  INFO  parsed: panel_regressiya.pdf — 2 pages, 8 chunks
+  PASS  both PDFs parsed by Docling in the worker
+  PASS  «Almashinuv tenglamasi M·V = P·Y nimani ifodalaydi?» -> sources from pul_massasi_inflyatsiya.pdf
+  PASS  answer streamed with [n] citations
+  INFO  cited=[1] uncited=False answer: Almashinuv tenglamasi M - pul massasi, V - pulning aylanish tezligi, P - narxlar darajasi, Y - real ishlab chiqarish hajmini o'z ichiga oladi [1].
+  PASS  answer cites at least one source
+  PASS  «Hausman testi nima uchun ishlatiladi?» -> sources from panel_regressiya.pdf
+  PASS  answer streamed with [n] citations
+  INFO  cited=[1] uncited=False answer: Hausman testi FE va RE dan qaysi birini tanlash uchun ishlatiladi [1].
+  PASS  answer cites at least one source
+Senariy 2 — Iqtisodchi
+  PASS  dataset uploaded: hududlar_panel_2010_2025.xlsx (224 rows)
+  PASS  panel: 224 rows, 14 regions × 16 years
+  PASS  panel regression computed by linearmodels (plan -> result)
+  PASS  FE, RE and Hausman test reported
+  INFO  FE (time effects): ln_Investitsiya=0.116, Hausman p=0.000, N=224
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 6 numbers, unverified=[]; Investitsiyalarning hududlar YHMiga ta'siri haqidagi tahlil natijalari taqdim etilgan. Hausman testi natijasi (p = 3.50e-24) sababli, model Fixed Effects (FE) modeliga asoslangan holda tushuntirilishi lozim. FE modelida logaritma olingan in
+  PASS  dataset uploaded: respublika_2010_2025.xlsx (16 rows)
+  PASS  forecast 2026–2028 with confidence interval
+  INFO  model: ETS (damped trend), better than naive: True
+  PASS  forecast chart (SVG) served
+Senariy 3 — Hisobot
+  PASS  apa: DOCX downloaded (151188 bytes)
+  PASS  apa: file name with date
+  PASS  apa: valid DOCX with 2 charts
+  PASS  apa: tables present
+  PASS  apa: bibliography with saved works, data source and software
+  PASS  LibreOffice available for --render
+  PASS  apa: LibreOffice opened the DOCX and produced a PDF
+  PASS  apa: PDF has 5 pages and the bibliography
+  PASS  gost: DOCX downloaded (151179 bytes)
+  PASS  gost: file name with date
+  PASS  gost: valid DOCX with 2 charts
+  PASS  gost: tables present
+  PASS  gost: bibliography with saved works, data source and software
+  PASS  LibreOffice available for --render
+  PASS  gost: LibreOffice opened the DOCX and produced a PDF
+  PASS  gost: PDF has 5 pages and the bibliography
+Senariy 4 — Tadqiqot yordamchisi
+  PASS  topics: the given English keywords were used (no AI query step)
+  PASS  topics: OpenAlex yearly publication counts with provenance
+  PASS  topics: the current year 2026 is marked partial
+  INFO  trend 2016–2026: total 435 works; growth 2020→2025: 5→130 (+2500.0%), computed by the program
+        [1] 2017  An impact evaluation of investment in infrastructure: The case of a ra  doi:10.1016/j.asieco.2017.02.001
+        [2] 2025  FOREIGN DIRECT INVESTMENT AND REGIONAL ECONOMIC DEVELOPMENT: OPPORTUNI  doi:None
+        [3] 2026  REGIONAL INDUSTRIAL ZONES AND INVESTMENT ATTRACTIVENESS: AN EMPIRICAL   doi:None
+        [4] 2024  Capital inflow and investment attractiveness of Central Asian countrie  doi:10.1016/j.rspp.2024.100039
+        [5] 2023  Assessment on the sustainability of water resources utilization in Cen  doi:10.1007/s11442-023-2161-3
+  PASS  topic proposals streamed with [n] citations
+  INFO  topics (gemma4:e4b): **Dolzarb muammolar** O‘zbekiston hududlarida investitsiyalarni jalb qilish va ularning iqtisodiy o‘sishga ta’siri chuqur tahlilni talab qilmoqda. Birinchi navbatda, investitsiyalarning faqatgina kapital kiritish emas, balki texnologik tara
+  INFO  topics check: ok=True cited=[2, 3, 4, 6, 7, 9] invalid=[] uncited_paragraphs=0 unverified_numbers=[]
+  PASS  saved to library: [1] An impact evaluation of investment in infrastructu
+  PASS  saved to library: [4] Capital inflow and investment attractiveness of Ce
+  PASS  saved to library: [5] Assessment on the sustainability of water resource
+  PASS  method catalogue: every method has a DOI reference
+  PASS  catalogue: 8 methods, 4 computed by EconoAI, the rest marked as not computed
+  PASS  methodology: methods only from the catalogue, hypotheses with H0/H1
+  PASS  methodology: answer tied to the uploaded panel
+  INFO  methods (gemma4:e4b, attempt 1): panel_fe_re
+  INFO  H1: Aholi jon boshiga investitsiyalar oshishi yalpi hududiy mahsulotni oshiradi. — ln_YHM ~ Investitsiya_aholi_boshiga (+), testable=True
+  INFO  H2: Investitsiya hajmi yalpi hududiy mahsulot o'sishiga ijobiy ta'sir ko'rsatadi. — ln_YHM ~ Investitsiya (+), testable=True
+  PASS  hypothesis test computed by the panel tool (no AI)
+  INFO  H0: «ln_Investitsiya» ning «ln_YHM» ga ta’siri yo‘q (β = 0).
+  INFO  H1: «ln_Investitsiya» «ln_YHM» ga ijobiy ta’sir qiladi (β > 0).
+  PASS  verdict computed: Tasdiqlanmadi: ta’sir statistik ahamiyatsiz
+  PASS  model chosen by Hausman: fe (p = 3.501244247078994e-24)
+  PASS  verdict uses the coefficient and p-value of the computed table
+  INFO  Hausman testi p = 3.501e-24 < 0.05 — fixed effects tanlandi. «ln_Investitsiya» koeffitsiyenti 0.1158, p = 0.07385 (ikki tomonlama), ahamiyatlilik darajasi 0.05. Kutilgan ishora: +. Tasdiqlanmadi: ta’sir statistik ahamiyatsiz.
+  PASS  recommendations: based on hypothesis run #66 [R] and 3 saved works [n]
+  PASS  recommendations streamed with [R]/[n] evidence
+  INFO  recommendations (gemma4:e4b): uses_result=True; ## Asosiy xulosa Panel regressiya tahliliga ko‘ra, hududlarga qilingan investitsiyalar logarifmik o‘zgaruvchilari logarifmik YHMga ijobiy ta’sir ko‘rsatadi [R]. Biroq, fixed effects (FE) modeliga asoslangan tahlilda (panel regressiya, FE) "
+  INFO  recommendations check: ok=True cited=[1, 2, 3] invalid=[] uncited_paragraphs=0 unverified_numbers=[]
+  PASS  deep research queued as a worker job
+  INFO      0 s  queued: node=None next=plan sub_questions=0 sources=None sections=None round=None failing=None
+  INFO     10 s  running: node=None next=plan sub_questions=0 sources=None sections=None round=None failing=None
+  INFO    110 s  running: node=plan next=search sub_questions=4 sources=0 sections=0 round=0 failing=0
+  INFO    120 s  running: node=search next=write sub_questions=4 sources=19 sections=0 round=0 failing=0
+  INFO    901 s  running: node=write next=synthesize sub_questions=4 sources=19 sections=4 round=0 failing=0
+  INFO   1212 s  running: node=check next=revise sub_questions=4 sources=19 sections=4 round=0 failing=2
+  INFO   1422 s  done: node=assemble next=None sub_questions=4 sources=19 sections=4 round=1 failing=0
+  PASS  deep research finished within 3600 s
+  PASS  deep research: 4 sub-questions, 19 sources with provenance
+  PASS  every source has a DOI or URL
+  INFO  deep research check: ok=True failed_parts=[] rounds=1 invalid=[] unverified_numbers=[]
+  PASS  deep research as a DOCX `research` section with the bibliography
+  PASS  [3] uploads and temporary user removed
+=== 3/3 passed in 2308 s ===
+RESULT: all 3 repetitions passed (2438 s, 2214 s, 2308 s); no warnings
+EXIT=0

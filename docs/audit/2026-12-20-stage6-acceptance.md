@@ -127,3 +127,53 @@ solishtirish uchun saqlangan. Noutbukda bajariladigan aniq buyruqlar va qabul me
 8. Avvaldan ma’lum: katalogdagi 4 usul hisoblanmaydi (shunday belgilangan); DOCX MS Word da tekshirilmagan;
    o‘zbekcha muallif ismlarini ajratish; veb da `time_effects` tanlovi yo‘q; chuqur tadqiqotda checkpoint yo‘q;
    qorong‘i rejimda server chizgan grafiklar oq fonda.
+
+## 6. WARN tuzatishlaridan keyin qayta sinov (branch `feature/warn-fixes`, kod `b3f4c45`)
+
+Tuzatishlar (PR https://github.com/BoburKhanUz/econoai/pull/11):
+
+| Commit | Nima | Qaysi WARN |
+|---|---|---|
+| `e92b2f9` | Son tekshiruvi `3.5×10⁻²⁴`, `3.5 x 10^(-24)`, `3,5·10^-4`, LaTeX `\times` ni bitta son deb o‘qiydi. **Qo‘shimcha topilgan eski xato** (`develop` da bor edi): mutlaq `1e-9` chegara har qanday juda kichik sonni boshqasiga «mos» qilardi — `p = 4.2e-24` qiymati `3.5e-24` ga qarshi tasdiqlanardi. Endi chegara ko‘rsatilgan aniqlikka nisbiy. | 1 |
+| `b2c0c2c` | `demo_scenarios.py`: WARN sabablari (iqtibossiz paragraf, noto‘g‘ri marker, tasdiqlanmagan son va uning konteksti) va to‘liq matn logga yoziladi; chuqur tadqiqotning har bir yiqilgan qismi alohida. | 1–3 (tashxis) |
+| `893779c` | Chuqur tadqiqot `clean_text`: qator boshidagi `¹ …` izoh belgisi va sarlavhani takrorlovchi «**Xulosa:**» yorlig‘i olib tashlanadi (gap ichidagi `km²`, `10⁻²⁴` saqlanadi). | 3 |
+| `b3f4c45` | Promptlar: xulosaning oxirgi xatboshisi va ochiq savollar ham manbaga ishora qiladi; izoh/yorliq taqiqlanadi; revise so‘rovi iqtibossiz xatboshini qanday tuzatishni aytadi. Tavsiyalar: «Asosiy xulosa» va «Cheklovlar» ham havola bilan; juda kichik p — natijadagidek yoki «p < 0.001». | 1–3 |
+
+Testlar (haqiqiy, shu kodda):
+- Backend `uv run pytest -q` (Postgres+pgvector bilan): **423 passed**, 15 deselected; `ruff check` va `ruff format --check` toza.
+  Yangi testlar tuzatishsiz kodda yiqilishi tekshirildi (son tekshiruvi; `clean_text` — 4 ta test yiqildi).
+- Stek qayta qurildi (`docker compose up -d --build --wait`); konteynerlarda yangi kod ishlayotgani tekshirildi.
+- `smoke_test.py --expect-llm`: **ALL PASSED**, exit 0 (faqat oxirgi qatorlar saqlangan, to‘liq log yo‘q).
+- PR #11 CI: 14/14 yashil (`b3f4c45`).
+
+### Namoyish, 3 marta: `demo_scenarios.py --repeat 3 --expect-llm --render --deep`
+
+Log: [`logs/2026-12-20-warnfix-demo-x3-b3f4c45.log`](logs/2026-12-20-warnfix-demo-x3-b3f4c45.log). Model `gemma4:e4b`, faqat CPU.
+Jadval logdan skript bilan hisoblangan (PASS / WARN / FAIL):
+
+| Ssenariy | 1-urinish | 2-urinish | 3-urinish |
+|---|---|---|---|
+| Kirish | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
+| 1 — Tadqiqotchi | 15 / 0 / 0 | 15 / 0 / 0 | 15 / 0 / 0 |
+| 2 — Iqtisodchi | 8 / 0 / 0 | 8 / 0 / 0 | 8 / 0 / 0 |
+| 3 — Hisobot | 16 / 0 / 0 | 16 / 0 / 0 | 16 / 0 / 0 |
+| 4 — Tadqiqot yordamchisi | 22 / 0 / 0 | 22 / 0 / 0 | 22 / 0 / 0 |
+| Tozalash | 1 / 0 / 0 | 1 / 0 / 0 | 1 / 0 / 0 |
+| Davomiylik | 2438 s | 2214 s | 2308 s |
+
+Natija: `RESULT: all 3 repetitions passed ...; no warnings`, `EXIT=0`.
+
+AI matn tekshiruvlari (har urinishda): mavzular `ok=True`, tavsiyalar `ok=True` (iqtibossiz xatboshi 0, tasdiqlanmagan son 0),
+chuqur tadqiqot `ok=True`, `failed_parts=[]`.
+
+Halol izohlar:
+- Chuqur tadqiqotda har urinishda **birinchi tekshiruvda** 1–2 qism o‘tmadi (`failing=1`, `2`, `2`) va 1-qayta ishlash raundida tuzatildi.
+  Ya’ni modelning birinchi qoralamasi hali ham ba’zan qoidani buzadi; yakuniy natijani dasturiy tekshiruv va revise ta’minlaydi.
+  Qaysi qism dastlab nega yiqilgani logda yo‘q (progress faqat sonini beradi).
+- 3 ta toza urinish modelning tasodifiy xatti-harakati bo‘yicha kafolat emas: avvalgi sinovda ham 2-urinish toza edi.
+- `demo_scenarios.py` dagi yangi «flag» loglash yo‘li haqiqiy ishga tushishda bajarilmadi (WARN bo‘lmadi); u faqat
+  funksiyalarni alohida chaqirib tekshirildi.
+- Oxirgi urinishdagi chuqur tadqiqot DOCX ida `¹`, `**` va «Xulosa:» yorlig‘i yo‘qligi tekshirildi.
+- GPU (RTX 3060) da hali ham sinalmagan.
+
+Shu bilan 5-bo‘limdagi 1–4-bandlar shu qayta sinovda takrorlanmadi; 5–8-bandlar o‘z kuchida.
