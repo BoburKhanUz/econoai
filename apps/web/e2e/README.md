@@ -1,0 +1,40 @@
+# Brauzer e2e testlari (Playwright)
+
+Haqiqiy ishlab turgan stekka qarshi (`docker compose`: web :3000 → api → postgres, worker, Ollama).
+**So‘rovlar soxtalashtirilmaydi** (`page.route` yo‘q) — CLAUDE.md qoida 6. Qaror: `docs/decisions/ADR-017-playwright-browser-e2e.md`.
+
+## Ishga tushirish
+
+```bash
+docker compose up -d --wait            # repozitoriy ildizida, .env bilan
+cd apps/web && npm ci
+npx playwright install chromium        # bir marta (brauzer o‘rnatilmagan bo‘lsa)
+NO_PROXY=localhost,127.0.0.1 npx playwright test --trace off
+```
+
+Global setup vaqtinchalik foydalanuvchi yaratadi (`docker compose exec -T api python -m app.cli create-user ...
+--password-stdin`), teardown uni o‘chiradi (`delete-user`). Testlar o‘zi yaratgan dataset, suhbat va chuqur
+tadqiqotni o‘chiradi.
+
+| O‘zgaruvchi | Ma’nosi |
+|---|---|
+| `E2E_BASE_URL` | web manzili (sukut: `http://localhost:3000`) |
+| `E2E_COMPOSE_DIR` | `docker-compose.yml` va `.env` turgan papka (sukut: repozitoriy ildizi) |
+| `E2E_EXPECT_LLM=1` | lokal model javob berishi shart (CI). Bo‘lmasa, o‘zbekcha «javob olinmadi» holati ham qabul qilinadi |
+| `E2E_CHROMIUM_EXECUTABLE` | boshqa Chromium binari (faqat berilganda ishlatiladi) |
+
+## Testlar
+| Fayl | Nima tekshiriladi | LLM |
+|---|---|---|
+| `01-auth` | kirish formasi, noto‘g‘ri parol (o‘zbekcha xato), chiqish va sessiya bekor qilinishi | yo‘q |
+| `02-navigation` | yon panel guruhlari (Umumiy / A / B), har bir sahifa xatosiz; 390px da gorizontal siljish yo‘q; mobil menyu | yo‘q |
+| `03-analysis` | `demo/data/hududlar_panel_2010_2025.xlsx` yuklash, panel model (FE/RE/Hausman), «Hisoblangan natija» | yo‘q |
+| `04-methodology` | usullar katalogi: 8 ta usul, har biri DOI havolasi bilan | yo‘q |
+| `05-search` | haqiqiy qidiruv (OpenAlex, Crossref, arXiv): DOI havolalari va manba; manba javob bermasa — o‘zbekcha holat | yo‘q |
+| `06-chat-llm` | SSE chat: oqim, AI kartasi, «Lokal» belgisi, tugash (faqat tuzilma, sifat emas) | ha |
+| `07-deep-research` | chuqur tadqiqot navbatga qo‘yiladi, holat belgisi, o‘chirish (to‘liq bajarilishi kutilmaydi) | yo‘q* |
+
+\* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
+
+Har bir test sahifadagi ushlanmagan xato (`pageerror`) yoki `/api` dagi 5xx javobda yiqiladi (`fixtures.ts`).
+UI matnlari `src/i18n/uz.ts` dan olinadi; backend xabarlari (`env.ts` → `BACKEND`) smoke test bilan bir xil.
