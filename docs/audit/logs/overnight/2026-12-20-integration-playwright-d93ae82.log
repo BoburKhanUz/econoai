@@ -1,0 +1,19 @@
+
+Running 13 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/01-auth.spec.ts:8:5 › kirish: noto‘g‘ri parol o‘zbekcha xato, to‘g‘ri parol bilan kirish va chiqish (936ms)
+  ✓   2 [chromium] › e2e/02-navigation.spec.ts:39:5 › yon panel: uchta guruh va har bir sahifa xatosiz ochiladi (1.4s)
+  ✓   3 [chromium] › e2e/02-navigation.spec.ts:72:7 › telefon ekrani (390px) › asosiy sahifalarda gorizontal siljish yo‘q (4.5s)
+  ✓   4 [chromium] › e2e/02-navigation.spec.ts:84:7 › telefon ekrani (390px) › menyu tortmasi ochiladi va yopiladi (610ms)
+  ✓   5 [chromium] › e2e/03-analysis.spec.ts:25:5 › panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» kartasi (LLM kerak emas) (923ms)
+  ✓   6 [chromium] › e2e/03-analysis.spec.ts:80:5 › statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels natijasi (LLM kerak emas) (720ms)
+  ✓   7 [chromium] › e2e/04-methodology.spec.ts:6:5 › metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan (LLM kerak emas) (497ms)
+  ✓   8 [chromium] › e2e/05-search.spec.ts:13:5 › ilmiy qidiruv: haqiqiy API natijalari DOI va manba bilan (yoki manba javob bermadi holati) (467ms)
+  ✓   9 [chromium] › e2e/06-chat-llm.spec.ts:9:5 › AI suhbat: javob oqim bilan keladi va lokal model belgisi bilan tugaydi (19.5s)
+  ✓  10 [chromium] › e2e/07-deep-research.spec.ts:19:5 › chuqur tadqiqot: savol navbatga qo‘yiladi, holat belgisi bilan ro‘yxatda, so‘ng o‘chiriladi (425ms)
+  ✓  11 [chromium] › e2e/08-admin.spec.ts:11:5 › oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin sahifasi rad etiladi (307ms)
+  ✓  12 [chromium] › e2e/08-admin.spec.ts:25:7 › administrator › foydalanuvchini faolsizlantirish, qayta faollashtirish va rolini o‘zgartirish (5.2s)
+  ✓  13 [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi (984ms)
+
+  13 passed (39.6s)
+EXIT=0
