@@ -30,6 +30,19 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 - **A. Ilmiy tadqiqot AI:** Tadqiqot yordamchisi, Ilmiy qidiruv, Hujjatlar (PDF, DOCX), Kutubxona va hisobotlar;
 - **B. Iqtisodiy tahlil AI:** Ma’lumot tahlili, Metodologiya va gipoteza, Dalilga asoslangan tavsiyalar.
 
+**Administrator (foydalanuvchilarni boshqarish).** Administrator rolidagi foydalanuvchi menyuda qo‘shimcha
+**Boshqaruv → Foydalanuvchilar** bandini ko‘radi (`/admin`). Jadvalda har bir foydalanuvchining roli, holati,
+faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
+- **Faolsizlantirish** — foydalanuvchi tizimdan darhol chiqariladi va qayta kira olmaydi; ma’lumotlari
+  (suhbatlar, hujjatlar, tahlillar) o‘chirilmaydi. **Faollashtirish** kirishni qaytaradi;
+- **Administrator qilish / Oddiy foydalanuvchi qilish** — rolni almashtiradi.
+
+Administrator o‘zini faolsizlantira yoki oddiy foydalanuvchiga aylantira olmaydi (oxirgi administrator
+yo‘qolib qolmasligi uchun). Oddiy foydalanuvchi bu sahifani ochsa, «faqat administrator uchun» xabari
+chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan:
+- `docker compose exec api python -m app.cli create-user --email ... --admin` — administrator yaratish;
+- `docker compose exec api python -m app.cli set-role --email ... --role admin|user` — rolni o‘zgartirish.
+
 AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» belgisi bilan ko‘rsatiladi.
 Dastur hisoblagan natijalar esa «Σ Hisoblangan natija» belgili alohida ramkada. Qorong‘i rejim qurilmaning
 sozlamasiga qarab o‘zi yoqiladi.
