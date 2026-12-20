@@ -331,6 +331,8 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
    *Bajarildi 2026-12-20:* PASS 13 · WARN 5 · FAIL 0. Panel savolida AI 3/3 holatda OLS ni tanladi (ikki marta
    logarifm bilan), shuning uchun namoyishda vosita aniq tanlanadi. Qo‘lda hisoblangan panel + «AI sharhi» real
    model bilan 4/4 o‘tdi. Batafsil: `docs/audit/2026-12-20-p0-ai-planning-real.md`.
+   *Tuzatishlardan keyin:* D1–D3 (PR #15) va yaxlitlash tuzatishi bilan qayta sinov: PASS 18 · WARN 0 · FAIL 0
+   (§6–§7). Panel savolida AI hali ham OLS tanlaydi; uni dastur panelga almashtiradi.
 3. DOCX hisobotlarni MS Word da ochib tekshirish.
 4. `develop` → `main` PR (faqat foydalanuvchi ruxsati bilan, yashil CI bilan) va reliz tegi.
 5. Namoyish kuni ro‘yxati bo‘yicha to‘liq repetitsiya (`docs/user-guide/namoyish-kuni.md`).
