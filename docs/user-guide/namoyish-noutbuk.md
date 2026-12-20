@@ -36,6 +36,43 @@ murojaat qiladi. Shuning uchun Ollama xizmatiga `OLLAMA_HOST=0.0.0.0:11434` beri
 (`sudo systemctl edit ollama` → `[Service]` ostida `Environment="OLLAMA_HOST=0.0.0.0:11434"`), so‘ng
 `sudo systemctl restart ollama`. Windows/macOS dagi Docker Desktop da bu kerak emas.
 
+> **Xavfsizlik:** Ollama API da parol yo‘q. `0.0.0.0` bilan u noutbuk ulangan **har bir tarmoqda**
+> (namoyish zalidagi Wi‑Fi ham) ochiq bo‘ladi: boshqalar modelni ishlatishi, yangi model yuklashi yoki
+> o‘chirishi mumkin. Shuning uchun 11434-portni faqat Docker tarmoqlari uchun oching, masalan `ufw` bilan:
+>
+> ```bash
+> sudo ufw allow from 172.16.0.0/12 to any port 11434 proto tcp
+> sudo ufw deny 11434/tcp
+> sudo ufw enable
+> ```
+>
+> (Docker tarmoqlari odatda `172.16.0.0/12` ichida; `docker network inspect econoai_default` bilan
+> tekshiring.) Bu buyruqlar loyiha muhitida **sinalmagan** — noutbukda boshqa kompyuterdan
+> `curl http://<noutbuk-IP>:11434/api/version` javob bermasligini, `python3 scripts/smoke_test.py
+> --expect-llm` esa o‘tishini tekshiring.
+
+### Bir vaqtda bitta so‘rov va kutish muddatlari
+
+Ollama xizmatiga quyidagilarni ham bering (xuddi `OLLAMA_HOST` kabi `Environment=` qatorlari):
+
+- `OLLAMA_NUM_PARALLEL=1` — model bir vaqtda bitta so‘rovga javob beradi, qolganlari navbatda kutadi.
+  Parallel slotlar kontekst xotirasini (`num_ctx`) ko‘paytiradi va 6 GB VRAM da modelning bir qismi
+  CPU ga tushib, hamma javob sekinlashadi.
+- `OLLAMA_KEEP_ALIVE=2h` — model xotiradan chiqarilmaydi (5-bo‘lim).
+
+Ilova tomonida (`.env`) ikki muddat bor:
+
+| O‘zgaruvchi | Default | Ma’nosi |
+|---|---|---|
+| `LLM_FIRST_TOKEN_TIMEOUT_SECONDS` | 300 | birinchi tokengacha kutish: navbat (boshqa so‘rov tugashi), model yuklanishi, uzun promptni o‘qish |
+| `LLM_READ_TIMEOUT_SECONDS` | 120 | javob oqayotganda ikki bo‘lak orasidagi eng uzun pauza (oqim «qotib qolgan») |
+
+API ga ulanish javobdan oldin uzilsa (masalan web proxy so‘rovni 300 s dan keyin uzsa), API model
+so‘rovini ham bekor qiladi va Ollama o‘sha generatsiyani to‘xtatadi. Brauzer sahifani yopganda web proxy
+API ga ulanishni hozircha uzmaydi — bu frontend backlogida (2026-12-20 dagi CPU regressiyasida bu yo‘q edi:
+tashlab ketilgan so‘rov keyingisini 120 s dan ortiq ushlab turib, xatoga olib kelgan). GPU noutbukda bu
+muddatlarning yetarliligi **sinalmagan** — 3-bo‘limdagi benchmark va ssenariylar bilan tekshiring.
+
 Model nomi faqat `.env` da turadi (ADR-002, ADR-009) — boshqa modelga o‘tish uchun kodni o‘zgartirish
 shart emas.
 

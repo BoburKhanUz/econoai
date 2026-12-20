@@ -29,6 +29,9 @@ x-app-env: &app-env
   LLM_ANTHROPIC_API_KEY: ${LLM_ANTHROPIC_API_KEY:-}
   LLM_ANTHROPIC_MODEL: ${LLM_ANTHROPIC_MODEL:-}
   LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-2048}
+  # Wait for the first token (includes queueing behind another request) / longest gap mid-stream.
+  LLM_FIRST_TOKEN_TIMEOUT_SECONDS: ${LLM_FIRST_TOKEN_TIMEOUT_SECONDS:-300}
+  LLM_READ_TIMEOUT_SECONDS: ${LLM_READ_TIMEOUT_SECONDS:-120}
   # Academic search connectors (keys optional; missing key = not_configured).
   SEARCH_SOURCES: ${SEARCH_SOURCES:-openalex,crossref,arxiv,semantic_scholar,scopus}
   SEARCH_CACHE_TTL_HOURS: ${SEARCH_CACHE_TTL_HOURS:-72}
@@ -139,6 +142,11 @@ services:
     # Pinned to the version the CPU regression ran on (0.40.24, docs/audit/logs/2026-12-20-bench-cpu-no-gpu.log).
     image: ollama/ollama:0.40.24
     profiles: ["ollama"]
+    environment:
+      # One request at a time: parallel slots multiply the context memory (num_ctx) and on a small
+      # GPU push layers to the CPU. Requests queue instead (see LLM_FIRST_TOKEN_TIMEOUT_SECONDS).
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
     volumes:
       - ollama-models:/root/.ollama
     healthcheck:
