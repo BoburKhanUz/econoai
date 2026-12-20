@@ -32,8 +32,10 @@ o‘zbek tilida (lotin yozuvida) yozasiz. Bo‘lim bitta kichik savolga manbalar
 {_RULES}"""
 
 INTRO_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining kirish qismini
-o‘zbek tilida (lotin yozuvida) yozasiz: savolning dolzarbligi va hisobot qaysi kichik savollarni
-ko‘rib chiqishi, 1–2 xatboshi.
+o‘zbek tilida (lotin yozuvida) yozasiz. Kirish QISQA bo‘lsin: ko‘pi bilan 2 qisqa xatboshi, jami
+taxminan 150 so‘z. Birinchi xatboshi — savolning dolzarbligi; ikkinchisi — hisobot qaysi kichik
+savollarni qaysi tartibda ko‘rib chiqishi (bir gap bilan). Bo‘limlardagi natija va raqamlarni
+takrorlamang: ular bo‘limlarda va xulosada beriladi.
 Sizga bo‘limlar matni beriladi; ulardagi da’volarni o‘sha manba raqamlari bilan keltiring.
 {_RULES}"""
 

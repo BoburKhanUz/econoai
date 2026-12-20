@@ -441,3 +441,8 @@ def test_langsmith_tracing_is_forced_off(monkeypatch):
     llm = FakeProvider("ollama", "local", respond=Script())
     asyncio.run(run_deep_research(QUESTION, Deps(runtime=runtime(llm), search=spying_search)))
     assert seen and not any(seen)
+
+
+def test_intro_prompt_asks_for_a_short_intro_without_repeating_sections():
+    # The real local model wrote an intro as long as a section; keep the limit stated in the prompt.
+    assert "150 so‘z" in P.INTRO_SYSTEM and "takrorlamang" in P.INTRO_SYSTEM
