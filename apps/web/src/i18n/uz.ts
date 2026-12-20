@@ -362,6 +362,7 @@ export const uz = {
     planLabel: "AI rejasi",
     planUser: "Tanlangan vosita",
     corrected: "ustun nomi tuzatildi",
+    adjusted: "reja tuzatildi",
     localOnly: "Maxfiy ma’lumot yoki savol — AI faqat lokal modelda.",
     manualTitle: "Vositani qo‘lda ishga tushirish",
     manualIntro: "AI’siz ham ishlaydi: vosita va ustunlarni tanlang.",
