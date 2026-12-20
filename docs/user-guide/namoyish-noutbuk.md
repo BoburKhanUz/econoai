@@ -39,26 +39,73 @@ murojaat qiladi. Shuning uchun Ollama xizmatiga `OLLAMA_HOST=0.0.0.0:11434` beri
 Model nomi faqat `.env` da turadi (ADR-002, ADR-009) — boshqa modelga o‘tish uchun kodni o‘zgartirish
 shart emas.
 
-## 3. GPU va tezlikni o‘lchash
+## 3. GPU va tezlikni o‘lchash (RTX 3060 noutbukda bajariladi)
+
+> **Muhim:** bu sinovni faqat NVIDIA GPU bor noutbukda o‘tkazing. Ishlab chiqish konteynerida GPU yo‘q;
+> u yerdagi o‘lchovlar (pastda) **GPU benchmarki emas** va RTX 3060 natijasi sifatida ishlatilmaydi.
+
+Repozitoriy ildizida, stek ishga tushirilgandan keyin (`docker compose up -d --build --wait`), quyidagi
+buyruqlarni ketma-ket bajaring. `SANA` o‘rniga sinov sanasini yozing (masalan `2027-01-10`).
+Windows (PowerShell) da `python3` o‘rniga `python`, `tee` o‘rniga `Tee-Object` ishlating.
+
+1. GPU va drayverni tekshirish:
 
 ```bash
-python3 scripts/bench_llm.py --out bench-rtx3060.json
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 ```
 
-Skript ilova bilan bir xil so‘rov yuboradi (`/api/chat`, xuddi shu `num_ctx` va `think`), shuning uchun
-o‘lchangan xotira va tezlik namoyishdagi bilan bir xil bo‘ladi. U quyidagilarni chiqaradi:
+2. Ollama versiyasi va model:
 
-| Qator | Ma’nosi |
-|---|---|
-| Sovuq start | modelni xotiraga yuklash vaqti — kompyuter qayta yoqilgandan keyingi birinchi so‘rov narxi |
-| Xotira … GPU da …% | Ollama `/api/ps`: model va kontekst xotirasining qancha qismi GPU da |
-| nvidia-smi | drayverdan mustaqil tekshiruv (model yuklangan paytda band xotira) |
-| generatsiya tok/s | javob yozish tezligi (qisqa javob, sharh va bo‘lim o‘lchamidagi so‘rovlar) |
-| Baho | eng sekin generatsiya: ≥ 15 tok/s — tez; 6–15 — qoniqarli; < 6 — sekin |
+```bash
+ollama --version
+```
 
-Ishlab chiqish konteynerida (4 yadroli CPU, GPU yo‘q) skript ikki o‘lchovda 2.2–3.7 tok/s ko‘rsatdi. Shu muhitda bitta
-chuqur tadqiqot 1543 s (≈ 26 daqiqa) davom etgan (`docs/audit/2026-12-19-stage5-verification.md`).
-GPU da sezilarli tezroq bo‘lishi kutiladi, ammo bu hali **sinalmagan**.
+```bash
+ollama pull gemma4:e4b
+```
+
+3. Benchmark (sovuq start + har bir so‘rov 3 martadan; 10–20 daqiqa):
+
+```bash
+python3 scripts/bench_llm.py --runs 3 --out docs/audit/logs/SANA-rtx3060-bench.json | tee docs/audit/logs/SANA-rtx3060-bench.log
+```
+
+4. Model qayerda ishlayotganini Ollama’ning o‘zidan tekshirish (benchmarkdan darhol keyin, model hali yuklangan):
+
+```bash
+ollama ps | tee -a docs/audit/logs/SANA-rtx3060-bench.log
+```
+
+5. Namoyish ssenariylari GPU bilan (chuqur tadqiqot ham):
+
+```bash
+python3 scripts/demo_scenarios.py --expect-llm --render --deep | tee docs/audit/logs/SANA-rtx3060-demo.log
+```
+
+### Qabul mezonlari
+
+Bu jadval o‘lchangan natija emas — natijani shu mezonlar bilan solishtirasiz.
+
+| Tekshiruv | Qayerdan o‘qiladi | Mezon |
+|---|---|---|
+| GPU ko‘rinadi | 1-buyruq | `NVIDIA GeForce RTX 3060 ...` qatori, xotira ~6144 MiB |
+| Benchmark yakunlandi | 3-buyruq | chiqish kodi 0, «Xatolar» qatori yo‘q |
+| Model to‘liq GPU da | 3-buyruqdagi «Xotira … GPU da …%» va 4-buyruqdagi `PROCESSOR` | ≥ 99% va `100% GPU` |
+| nvidia-smi mustaqil tekshiruvi | 3-buyruqdagi «nvidia-smi:» qatori | band xotira model hajmiga yaqin; «topilmadi» bo‘lmasligi kerak |
+| Generatsiya tezligi | 3-buyruqdagi «Baho» qatori | ≥ 15 tok/s — tez; 6–15 — qoniqarli; < 6 — 4-bo‘limni bajaring |
+| Sovuq start | 3-buyruqdagi «Sovuq start» qatori | qiymatni yozib qo‘ying — namoyishdan oldin model shuncha vaqt oldin yuklanishi kerak (5-bo‘lim) |
+| Ssenariylar | 5-buyruq oxiri | `=== 1/1 passed ...`; WARN bo‘lsa, sababini logdan o‘qing |
+
+Model qisman GPU da bo‘lsa (masalan `ollama ps` da `35%/65% CPU/GPU`) — 4-bo‘limga o‘ting.
+Natija loglarini (`docs/audit/logs/SANA-rtx3060-*`) commit qiling: shundan keyingina GPU tezligi
+«sinalgan» deb hisoblanadi.
+
+### GPU siz muhitdagi o‘lchov (faqat solishtirish uchun, GPU benchmarki emas)
+
+Ishlab chiqish konteynerida (4 yadroli CPU, GPU yo‘q, `nvidia-smi` topilmadi) skript ikki o‘lchovda
+2.2–3.7 tok/s ko‘rsatdi; Ollama `/api/ps` bu muhitda ma’nosiz GPU ulushini (15%) qaytardi — shuning uchun
+skript `nvidia-smi` bilan alohida tekshiradi. Shu muhitda bitta chuqur tadqiqot 1543 s (≈ 26 daqiqa)
+davom etgan (`docs/audit/2026-12-19-stage5-verification.md`). RTX 3060 dagi natija hali **sinalmagan**.
 
 ## 4. Model GPU ga to‘liq sig‘masa-sig‘masa
 
