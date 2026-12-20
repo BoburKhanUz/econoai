@@ -6,6 +6,8 @@ TOOLS = {
     "ols": "OLS regressiya",
     "panel": "Panel regressiya (FE/RE)",
     "forecast": "Prognoz (ARIMA/ETS)",
+    "unit_root": "Statsionarlik testi (ADF)",
+    "granger": "Granger sababiyat testi",
 }
 
 TABLES = {
@@ -20,6 +22,13 @@ TABLES = {
     "hausman": "Hausman testi",
     "forecast": "Prognoz",
     "holdout": "Tarixiy tekshiruv (holdout)",
+    "adf": "ADF testi (daraja va 1-farq)",
+    "integration_order": "Integratsiya tartibi",
+    "granger": "Granger testi: x → y",
+    "granger_reverse": "Teskari yo‘nalish: y → x",
+    "stationarity": "Qatorlarning statsionarligi (ADF)",
+    "diagnostics": "Model diagnostikasi",
+    "vif": "Multikollinearlik (VIF)",
 }
 
 COLUMNS = {
@@ -52,6 +61,23 @@ COLUMNS = {
     "upper": "Yuqori chegara",
     "model": "Model",
     "mae": "MAE",
+    "series": "Qator",
+    "lags": "Lag",
+    "n_obs": "Kuzatuvlar",
+    "crit_1": "Kritik 1%",
+    "crit_5": "Kritik 5%",
+    "crit_10": "Kritik 10%",
+    "conclusion": "Xulosa",
+    "order": "Tartib",
+    "lag": "Lag",
+    "f_statistic": "F",
+    "df_num": "df (surat)",
+    "df_denom": "df (maxraj)",
+    "adf_p_value": "ADF p",
+    "test": "Test",
+    "vif": "VIF",
+    "rmse": "RMSE",
+    "mape_pct": "MAPE, %",
 }
 
 SUMMARY = {
@@ -80,6 +106,7 @@ SUMMARY = {
     "hausman_stat": "Hausman statistikasi",
     "hausman_df": "Hausman erkinlik darajasi",
     "hausman_p": "Hausman p-qiymati",
+    "preferred_model": "Asosiy model (Hausman bo‘yicha: fe — fixed, re — random effects)",
     "model": "Model",
     "horizon": "Gorizont",
     "holdout": "Tekshiruv davrlari",
@@ -88,6 +115,17 @@ SUMMARY = {
     "better_than_naive": "Naive’dan yaxshiroq",
     "confidence": "Ishonch darajasi",
     "rows": "Qatorlar",
+    "tests": "Testlar soni",
+    "trend": "Test modeli",
+    "lag_selection": "Lag tanlash",
+    "alpha": "Ahamiyatlilik darajasi",
+    "cause": "Sabab (x)",
+    "effect": "Natija (y)",
+    "max_lag": "Eng ko‘p lag",
+    "series": "Qator ko‘rinishi",
+    "significant_lags": "Ahamiyatli laglar (x → y)",
+    "significant_lags_reverse": "Ahamiyatli laglar (y → x)",
+    "condition_number": "Shart soni (standartlashtirilgan)",
 }
 
 PARAMS = {
@@ -106,6 +144,9 @@ PARAMS = {
     "confidence": "ishonch darajasi",
     "cov": "kovariatsiya",
     "constant": "konstanta",
+    "trend": "test modeli",
+    "max_lag": "eng ko‘p lag",
+    "differences": "birinchi farqlar",
 }
 
 MONTHS = [
