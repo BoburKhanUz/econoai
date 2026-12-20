@@ -36,6 +36,7 @@ from app.llm.types import LLMError, Message
 from app.references.review import MARKER, Source
 from app.research.deep import prompts as P
 from app.research.deep.checks import check_part, context_texts, to_sources
+from app.research.streaming import read_timeout_of, timeout_message
 from app.search import query_builder as qb
 
 log = logging.getLogger(__name__)
@@ -277,6 +278,9 @@ def build_graph(deps: Deps):
                 max_output_tokens=max_tokens,
             )
         except NoProviderAvailable as e:
+            if read_timeout_of(e.errors):
+                seconds = deps.runtime.settings.llm_read_timeout_seconds
+                raise DeepResearchError("llm_timeout", timeout_message(seconds, "Chuqur tadqiqot")) from e
             raise DeepResearchError(
                 "no_provider", "Til modeli hozir mavjud emas. Birozdan keyin qayta urinib ko‘ring."
             ) from e

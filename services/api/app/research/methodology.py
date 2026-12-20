@@ -29,8 +29,9 @@ from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
-from app.llm.types import Message
+from app.llm.types import LLMError, Message
 from app.research.methods_kb import METHODS, catalog_for_prompt
+from app.research.streaming import read_timeout_of, timeout_message
 
 log = logging.getLogger(__name__)
 HYPOTHESIS_TOOLS = ("ols", "panel")
@@ -255,12 +256,19 @@ async def suggest(
                 temperature=0.0,
             )
         except NoProviderAvailable as e:
+            if read_timeout_of(e.errors):
+                seconds = runtime.settings.llm_read_timeout_seconds
+                raise MethodologyError(504, timeout_message(seconds, "Metodologiya")) from e
             hint = (
                 " Ma’lumotlar to‘plami yoki savol maxfiy — faqat lokal model ishlatiladi."
                 if local_only
                 else ""
             )
             raise MethodologyError(503, "Til modeli hozir mavjud emas." + hint) from e
+        except LLMError as e:  # the model started answering and the stream broke off
+            raise MethodologyError(
+                502, f"Til modeli javobi uzilib qoldi ({e.provider}). Qayta urinib ko‘ring."
+            ) from e
         try:
             body = validate_answer(parse_object(c.text), ds)
         except PlanError as e:

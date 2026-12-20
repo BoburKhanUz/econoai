@@ -15,6 +15,11 @@ from app.llm.router import NoProviderAvailable, Started, plan_route
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, LLMError, LLMProvider, Message
 
+# app/llm/http.py maps httpx.ReadTimeout to LLMError(kind="unreachable", detail="ReadTimeout"): the server
+# was reached but sent nothing for llm_read_timeout_seconds — on a single-request local server (Ollama on
+# CPU) that usually means it is still busy with another request, not that it is down.
+READ_TIMEOUT_DETAIL = "ReadTimeout"
+
 log = logging.getLogger(__name__)
 
 
@@ -39,6 +44,22 @@ class TextSink:
 
 def error_event(code: str, message: str) -> str:
     return sse_event("error", {"code": code, "message": message})
+
+
+def is_read_timeout(e: LLMError) -> bool:
+    return e.detail == READ_TIMEOUT_DETAIL
+
+
+def timeout_message(seconds: float, what: str = "Javob") -> str:
+    return (
+        f"{what}: til modeli {seconds:g} soniya ichida javob bermadi. Model band (boshqa so‘rovni "
+        "bajaryapti) yoki juda sekin ishlayapti. Birozdan keyin qayta urinib ko‘ring."
+    )
+
+
+def read_timeout_of(errors: list[LLMError]) -> bool:
+    """Every tried provider failed by a read timeout (so "could not connect" would be misleading)."""
+    return bool(errors) and all(is_read_timeout(e) for e in errors)
 
 
 async def stream_text(
@@ -75,11 +96,21 @@ async def stream_text(
             if item.text:
                 sink.parts.append(item.text)
                 yield sse_event("delta", {"text": item.text})
+        elif isinstance(item, NoProviderAvailable) and read_timeout_of(item.errors):
+            yield error_event("llm_timeout", timeout_message(runtime.settings.llm_read_timeout_seconds, what))
+            return
         elif isinstance(item, NoProviderAvailable):
             code, message = chat_prompts.no_provider_message(
                 item.plan.local_only, [(x.provider, x.kind) for x in item.errors]
             )
             yield error_event(code, message.replace("Bu suhbat maxfiy", privacy_reason))
+            return
+        elif isinstance(item, LLMError) and is_read_timeout(item):
+            seconds = runtime.settings.llm_read_timeout_seconds
+            yield error_event(
+                "llm_timeout",
+                f"{what} uzilib qoldi: til modeli {seconds:g} soniya davomida yangi matn yubormadi.",
+            )
             return
         elif isinstance(item, LLMError):
             kind = chat_prompts.ERROR_KIND_UZ.get(item.kind, item.kind)
