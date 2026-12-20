@@ -11,6 +11,12 @@ calls for the same quantity (statsmodels OLS, linearmodels panel, scipy.stats.pe
 - Grunfeld, 10 firms (Baltagi, Econometric Analysis of Panel Data): FE within and Swamy–Arora RE written out
   below; the same numbers are printed by Stata `xtreg, fe` / `xtreg, re` / `hausman fe re` on
   `webuse grunfeld` (FE SE .0118567/.0173545, RE SE 28.89893/.0104927/.0171805, chi2(2) = 2.33, p = 0.3119).
+  Hausman chi2(2) = 2.33, Prob>chi2 = 0.3119 is shown in Statalist posts with this exact setup:
+  https://www.stata.com/statalist/archive/2010-07/msg00165.html ,
+  https://stata.com/statalist/archive/2003-10/msg00057.html ; R plm reproduces 2.33 from Baltagi's textbook:
+  https://rdrr.io/cran/plm/src/inst/tests/test_phtest_Hausman_regression.R .
+  The standard errors above were not re-checked against a Stata listing; they are asserted
+  through the separate numpy computation in this file.
 - HC1/HC3 sandwich formulas: MacKinnon & White (1985), https://doi.org/10.1016/0304-4076(85)90158-7
 """
 
