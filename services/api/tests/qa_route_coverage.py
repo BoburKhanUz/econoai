@@ -2,7 +2,7 @@
 
 Not a test module (no `test_` prefix) and not loaded by default. Usage from services/api:
 
-    QA_ROUTE_COVERAGE_OUT=/tmp/routes.json uv run pytest -q -p tests.qa_route_coverage
+    PYTHONPATH=. QA_ROUTE_COVERAGE_OUT=/tmp/routes.json uv run pytest -q -p tests.qa_route_coverage
 
 The JSON lists every OpenAPI operation of `app.main.create_app()` with the tests that reached its handler
 and the HTTP status codes they got. Requests refused before routing (CSRF middleware) are not counted.
