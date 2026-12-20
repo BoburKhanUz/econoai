@@ -20,6 +20,7 @@ from app.api import (
 )
 from app.core.config import get_settings
 from app.core.csrf import CSRFOriginMiddleware
+from app.core.disconnect import CancelOnDisconnectMiddleware
 from app.core.limits import BodySizeLimitMiddleware
 from app.core.logging import setup_logging
 from app.core.request_id import RequestIdMiddleware
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
         openapi_url=None if server else "/api/openapi.json",
         redoc_url=None,
     )
+    app.add_middleware(CancelOnDisconnectMiddleware)  # innermost: a gone client stops the endpoint
     app.add_middleware(BodySizeLimitMiddleware)
     app.add_middleware(CSRFOriginMiddleware)
     app.add_middleware(RequestIdMiddleware)  # outermost: every response and log line gets the id
