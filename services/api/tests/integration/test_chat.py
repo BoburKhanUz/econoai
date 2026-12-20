@@ -292,6 +292,18 @@ def test_llm_status_uses_live_health_for_configured_providers(app_factory):
     )
     body = TestClient(app_factory(rt)).get("/api/system/llm").json()
     ollama = next(p for p in body["providers"] if p["name"] == "ollama")
+    # anonymous (public home page): the state only, no model name or error detail
+    assert ollama == {"name": "ollama", "locality": "local", "model": None, "status": "ok", "detail": None}
+
+
+def test_llm_status_shows_model_and_detail_to_signed_in_users(app_factory, users):
+    rt = LLMRuntime(
+        settings=Settings(_env_file=None, llm_ollama_model="ollama-model"),
+        providers={"ollama": FakeProvider("ollama", "local")},
+        book=ProviderHealthBook(60, 30),
+    )
+    body = logged_in(app_factory(rt)).get("/api/system/llm").json()
+    ollama = next(p for p in body["providers"] if p["name"] == "ollama")
     assert ollama == {
         "name": "ollama",
         "locality": "local",

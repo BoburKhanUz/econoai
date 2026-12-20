@@ -2,6 +2,7 @@ import time
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app.jobs import queue
 from app.main import create_app
@@ -41,3 +42,19 @@ def test_worker_check_roundtrip(client, session):
 def test_unknown_job_returns_404_in_uzbek(client):
     r = client.get("/api/jobs/999999")
     assert r.status_code == 404 and r.json()["detail"] == "Vazifa topilmadi"
+
+
+def test_job_endpoint_does_not_expose_user_jobs_without_login(client, session):
+    """Before: any job's result and error (document parsing, deep research) was readable anonymously."""
+    jid = queue.enqueue(session, "parse_document", {"document_id": "00000000-0000-0000-0000-000000000000"})
+    r = client.get(f"/api/jobs/{jid}")
+    assert r.status_code == 404 and r.json()["detail"] == "Vazifa topilmadi"
+
+
+def test_worker_check_reuses_a_waiting_check_instead_of_filling_the_queue(client, session):
+    ids = {client.post("/api/system/worker-check").json()["job_id"] for _ in range(5)}
+    assert len(ids) == 1
+    queued = session.execute(text("SELECT count(*) FROM jobs WHERE type = 'ping'")).scalar()
+    assert queued == 1
+    assert run_once(session, "w1")  # once processed, a new click gets a new check
+    assert client.post("/api/system/worker-check").json()["job_id"] not in ids

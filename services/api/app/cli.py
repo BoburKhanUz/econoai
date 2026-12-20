@@ -3,6 +3,8 @@
     python -m app.cli create-user --email user@example.uz --name "Ism Familiya" [--admin] [--password-stdin]
     python -m app.cli delete-user --email user@example.uz      (also deletes the user's conversations)
     python -m app.cli set-role --email user@example.uz --role admin|user
+    python -m app.cli set-password --email user@example.uz [--password-stdin]
+        (new password; also lifts a lockout and ends all of the user's sessions)
 
 Without --password-stdin the password is asked interactively (not echoed).
 """
@@ -11,10 +13,10 @@ import argparse
 import getpass
 import sys
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, select, update
 
-from app.auth.service import AuthError, create_user, normalize_email
-from app.db.models import User
+from app.auth.service import AuthError, check_password_policy, create_user, hash_password, normalize_email
+from app.db.models import User, UserSession
 from app.db.session import get_sessionmaker
 
 
@@ -31,6 +33,9 @@ def main(argv: list[str] | None = None) -> int:
     sr = sub.add_parser("set-role", help="foydalanuvchi rolini o‘zgartirish")
     sr.add_argument("--email", required=True)
     sr.add_argument("--role", required=True, choices=["user", "admin"])
+    sp = sub.add_parser("set-password", help="yangi parol (bloklash va sessiyalar bekor qilinadi)")
+    sp.add_argument("--email", required=True)
+    sp.add_argument("--password-stdin", action="store_true", help="parolni stdin dan o‘qish")
     args = parser.parse_args(argv)
 
     if args.cmd == "delete-user":
@@ -38,13 +43,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "set-role":
         return _set_role(args.email, args.role)
 
-    if args.password_stdin:
-        password = sys.stdin.readline().rstrip("\n")
-    else:
-        password = getpass.getpass("Parol: ")
-        if password != getpass.getpass("Parolni takrorlang: "):
-            print("Parollar mos emas.", file=sys.stderr)
-            return 2
+    password = _read_password(args.password_stdin)
+    if password is None:
+        return 2
+    if args.cmd == "set-password":
+        return _set_password(args.email, password)
     with get_sessionmaker()() as db:
         try:
             user = create_user(db, args.email, password, args.name, role="admin" if args.admin else "user")
@@ -52,6 +55,36 @@ def main(argv: list[str] | None = None) -> int:
             print(e.message, file=sys.stderr)
             return 1
     print(f"Foydalanuvchi yaratildi: {user.email} (id={user.id}, rol={user.role})")
+    return 0
+
+
+def _read_password(from_stdin: bool) -> str | None:
+    if from_stdin:
+        return sys.stdin.readline().rstrip("\n")
+    password = getpass.getpass("Parol: ")
+    if password != getpass.getpass("Parolni takrorlang: "):
+        print("Parollar mos emas.", file=sys.stderr)
+        return None
+    return password
+
+
+def _set_password(email: str, password: str) -> int:
+    try:
+        email = normalize_email(email)
+        check_password_policy(password)
+    except AuthError as e:
+        print(e.message, file=sys.stderr)
+        return 1
+    with get_sessionmaker()() as db:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            print(f"Foydalanuvchi topilmadi: {email}", file=sys.stderr)
+            return 1
+        user.password_hash = hash_password(password)
+        user.failed_logins, user.locked_until = 0, None
+        db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+        db.commit()
+    print(f"Parol o‘zgartirildi: {email} (barcha sessiyalar yopildi)")
     return 0
 
 

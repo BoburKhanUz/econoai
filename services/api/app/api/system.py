@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import __version__
+from app.auth.deps import OptionalUser
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.jobs import queue
@@ -51,19 +52,36 @@ def system_status(session: SessionDep, connectors: ConnectorsDep) -> dict[str, A
     return out
 
 
+WORKER_CHECK = "worker-check"
+
+
 @router.post("/api/system/worker-check", status_code=202)
 def worker_check(session: SessionDep) -> dict[str, int]:
-    """Enqueue a diagnostic 'ping' job; poll GET /api/jobs/{id} to see the worker process it."""
-    return {"job_id": queue.enqueue(session, "ping", {"echo": "worker-check"}, max_attempts=1)}
+    """Enqueue a diagnostic 'ping' job; poll GET /api/jobs/{id} to see the worker process it.
+
+    Public (the home page shows it before login), so a check that is still waiting is reused:
+    repeated clicks or scripted calls cannot fill the queue in front of real jobs."""
+    pending = session.execute(
+        text(
+            "SELECT id FROM jobs WHERE type = 'ping' AND status IN ('queued', 'running') "
+            "AND payload->>'echo' = :echo ORDER BY id LIMIT 1"
+        ),
+        {"echo": WORKER_CHECK},
+    ).scalar()
+    if pending is not None:
+        return {"job_id": pending}
+    return {"job_id": queue.enqueue(session, "ping", {"echo": WORKER_CHECK}, max_attempts=1)}
 
 
 @router.get("/api/jobs/{job_id}")
 def get_job(job_id: int, session: SessionDep) -> dict[str, Any]:
+    """Status of a diagnostic job only. Other jobs (document parsing, deep research) belong to a user:
+    their state is read through the owner-checked endpoints, never here without login."""
     row = (
         session.execute(
             text(
                 "SELECT id, type, status, attempts, result, error, created_at, updated_at "
-                "FROM jobs WHERE id = :id"
+                "FROM jobs WHERE id = :id AND type = 'ping'"
             ),
             {"id": job_id},
         )
@@ -76,9 +94,18 @@ def get_job(job_id: int, session: SessionDep) -> dict[str, Any]:
 
 
 @router.get("/api/system/llm")
-async def llm_status(runtime: RuntimeDep) -> dict[str, Any]:
+async def llm_status(runtime: RuntimeDep, user: OptionalUser) -> dict[str, Any]:
     """Per-adapter state.
 
     not_configured | disabled | ok | unreachable | unauthorized | model_missing | error
+
+    Public (home page). Without a login only the state is shown: model names and error details
+    (an upstream error text can echo part of a key or an internal address) need a signed-in user.
     """
-    return await runtime.status()
+    out = await runtime.status()
+    if user is None:
+        out["providers"] = [
+            {k: p[k] for k in ("name", "locality", "status")} | {"model": None, "detail": None}
+            for p in out["providers"]
+        ]
+    return out

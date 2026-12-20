@@ -41,7 +41,7 @@ class AnthropicProvider(HttpProvider):
                 c.stream("POST", f"{self.base_url}/v1/messages", json=body) as resp,
             ):
                 await self.raise_for_status(resp)
-                async for event, data in iter_sse(resp):
+                async for event, data in iter_sse(self.lines(resp)):
                     obj = loads(self.name, data)
                     kind = obj.get("type") or event
                     if kind == "message_start":

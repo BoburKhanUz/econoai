@@ -15,10 +15,15 @@ class Finding:
     label_uz: str
 
 
-_PINFL = re.compile(r"(?<!\d)[1-6]\d{13}(?!\d)")  # JSHSHIR / PINFL (14 digits)
+# Digit runs that are part of a decimal number are not identifiers: neither the fraction of
+# 17.52417965140541 nor the integer part of 51234567890123.4 (full-precision statistics, e.g. World Bank).
+# A sentence-ending "." or "," after an ID is still fine (no digit follows it).
+_NUM_START = r"(?<!\d)(?<!\d[.,])"
+_NUM_END = r"(?!\d)(?![.,]\d)"
+_PINFL = re.compile(_NUM_START + r"[1-6]\d{13}" + _NUM_END)  # JSHSHIR / PINFL (14 digits)
 _PASSPORT = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2} ?\d{7}(?!\d)")  # e.g. AA1234567, AD 1234567
-_ACCOUNT = re.compile(r"(?<!\d)\d{20}(?!\d)")  # Uzbek bank account number
-_CARD = re.compile(r"(?<!\d)(?:\d[ -]?){15,18}\d(?!\d)")
+_ACCOUNT = re.compile(_NUM_START + r"\d{20}" + _NUM_END)  # Uzbek bank account number
+_CARD = re.compile(_NUM_START + r"(?:\d[ -]?){15,18}\d" + _NUM_END)
 _PHONE = re.compile(r"(?<!\d)\+?998[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)")
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _MARKERS = re.compile(

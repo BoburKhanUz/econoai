@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: pgvector/pgvector:1.0.0-pg16
         env:
           POSTGRES_USER: econoai
           POSTGRES_PASSWORD: econoai
