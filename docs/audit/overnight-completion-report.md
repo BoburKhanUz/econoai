@@ -4,6 +4,19 @@ Sana: 2026-12-20. Tech Lead (Claude Code) 6 parallel jamoa (agent) bilan ishladi
 Barcha raqamlar haqiqiy ishga tushirishlardan olingan. Bajarilmagan narsa «bajarilmadi», tekshirilmagan narsa «sinalmagan»
 deb yozilgan. Barcha LLM sinovlari **CPU** da bajarilgan (4 vCPU, GPU yo‘q), bu GPU sinovi emas.
 
+## Yangilanish (2026-12-21) — foydalanuvchi qarorlaridan keyin
+
+- **M-1 bajarildi.** BoburKhanUz/econoai#22–#27 tavsiya etilgan tartibda `develop` ga merge qilindi (`9216697`).
+  Natijaviy `develop` daraxti integratsiya `d93ae82` bilan bir xil (`50610d0`), shuning uchun 5–6-bo‘limlardagi stek
+  natijalari shu holatga tegishli. `develop` push CI: 7/7 yashil. #28 yopildi (branch saqlangan).
+- **M-2:** birlashgan `develop` da namoyish ×3 alohida qayta o‘tkazilmadi — daraxt `d93ae82` bilan bir xilligiga
+  tayanildi.
+- **D-01 hal qilindi** (foydalanuvchi: 2-variant). BoburKhanUz/econoai#30 merge qilindi (`02d4ba4`):
+  `python -m app.cli rescan-confidential [--apply]`, ADR-018. Stek bazasida dataset 0 ta edi — tuzatadigan haqiqiy
+  soxta belgi topilmadi; buyruq sintetik dataset bilan stekda oxirigacha sinaldi. Hujjat va suhbatlar uchun
+  qayta tekshiruv backlogda qoldi.
+- `main` ga tegilmagan (`c254955`).
+
 ## 1. Repozitoriy va boshlang‘ich holat
 
 - Repozitoriy: `BoburKhanUz/econoai` (public).
