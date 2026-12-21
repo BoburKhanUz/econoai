@@ -64,7 +64,13 @@ TEST_ALIASES = {
 }
 
 
+# LaTeX the local model writes for variable names despite the prompt (seen with gemma4:e4b):
+# "$\\text{ln\\_Investitsiya}$" must still name the term ln_Investitsiya.
+_LATEX_WRAP = re.compile(r"\\(?:text|textrm|mathrm|mathit|operatorname)\s*\{([^{}]*)\}")
+
+
 def _norm(text: str) -> str:
+    text = _LATEX_WRAP.sub(r"\1", text.replace("\\_", "_")).replace("$", "")
     return text.translate(_APOSTROPHES).lower()
 
 

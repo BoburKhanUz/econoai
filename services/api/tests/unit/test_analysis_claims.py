@@ -283,3 +283,15 @@ def test_insignificant_coefficient_with_positive_association_stated_as_existing(
         "statistik ahamiyatga ega emas (p = 0.0738517) [R]."
     )
     assert found(hedged, panel(inv_fe_p=0.0738517)) == []
+
+
+def test_latex_wrapped_variable_names_are_still_checked():
+    # N-2/N-5 after-run, OLS #3 (real model): names written as $\text{ln\_Investitsiya}$ were not recognised
+    correct = (
+        "Ammo, $\\text{Mehnat\\_ulushi}$ ning koeffitsienti $0.0089$ bo'lib, p-qiymati $0.8630$ ga teng "
+        "bo'lgani uchun 5% darajada ahamiyatsiz."
+    )
+    assert check_claims(correct, ols()).checked == 1
+    assert found(correct, ols()) == []
+    wrong = "$\\text{ln\\_Investitsiya}$ koeffitsienti $0.8564$ ni tashkil qiladi, lekin ahamiyatsiz."
+    assert found(wrong, ols()) == [("ln_Investitsiya", "ahamiyatsiz")]
