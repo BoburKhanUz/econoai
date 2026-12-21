@@ -1,0 +1,17 @@
+### develop 0f0600e (before N-6)
+[08:41:36] ollama idle, one token: 14.2s (model warm)
+[08:41:57] case=chat: status=200 held=20s bytes=2018 delta_events=37 -> socket closed
+[08:42:04]    ollama one token right after the close: 7.7s (idle: the abandoned generation was stopped)
+[08:42:06]    chat message stored: chars=118 {"id": 74, "role": "assistant", "status": "partial", "provider": "ollama", "model": "gemma4:e4b", "locality": "local", "route_reason": "local_first", "input_tokens": null, "output_tokens": null, "latency_ms": 20099, "error_code": "client_disconnected", "privacy_flags": [], "created_at": "2026-12-21T
+[08:42:27] case=sse: status=200 held=20s bytes=752 delta_events=13 -> socket closed
+[08:42:34]    ollama one token right after the close: 7.6s (idle: the abandoned generation was stopped)
+[08:43:01] case=json: status=no headers yet held=25s bytes=0 delta_events=0 -> socket closed
+[08:44:34]    ollama one token right after the close: 92.9s (BUSY: still generating for nobody)
+[08:44:37] cleanup: Foydalanuvchi o‘chirildi: n6-e897101f@probe.local
+EXIT=0
+
+[08:45:19] ollama idle, one token: 0.4s (model warm)
+[08:45:27] case=qb: status=no headers yet held=8s bytes=0 delta_events=0 -> socket closed
+[08:46:00]    ollama one token right after the close: 33.3s (BUSY: still generating for nobody)
+[08:46:04] cleanup: Foydalanuvchi o‘chirildi: n6-303d1502@probe.local
+EXIT=0
