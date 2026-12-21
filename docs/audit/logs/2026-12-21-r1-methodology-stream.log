@@ -1,0 +1,24 @@
+[06:08:08] label=normal dataset 224 rows, via http://localhost:3000 (web proxy)
+[06:10:17] run #1 [normal]: status=200 content-type=text/event-stream; charset=utf-8 headers=0.0s first_token=29s total=128s pings=1 chars=1254 stages=[('plan', 1, 0)]
+[06:10:17]    done: attempts=1 model=gemma4:e4b latency_ms=128284 methods=['panel_fe_re'] hypotheses=2 testable=2 unverified=[] dropped=[]
+[06:10:17]    H1: Aholi jon boshiga investitsiyalar oshishi yalpi hududiy mahsulotni oshiradi. — ln_YHM ~ Investitsiya_aholi_boshiga (+)
+[06:10:17]    H2: Mehnat ulushining o'zgarishi yalpi hududiy mahsulotga ijobiy ta'sir ko'rsatadi. — ln_YHM ~ Mehnat_ulushi (+)
+[06:12:00] run #2 [normal]: status=200 content-type=text/event-stream; charset=utf-8 headers=0.0s first_token=1s total=103s pings=0 chars=1254 stages=[('plan', 1, 0)]
+[06:12:00]    done: attempts=1 model=gemma4:e4b latency_ms=103313 methods=['panel_fe_re'] hypotheses=2 testable=2 unverified=[] dropped=[]
+[06:12:00]    H1: Aholi jon boshiga investitsiyalar oshishi yalpi hududiy mahsulotni oshiradi. — ln_YHM ~ Investitsiya_aholi_boshiga (+)
+[06:12:00]    H2: Mehnat ulushining o'zgarishi yalpi hududiy mahsulotga ijobiy ta'sir ko'rsatadi. — ln_YHM ~ Mehnat_ulushi (+)
+[06:13:38] run #3 [normal]: status=200 content-type=text/event-stream; charset=utf-8 headers=0.0s first_token=1s total=98s pings=0 chars=1254 stages=[('plan', 1, 0)]
+[06:13:38]    done: attempts=1 model=gemma4:e4b latency_ms=98426 methods=['panel_fe_re'] hypotheses=2 testable=2 unverified=[] dropped=[]
+[06:13:38]    H1: Aholi jon boshiga investitsiyalar oshishi yalpi hududiy mahsulotni oshiradi. — ln_YHM ~ Investitsiya_aholi_boshiga (+)
+[06:13:38]    H2: Mehnat ulushining o'zgarishi yalpi hududiy mahsulotga ijobiy ta'sir ko'rsatadi. — ln_YHM ~ Mehnat_ulushi (+)
+[06:13:40] cleanup: Foydalanuvchi o‘chirildi: r1-480230a3@probe.local
+EXIT=0
+
+[06:13:57] label=ollama-1cpu dataset 224 rows, via http://localhost:3000 (web proxy)
+[06:21:46] run #1 [ollama-1cpu]: status=200 content-type=text/event-stream; charset=utf-8 headers=0.0s first_token=2s total=469s pings=0 chars=1254 stages=[('plan', 1, 0)]
+[06:21:46]    done: attempts=1 model=gemma4:e4b latency_ms=468882 methods=['panel_fe_re'] hypotheses=2 testable=2 unverified=[] dropped=[]
+[06:21:46]    H1: Aholi jon boshiga investitsiyalar oshishi yalpi hududiy mahsulotni oshiradi. — ln_YHM ~ Investitsiya_aholi_boshiga (+)
+[06:21:46]    H2: Mehnat ulushining o'zgarishi yalpi hududiy mahsulotga ijobiy ta'sir ko'rsatadi. — ln_YHM ~ Mehnat_ulushi (+)
+[06:21:47] cleanup: Foydalanuvchi o‘chirildi: r1-e40c541a@probe.local
+EXIT=0
+restored NanoCpus=1000000000

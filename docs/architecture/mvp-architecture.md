@@ -382,7 +382,7 @@ Amalda (Alembic `0001`–`0008`): `jobs`, `worker_heartbeats`, `users`, `user_se
 | `GET/POST /api/library`, `POST /api/library/doi`, `POST /api/library/review` (SSE) | kutubxona, iqtiboslar, adabiyotlar sharhi |
 | `POST /api/reports/docx` | DOCX hisobot (saqlanmaydi, darhol yuklab olinadi) |
 | `POST /api/research/topics` (SSE) | mavzu takliflari: OpenAlex trendi va manbalar asosida |
-| `GET /api/research/methods`, `POST /api/research/methodology` | usullar katalogi; usul, tadqiqot savollari va gipotezalar |
+| `GET /api/research/methods`, `POST /api/research/methodology` (`/stream` — SSE, web UI) | usullar katalogi; usul, tadqiqot savollari va gipotezalar |
 | `POST /api/research/hypotheses/test` | gipotezani haqiqiy hisob bilan tekshirish (deterministik xulosa) |
 | `POST /api/research/recommendations` (SSE) | tahlil natijasi [R] va manbalar [n] asosida tavsiyalar |
 | `POST /api/research/deep` | `{question}` → `201 {id, status}`; worker da `deep_research`. Maxfiy ma’lumotli savol — 422, bir foydalanuvchida ≤2 faol tadqiqot — 429, qidiruv manbalari yoqilmagan — 503 |
