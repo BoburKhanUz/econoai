@@ -17,10 +17,21 @@ import {
   type ResearchMethod,
   type VerdictStatus,
 } from "@/lib/api";
+import { streamMethodology, type MethodologyStage } from "@/lib/researchStream";
 
 const t = uz.research.methodology;
 const ALPHAS = [0.01, 0.05, 0.1] as const;
 const VERDICT_ICON: Record<VerdictStatus, string> = { supported: "✓", opposite: "✗", not_significant: "≈", not_estimated: "?" };
+
+/** Progress of the streamed plan: the model's JSON is not shown, only how much of it has arrived. */
+interface Progress {
+  stage: MethodologyStage;
+  started: boolean;
+  chars: number;
+}
+
+const progressLabel = (p: Progress | null) =>
+  !p || !p.started ? t.waiting : p.stage === "repair" ? t.repairing(p.chars) : t.writing(p.chars);
 
 interface TestState {
   alpha: number;
@@ -230,6 +241,7 @@ export function MethodologyTab() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<MethodologyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [tests, setTests] = useState<Record<number, TestState>>({});
   const abort = useRef<AbortController | null>(null);
   const testAborts = useRef<Set<AbortController>>(new Set());
@@ -265,13 +277,35 @@ export function MethodologyTab() {
     setError(null);
     setResult(null);
     setTests({});
+    setProgress({ stage: "plan", started: false, chars: 0 });
+    let chars = 0;
+    let failed: string | null = null;
     try {
-      const res = await api.methodology({ question: question.trim(), ...(datasetId ? { dataset_id: datasetId } : {}) }, ctrl.signal);
-      setResult(res);
+      await streamMethodology(
+        { question: question.trim(), ...(datasetId ? { dataset_id: datasetId } : {}) },
+        (e) => {
+          if (e.type === "stage") {
+            chars = 0;
+            setProgress({ stage: e.stage, started: false, chars: 0 });
+          } else if (e.type === "start") {
+            setProgress((p) => p && { ...p, started: true });
+          } else if (e.type === "delta") {
+            chars += e.text.length;
+            setProgress((p) => p && { ...p, started: true, chars });
+          } else if (e.type === "done") {
+            setResult(e);
+          } else if (e.type === "error") {
+            failed = e.message;
+          }
+        },
+        ctrl.signal,
+      );
+      if (failed) setError(failed);
     } catch (e) {
       setError(ctrl.signal.aborted ? uz.research.stopped : errorText(e));
     } finally {
       setRunning(false);
+      setProgress(null);
     }
   }
 
@@ -353,7 +387,7 @@ export function MethodologyTab() {
             {!running && question.trim().length < 10 && <span className="muted small">{t.questionNeed}</span>}
           </div>
         </form>
-        {running && <StreamingDots label={t.working} />}
+        {running && <StreamingDots label={progressLabel(progress)} />}
         {error && (
           <p className="error" role="alert" data-testid="method-error">
             {error}

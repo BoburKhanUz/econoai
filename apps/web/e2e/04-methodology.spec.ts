@@ -1,4 +1,5 @@
 import { uz } from "../src/i18n/uz";
+import { EXPECT_LLM } from "./env";
 import { expect, test } from "./fixtures";
 
 const t = uz.research.methodology;
@@ -28,4 +29,35 @@ test("metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan 
   }
   // At least one method is computed inside EconoAI (OLS / panel).
   await expect(catalog.getByTestId("method-available").first()).toBeVisible();
+});
+
+// R-1: the plan streams (SSE), so a slow CPU model is not cut by the proxy's 300 s header timeout. Structure only:
+// the stream starts, progress is shown, and it ends with the result cards or an Uzbek error — quality is not judged.
+test("metodologiya: reja oqim (SSE) bilan keladi va natija yoki o‘zbekcha xato bilan tugaydi (LLM)", async ({ page }) => {
+  test.setTimeout(12 * 60_000);
+  await page.goto("/research#metodologiya");
+  const panel = page.getByRole("tabpanel", { name: uz.research.tabs.methodology });
+  await panel.getByTestId("method-question").fill("Investitsiyalar hududlarda iqtisodiy o‘sishga qanday ta’sir qiladi?");
+  const streamed = page.waitForResponse(
+    (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/research/methodology/stream",
+  );
+  await panel.getByTestId("method-run").click();
+  const response = await streamed;
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toMatch(/^text\/event-stream/);
+  await expect(panel.getByRole("button", { name: uz.research.stop })).toBeVisible();
+  await expect(panel.getByRole("status").first()).toBeVisible();
+
+  const result = page.getByTestId("method-result");
+  const failure = panel.getByTestId("method-error");
+  await expect(result.or(failure).first()).toBeVisible({ timeout: 11 * 60_000 });
+  await expect(panel.getByTestId("method-run")).toBeVisible();
+  if (await result.count()) {
+    await expect(page.getByTestId("hypotheses").or(page.getByText(t.noHypotheses)).first()).toBeVisible();
+  } else {
+    const message = (await failure.textContent()) ?? "";
+    // A tiny CI model may fail to produce usable JSON after the repair round: reported, not a failure.
+    if (EXPECT_LLM) expect(message).toMatch(/^Model javobidan metodologiya rejasini ajratib bo‘lmadi/);
+    test.info().annotations.push({ type: "warning", description: `methodology without result: ${message}` });
+  }
 });

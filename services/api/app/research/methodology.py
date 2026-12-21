@@ -12,7 +12,9 @@ Privacy (ADR-009): a confidential dataset or sensitive data in the question make
 import json
 import logging
 import re
+import time
 import uuid
+from collections.abc import AsyncIterator
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -23,15 +25,14 @@ from app.analysis.assistant import PlanError, validate_plan
 from app.analysis.numbers import check_numbers
 from app.analysis.panel import HAUSMAN_ALPHA
 from app.analysis.types import AnalysisResult
+from app.chat.sse import sse_event
 from app.datasets.service import get_owned
 from app.db.models import Dataset
-from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
-from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
-from app.llm.types import LLMError, Message
+from app.llm.types import GenerationParams, Message
 from app.research.methods_kb import METHODS, catalog_for_prompt
-from app.research.streaming import read_timeout_of, timeout_message
+from app.research.streaming import TextSink, error_event, stream_text
 
 log = logging.getLogger(__name__)
 HYPOTHESIS_TOOLS = ("ols", "panel")
@@ -239,62 +240,104 @@ def prepare(db: Session, user_id: int, body: MethodologyIn) -> tuple[Dataset | N
     return ds, bool(findings), findings
 
 
-async def suggest(
-    runtime: LLMRuntime, question: str, ds: Dataset | None, sensitive: bool, findings: list[str]
+# SSE error code -> HTTP status of the non-streaming endpoint (same failures, same Uzbek messages)
+ERROR_STATUS = {"llm_timeout": 504, "stream_interrupted": 502, "plan_invalid": 502, "internal": 500}
+PLAN_PARAMS = GenerationParams(max_output_tokens=PLAN_MAX_TOKENS, temperature=0.0)
+PRIVACY_REASON = "Ma’lumotlar to‘plami yoki savol maxfiy"
+
+
+def _finish(
+    body: dict[str, Any], question: str, ds: Dataset | None, local_only: bool, findings: list[str]
 ) -> dict[str, Any]:
+    text = " ".join(
+        [m["why"] for m in body["methods"]]
+        + body["research_questions"]
+        + [h["statement"] for h in body["hypotheses"]]
+    )
+    contexts = [question, *(c["name"] for c in (ds.columns if ds is not None else []))]
+    body.update(
+        check=check_numbers(text, [], contexts).as_dict(),
+        dataset={"id": str(ds.id), "title": ds.title} if ds is not None else None,
+        local_only=local_only,
+        privacy_findings=findings,
+    )
+    return body
+
+
+async def stream_suggest(
+    runtime: LLMRuntime, question: str, ds: Dataset | None, sensitive: bool, findings: list[str]
+) -> AsyncIterator[str]:
+    """Methodology as SSE: meta, stage {stage, attempt}, start, delta, done {<result>, latency_ms} / error.
+
+    The model's JSON streams as `delta` events (the client shows progress, not the raw text); every token and
+    the 15 s keep-alive ping reach the client, so a slow CPU answer is no longer cut by the web proxy's
+    300 s header timeout (R-1). The answer is validated after each attempt, with one repair round."""
+    t0 = time.monotonic()
     local_only = bool(sensitive or (ds is not None and ds.confidential))
+    yield sse_event(
+        "meta",
+        {
+            "dataset": {"id": str(ds.id), "title": ds.title} if ds is not None else None,
+            "local_only": local_only,
+            "privacy_findings": findings,
+        },
+    )
     messages = plan_messages(question, ds)
     last_error = ""
     for attempt in (1, 2):
+        yield sse_event("stage", {"stage": "plan" if attempt == 1 else "repair", "attempt": attempt})
+        sink = TextSink()
+        async for ev in stream_text(
+            runtime,
+            messages,
+            sink,
+            sensitive=sensitive,
+            local_only=local_only,
+            what="Metodologiya",
+            privacy_reason=PRIVACY_REASON,
+            params=PLAN_PARAMS,
+        ):
+            yield ev
+        if not sink.ok:  # stream_text has sent the error event
+            return
         try:
-            c = await complete(
-                runtime,
-                messages,
-                local_only=local_only,
-                sensitive_detected=sensitive,
-                max_output_tokens=PLAN_MAX_TOKENS,
-                temperature=0.0,
-            )
-        except NoProviderAvailable as e:
-            if read_timeout_of(e.errors):
-                seconds = runtime.settings.llm_read_timeout_seconds
-                raise MethodologyError(504, timeout_message(seconds, "Metodologiya")) from e
-            hint = (
-                " Ma’lumotlar to‘plami yoki savol maxfiy — faqat lokal model ishlatiladi."
-                if local_only
-                else ""
-            )
-            raise MethodologyError(503, "Til modeli hozir mavjud emas." + hint) from e
-        except LLMError as e:  # the model started answering and the stream broke off
-            raise MethodologyError(
-                502, f"Til modeli javobi uzilib qoldi ({e.provider}). Qayta urinib ko‘ring."
-            ) from e
-        try:
-            body = validate_answer(parse_object(c.text), ds)
+            body = validate_answer(parse_object(sink.text), ds)
         except PlanError as e:
             last_error = str(e)
             log.info("research.methodology: attempt %d rejected: %s", attempt, last_error)
             messages = [
                 *messages,
-                Message("assistant", c.text[:3000]),
+                Message("assistant", sink.text[:3000]),
                 Message("user", REPAIR_PROMPT.format(error=last_error)),
             ]
             continue
-        text = " ".join(
-            [m["why"] for m in body["methods"]]
-            + body["research_questions"]
-            + [h["statement"] for h in body["hypotheses"]]
-        )
-        contexts = [question, *(c["name"] for c in (ds.columns if ds is not None else []))]
-        body.update(
-            check=check_numbers(text, [], contexts).as_dict(),
-            dataset={"id": str(ds.id), "title": ds.title} if ds is not None else None,
-            local_only=local_only,
-            privacy_findings=findings,
-            llm={"provider": c.provider, "model": c.model, "locality": c.locality, "attempts": attempt},
-        )
-        return body
-    raise MethodologyError(502, f"Model javobidan metodologiya rejasini ajratib bo‘lmadi: {last_error}")
+        body = _finish(body, question, ds, local_only, findings)
+        body["llm"] = {**sink.llm(), "attempts": attempt}
+        body["latency_ms"] = round((time.monotonic() - t0) * 1000)
+        yield sse_event("done", body)
+        return
+    yield error_event("plan_invalid", f"Model javobidan metodologiya rejasini ajratib bo‘lmadi: {last_error}")
+
+
+async def suggest(
+    runtime: LLMRuntime, question: str, ds: Dataset | None, sensitive: bool, findings: list[str]
+) -> dict[str, Any]:
+    """Non-streaming form of `stream_suggest` (scripts and API clients): the `done` body, or
+    MethodologyError with the stream's Uzbek message. Behind the web proxy use the stream: a CPU answer can
+    take longer than the proxy waits for headers."""
+    async for raw in stream_suggest(runtime, question, ds, sensitive, findings):
+        if not raw.startswith("event: "):
+            continue  # keep-alive ping
+        head, data = raw.split("\n", 1)
+        event = head.removeprefix("event: ")
+        if event == "done":
+            body = json.loads(data.removeprefix("data: "))
+            body.pop("latency_ms", None)
+            return body
+        if event == "error":
+            err = json.loads(data.removeprefix("data: "))
+            raise MethodologyError(ERROR_STATUS.get(err["code"], 503), err["message"])
+    raise MethodologyError(500, "Ichki xatolik yuz berdi.")
 
 
 def parse_object(text: str) -> dict[str, Any]:

@@ -96,8 +96,14 @@ def test_methodology_timeout_and_broken_stream_are_uzbek_errors():
     with pytest.raises(methodology.MethodologyError) as e:
         asyncio.run(methodology.suggest(runtime(TimeoutProvider()), "Savol savol savol?", None, False, []))
     assert e.value.status == 504 and "soniya ichida javob bermadi" in e.value.detail
+    # the model stopped sending mid-answer: a timeout too (504), worded as a cut answer
     with pytest.raises(methodology.MethodologyError) as e:
         asyncio.run(methodology.suggest(runtime(TimeoutProvider(after=3)), "Savol savol?", None, False, []))
+    assert e.value.status == 504 and "uzilib qoldi" in e.value.detail
+    # the provider stream broke off for another reason
+    broken = FakeProvider("ollama", "local", text="{" + "x" * 50, fail_after=5)
+    with pytest.raises(methodology.MethodologyError) as e:
+        asyncio.run(methodology.suggest(runtime(broken), "Savol savol?", None, False, []))
     assert e.value.status == 502 and "uzilib qoldi" in e.value.detail
 
 
@@ -151,3 +157,76 @@ def test_cancel_on_disconnect_returns_the_result_while_connected():
     req = FakeRequest(disconnect_after=10**6)
     assert asyncio.run(cancel_on_disconnect(req, work(), poll=0.01)) == 42
     assert req.polls >= 1
+
+
+# --- methodology as SSE (R-1) ----------------------------------------------------------------------------
+
+PLAN = json.dumps(
+    {
+        "methods": [{"id": "ols_robust", "why": "Kesim ma’lumot."}],
+        "research_questions": ["Investitsiya o‘sishga ta’sir qiladimi?"],
+        "hypotheses": [{"statement": "Investitsiya o‘sishni oshiradi", "y": "o‘sish",
+                        "x_main": "investitsiya", "expected_sign": "+"}],
+    },
+    ensure_ascii=False,
+)  # fmt: skip
+
+
+class RecordingProvider(FakeProvider):
+    def __init__(self, replies):
+        super().__init__("ollama", "local", respond=lambda m: next(replies))
+        self.params = []
+
+    async def stream_chat(self, messages, params):
+        self.params.append(params)
+        async for chunk in super().stream_chat(messages, params):
+            yield chunk
+
+
+def test_methodology_stream_events_and_generation_params():
+    llm = RecordingProvider(iter([PLAN]))
+    gen = methodology.stream_suggest(runtime(llm), "Savol savol savol?", None, False, [])
+    events = asyncio.run(collect(gen))
+    kinds = [e["event"] for e in events]
+    assert kinds[:3] == ["meta", "stage", "start"] and kinds[-1] == "done"
+    assert set(kinds[3:-1]) == {"delta"}
+    assert events[0] == {"event": "meta", "dataset": None, "local_only": False, "privacy_findings": []}
+    assert events[1]["stage"] == "plan" and events[1]["attempt"] == 1
+    done = events[-1]
+    assert [m["id"] for m in done["methods"]] == ["ols_robust"] and done["hypotheses"][0]["testable"] is False
+    assert done["llm"] == {"provider": "ollama", "model": "ollama-model", "locality": "local", "attempts": 1}
+    assert isinstance(done["latency_ms"], int) and done["check"]["unverified"] == []
+    [p] = llm.params  # the plan is generated deterministically and short, as before the stream
+    assert p.temperature == 0.0 and p.max_output_tokens == methodology.PLAN_MAX_TOKENS
+
+
+def test_methodology_stream_repair_round_then_plan_invalid():
+    llm = RecordingProvider(iter(["kechirasiz", PLAN]))
+    ok = asyncio.run(collect(methodology.stream_suggest(runtime(llm), "Savol savol?", None, False, [])))
+    stages = [e for e in ok if e["event"] == "stage"]
+    assert [(s["stage"], s["attempt"]) for s in stages] == [("plan", 1), ("repair", 2)]
+    assert ok[-1]["event"] == "done" and ok[-1]["llm"]["attempts"] == 2
+
+    llm = RecordingProvider(iter(["yo‘q", "baribir yo‘q"]))
+    bad = asyncio.run(collect(methodology.stream_suggest(runtime(llm), "Savol savol?", None, False, [])))
+    assert bad[-1]["event"] == "error" and bad[-1]["code"] == "plan_invalid"
+    assert "JSON obyekt topilmadi" in bad[-1]["message"]
+
+
+def test_methodology_stream_closed_by_the_client_closes_the_llm_stream():
+    llm = HangingProvider()
+
+    async def scenario():
+        gen = methodology.stream_suggest(runtime(llm), "Savol savol savol?", None, False, [])
+        assert (await anext(gen)).startswith("event: meta")
+        assert (await anext(gen)).startswith("event: stage")
+        reader = asyncio.ensure_future(anext(gen))  # waits on the model (keep-alive in 15 s)
+        await asyncio.sleep(0.05)
+        reader.cancel()  # what Starlette does when the client disconnects
+        await asyncio.gather(reader, return_exceptions=True)
+        await gen.aclose()
+        await asyncio.sleep(0.05)
+        return llm.closed.is_set()
+
+    assert asyncio.run(scenario()) is True
+    assert len(llm.calls) == 1

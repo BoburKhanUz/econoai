@@ -4,8 +4,9 @@ import { uz } from "@/i18n/uz";
 
 /**
  * Node's global fetch (undici) waits at most 300 s (default headersTimeout) for the response headers. A
- * non-streaming AI endpoint on a CPU-only model (e.g. POST /api/research/methodology) can take longer: the backend
- * is up, so the answer is 504 "timed out", not 502 "unreachable". Raising the limit itself needs an undici Agent
+ * long non-streaming request can take longer: the backend is up, so the answer is 504 "timed out", not 502
+ * "unreachable". The AI endpoints the UI calls stream (SSE; methodology too since R-1), so tokens and keep-alive
+ * pings arrive well within the limit. Raising the limit itself needs an undici Agent
  * (a new dependency, or Node's private global-dispatcher symbol) or a node:http based proxy — see
  * docs/audit/overnight/frontend.md.
  */

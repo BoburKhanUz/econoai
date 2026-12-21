@@ -29,7 +29,7 @@ tadqiqotni o‘chiradi.
 | `01-auth` | kirish formasi, noto‘g‘ri parol (o‘zbekcha xato), chiqish va sessiya bekor qilinishi | yo‘q |
 | `02-navigation` | yon panel guruhlari (Umumiy / A / B), har bir sahifa xatosiz; 390px da gorizontal siljish yo‘q; mobil menyu | yo‘q |
 | `03-analysis` | `demo/data/hududlar_panel_2010_2025.xlsx` yuklash, panel model (FE/RE/Hausman), «Hisoblangan natija» | yo‘q |
-| `04-methodology` | usullar katalogi: 8 ta usul, har biri DOI havolasi bilan | yo‘q |
+| `04-methodology` | usullar katalogi: 8 ta usul, har biri DOI havolasi bilan; metodologiya oqimi (SSE): jarayon belgisi, natija kartalari yoki o‘zbekcha xato (faqat tuzilma, sifat emas) | yo‘q / ha |
 | `05-search` | haqiqiy qidiruv (OpenAlex, Crossref, arXiv): DOI havolalari va manba; manba javob bermasa — o‘zbekcha holat | yo‘q |
 | `06-chat-llm` | SSE chat: oqim, AI kartasi, «Lokal» belgisi, tugash (faqat tuzilma, sifat emas) | ha |
 | `07-deep-research` | chuqur tadqiqot navbatga qo‘yiladi, holat belgisi, o‘chirish (to‘liq bajarilishi kutilmaydi) | yo‘q* |
