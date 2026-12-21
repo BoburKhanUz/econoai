@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { CheckSummary } from "@/components/CheckSummary";
 import { CitedText } from "@/components/research/CitedText";
+import { RewriteNote } from "@/components/research/RewriteNote";
 import { AiMark, Caret, CheckChip, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type Locality, type ReviewCheck, type SavedWork } from "@/lib/api";
-import { streamRecommendations, type RecommendationsEvent } from "@/lib/researchStream";
+import { streamRecommendations, type RecommendationsEvent, type RewriteInfo } from "@/lib/researchStream";
 
 const t = uz.research.recommendations;
 const MAX_WORKS = 10;
@@ -25,9 +26,21 @@ interface RecState {
   check: (ReviewCheck & { uses_result: boolean }) | null;
   latencyMs: number | null;
   error: string | null;
+  rewriting: boolean;
+  rewrite: RewriteInfo | null;
 }
 
-const EMPTY: RecState = { running: false, meta: null, model: null, text: "", check: null, latencyMs: null, error: null };
+const EMPTY: RecState = {
+  running: false,
+  meta: null,
+  model: null,
+  text: "",
+  check: null,
+  latencyMs: null,
+  error: null,
+  rewriting: false,
+  rewrite: null,
+};
 
 function reduce(s: RecState, e: RecommendationsEvent): RecState {
   switch (e.type) {
@@ -37,8 +50,10 @@ function reduce(s: RecState, e: RecommendationsEvent): RecState {
       return { ...s, model: { provider: e.provider, model: e.model, locality: e.locality } };
     case "delta":
       return { ...s, text: s.text + e.text };
+    case "rewrite":
+      return { ...s, text: "", rewriting: true };
     case "done":
-      return { ...s, check: e.check, latencyMs: e.latency_ms, running: false };
+      return { ...s, text: e.text, check: e.check, latencyMs: e.latency_ms, running: false, rewriting: false, rewrite: e };
     case "error":
       return { ...s, error: e.message, running: false };
     default:
@@ -239,8 +254,10 @@ export function RecommendationsTab() {
               {s.running && <Caret />}
             </div>
           ) : (
-            s.running && <StreamingDots label={t.working} />
+            s.running && <StreamingDots label={s.rewriting ? uz.research.rewriting : t.working} />
           )}
+          {s.rewriting && s.text && <p className="muted small">{uz.research.rewriting}</p>}
+          <RewriteNote info={s.rewrite} />
           {s.check && (
             <>
               <CheckChip kind={s.check.uses_result ? "ok" : "info"}>

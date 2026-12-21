@@ -1,0 +1,14 @@
+| label | kind | runs | errors | WARN (final) | first draft failed | rewrites kept/dropped/failed | median s |
+|---|---|---|---|---|---|---|---|
+| after | recommendations | 6 | 0 | 0/6 | 0/6 | 0/0/0 | 281 |
+| after | topics | 10 | 0 | 0/10 | 1/10 | 1/0/0 | 520 |
+| after-resume | recommendations | 4 | 0 | 0/4 | 0/4 | 0/0/0 | 294 |
+| after-resume | topics | 1 | 0 | 0/1 | 0/1 | 0/0/0 | 485 |
+| baseline | recommendations | 10 | 0 | 2/10 | 2/10 | 0/0/0 | 263 |
+| baseline | topics | 10 | 1 | 0/9 | 0/9 | 0/0/0 | 430 |
+
+after topics 7: first draft: uncited «Bu mavzu texnologik inovatsiyalarning amaliy qo'llanilishiga e'tibor qaratadi. A…» -> rewrite kept
+after topics 7: final ok after rewrite
+baseline recommendations 1: FINAL WARN: uncited «3. **Ishchi kuch salohiyatini optimallashtirish:** Ishchi kuch ulushining iqtiso…»
+baseline recommendations 4: FINAL WARN: uncited «3. **Ishchi kuchi sifatini oshirishga e’tibor qaratish:** "Mehnat_ulushi" o‘zgar…»; uncited «4. **Moliyaviy jalb qilish mexanizmlarini diversifikatsiya qilish:** Investitsiy…»
+baseline topics 5: ERROR {'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}

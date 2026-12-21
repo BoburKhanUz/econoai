@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi (1.3s)
+  ✓  2 [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi (1.2s)
+  ✓  3 [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi (1.3s)
+
+  3 passed (8.4s)

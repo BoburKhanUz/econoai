@@ -28,6 +28,7 @@ class TextSink:
     parts: list[str] = field(default_factory=list)
     provider: LLMProvider | None = None
     ok: bool = False
+    error: dict[str, str] | None = None  # the error event's payload, set just before it is yielded
 
     @property
     def text(self) -> str:
@@ -40,6 +41,10 @@ class TextSink:
             "model": p.model if p else None,
             "locality": p.locality if p else None,
         }
+
+    def fail(self, code: str, message: str) -> str:
+        self.error = {"code": code, "message": message}
+        return error_event(code, message)
 
 
 def error_event(code: str, message: str) -> str:
@@ -98,27 +103,27 @@ async def stream_text(
                 sink.parts.append(item.text)
                 yield sse_event("delta", {"text": item.text})
         elif isinstance(item, NoProviderAvailable) and read_timeout_of(item.errors):
-            yield error_event("llm_timeout", timeout_message(runtime.settings.llm_read_timeout_seconds, what))
+            yield sink.fail("llm_timeout", timeout_message(runtime.settings.llm_read_timeout_seconds, what))
             return
         elif isinstance(item, NoProviderAvailable):
             code, message = chat_prompts.no_provider_message(
                 item.plan.local_only, [(x.provider, x.kind) for x in item.errors]
             )
-            yield error_event(code, message.replace("Bu suhbat maxfiy", privacy_reason))
+            yield sink.fail(code, message.replace("Bu suhbat maxfiy", privacy_reason))
             return
         elif isinstance(item, LLMError) and is_read_timeout(item):
             seconds = runtime.settings.llm_read_timeout_seconds
-            yield error_event(
+            yield sink.fail(
                 "llm_timeout",
                 f"{what} uzilib qoldi: til modeli {seconds:g} soniya davomida yangi matn yubormadi.",
             )
             return
         elif isinstance(item, LLMError):
             kind = chat_prompts.ERROR_KIND_UZ.get(item.kind, item.kind)
-            yield error_event("stream_interrupted", f"{what} uzilib qoldi ({item.provider}: {kind}).")
+            yield sink.fail("stream_interrupted", f"{what} uzilib qoldi ({item.provider}: {kind}).")
             return
         else:
             log.exception("research: unexpected stream error", exc_info=item)
-            yield error_event("internal", "Ichki xatolik yuz berdi.")
+            yield sink.fail("internal", "Ichki xatolik yuz berdi.")
             return
     sink.ok = True

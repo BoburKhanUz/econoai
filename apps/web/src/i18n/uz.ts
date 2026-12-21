@@ -633,6 +633,11 @@ export const uz = {
     stopped: "To‘xtatildi.",
     stop: "To‘xtatish",
     modelUsed: (p: string, m: string) => `Model: ${p} · ${m}`,
+    // N-3: one automatic rewrite of a text that failed the program's check (the check itself is unchanged).
+    rewriting: "Dastur tekshiruvi kamchilik topdi — AI matnni bir marta qayta yozmoqda…",
+    rewritten: "Birinchi matn tekshiruvdan o‘tmadi, shuning uchun AI uni bir marta avtomatik qayta yozdi. Quyidagi tekshiruv natijasi qayta yozilgan matnga tegishli.",
+    rewriteDropped: "Qayta yozilgan matnda kamchilik ko‘proq chiqdi, shuning uchun birinchi matn ko‘rsatilmoqda.",
+    rewriteFailed: (msg: string) => `Qayta yozish bajarilmadi (${msg}), shuning uchun birinchi matn ko‘rsatilmoqda.`,
     topics: {
       title: "Mavzu tanlash yordamchisi",
       intro:

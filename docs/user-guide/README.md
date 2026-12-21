@@ -189,6 +189,9 @@ Natijada:
   **Kutubxonaga saqlash** tugmasi bilan. Saqlangan manbalar keyin tavsiyalar va hisobotda ishlatiladi.
 - **Mavzu takliflari (AI)** — 2–3 ta dolzarb muammo va 3–5 ta tadqiqot mavzusi. Har bir da’vo [n] orqali
   manbaga bog‘langan; [n] ni bossangiz, o‘sha manbaga o‘tasiz.
+- Matn dastur tekshiruvidan o‘tmasa (manbasiz xatboshi, ro‘yxatda yo‘q [n] yoki manbada yo‘q raqam), AI uni
+  topilgan kamchiliklar ro‘yxati bilan **bir marta** avtomatik qayta yozadi. Bu holat matn ostida yozib qo‘yiladi.
+  Tekshiruv mezoni o‘zgarmaydi: qayta yozilgan matn ham o‘tmasa, u o‘tmagan deb ko‘rsatiladi.
 - Scopus uchun so‘rov — faqat Scopus da qo‘lda ishlatish uchun matn, natija emas.
 
 Mavzu taklifi — boshlang‘ich g‘oya. Mavzuni ilmiy rahbar bilan muhokama qiling va manbalarni o‘qib chiqing.
@@ -250,7 +253,9 @@ AI uch qismli matn yozadi: «Asosiy xulosa», «Tavsiyalar» (3–5 ta band) va 
 
 Dastur tekshiradi: har bir xatboshi va har bir tavsiya bandida [R] yoki [n] bormi, [n] ro‘yxatga mosmi va har
 bir raqam natija, manbalar annotatsiyasi yoki masala matnida bormi. Manba tanlanmasa, tavsiyalar faqat [R] ga
-tayanadi. Ma’lumotlar to‘plami maxfiy bo‘lsa, faqat lokal model ishlatiladi.
+tayanadi. Ma’lumotlar to‘plami maxfiy bo‘lsa, faqat lokal model ishlatiladi. Tekshiruvdan o‘tmagan matnni AI
+kamchiliklar ro‘yxati bilan bir marta avtomatik qayta yozadi. Ko‘rsatilgan tekshiruv natijasi ekrandagi yakuniy
+matnga tegishli.
 
 AI tavsiyalari — qaror emas, natija va manbalardan kelib chiqqan taklif. Regressiya sababiyatni isbotlamaydi.
 
