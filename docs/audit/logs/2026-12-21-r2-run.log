@@ -1,0 +1,22 @@
+### 2026-12-21T02:04:46Z R-2 probe, api built from N-1 branch (develop 02d4ba4 + N-1)
+[02:11:03] topics 1/7 375s ok=True invalid=[] uncited=0 unverified=[] error=None
+[02:11:03] topics 2/7 0s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[02:11:04] topics 3/7 0s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[02:11:04] topics 4/7 0s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[02:11:04] topics 5/7 0s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[02:11:04] topics 6/7 0s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[02:11:05] topics 7/7 1s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[02:31:25] deep 1/3 1221s status=done ok=False rounds=2 failed=['Kirish'] invalid=[] revisions=[2, 0, 0, 0, 1]
+[02:55:06] deep 2/3 1421s status=done ok=True rounds=1 failed=[] invalid=[] revisions=[0, 0, 0, 1, 1]
+[03:14:07] deep 3/3 1141s status=done ok=True rounds=1 failed=[] invalid=[] revisions=[0, 0, 0, 0, 1]
+[03:14:08] cleanup: Foydalanuvchi o‘chirildi: r2-b07fda28@probe.local
+EXIT=0
+### 2026-12-21T03:14:28Z R-2 resume: topics 2-7 (OpenAlex budget open again)
+[03:21:05] topics 2 396s ok=True invalid=[] uncited=0 unverified=[] error=None
+[03:21:06] topics 3 0s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[03:28:17] topics 4 431s ok=True invalid=[] uncited=0 unverified=[] error=None
+[03:35:53] topics 5 456s ok=True invalid=[] uncited=0 unverified=[] error=None
+[03:35:54] topics 6 1s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[03:35:54] topics 7 0s ok=None invalid=None uncited=0 unverified=None error=source_unavailable
+[03:35:55] cleanup: Foydalanuvchi o‘chirildi: r2-682160b5@probe.local
+EXIT=0
