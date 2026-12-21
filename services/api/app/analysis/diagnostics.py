@@ -27,6 +27,23 @@ H1_WORDING = {
     JB_NAME: r"normal\s+taqsimlanma|normal\s+emas",
     LB_NAME: r"avtokorrelyatsiya\w*\s+(?:bor|mavjud)",
 }
+_NOT_FOUND = r"(?:aniqlanmadi|kuzatilmadi|aniqlamaydi|yo'q)"
+_FOUND = r"(?:bor|mavjud|aniqlandi|kuzatildi)(?!\w)"
+# What a sentence concludes from each test, as (H1 holds / H0 property absent, H0 holds / H1 absent).
+# The first contradicts a test whose H0 was kept, the second one whose H0 was rejected (`claims.py`).
+# Real model, BP and JB with H0 kept: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi».
+TEST_FINDINGS = {
+    BP_NAME: (
+        rf"geteroskedastik\w*\s+{_FOUND}|gomoskedastik\w*\s+(?:va\s+\w+\s+)?(?:{_NOT_FOUND}|emas)",
+        rf"geteroskedastik\w*\s+(?:va\s+\w+\s+)?{_NOT_FOUND}",
+    ),
+    JB_NAME: (
+        rf"normal\s+taqsimlanmagan|normallik(?!dan)\w*\s+(?:va\s+\w+\s+)?{_NOT_FOUND}"
+        rf"|normallikdan\s+chetlanish\s+{_FOUND}",
+        rf"normallikdan\s+chetlanish\s+{_NOT_FOUND}",
+    ),
+    LB_NAME: (rf"avtokorrelyatsiya\w*\s+{_FOUND}", rf"avtokorrelyatsiya\w*\s+{_NOT_FOUND}"),
+}
 
 
 def p_text(p: float) -> str:

@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.analysis.diagnostics import ALPHA, H1_WORDING
+from app.analysis.diagnostics import ALPHA, H1_WORDING, TEST_FINDINGS
 from app.analysis.types import AnalysisResult
 
 _APOSTROPHES = str.maketrans({c: "'" for c in "‘’ʻʼ`´"})
@@ -41,7 +41,7 @@ _INSIGNIFICANT = re.compile(
 _SIGNIFICANT = re.compile(r"(?<![a-z'])ahamiyatli(?!\s+(?:emas|bo'lmagan))|ahamiyatga\s+ega(?!\s+emas)")
 _EFFECT = re.compile(
     r"(?:ijobiy|salbiy|musbat|manfiy|kuchli|sezilarli)\s+(?:\w+\s+){0,2}?"
-    r"(?:ta'sir|bog'liqlik|aloqa)\w*\s+(?:\w+\s+)?(?:(?:kuzatil|aniqlan|ko'rsat|tasdiqlan|isbotlan)(?!ma)|mavjud|bor\b)"
+    r"(?:ta'sir|bog'liqlik|bog'lanish|aloqa)\w*\s+(?:\w+\s+)?(?:(?:kuzatil|aniqlan|ko'rsat|tasdiqlan|isbotlan)(?!ma)|mavjud|bor\b)"
     r"|\b(?:oshiradi|kamaytiradi|ta'sir\s+qiladi|ta'sir\s+ko'rsatadi)\b"
 )
 # Words that make an effect sentence about an insignificant coefficient a hedged one (not a claim).
@@ -50,6 +50,9 @@ _HEDGE = re.compile(
     r"|ehtimol|taxmin|ishonchli\s+emas|yo'nalish|emas\b|yo'q\b|asos\s+bermaydi|xulosa\s+qilib\s+bo'lmaydi"
     r"|rad\s+etilma|\w+ma(?:ydi|di|gan)\b"
 )
+# A finding followed by these words is not stated as a finding («avtokorrelyatsiya bor bo‘lishi mumkin»).
+_FINDING_HEDGE = re.compile(r"^\W*(?:\w+\s+){0,2}?(?:mumkin|ehtimol|deb\s+(?:aytib|xulosa))")
+WRONG_FINDING = "test xulosasi teskari ifodalangan"
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 _INTERCEPT = {"const", "intercept", "_cons"}
 # The property a diagnostic test is about, as the model names it instead of the test («gomoskedastiklik va
@@ -73,6 +76,7 @@ class _Fact:
     rejected: bool  # test: H0 rejected at ALPHA; coef: significant at ALPHA
     p: float
     h1: re.Pattern[str] | None = None
+    findings: tuple[re.Pattern[str], re.Pattern[str]] | None = None  # (H1 holds, H0 holds)
 
 
 @dataclass
@@ -101,6 +105,7 @@ def _test_facts(r: AnalysisResult) -> list[_Fact]:
                 parts = [w for w in re.split(r"[–\-\s]+", label) if len(w) >= 3]
                 abbrev = "".join(w[0] for w in parts).upper() if len(parts) >= 2 else None
                 h1 = H1_WORDING.get(name)
+                found = TEST_FINDINGS.get(name)
                 facts.append(
                     _Fact(
                         "test",
@@ -109,6 +114,7 @@ def _test_facts(r: AnalysisResult) -> list[_Fact]:
                         conclusion.startswith("H0 rad etildi"),
                         float(p),
                         re.compile(h1) if h1 else None,
+                        (re.compile(found[0]), re.compile(found[1])) if found else None,
                     )
                 )
         elif t.name == "hausman" and t.rows and t.rows[0][2] is not None:
@@ -138,19 +144,21 @@ def _coef_facts(r: AnalysisResult) -> list[_Fact]:
     return facts
 
 
-def _segments(sentence: str, facts: list[_Fact]) -> list[tuple[_Fact, str]]:
+def _segments(sentence: str, facts: list[_Fact]) -> list[tuple[_Fact, str, str]]:
     """The part of a sentence that speaks about each named fact: the whole sentence when it names one fact,
-    otherwise from each mention to the next mention of another fact."""
+    otherwise from each mention to the next mention of another fact. Each part comes with its tail (from its
+    start to the end of the sentence), where a test's conclusion may follow («…H0 rad etilmadi, ya’ni
+    gomoskedastiklik va normallik aniqlanmadi» names both tests before either conclusion)."""
     hits = sorted((m.start(), i) for i, f in enumerate(facts) for m in f.mention.finditer(sentence))
     named = list(dict.fromkeys(i for _, i in hits))
     if len(named) == 1:
-        return [(facts[named[0]], sentence)]
-    out: list[tuple[_Fact, str]] = []
+        return [(facts[named[0]], sentence, sentence)]
+    out: list[tuple[_Fact, str, str]] = []
     for k, (start, i) in enumerate(hits):
         if k and hits[k - 1][1] == i:
             continue
         end = next((s for s, j in hits[k + 1 :] if j != i), len(sentence))
-        out.append((facts[i], sentence[start:end]))
+        out.append((facts[i], sentence[start:end], sentence[start:]))
     return out
 
 
@@ -166,7 +174,24 @@ def _inverted_h0(seg: str, h1: re.Pattern[str]) -> bool:
     return False
 
 
-def _judge(f: _Fact, seg: str) -> tuple[str, str] | None:
+def _in_h0_text(s: str, pos: int) -> bool:
+    """True when `pos` lies in the wording of H0 itself («H0: qoldiqlarda avtokorrelyatsiya yo‘q»)."""
+    before = s[max(0, pos - H0_WINDOW) : pos]
+    h0 = list(_H0.finditer(before))
+    return bool(h0) and not re.search(r"rad\s+et|ya'ni", before[h0[-1].end() :])
+
+
+def _wrong_finding(f: _Fact, tail: str) -> bool:
+    if f.findings is None:
+        return False
+    pattern = f.findings[1] if f.rejected else f.findings[0]
+    for m in pattern.finditer(tail):
+        if not _FINDING_HEDGE.search(tail[m.end() :]) and not _in_h0_text(tail, m.start()):
+            return True
+    return False
+
+
+def _judge(f: _Fact, seg: str, tail: str) -> tuple[str, str] | None:
     """(claim, computed) when the segment contradicts the fact, else None."""
     if f.kind == "test":
         kept, rejected = bool(_KEPT.search(seg)), bool(_REJECTED.search(seg))
@@ -177,6 +202,9 @@ def _judge(f: _Fact, seg: str) -> tuple[str, str] | None:
                 return "H0 rad etilmadi", f"H0 rad etildi (p = {f.p:.4g})"
         if f.h1 is not None and _inverted_h0(seg, f.h1):
             return INVERTED, "H0 natijadagi «H0: …» izohida"
+        if _wrong_finding(f, tail):
+            verdict = "H0 rad etildi" if f.rejected else "H0 rad etilmadi"
+            return WRONG_FINDING, f"{verdict} (p = {f.p:.4g})"
         return None
     if f.rejected:
         if _INSIGNIFICANT.search(seg):
@@ -202,9 +230,11 @@ def check_claims(text: str, r: AnalysisResult) -> ClaimCheck:
         if not segments:
             continue
         report.checked += 1
-        for f, seg in segments:
-            found = _judge(f, seg)
-            if found:
+        judged: set[tuple[str, str]] = set()
+        for f, seg, tail in segments:
+            found = _judge(f, seg, tail)
+            if found and (f.label, found[0]) not in judged:  # a fact named twice in one sentence counts once
+                judged.add((f.label, found[0]))
                 quote = " ".join(raw.split())
                 report.contradictions.append(
                     {

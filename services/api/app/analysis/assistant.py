@@ -87,7 +87,14 @@ Qoidalar:
    modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating.
 9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
    p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini ishlatmang:
-   test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik."""
+   test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik.
+10. Diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box) xulosasini jadvalning `conclusion`
+   ustunidan aynan ko‘chiring va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.
+   Noto‘g‘ri: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi.»
+   To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi:
+   normallikdan chetlanish aniqlanmadi.»
+11. p ≥ 0.05 bo‘lgan koeffitsiyentni «ta’sir qiladi», «oshiradi» yoki «ahamiyatli» demang: «5% darajada
+   ahamiyatsiz» deb yozing."""
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",

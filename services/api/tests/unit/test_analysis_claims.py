@@ -219,3 +219,67 @@ def test_no_tables_no_findings():
         "checked": 0,
         "contradictions": [],
     }
+
+
+# --- N-2: the conclusion drawn from the verdict -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "subjects"),
+    [
+        # N-2/N-5 baseline, OLS #4 (real model): both tests kept H0, the conclusion inverts both
+        (
+            "Breusch-Pagan va Jarque-Bera testlarida H0 rad etilmadi, ya'ni gomoskedastiklik va normallik "
+            "aniqlanmadi.",
+            ["Breusch–Pagan", "Jarque–Bera"],
+        ),
+        # baseline OLS #6 (real model): the BP half is right, the JB half inverted
+        (
+            "Diagnostika natijalarida, Breusch–Pagan va Jarque–Bera testlari H0 rad etilmadi, ya'ni "
+            "geteroskedastiklik va normallikni aniqlamaydi.",
+            ["Jarque–Bera"],
+        ),
+        ("Breusch–Pagan testi bo‘yicha geteroskedastiklik mavjud.", ["Breusch–Pagan"]),
+    ],
+)
+def test_inverted_conclusion_when_h0_kept(text, subjects):
+    assert found(text, ols()) == [(s, "test xulosasi teskari ifodalangan") for s in subjects]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Breusch–Pagan testida H0 rad etilmadi: geteroskedastiklik aniqlanmadi.",
+        "Jarque–Bera testida H0 rad etilmadi: normallikdan chetlanish aniqlanmadi.",
+        "Breusch–Pagan va Jarque–Bera testlarida H0 rad etilmadi, ya'ni geteroskedastiklik va normallikdan "
+        "chetlanish aniqlanmadi.",
+        "Breusch–Pagan testi bo‘yicha geteroskedastiklik bor deb aytib bo‘lmaydi.",
+    ],
+)
+def test_correct_conclusion_when_h0_kept(text):
+    assert found(text, ols()) == []
+
+
+def test_conclusions_when_h0_rejected():
+    r = ols(bp_p=0.001, lb_p=0.01)
+    assert found("Breusch–Pagan testida H0 rad etildi: geteroskedastiklik bor.", r) == []
+    assert found("Breusch–Pagan testi bo‘yicha geteroskedastiklik aniqlanmadi.", r) == [
+        ("Breusch–Pagan", "test xulosasi teskari ifodalangan")
+    ]
+    # quoting H0 itself is not a conclusion
+    assert found("Ljung–Box testida (H0: qoldiqlarda avtokorrelyatsiya yo‘q) H0 rad etildi.", r) == []
+
+
+def test_insignificant_coefficient_with_positive_association_stated_as_existing():
+    # N-2/N-5 baseline, recommendations #4 (real model), FE p = 0.0739: missed before «bog‘lanish» was added
+    text = (
+        "FE model koeffitsiyentiga ko‘ra, investitsiyalar va YHM o‘rtasidagi ijobiy bog‘lanish mavjud "
+        "bo‘lsa-da, ushbu ta’sirning statistik ahamiyati (p = 0.0738517) chegara chegarada bo‘lgani sababli, "
+        "qo‘shimcha tadqiqotlar tavsiya etiladi [R]."
+    )
+    assert [s for s, _ in found(text, panel(inv_fe_p=0.0738517))] == ["ln_Investitsiya"]
+    hedged = (
+        "FE modelida investitsiyalar va YHM o‘rtasida ijobiy bog‘lanish borligini ko‘rsatadi, ammo bu ta'sir "
+        "statistik ahamiyatga ega emas (p = 0.0738517) [R]."
+    )
+    assert found(hedged, panel(inv_fe_p=0.0738517)) == []
