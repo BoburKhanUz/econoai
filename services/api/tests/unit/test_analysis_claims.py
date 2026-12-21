@@ -333,3 +333,15 @@ def test_sentence_about_another_panel_model_is_not_judged_against_the_chosen_one
     assert found(pooled, panel(inv_fe_p=0.0738517)) == []
     fe = "FE modelda investitsiya koeffitsiyenti statistik ahamiyatga ega."
     assert found(fe, panel(inv_fe_p=0.0738517)) == [("ln_Investitsiya", "ahamiyatli")]
+
+
+def test_importance_is_not_statistical_significance():
+    # N-2/N-5 confirmation run, recommendations #3 first draft (real model)
+    text = (
+        "Shunga qaramay, ijtimoiy-iqtisodiy rivojlanish uchun investitsiyalarning oshirilishi muhim "
+        "ahamiyatga ega."
+    )
+    assert found(text, panel(inv_fe_p=0.0738517)) == []
+    assert found("Investitsiya koeffitsienti statistik ahamiyatga ega.", panel(inv_fe_p=0.0738517)) == [
+        ("ln_Investitsiya", "ahamiyatli")
+    ]

@@ -38,7 +38,11 @@ _INSIGNIFICANT = re.compile(
     r"ahamiyatsiz|ahamiyatli\s+emas|ahamiyatga\s+ega\s+emas|ahamiyatli\s+bo'lmagan|tasdiqlanmadi"
     r"|ishonchli\s+emas|p\s*(?:≥|>=|>)\s*0[.,]05"
 )
-_SIGNIFICANT = re.compile(r"(?<![a-z'])ahamiyatli(?!\s+(?:emas|bo'lmagan))|ahamiyatga\s+ega(?!\s+emas)")
+# «muhim/katta ahamiyatga ega» means "is important", not statistical significance (seen in the final run).
+_SIGNIFICANT = re.compile(
+    r"(?<![a-z'])(?<!muhim )(?<!katta )ahamiyatli(?!\s+(?:emas|bo'lmagan))"
+    r"|(?<!muhim )(?<!katta )ahamiyatga\s+ega(?!\s+emas)"
+)
 # A significance word negated by what follows it within a few words (N-2/N-5 after-run, real model):
 # «… 5% darajada ahamiyatli hisoblanmaydi», «… qat'iy ahamiyatga ega dalil keltirish qiyin».
 _NEGATED_AFTER = re.compile(r"\W*(?:[\w']+\s+){0,4}?(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di)\b)")
