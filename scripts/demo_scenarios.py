@@ -450,16 +450,23 @@ def assistant_methodology(c: Client, panel_id: str) -> None:
     computed = [m["id"] for m in methods if m["available"]]
     step(f"catalogue: {len(methods)} methods, {len(computed)} computed by EconoAI, the rest marked as not computed",
          0 < len(computed) < len(methods), computed)
-    status, meth, _ = c.call("/api/research/methodology", "POST",
-                             {"question": ASSISTANT_QUESTION, "dataset_id": panel_id}, timeout=900)
-    if status == 200:
+    # SSE (R-1): tokens and keep-alive pings flow, so a slow CPU answer is not cut by the web proxy at 300 s.
+    events = c.sse("/api/research/methodology/stream", {"question": ASSISTANT_QUESTION, "dataset_id": panel_id},
+                   timeout=900)
+    kinds = [e for e, _ in events]
+    last = events[-1][1] if events else {}
+    if kinds and kinds[-1] == "done":
+        meth = last
+        step("methodology: streamed (meta, plan stage, model tokens, result)",
+             kinds[:2] == ["meta", "stage"] and "delta" in kinds, kinds[:4])
         ids = {m["id"] for m in methods}
         step("methodology: methods only from the catalogue, hypotheses with H0/H1",
              all(m["id"] in ids and m["refs"] for m in meth["methods"])
              and all(h["h0"].startswith("H0") and h["h1"].startswith("H1") for h in meth["hypotheses"]), meth)
         step("methodology: answer tied to the uploaded panel", (meth.get("dataset") or {}).get("id") == panel_id,
              meth.get("dataset"))
-        info(f"methods ({meth['llm']['model']}, attempt {meth['llm']['attempts']}): "
+        info(f"methods ({meth['llm']['model']}, attempt {meth['llm']['attempts']}, "
+             f"{meth['latency_ms'] / 1000:.0f} s): "
              + ", ".join(f"{m['id']}{'' if m['available'] else ' (not computed)'}" for m in meth["methods"]))
         for h in meth["hypotheses"]:
             info(f"H{h['n']}: {h['statement'][:90]} — {h['y']} ~ {h['x_main']} ({h['expected_sign']}), "
@@ -468,14 +475,15 @@ def assistant_methodology(c: Client, panel_id: str) -> None:
             info(f"dropped from the model's answer: {meth['dropped'][:3]}")
         if meth["check"]["unverified"]:
             warn(f"methodology: numbers not in the question or columns: {meth['check']['unverified']}")
-    elif status == 502:
+    elif last.get("code") == "plan_invalid":
         # The model answered but its JSON stayed unusable after one repair: a model-quality outcome, reported.
-        warn(f"methodology: model output could not be used ({meth.get('detail') if isinstance(meth, dict) else meth})")
+        warn(f"methodology: model output could not be used ({last.get('message')})")
     elif args.expect_llm:
-        step("methodology answered by the model", False, (status, meth))
+        step("methodology answered by the model", False, sse_diag(events))
     else:
-        step("methodology, or an Uzbek no-model message", status == 503, (status, meth))
-        info(f"methodology unavailable: {meth.get('detail')}")
+        step("methodology, or an Uzbek no-model message",
+             last.get("code") in ("no_provider", "providers_failed", "local_required"), sse_diag(events))
+        info(f"methodology unavailable: {last.get('message')}")
 
 
 def assistant_hypothesis(c: Client, panel_id: str) -> int:

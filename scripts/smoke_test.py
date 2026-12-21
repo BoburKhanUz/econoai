@@ -534,17 +534,22 @@ status, ht, _ = call(
 )
 check("hypothesis test: verdict computed from the OLS coefficient",
       status == 200 and ht["verdict"]["status"] == "supported" and ht["run"]["origin"] == "hypothesis", ht)
-status, meth, _ = call(
-    "/api/research/methodology", "POST",
-    {"question": "Pul massasi inflyatsiyaga qanday ta’sir qiladi?", "dataset_id": ds["id"]}, timeout=300,
-)
-if status == 200:
+# Methodology streams (SSE, R-1): behind the web proxy a slow CPU answer is no longer cut at 300 s.
+events = stream_sse("/api/research/methodology/stream",
+                    {"question": "Pul massasi inflyatsiyaga qanday ta’sir qiladi?", "dataset_id": ds["id"]})
+kinds = [e for e, _, _ in events]
+last = events[-1][1] if events else {}
+check("methodology: SSE starts with meta (dataset) and the plan stage",
+      kinds[:2] == ["meta", "stage"] and events[0][1]["dataset"]["id"] == ds["id"], kinds[:4])
+if kinds[-1] == "done":
     check("methodology: catalogue methods and validated hypotheses",
-          all(m["refs"] for m in meth["methods"]) and all(h["h0"] for h in meth["hypotheses"]), meth)
-elif args.expect_llm and status == 502:
+          all(m["refs"] for m in last["methods"]) and all(h["h0"] for h in last["hypotheses"]), last)
+elif args.expect_llm and kinds[-1] == "error" and last.get("code") == "plan_invalid":
     print("WARN  methodology: the model's JSON was unusable after one repair (tiny CI model; quality not judged)")
 else:
-    check("methodology, or an Uzbek no-model message", not args.expect_llm and status == 503, (status, meth))
+    check("methodology, or an Uzbek no-model message",
+          not args.expect_llm and kinds[-1] == "error" and last.get("code") in ("no_provider", "providers_failed"),
+          (kinds[-3:], last))
 
 events = stream_sse("/api/research/recommendations",
                     {"run_id": run["id"], "work_ids": saved_ids, "question": "Inflyatsiyani qanday pasaytirish mumkin?"})
