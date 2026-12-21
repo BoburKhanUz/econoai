@@ -518,8 +518,6 @@ export const api = {
   allRuns: () => request<AnalysisRun[]>("/api/analysis/runs"),
 
   researchMethods: () => request<ResearchMethod[]>("/api/research/methods"),
-  methodology: (body: { question: string; dataset_id?: string }, signal?: AbortSignal) =>
-    request<MethodologyResult>("/api/research/methodology", { ...json("POST", body), signal }),
   testHypothesis: (spec: HypothesisSpec, dataset_id: string, alpha: number, signal?: AbortSignal) =>
     request<HypothesisTestResult>("/api/research/hypotheses/test", { ...json("POST", { ...spec, dataset_id, alpha }), signal }),
 

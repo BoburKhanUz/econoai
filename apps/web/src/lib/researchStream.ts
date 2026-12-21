@@ -1,7 +1,7 @@
 // SSE client for the topic assistant (A1): POST /api/research/topics.
 
 import { postSse } from "@/lib/analysisStream";
-import type { Locality, ReviewCheck, TopicTrend, Work } from "@/lib/api";
+import type { Locality, MethodologyResult, ReviewCheck, TopicTrend, Work } from "@/lib/api";
 
 export type TopicStage = "query" | "trend" | "works" | "write";
 
@@ -65,3 +65,21 @@ export const streamRecommendations = (
   onEvent: (e: RecommendationsEvent) => void,
   signal: AbortSignal,
 ) => postSse<RecommendationsEvent>("/api/research/recommendations", body, onEvent, signal);
+
+// SSE client for methodology and hypotheses (A5/A6): POST /api/research/methodology/stream (R-1).
+// The model's JSON arrives as `delta` events: the UI shows progress, the result comes with `done`.
+export type MethodologyStage = "plan" | "repair";
+
+export type MethodologyEvent =
+  | { type: "meta"; dataset: { id: string; title: string } | null; local_only: boolean; privacy_findings: string[] }
+  | { type: "stage"; stage: MethodologyStage; attempt: number }
+  | { type: "start"; provider: string; model: string; locality: Locality }
+  | { type: "delta"; text: string }
+  | ({ type: "done"; latency_ms: number } & MethodologyResult)
+  | { type: "error"; code: string; message: string };
+
+export const streamMethodology = (
+  body: { question: string; dataset_id?: string },
+  onEvent: (e: MethodologyEvent) => void,
+  signal: AbortSignal,
+) => postSse<MethodologyEvent>("/api/research/methodology/stream", body, onEvent, signal);
