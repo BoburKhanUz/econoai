@@ -1,0 +1,92 @@
+
+# topics 1 «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish» 375 s error=None
+
+## text
+   ok=True invalid=[] uncited=0 unverified=[] markers=8
+
+# topics 2 «Pul taklifi va inflyatsiya» 0 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# topics 3 «Remittanslar va uy xo‘jaliklari iste’moli» 0 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# topics 4 «Markaziy Osiyoda to‘g‘ridan-to‘g‘ri xorijiy investitsiyalar» 0 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# topics 5 «Valyuta kursi va eksport» 0 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# topics 6 «Qishloq xo‘jaligi mahsuldorligi va qishloq kambag‘alligi» 0 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# topics 7 «Inson kapitali va iqtisodiy o‘sish» 1 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# deep 1 «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?» 1221 s status=done ok=False rounds=2 failed=['Kirish'] error=None
+
+## Kirish (revisions=2)
+   ok=False invalid=[] uncited=1 unverified=[] markers=2
+   uncited: Ushbu hisobot investitsiyalar iqtisodiy o‘sishga qanday ta’sir qilishi, turli se…
+
+## Investitsiyalarning iqtisodiy o'sishga ta'siri qanday ko'rsatiladi va bu jarayonning nazariy modellari qanday? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=7
+
+## O'zbekistonda turli sektorlarda (masalan, sanoat, qishloq xo'jaligi, IT) investitsiyalarning iqtisodiy natijalarga ta'siri qanday farqlanadi? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=8
+
+## Investitsiyalarning iqtisodiy o'sishga ta'sirini optimallashtirish bo'yicha O'zbekistonga mos keladigan siyosiy va institutsional mexanizmlar qanday bo'lishi kerak? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=6
+
+## Xulosa (revisions=1)
+   ok=True invalid=[] uncited=0 unverified=[] markers=14
+
+# deep 2 «Pul-kredit siyosati inflyatsiyani pasaytirishda qanchalik samarali?» 1421 s status=done ok=True rounds=1 failed=[] error=None
+
+## Kirish (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=5
+
+## Pul-kredit siyosati qanday mexanizmlar orqali inflyatsiyaga ta'sir qiladi? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=8
+
+## Foydalanuvchilarning xarajatlari va investitsiyalari bo'yicha pul-kredit siyosatining samaradorligi qanday baholanadi? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=7
+
+## Turli iqtisodiy sharoitlarda (masalan, pandemikalar yoki cho'kish davrida) pul-kredit siyosati samaradorligi qanday o'zgaradi? (revisions=1)
+   ok=True invalid=[] uncited=0 unverified=[] markers=7
+
+## Xulosa (revisions=1)
+   ok=True invalid=[] uncited=0 unverified=[] markers=9
+
+# deep 3 «Remittanslar uy xo‘jaliklari iste’moli va kambag‘allikka qanday ta’sir qiladi?» 1141 s status=done ok=True rounds=1 failed=[] error=None
+
+## Kirish (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=1
+
+## Remittanslar iste'mol xarajatlariga qanday ta'sir qiladi? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=8
+
+## Remittanslar kambag'allik darajasini pasaytirishda qanday rol o'ynaydi? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=9
+
+## Remittanslarning iqtisodiy o'sish va turmush tarziga uzoq muddatli ta'sirini tahlil qilish mumkinmi? (revisions=0)
+   ok=True invalid=[] uncited=0 unverified=[] markers=13
+
+## Xulosa (revisions=1)
+   ok=True invalid=[] uncited=0 unverified=[] markers=12
+
+# topics 2 «Pul taklifi va inflyatsiya» 396 s error=None
+
+## text
+   ok=True invalid=[] uncited=0 unverified=[] markers=11
+
+# topics 3 «Remittanslar va uy xo‘jaliklari iste’moli» 0 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# topics 4 «Markaziy Osiyoda to‘g‘ridan-to‘g‘ri xorijiy investitsiyalar» 431 s error=None
+
+## text
+   ok=True invalid=[] uncited=0 unverified=[] markers=13
+
+# topics 5 «Valyuta kursi va eksport» 456 s error=None
+
+## text
+   ok=True invalid=[] uncited=0 unverified=[] markers=8
+
+# topics 6 «Qishloq xo‘jaligi mahsuldorligi va qishloq kambag‘alligi» 1 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# topics 7 «Inson kapitali va iqtisodiy o‘sish» 0 s error={'code': 'source_unavailable', 'message': 'OpenAlex so‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'}
+
+# totals (final checks, completed runs only): topics: 0/4 not ok, deep_parts: 1/15 not ok, deep_runs: 1/3 not ok
