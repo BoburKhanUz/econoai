@@ -42,6 +42,11 @@ yo‘qolib qolmasligi uchun). Oddiy foydalanuvchi bu sahifani ochsa, «faqat adm
 chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan:
 - `docker compose exec api python -m app.cli create-user --email ... --admin` — administrator yaratish;
 - `docker compose exec api python -m app.cli set-role --email ... --role admin|user` — rolni o‘zgartirish.
+- `docker compose exec api python -m app.cli rescan-confidential` — dastur avtomatik «maxfiy» deb belgilagan
+  ma’lumotlar to‘plamlarini tuzatilgan detektor bilan qayta tekshiradi va ro‘yxatini chiqaradi (hech narsa
+  o‘zgarmaydi). Ro‘yxatni ko‘rib, zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
+  ishga tushirilsa, endi hech narsa topilmagan to‘plamlardan belgi olib tashlanadi. Foydalanuvchi o‘zi qo‘ygan
+  «maxfiy» belgisiga tegilmaydi (ADR-018).
 
 AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» belgisi bilan ko‘rsatiladi.
 Dastur hisoblagan natijalar esa «Σ Hisoblangan natija» belgili alohida ramkada. Qorong‘i rejim qurilmaning

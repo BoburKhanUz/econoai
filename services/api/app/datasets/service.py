@@ -16,6 +16,7 @@ from app.llm.privacy import detect_sensitive
 PREVIEW_ROWS = 20
 SENSITIVE_SCAN_CHARS = 200_000
 ALLOWED_EXT = (".csv", ".txt", ".tsv", ".xlsx", ".xlsm")
+SENSITIVE_NOTE = "Shaxsiy/maxfiy ma’lumot aniqlandi — AI sharhi faqat lokal modelda."
 
 
 class DatasetError(Exception):
@@ -92,8 +93,7 @@ def save_frame(
         sheet=parsed.sheet,
         rows=len(parsed.frame),
         columns=[c.__dict__ for c in parsed.columns],
-        report=parsed.report
-        + (["Shaxsiy/maxfiy ma’lumot aniqlandi — AI sharhi faqat lokal modelda."] if findings else []),
+        report=parsed.report + ([SENSITIVE_NOTE] if findings else []),
         provenance=provenance,
         confidential=bool(reason),
         confidential_reason=reason,

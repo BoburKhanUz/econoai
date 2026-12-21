@@ -5,6 +5,9 @@
     python -m app.cli set-role --email user@example.uz --role admin|user
     python -m app.cli set-password --email user@example.uz [--password-stdin]
         (new password; also lifts a lockout and ends all of the user's sessions)
+    python -m app.cli rescan-confidential [--source worldbank] [--apply]
+        (re-checks datasets the detector marked confidential; without --apply nothing is changed.
+         Make a backup first: python3 scripts/backup.py create. See ADR-018.)
 
 Without --password-stdin the password is asked interactively (not echoed).
 """
@@ -36,7 +39,15 @@ def main(argv: list[str] | None = None) -> int:
     sp = sub.add_parser("set-password", help="yangi parol (bloklash va sessiyalar bekor qilinadi)")
     sp.add_argument("--email", required=True)
     sp.add_argument("--password-stdin", action="store_true", help="parolni stdin dan o‘qish")
+    rc = sub.add_parser(
+        "rescan-confidential", help="detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (ADR-018)"
+    )
+    rc.add_argument("--source", help="faqat shu manba (masalan worldbank, upload)")
+    rc.add_argument("--apply", action="store_true", help="o‘zgartirish (busiz faqat ro‘yxat)")
     args = parser.parse_args(argv)
+
+    if args.cmd == "rescan-confidential":
+        return _rescan_confidential(args.source, args.apply)
 
     if args.cmd == "delete-user":
         return _delete_user(args.email)
@@ -118,6 +129,38 @@ def _delete_user(email: str) -> int:
         return 1
     print(f"Foydalanuvchi o‘chirildi: {email}")
     return 0
+
+
+def _rescan_confidential(source: str | None, apply: bool) -> int:
+    from app.datasets.rescan import CLEAR, ERROR, rescan_confidential
+
+    with get_sessionmaker()() as db:
+        items = rescan_confidential(db, apply=apply, source=source)
+    labels = {
+        CLEAR: "olib tashlandi" if apply else "olib tashlanadi",
+        "keep": "qoladi",
+        ERROR: "qoladi (o‘qib bo‘lmadi)",
+    }
+    print("Rejim: " + ("--apply (o‘zgartirildi)" if apply else "dry-run (hech narsa o‘zgartirilmadi)"))
+    for it in items:
+        new = ", ".join(it.new_flags) or "—"
+        print(
+            f"{it.dataset_id}  {it.owner}  {it.source}  «{it.title}»  avval: {', '.join(it.old_flags) or '—'}"
+            f"  hozir: {new}  → {labels[it.action]}" + (f"  [{it.error}]" if it.error else "")
+        )
+    n_clear = sum(it.action == CLEAR for it in items)
+    n_err = sum(it.action == ERROR for it in items)
+    print(
+        f"Jami: {len(items)} ta «sensitive_data»; "
+        f"{labels[CLEAR]}: {n_clear}; qoladi: {len(items) - n_clear - n_err}; "
+        f"o‘qib bo‘lmadi: {n_err}. Foydalanuvchi qo‘ygan belgilarga tegilmaydi."
+    )
+    if not apply and n_clear:
+        print(
+            "O‘zgartirish uchun avval zaxira oling (python3 scripts/backup.py create), "
+            "so‘ng --apply bilan qayta ishga tushiring."
+        )
+    return 1 if n_err else 0
 
 
 if __name__ == "__main__":
