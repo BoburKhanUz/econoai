@@ -109,3 +109,36 @@ def test_tiny_values_are_compared_to_their_shown_precision():
     assert check_numbers("p = 1e-30", [3.5e-24]).unverified == ["1e-30"]
     assert check_numbers("p = 3.5e-24", [3.501244247078994e-24]).unverified == []
     assert check_numbers("koeffitsient 0.13", [0.125]).unverified == []  # half-unit boundary still rounds
+
+
+@pytest.mark.parametrize(
+    ("text", "values", "expected"),
+    [
+        # Real gemma4:e4b outputs (integration run d93ae82, N-1): LaTeX e-notation despite the prompt.
+        (
+            "(Hausman testi $p = 3.50124\\mathrm{e}-24 < 0.05$)",
+            [3.501244247078994e-24],
+            ["3.50124e-24", "0.05"],
+        ),
+        (
+            "$F$-statistikasi 1827.14, $p$-qiymati $1.18\\text{e-}16$",
+            [1827.14, 1.1795e-16],
+            ["1827.14", "1.18e-16"],
+        ),
+        ("$p$-qiymati $1.25\\text{e-}06$ bo'lib", [1.2512e-06], ["1.25e-06"]),
+        ("p = 2.1\\text{e}{-}3", [0.0021], ["2.1e-3"]),
+        ("p = 2.1\\mathrm{E}{-3}", [0.0021], ["2.1e-3"]),
+        ("ulush 3{,}5 %", [3.5], ["3,5"]),
+        ("YaIM 12\\,345 mlrd", [12345], ["12 345"]),
+    ],
+)
+def test_latex_number_notation_is_read_as_one_number(text, values, expected):
+    r = check_numbers(text, values)
+    assert r.unverified == [] and r.verified == expected
+
+
+def test_latex_notation_still_catches_wrong_values():
+    assert check_numbers("p = 4.2\\mathrm{e}-24", [3.501244247078994e-24]).unverified == ["4.2e-24"]
+    assert check_numbers("p = 1.18\\text{e-}15", [1.1795e-16]).unverified == ["1.18e-15"]
+    # Words in \text{} are not numbers and are left alone.
+    assert tokens("$\\text{ln\\_Investitsiya}$ va $H0$") == []

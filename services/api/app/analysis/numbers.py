@@ -32,6 +32,15 @@ _SCI_TIMES = re.compile(
     r"(?:\^\s*\{?\s*\(?\s*([-+\u2212]?\d+)\s*\)?\s*\}?"
     r"|([\u207b\u207a]?[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+))"
 )
+# LaTeX the local model writes despite the prompt (N-1, seen with gemma4:e4b):
+# "$1.18\text{e-}16$", "$3.50124\mathrm{e}-24$" -> one number in e-notation;
+# "3{,}5" (decimal comma) -> "3,5"; "12\,345" (thin-space thousands) -> "12 345".
+_LATEX_E = re.compile(
+    r"(\d)\s*\\(?:mathrm|text|textrm|rm|mathit|operatorname)\s*\{\s*([eE])\s*([-+\u2212]?)\s*\}"
+    r"\s*\{?\s*([-+\u2212]?)\s*\}?\s*\{?\s*(\d+)\s*\}?"
+)
+_LATEX_DEC_COMMA = re.compile(r"(\d)\{,\}(\d)")
+_LATEX_THIN = re.compile(r"(\d)\\[,;:! ](?=\d{3}(?!\d))")
 CONVENTIONAL = (0.001, 0.01, 0.05, 0.1)
 SMALL_INT_MAX = 10
 
@@ -73,8 +82,15 @@ def _parse(token: str) -> tuple[tuple[float, int], ...]:
     return ((float(t), 0),)
 
 
+def normalize_latex(text: str) -> str:
+    """Rewrite LaTeX number notation as plain text (only digits/signs/separators; words are left alone)."""
+    text = _LATEX_E.sub(lambda m: f"{m.group(1)}e{m.group(3) or m.group(4)}{m.group(5)}", text)
+    text = _LATEX_DEC_COMMA.sub(r"\1,\2", text)
+    return _LATEX_THIN.sub(r"\1 ", text)
+
+
 def extract_numbers(text: str) -> list[Number]:
-    text = text or ""
+    text = normalize_latex(text or "")
     found: list[tuple[int, Number]] = []
     for m in _SCI_TIMES.finditer(text):
         exponent = m.group(2) or m.group(3).translate(_SUPERSCRIPT)

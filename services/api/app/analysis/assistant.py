@@ -77,8 +77,9 @@ Qoidalar:
 4. Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.
 5. Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.
 6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.
-7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\times) va formulalar ishlatmang. Juda kichik p-qiymatni
-   natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
+7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\mathrm, \\times) va formulalar ishlatmang. Juda kichik
+   p-qiymatni natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
+   Noto‘g‘ri: $p = 1.18\\text{e-}16$. To‘g‘ri: p = 1.18e-16.
 8. Natijada `preferred_model` bo‘lsa (panel: Hausman testi bo‘yicha tanlangan model), asosiy xulosani shu
    modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating.
 9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
