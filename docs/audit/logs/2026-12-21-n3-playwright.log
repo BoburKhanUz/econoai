@@ -1,0 +1,54 @@
+
+Running 14 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/01-auth.spec.ts:8:5 › kirish: noto‘g‘ri parol o‘zbekcha xato, to‘g‘ri parol bilan kirish va chiqish (1.6s)
+  ✓   2 [chromium] › e2e/02-navigation.spec.ts:39:5 › yon panel: uchta guruh va har bir sahifa xatosiz ochiladi (2.1s)
+  ✓   3 [chromium] › e2e/02-navigation.spec.ts:72:7 › telefon ekrani (390px) › asosiy sahifalarda gorizontal siljish yo‘q (4.9s)
+  ✓   4 [chromium] › e2e/02-navigation.spec.ts:84:7 › telefon ekrani (390px) › menyu tortmasi ochiladi va yopiladi (1.0s)
+  ✓   5 [chromium] › e2e/03-analysis.spec.ts:25:5 › panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» kartasi (LLM kerak emas) (1.3s)
+  ✓   6 [chromium] › e2e/03-analysis.spec.ts:80:5 › statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels natijasi (LLM kerak emas) (968ms)
+  ✓   7 [chromium] › e2e/04-methodology.spec.ts:7:5 › metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan (LLM kerak emas) (792ms)
+  ✓   8 [chromium] › e2e/04-methodology.spec.ts:36:5 › metodologiya: reja oqim (SSE) bilan keladi va natija yoki o‘zbekcha xato bilan tugaydi (LLM) (3.0m)
+  ✓   9 [chromium] › e2e/05-search.spec.ts:13:5 › ilmiy qidiruv: haqiqiy API natijalari DOI va manba bilan (yoki manba javob bermadi holati) (684ms)
+  ✓  10 [chromium] › e2e/06-chat-llm.spec.ts:9:5 › AI suhbat: javob oqim bilan keladi va lokal model belgisi bilan tugaydi (22.3s)
+  ✓  11 [chromium] › e2e/07-deep-research.spec.ts:19:5 › chuqur tadqiqot: savol navbatga qo‘yiladi, holat belgisi bilan ro‘yxatda, so‘ng o‘chiriladi (666ms)
+  ✓  12 [chromium] › e2e/08-admin.spec.ts:11:5 › oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin sahifasi rad etiladi (547ms)
+  ✓  13 [chromium] › e2e/08-admin.spec.ts:25:7 › administrator › foydalanuvchini faolsizlantirish, qayta faollashtirish va rolini o‘zgartirish (5.7s)
+  ✘  14 [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi (1.0m)
+
+
+  1) [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.fill: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByTestId('search-input')
+        - locator resolved to <input value="" maxlength="500" aria-label="Ilmiy qidiruv" data-testid="search-input" placeholder="Qidiruv so‘zlari (ingliz tilida yaxshiroq), masalan: remittances household consumption"/>
+        - fill("inflation")
+      - attempting fill action
+        - waiting for "http://localhost:3000/login?next=%2Fsearch" navigation to finish...
+        - navigated to "http://localhost:3000/login?next=%2Fsearch"
+        - waiting for element to be visible, enabled and editable
+      - element was detached from the DOM, retrying
+
+
+      25 |
+      26 |   // The next protected request gets 401 before any external source is queried, and the page goes to the login form.
+    > 27 |   await page.getByTestId("search-input").fill("inflation");
+         |                                          ^
+      28 |   await page.getByTestId("search-submit").click();
+      29 |   await expect(page).toHaveURL(/\/login\?next=%2Fsearch$/);
+      30 |   await expect(page.getByTestId("session-expired")).toHaveText(uz.auth.sessionExpired);
+        at /home/user/econoai-n3/apps/web/e2e/09-session.spec.ts:27:42
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/09-session-seans-tugasa-so-61abf-gach-o‘sha-sahifaga-qaytadi-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/09-session-seans-tugasa-so-61abf-gach-o‘sha-sahifaga-qaytadi-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi 
+  13 passed (4.8m)
+EXIT=1

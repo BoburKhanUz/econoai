@@ -1,0 +1,82 @@
+PASS  web page is served
+PASS  GET /api/health via web proxy
+PASS  database ok
+PASS  pgvector ok
+PASS  worker heartbeat ok
+PASS  ping job #122 processed by worker
+INFO  LLM routing=local_first cloud_enabled=False ollama=ok
+PASS  local model reachable and pulled (ollama ok)
+PASS  cloud APIs are off by default
+PASS  unauthenticated /api/auth/me -> 401 (Uzbek)
+PASS  CLI create-user in the api container
+PASS  cross-site login POST is refused (CSRF)
+PASS  wrong password -> 401 (Uzbek)
+PASS  login via web proxy
+PASS  session cookie is HttpOnly + SameSite=Lax
+PASS  /api/auth/me with cookie
+PASS  create conversation
+PASS  SSE stream starts with meta
+PASS  model answered: start, delta..., done
+PASS  answer came from the local model
+PASS  SSE is streamed, not buffered by the web proxy
+PASS  history stored in PostgreSQL (user + assistant)
+PASS  stored answer has provider, model and tokens
+PASS  sensitive data -> conversation becomes local-only
+PASS  confidential turn answered locally
+PASS  search sources listed
+PASS  Scopus without a key is not_configured (nothing sent)
+PASS  search query with personal data is refused before any API call
+PASS  PDF upload through the web proxy (raw body)
+PASS  empty upload refused
+PASS  document parsed by Docling in the worker
+PASS  2 pages, chunks stored
+PASS  ask: SSE starts with numbered sources
+PASS  sources carry section and page
+PASS  answers are not persisted (MVP)
+PASS  document answer streamed by the local model
+INFO  cited=[1] uncited=False (tiny CI model; citation quality not judged)
+PASS  no matching passage -> fixed answer without an LLM call
+PASS  document deleted
+PASS  DOCX upload accepted
+PASS  DOCX parsed by Docling in the worker
+PASS  DOCX: text chunks stored (no pages in a Word file)
+PASS  DOCX passage retrieved as a numbered source without a page
+PASS  DOCX document deleted
+PASS  CSV dataset upload: decimal commas parsed, types detected
+PASS  OLS computed by statsmodels and stored
+PASS  forecast with confidence interval
+PASS  forecast chart: SVG with interval band via web proxy
+PASS  assistant: plan, then a result computed by the tool
+PASS  interpretation streamed by the local model
+INFO  number check: 14 numbers, unverified=[] (tiny CI model; quality not judged)
+PASS  library: saved «Remittances and Household Consumption In…» (crossref_doi)
+PASS  library: saved «Panel Data Econometrics…» (crossref_doi)
+PASS  library listed in GOST style
+PASS  review: SSE starts with numbered sources
+PASS  review streamed by the local model and checked
+INFO  review check: cited=[1, 2] invalid=['Kombes va Ebeke (2011)'] uncited_paragraphs=1 (tiny CI model; quality not judged)
+PASS  DOCX report downloaded through the web proxy
+PASS  report has the chart image and the reference list
+PASS  method catalogue with verified DOIs
+PASS  hypothesis test: verdict computed from the OLS coefficient
+PASS  methodology: SSE starts with meta (dataset) and the plan stage
+PASS  methodology: catalogue methods and validated hypotheses
+PASS  recommendations: SSE starts with the run and numbered sources
+PASS  recommendations streamed and checked
+PASS  recommendations: done carries the checked text and the rewrite count (N-3)
+INFO  recommendations check: uses_result=True cited=[] unverified=[] rewrites=0 (tiny CI model; quality not judged)
+PASS  topics: OpenAlex yearly trend with provenance, current year partial
+PASS  topic proposals streamed and checked
+PASS  topics: done carries the checked text and the rewrite count (N-3)
+PASS  deep research: a question with personal data is refused
+PASS  deep research queued as a worker job
+PASS  deep research run listed
+PASS  deep research run readable with progress
+PASS  deep research run deleted (also while queued or running)
+PASS  deleted deep research run is gone
+PASS  dataset and its runs deleted
+PASS  logout
+PASS  session revoked after logout
+PASS  temporary user removed (smoke-686080b9@example.invalid)
+ALL PASSED
+EXIT=0
