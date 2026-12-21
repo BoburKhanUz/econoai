@@ -1,0 +1,41 @@
+### 2026-12-21T01:15:56Z commit-base 9216697 (+ uncommitted D-01 changes)
+### SQL: datasets by source/reason
+ source | confidential_reason | privacy_flags | count 
+--------+---------------------+---------------+-------
+(0 rows)
+
+### dry-run
+Rejim: dry-run (hech narsa o‘zgartirilmadi)
+Jami: 0 ta «sensitive_data»; olib tashlanadi: 0; qoladi: 0; o‘qib bo‘lmadi: 0. Foydalanuvchi qo‘ygan belgilarga tegilmaydi.
+EXIT=0
+
+### stack e2e with a synthetic dataset (temporary user d01-sinov@uni.uz)
+Foydalanuvchi yaratildi: d01-sinov@uni.uz (id=88, rol=user)
+login 200
+upload: confidential= False
+dataset e2d1e481-2f9e-4170-8f89-f331f3c2fc27
+### simulate the old detector state (SQL)
+UPDATE 1
+### dry-run
+Rejim: dry-run (hech narsa o‘zgartirilmadi)
+e2d1e481-2f9e-4170-8f89-f331f3c2fc27  d01-sinov@uni.uz  worldbank  «wb»  avval: pinfl  hozir: —  → olib tashlanadi
+Jami: 1 ta «sensitive_data»; olib tashlanadi: 1; qoladi: 0; o‘qib bo‘lmadi: 0. Foydalanuvchi qo‘ygan belgilarga tegilmaydi.
+O‘zgartirish uchun avval zaxira oling (python3 scripts/backup.py create), so‘ng --apply bilan qayta ishga tushiring.
+EXIT=0
+after dry-run: confidential= True sensitive_data
+### apply
+Rejim: --apply (o‘zgartirildi)
+e2d1e481-2f9e-4170-8f89-f331f3c2fc27  d01-sinov@uni.uz  worldbank  «wb»  avval: pinfl  hozir: —  → olib tashlandi
+Jami: 1 ta «sensitive_data»; olib tashlandi: 1; qoladi: 0; o‘qib bo‘lmadi: 0. Foydalanuvchi qo‘ygan belgilarga tegilmaydi.
+EXIT=0
+after apply: confidential= False None
+report tail: Maxfiylik belgisi 2026-12-21 da qayta tekshiruvda olib tashlandi: tuzatilgan detektor hech narsa topmadi (avvalgi belgi: pinfl).
+### second dry-run
+Rejim: dry-run (hech narsa o‘zgartirilmadi)
+Jami: 0 ta «sensitive_data»; olib tashlanadi: 0; qoladi: 0; o‘qib bo‘lmadi: 0. Foydalanuvchi qo‘ygan belgilarga tegilmaydi.
+EXIT=0
+### cleanup
+delete dataset 204
+Foydalanuvchi o‘chirildi: d01-sinov@uni.uz
+     0
+
