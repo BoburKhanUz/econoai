@@ -1,5 +1,6 @@
 """Column selection and numeric preparation shared by the tools."""
 
+import numpy as np
 import pandas as pd
 
 from app.analysis.types import AnalysisError
@@ -21,7 +22,13 @@ def numeric_frame(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
         raise AnalysisError(
             f"Raqamli bo‘lmagan ustun: {', '.join(bad)}. Bu tahlil faqat raqamli ustunlar bilan ishlaydi."
         )
-    return df[cols].astype("float64")
+    data = df[cols].astype("float64")
+    inf = [c for c in cols if np.isinf(data[c]).any()]
+    if inf:
+        raise AnalysisError(
+            f"Cheksiz qiymat (inf) bor: {', '.join(inf)}. Bunday qiymatlarni tuzating yoki olib tashlang."
+        )
+    return data
 
 
 def complete_rows(data: pd.DataFrame, min_obs: int = MIN_OBS) -> tuple[pd.DataFrame, int]:

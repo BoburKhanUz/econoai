@@ -5,6 +5,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 from linearmodels.panel import PanelOLS, PooledOLS, RandomEffects
+from linearmodels.panel.utility import AbsorbingEffectError
 from pydantic import BaseModel, Field
 from scipy import stats
 
@@ -51,6 +52,7 @@ def _panel_data(df: pd.DataFrame, p: PanelParams) -> tuple[pd.DataFrame, int]:
 
 TIME_PREFIX = "_vaqt_"
 HAUSMAN_ALPHA = 0.05  # FE vs RE decision (also used by the hypothesis verdict)
+FEW_CLUSTERS = 20  # Cameron & Miller (2015): cluster-robust inference is unreliable with few clusters
 
 
 def _exog(data: pd.DataFrame, p: PanelParams) -> pd.DataFrame:
@@ -116,6 +118,12 @@ def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
     try:
         for k in kinds:
             fits[k] = _fit(k, data, p, p.cov)
+    except AbsorbingEffectError as e:
+        raise AnalysisError(
+            "Fixed effects modelida regressor obyekt effektlariga to‘liq singib ketdi: "
+            "u har bir obyekt ichida vaqt bo‘yicha o‘zgarmaydi (masalan, hudud maydoni). "
+            "Bunday o‘zgaruvchini olib tashlang yoki faqat pooled / random effects modelini tanlang."
+        ) from e
     except (ValueError, np.linalg.LinAlgError) as e:
         raise AnalysisError(f"Panel modelni baholab bo‘lmadi: {e}") from e
     tables = []
@@ -152,7 +160,15 @@ def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
             "o‘zgaruvchilari sifatida); ularning koeffitsiyentlari jadvalda ko‘rsatilmagan."
         )
     if p.cov == "clustered":
-        notes.append("Standart xatolar obyektlar bo‘yicha klasterlangan.")
+        notes.append(
+            "Standart xatolar obyektlar bo‘yicha klasterlangan: ular geteroskedastiklik va obyekt ichidagi "
+            "avtokorrelyatsiyaga chidamli."
+        )
+        if n_entities < FEW_CLUSTERS:
+            notes.append(
+                f"Klasterlar (obyektlar) soni kam ({n_entities} < {FEW_CLUSTERS}): klasterlangan standart "
+                "xatolar va p-qiymatlar taxminiy, haqiqiy noaniqlik kattaroq bo‘lishi mumkin."
+            )
     if "fe" in fits and "re" in fits:
         h = hausman(_fit("fe", data, p, "unadjusted"), _fit("re", data, p, "unadjusted"), p.x)
         if h is None:
@@ -180,6 +196,11 @@ def panel(df: pd.DataFrame, p: PanelParams) -> AnalysisResult:
                     else "≥ 0.05 — asosiy model: random effects (RE)."
                 )
                 + " Xulosa shu modelga tayanadi; boshqa modellar faqat solishtirish uchun berilgan."
+            )
+            notes.append(
+                "Hausman testi klassik shaklda (gomoskedastik, klasterlanmagan kovariatsiyalar bilan) "
+                "hisoblandi; geteroskedastiklik yoki obyekt ichidagi avtokorrelyatsiya bo‘lsa, "
+                "uning xulosasi taxminiy."
             )
     if summary["periods"] < 3:
         notes.append("Davrlar soni juda kam; panel natijalari ishonchsiz bo‘lishi mumkin.")
