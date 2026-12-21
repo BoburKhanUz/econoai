@@ -4,6 +4,7 @@ The LLM writes recommendations only from (a) the stored result of a real computa
 (b) numbered saved works, cited as [n]. The code then checks the text (rules 10 and 11):
 - every [n] points to a given source; every substantive paragraph or list item carries [R] or [n];
 - every number occurs in the computed result, the sources' metadata/abstracts or the question.
+A failing draft is sent back to the model once with the concrete problems (`research.rewrite`, N-3).
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes the LLM call local-only.
 """
 
@@ -28,7 +29,7 @@ from app.llm.privacy import detect_sensitive
 from app.llm.runtime import LLMRuntime
 from app.llm.types import Message
 from app.references import review
-from app.research.streaming import TextSink, stream_text
+from app.research.rewrite import Checked, write_checked
 
 MAX_WORKS = 10
 MIN_UNIT_CHARS = 60
@@ -42,6 +43,9 @@ Qoidalar:
 1. Har bir da’vo va tavsiyani dalilga bog‘lang: hisob natijasiga asoslansa — [R], manbaga asoslansa — [1]
    yoki [2, 3]. Ro‘yxatda yo‘q raqamni ishlatmang. Har bir xatboshi va ro‘yxat bandida kamida bitta havola,
    «Asosiy xulosa» va «Cheklovlar» xatboshilarida ham (hisob natijasining cheklovi — [R]).
+   Kirish yoki tuzilishni tavsiflovchi gap ham tekshiriladi. Noto‘g‘ri (dalilsiz alohida xatboshi):
+   «Quyida hisob natijalari asosida hududlarda investitsiyalar bo‘yicha tavsiyalar ko‘rib chiqiladi.»
+   To‘g‘ri: bunday gapni yozmang yoki uni keyingi dalilli xatboshining boshiga qo‘shing.
 2. Raqamlarni faqat natijadan yoki manba annotatsiyasidan, aynan o‘sha ko‘rinishda (yoki 2–4 xonagacha
    yaxlitlab) keltiring. Farq, nisbat yoki foizni o‘zingiz hisoblamang. Juda kichik p-qiymatni
    natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
@@ -210,25 +214,28 @@ async def stream(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
             ],
         },
     )
-    sink = TextSink()
-    async for ev in stream_text(
+    out = Checked()
+    async for ev in write_checked(
         runtime,
         messages(p),
-        sink,
+        lambda text: check(text, p),
+        out,
+        n_sources=len(p.sources),
+        result_marker=True,
         sensitive=p.sensitive,
         local_only=p.local_only,
         what="Tavsiyalar",
         privacy_reason="Ma’lumotlar to‘plami yoki savol maxfiy",
     ):
         yield ev
-    if not sink.ok:
+    if not out.ok:
         return
     yield sse_event(
         "done",
         {
             "run_id": p.run_id,
-            "check": check(sink.text, p),
-            "llm": sink.llm(),
+            **out.done_fields(),
+            "llm": out.sink.llm(),
             "latency_ms": int((time.monotonic() - started) * 1000),
         },
     )

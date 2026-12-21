@@ -98,6 +98,32 @@ def test_uncited_recommendation_and_invented_number_fail(env):  # noqa: F811
     assert check["invalid_markers"] == ["[5]"]
     assert check["paragraphs_without_citation"][0].startswith("2. Soliq yukini")
     assert "25" in check["numbers"]["unverified"]
+    assert events[-1][1]["rewrites"] == 1 and events[-1][1]["text"] == text
+
+
+def test_failing_recommendations_are_rewritten_once_with_r_marker_hints(env):  # noqa: F811
+    c0 = client()
+    ds = dataset(c0)
+    run = ols_run(c0, ds)
+    draft = (
+        "## Asosiy xulosa\nQuyida hisob natijalari asosida hududlarda investitsiyalar bo‘yicha amaliy "
+        "tavsiyalar va ularning cheklovlari batafsil ko‘rib chiqiladi.\n\n"
+        "## Tavsiyalar\n1. x ni oshirishga qaratilgan choralarni kuchaytirish tavsiya etiladi [R]."
+    )
+    fixed = "## Tavsiyalar\n1. x ni oshirishga qaratilgan choralarni kuchaytirish tavsiya etiladi [R]."
+    llm = FakeProvider(
+        "ollama", "local", respond=lambda m: fixed if "Dastur tekshiruvi" in m[-1].content else draft
+    )
+    status, events = recommend(client(llm), run_id=run["id"])
+    assert status == 200, events
+    kinds = [k for k, _ in events]
+    assert kinds.count("rewrite") == 1 and kinds[-1] == "done"
+    problems = dict(events)["rewrite"]["problems"]
+    assert any("[R] — hisob natijasi" in p and "Quyida hisob natijalari" in p for p in problems)
+    done = events[-1][1]
+    assert done["first_check"]["ok"] is False and done["check"]["ok"] is True
+    assert done["text"] == fixed and done["rewrite_kept"] is True and done["run_id"] == run["id"]
+    assert len(llm.calls) == 2
 
 
 def test_confidential_dataset_stays_local(env):  # noqa: F811

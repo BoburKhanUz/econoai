@@ -7,7 +7,8 @@ Pipeline (one SSE stream, events `stage`, `query`, `meta`, `start`, `delta`, `do
    The current year is marked partial. Growth figures are computed here, never by the model (rule 10).
 3. Most cited works of the period and of the last three years (titles + abstracts), numbered [1..n].
 4. The LLM proposes 3–5 topics from those numbers and sources only; every claim cites [n] (rule 11).
-5. The text is checked with the literature-review checker (markers, uncited paragraphs, numbers).
+5. The text is checked with the literature-review checker (markers, uncited paragraphs, numbers); a failing
+   draft is sent back to the model once with the concrete problems (`research.rewrite`, N-3).
 """
 
 import asyncio
@@ -33,7 +34,8 @@ from app.llm.runtime import LLMRuntime
 from app.llm.types import LLMError, Message
 from app.references.model import reference_from_work
 from app.references.review import Source, check_review, source_line
-from app.research.streaming import TextSink, error_event, read_timeout_of, stream_text, timeout_message
+from app.research.rewrite import Checked, write_checked
+from app.research.streaming import error_event, read_timeout_of, timeout_message
 from app.search import query_builder as qb
 
 log = logging.getLogger(__name__)
@@ -51,7 +53,9 @@ Qoidalar:
    sarlavha qatori va undan keyin bo‘sh qatorsiz bitta xatboshi: dolzarbligi, qaysi bo‘shliqni to‘ldirishi,
    taxminiy usul va ma’lumot manbai (masalan, O‘zbekiston statistika agentligi, Jahon banki).
 3. Har bir da’voni raqamlangan manbaga bog‘lang: [1] yoki [2, 3]. Ro‘yxatda yo‘q raqamni ishlatmang.
-   Har bir xatboshida kamida bitta havola bo‘lsin.
+   Har bir xatboshida kamida bitta havola bo‘lsin. Kirish yoki tuzilishni tavsiflovchi gap ham tekshiriladi.
+   Noto‘g‘ri (manbasiz alohida xatboshi): «Ushbu tahlil sohadagi dolzarb muammolar va istiqbolli tadqiqot
+   mavzularini ko‘rib chiqadi.» To‘g‘ri: bunday gapni yozmang yoki uni keyingi manbali xatboshiga qo‘shing.
 4. Nashrlar soni haqida faqat berilgan dinamika raqamlarini aynan o‘sha ko‘rinishda keltiring.
    Joriy yil hali tugamagan — uning soni to‘liq emas, undan pasayish xulosasini chiqarmang.
 5. O‘zingizdan fakt, raqam, muallif yoki manba qo‘shmang. Adabiyotlar ro‘yxatini yozmang —
@@ -390,16 +394,26 @@ async def stream_topics(
         return
 
     yield sse_event("stage", {"stage": "write"})
-    sink = TextSink()
-    async for ev in stream_text(runtime, topic_messages(ctx), sink, sensitive=False, what="Mavzular"):
+    out = Checked()
+    sources = ctx.sources
+    contexts = context_texts(ctx)
+    async for ev in write_checked(
+        runtime,
+        topic_messages(ctx),
+        lambda text: check_review(text, len(ctx.works), contexts, sources),
+        out,
+        n_sources=len(ctx.works),
+        sensitive=False,
+        what="Mavzular",
+    ):
         yield ev
-    if not sink.ok:
+    if not out.ok:
         return
     yield sse_event(
         "done",
         {
-            "check": check_review(sink.text, len(ctx.works), context_texts(ctx), ctx.sources),
-            "llm": sink.llm(),
+            **out.done_fields(),
+            "llm": out.sink.llm(),
             "latency_ms": int((time.monotonic() - started) * 1000),
         },
     )

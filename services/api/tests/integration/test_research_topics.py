@@ -170,6 +170,8 @@ def test_invalid_markers_and_invented_numbers_fail_the_check(make_client, openal
     assert check["ok"] is False
     assert check["invalid_markers"] == ["[9]"] and check["no_citations"] is True
     assert "777" in check["numbers"]["unverified"]
+    # the fake answers the rewrite request with the same text: still failing, still shown as failing
+    assert data["done"]["rewrites"] == 1 and data["done"]["text"] == bad
 
 
 def test_sensitive_area_is_rejected_before_anything_leaves_the_server(make_client, openalex, calls):
@@ -220,3 +222,37 @@ def test_no_llm_for_the_writer_after_sources(make_client, openalex):
     events = run(make_client(openalex, down), {"area": "Inflyatsiya", "search_text": "inflation"})
     kinds = [e for e, _ in events]
     assert "meta" in kinds and kinds[-1] == "error" and "done" not in kinds
+
+
+def test_a_failing_draft_is_rewritten_once_and_done_carries_the_checked_text(make_client, openalex):
+    roadmap = (
+        "Ushbu tahlil sohadagi dolzarb muammolar, ularning sabablari va istiqbolli tadqiqot mavzularini "
+        "batafsil ko‘rib chiqadi hamda keyingi ishlar uchun yo‘nalishlarni belgilaydi."
+    )
+    draft = f"{roadmap}\n\n{TOPICS}"
+
+    def respond(messages):
+        if messages[0].content == qb.SYSTEM:
+            return CONCEPTS
+        return TOPICS if "Dastur tekshiruvi" in messages[-1].content else draft
+
+    llm = FakeProvider("ollama", "local", respond=respond)
+    events = run(make_client(openalex, llm), {"area": "Pul o‘tkazmalari", "search_text": "remittances"})
+    kinds = [e for e, _ in events]
+    assert kinds.count("rewrite") == 1 and kinds[-1] == "done"
+    rewrite = dict(events)["rewrite"]
+    assert any(roadmap[:60] in p for p in rewrite["problems"])
+    done = dict(events)["done"]
+    assert done["first_check"]["ok"] is False and len(done["first_check"]["paragraphs_without_citation"]) == 1
+    assert done["text"] == TOPICS and done["check"]["ok"] is True
+    assert done["rewrites"] == 1 and done["rewrite_kept"] is True and done["rewrite_error"] is None
+    assert len(llm.calls) == 2  # draft + one rewrite (search_text given: no query step)
+
+
+def test_a_passing_draft_is_not_rewritten(make_client, openalex):
+    llm = FakeProvider("ollama", "local", respond=responder())
+    done = dict(run(make_client(openalex, llm), {"area": "Pul o‘tkazmalari", "search_text": "remittances"}))[
+        "done"
+    ]
+    assert done["rewrites"] == 0 and done["first_check"] is None and done["text"] == TOPICS
+    assert len(llm.calls) == 1

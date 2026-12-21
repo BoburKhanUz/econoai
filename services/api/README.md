@@ -63,12 +63,12 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `DELETE /api/library/{id}` | manbani o‘chirish |
 | `POST /api/library/review` | `{work_ids (2–20), topic?}` → AI adabiyotlar sharhi, **SSE**: `meta` (raqamlangan manbalar), `start`, `delta`, `done` (`check`) / `error` |
 | `POST /api/reports/docx` | `{title, author?, style, sections: [text\|run], references}` → `.docx` fayl (holatsiz) |
-| `POST /api/research/topics` | `{area, year_from?, search_text?}` → **SSE**: `stage`, `query`, `meta` (OpenAlex trend, manbalar), `start`, `delta`, `done` (`check`) / `error` |
+| `POST /api/research/topics` | `{area, year_from?, search_text?}` → **SSE**: `stage`, `query`, `meta` (OpenAlex trend, manbalar), `start`, `delta`, [`rewrite`, `delta`], `done` (`text`, `check`, `first_check`, `rewrites`) / `error` |
 | `GET /api/research/methods` | usullar katalogi (Crossref da tekshirilgan DOI; `available` — EconoAI hisoblaydimi) |
 | `POST /api/research/methodology` | `{question, dataset_id?}` → katalogdan usullar, tadqiqot savollari, ustunlarga tekshirilgan gipotezalar |
 | `POST /api/research/methodology/stream` | xuddi shu, SSE (web UI shuni ishlatadi, R-1): `meta`, `stage {plan\|repair, attempt}`, `start`, `delta`, `done {natija, latency_ms}` / `error`. Token va 15 s keep-alive tufayli CPU’dagi uzun javob web proxy’ning 300 s chegarasida uzilmaydi |
 | `POST /api/research/hypotheses/test` | gipoteza (`y, x_main, controls, expected_sign, tool, entity?, time?, time_effects?, alpha?`) → vosita natijasi + deterministik xulosa |
-| `POST /api/research/recommendations` | `{run_id, work_ids?, question?}` → **SSE**: `meta`, `start`, `delta`, `done` (`check`: [R]/[n] dalil, raqamlar) / `error` |
+| `POST /api/research/recommendations` | `{run_id, work_ids?, question?}` → **SSE**: `meta`, `start`, `delta`, [`rewrite`, `delta`], `done` (`text`, `check`: [R]/[n] dalil, raqamlar; `first_check`, `rewrites`) / `error` |
 | `POST /api/research/deep` | `{question}` (10–1000 belgi) → `201 {id, status}`; tadqiqot worker da (`deep_research`) |
 | `GET /api/research/deep`, `GET/DELETE /api/research/deep/{id}` | chuqur tadqiqotlar (faqat egasiga): `progress`, `result`, `error` |
 | `GET /api/docs` | OpenAPI hujjati |
