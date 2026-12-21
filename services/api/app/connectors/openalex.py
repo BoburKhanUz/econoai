@@ -9,6 +9,7 @@ from typing import Any
 from pydantic import SecretStr
 
 from app.connectors.base import HttpConnector
+from app.connectors.text import clean_text
 from app.connectors.types import Author, Provenance, SearchQuery, Work, normalize_doi
 
 SELECT = (
@@ -42,7 +43,7 @@ class OpenAlexConnector(HttpConnector):
     def parse(self, body: Any, prov: Provenance) -> tuple[int | None, list[Work]]:
         works = []
         for w in body.get("results") or []:
-            title = (w.get("display_name") or "").strip()
+            title = clean_text(w.get("display_name"))  # also cleaned by Work; here so markup-only is skipped
             if not title:
                 continue
             loc = w.get("primary_location") or {}

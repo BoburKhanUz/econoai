@@ -167,6 +167,11 @@ uv run python -m app.worker
 - Uslublar o‘zimizniki (`app/references/styles.py`): APA 7 va GOST R 7.0.100-2018. Sarlavha registri manbadagidek
   qoladi. GOST yorliqlari manba tiliga qarab (kirill: Т., №, С.; lotin: Vol., No., P.); murojaat sanasi —
   "murojaat sanasi". Testlar Crossref’ning yozib olingan javoblarida (`tests/fixtures/references/`).
+- Metama’lumot tozalash (`app/connectors/text.py`, N-4): sarlavha, jurnal, muallif va annotatsiyadagi HTML
+  entity (`&amp;`, `&amp;amp;`, `&#x2013;`) va teglar (`<i>`, `<sub>`, `<scp>`, JATS/MathML) olib tashlanadi —
+  connector natijasida ham, saqlangan manba formatlanganda ham (eski yozuvlar ham toza chiqadi). Initsiallar:
+  `Shoh-Jakhon`/`S.-J.` → `S.-J.`, qavsdagi qism (`S. (Shoh-Jakhon)` → `S.`) va `Jr.`/`III` e’tiborsiz;
+  `Oʻ`/`Gʻ` apostrofi saqlanadi. `Sh`/`Ch` ikki harfli initsiallar va katta harfli familiyalar o‘zgartirilmaydi.
 - Adabiyotlar sharhi (`app/references/review.py`): LLM faqat raqamlangan sarlavha va annotatsiyalardan yozadi.
   Kod tekshiradi: har bir `[n]` ro‘yxatdagi manbaga mosmi, har bir mazmunli xatboshida manba bormi, raqamlar
   annotatsiyalarda bormi. Sharh hisobotga `kind: review` bo‘limi bo‘lib kiradi; tekshiruv o‘sha paytda qayta

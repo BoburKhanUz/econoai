@@ -7,6 +7,8 @@ from urllib.parse import unquote
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.connectors.text import clean_text, clean_value
+
 SourceName = Literal["openalex", "crossref", "semantic_scholar", "arxiv", "scopus"]
 ConnectorStatus = Literal["ok", "not_configured", "unauthorized", "rate_limited", "unavailable", "error"]
 ErrorKind = Literal["unauthorized", "rate_limited", "unavailable", "bad_request", "error"]
@@ -24,6 +26,12 @@ class Author(BaseModel):
     name: str
     orcid: str | None = None
 
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name(cls, v: object) -> object:
+        """'Fran&ccedil;ois <i>Bourguignon</i>' -> 'François Bourguignon' (connectors and stored rows)."""
+        return (clean_text(v) or "") if isinstance(v, str) else v
+
 
 class Work(BaseModel):
     source_id: str
@@ -38,6 +46,17 @@ class Work(BaseModel):
     open_access_url: str | None = None
     type: str | None = None
     provenance: Provenance
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def _title(cls, v: object) -> object:
+        """HTML entities and markup removed (N-4); a title that cleans to nothing is kept as given."""
+        return (clean_text(v) or v) if isinstance(v, str) else v
+
+    @field_validator("venue", "abstract", mode="before")
+    @classmethod
+    def _text(cls, v: object) -> object:
+        return clean_value(v)
 
     @field_validator("doi", mode="before")
     @classmethod

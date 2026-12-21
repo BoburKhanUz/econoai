@@ -9,6 +9,7 @@ from typing import Any
 from pydantic import SecretStr
 
 from app.connectors.base import HttpConnector
+from app.connectors.text import clean_text
 from app.connectors.types import Author, Provenance, SearchQuery, Work, normalize_doi
 
 FIELDS = "title,year,externalIds,citationCount,abstract,authors,venue,url,openAccessPdf,publicationTypes"
@@ -44,7 +45,7 @@ class SemanticScholarConnector(HttpConnector):
     def parse(self, body: Any, prov: Provenance) -> tuple[int | None, list[Work]]:
         works = []
         for w in body.get("data") or []:
-            title = (w.get("title") or "").strip()
+            title = clean_text(w.get("title"))
             if not title:
                 continue
             doi = normalize_doi((w.get("externalIds") or {}).get("DOI"))

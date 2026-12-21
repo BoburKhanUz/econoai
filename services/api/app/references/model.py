@@ -1,10 +1,12 @@
 """Normalized bibliographic record used by the citation styles (a small subset of CSL-JSON)."""
 
 import re
+import unicodedata
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.connectors.text import clean_text, clean_value
 from app.connectors.types import Work
 
 RefType = Literal["article", "book", "chapter", "paper", "dataset", "other"]
@@ -57,18 +59,62 @@ PARTICLES = {
 }
 
 
+# Name suffixes after a given name are not initials ('John Jr.' -> 'J.', never 'J. J.').
+SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
+_DASHES = re.compile(r"[‐‑‒–—]")
+_BRACKETED = re.compile(r"\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}")
+_UZ_APOSTROPHES = "ʻ‘'`ʼ’"
+# A word (letters, apostrophes inside: "Oʻktam", "G‘ayrat"), or a hyphen joining two given names.
+# Digit-led runs ("3rd") are matched only to be skipped.
+_NAME_TOKEN = re.compile(rf"[^\W\d_]+(?:[{_UZ_APOSTROPHES}][^\W\d_]+)*|-|\d\w*")
+
+
+def drop_bracketed(text: str) -> str:
+    """'S. (Shoh-Jakhon)' -> 'S.'; only-bracketed text keeps its content: '(Sherzod)' -> 'Sherzod'."""
+    out = re.sub(r"\s+", " ", _BRACKETED.sub(" ", text)).strip()
+    if re.search(r"[^\W\d_]", out):
+        return out
+    return re.sub(r"\s+", " ", re.sub(r"[()\[\]{}]", " ", text)).strip()
+
+
+def _initial(run: str) -> str:
+    """First real letter, upper-cased; Uzbek oʻ/gʻ keep their apostrophe ('Oʻktam' -> 'Oʻ')."""
+    for i, ch in enumerate(run):
+        if unicodedata.category(ch) in ("Lu", "Ll", "Lt", "Lo"):
+            nxt = run[i + 1 : i + 2]
+            if ch in "OoGg" and nxt and nxt in _UZ_APOSTROPHES:
+                return ch.upper() + nxt
+            return ch.upper()
+    return ""
+
+
 class Name(BaseModel):
     family: str
     given: str = ""
 
+    @field_validator("family", "given", mode="before")
+    @classmethod
+    def _clean(cls, v: object) -> object:
+        """Entities/markup removed also from names stored before the cleaner existed (N-4)."""
+        return (clean_text(v) or "") if isinstance(v, str) else v
+
     def initials(self) -> str:
-        """'Jean-Louis' -> 'J.-L.', 'M. Hashem' -> 'M. H.', '' -> ''."""
-        parts = []
-        for word in self.given.replace(".", ". ").split():
-            pieces = [p for p in word.split("-") if p]
-            if pieces:
-                parts.append("-".join(f"{p[0].upper()}." for p in pieces))
-        return " ".join(parts)
+        """'Jean-Louis' -> 'J.-L.', 'M. Hashem' -> 'M. H.', 'S.-J.' -> 'S.-J.', 'S. (Shoh-Jakhon)' -> 'S.',
+        'John Jr.' -> 'J.', '' -> ''. Punctuation, digits and bracketed parts never produce an initial."""
+        out = ""
+        joined = False  # a hyphen was seen after the previous initial
+        for tok in _NAME_TOKEN.findall(_DASHES.sub("-", drop_bracketed(self.given))):
+            if tok == "-":
+                joined = bool(out)
+                continue
+            if tok[0].isdigit() or (out and tok.lower() in SUFFIXES):  # alone, "IV" stays an initial
+                joined = False
+                continue
+            ini = _initial(tok)
+            if ini:
+                out += ("-" if joined else " " if out else "") + ini + "."
+            joined = False
+        return out
 
 
 class Reference(BaseModel):
@@ -90,6 +136,17 @@ class Reference(BaseModel):
     accessed: str | None = None  # ISO date the URL was accessed (datasets, web pages)
     medium: str | None = None  # e.g. "Data set" / "database"
 
+    @field_validator("title", mode="before")
+    @classmethod
+    def _title(cls, v: object) -> object:
+        """Cleaned on every load, so library rows saved with '&amp;' or '<i>' render cleanly (N-4)."""
+        return (clean_text(v) or v) if isinstance(v, str) else v
+
+    @field_validator("subtitle", "organization", "container", "publisher", "place", mode="before")
+    @classmethod
+    def _text(cls, v: object) -> object:
+        return clean_value(v)
+
     def full_title(self, sep: str = ": ") -> str:
         return f"{self.title.rstrip(' .:')}{sep}{self.subtitle}" if self.subtitle else self.title
 
@@ -100,12 +157,17 @@ class Reference(BaseModel):
 
 
 def split_name(raw: str) -> Name:
-    """'Family, Given' or 'Given [particles] Family' -> Name. Organizations stay whole in `family`."""
-    raw = re.sub(r"\s+", " ", raw).strip()
+    """'Family, Given' or 'Given [particles] Family' -> Name. Organizations stay whole in `family`.
+
+    Markup/entities are removed and bracketed asides dropped ('S. (Shoh-Jakhon) Khamdamov' ->
+    Khamdamov, S.); a trailing suffix ('John Smith Jr.') does not become the family name."""
+    raw = drop_bracketed(clean_text(raw) or "")
     if "," in raw:
         family, given = (s.strip() for s in raw.split(",", 1))
         return Name(family=family, given=given)
     words = raw.split(" ")
+    if len(words) > 2 and words[-1].rstrip(".").lower() in SUFFIXES:
+        words = words[:-1]
     if len(words) == 1:
         return Name(family=raw)
     cut = len(words) - 1
@@ -153,7 +215,7 @@ def _first(value) -> str | None:
     if isinstance(value, list):
         value = value[0] if value else None
     if isinstance(value, str):
-        value = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", value)).strip()
+        value = clean_text(value)
     return value or None
 
 
