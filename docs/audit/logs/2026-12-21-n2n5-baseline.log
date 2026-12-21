@@ -1,0 +1,16 @@
+[16:41:22] ols run 233 diagnostics [['Breusch–Pagan (H0: qoldiqlar dispersiyasi o‘zgarmas — gomoskedastiklik)', 0.19513904744528432, 2, 0.9070392786164099, 'H0 rad etilmadi: geteroskedastiklik aniqlanmadi'], ['Jarque–Bera (H0: qoldiqlar normal taqsimlangan)', 0.03565413740850857, 2, 0.9823308934249813, 'H0 rad etilmadi: normallikdan chetlanish aniqlanmadi']]
+[16:43:23] ols #1: 121s error=None done_keys=['check', 'latency_ms', 'run_id']
+[16:55:56] ols #2: 753s error=None done_keys=['check', 'latency_ms', 'run_id']
+[17:06:04] ols #3: 608s error=None done_keys=['check', 'latency_ms', 'run_id']
+[17:13:05] ols #4: 421s error=None done_keys=['check', 'latency_ms', 'run_id']
+[17:15:08] ols #5: 123s error=None done_keys=['check', 'latency_ms', 'run_id']
+[17:16:55] ols #6: 107s error=None done_keys=['check', 'latency_ms', 'run_id']
+[17:16:55] hypothesis run 234 verdict {'term': 'ln_Investitsiya', 'expected_sign': '+', 'alpha': 0.05, 'model': 'fe', 'model_reason': 'Hausman testi p = 3.501e-24 < 0.05 — fixed effects tanlandi.', 'status': 'not_significant', 'label': 'Tasdiqlanmadi: ta’sir statistik ahamiyatsiz', 'coef': 0.11576426736969783, 'p_value': 0.0738517081665338, 'explanation': 'Hausman testi p = 3.501e-24 < 0.05 — fixed effects tanlandi. «ln_Investitsiya» koeffitsiyenti 0.1158, p = 0.07385 (ikki tomonlama), ahamiyatlilik darajasi 0.05. Kutilgan ishora: +. Tasdiqlanmadi: ta’sir statistik ahamiyatsiz.'}
+[17:23:29] recs #1: 393s error=None check_ok=False
+[17:28:09] recs #2: 280s error=None check_ok=True
+[17:31:28] recs #3: 199s error=None check_ok=True
+[17:36:18] recs #4: 291s error=None check_ok=True
+[17:40:58] recs #5: 280s error=None check_ok=True
+[17:47:28] recs #6: 389s error=None check_ok=True
+[17:47:29] cleanup: Foydalanuvchi o‘chirildi: n2-52e3be91@probe.local
+EXIT=0

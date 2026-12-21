@@ -109,6 +109,11 @@ sozlamasiga qarab o‘zi yoqiladi.
 3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
+   - Dastur sharhdagi xulosalarni ham hisob bilan solishtiradi: test xulosasi (H0 rad etildimi, nima aniqlandi)
+     va koeffitsiyentning 5% darajadagi ahamiyati. Hisobga zid gap bo‘lsa, sharh ostida **«Hisob natijasiga
+     zid gaplar»** bloki chiqadi: gap, unda nima deyilgani va hisobda nima chiqqani. Bu tekshiruv kalit so‘zlar
+     bo‘yicha ishlaydi, shuning uchun ayrim xatolarni o‘tkazib yuborishi yoki to‘g‘ri gapni belgilab qo‘yishi
+     mumkin. Ogohlantirish chiqsa, gapni jadval bilan solishtiring.
    - Dastur AI rejasidagi ma’lum xatolarni o‘zi tuzatadi va reja ostida **reja tuzatildi** belgisi bilan
      ko‘rsatadi:
      - logarifm ustunidan (`ln_`, `log_`) yana logarifm olinmaydi;
@@ -252,7 +257,9 @@ AI uch qismli matn yozadi: «Asosiy xulosa», «Tavsiyalar» (3–5 ta band) va 
 - **[n]** — kutubxonadan tanlangan n-manbaga tayanadi (manbalar ro‘yxati matn ostida).
 
 Dastur tekshiradi: har bir xatboshi va har bir tavsiya bandida [R] yoki [n] bormi, [n] ro‘yxatga mosmi va har
-bir raqam natija, manbalar annotatsiyasi yoki masala matnida bormi. Manba tanlanmasa, tavsiyalar faqat [R] ga
+bir raqam natija, manbalar annotatsiyasi yoki masala matnida bormi. Bundan tashqari, matn hisob natijasiga zid
+bo‘lmasligi kerak: masalan, 5% darajada ahamiyatsiz koeffitsiyent «ahamiyatli» yoki «ta’siri aniqlangan» deb
+yozilmasligi kerak (bunday gap tekshiruvdan o‘tmaydi). Manba tanlanmasa, tavsiyalar faqat [R] ga
 tayanadi. Ma’lumotlar to‘plami maxfiy bo‘lsa, faqat lokal model ishlatiladi. Tekshiruvdan o‘tmagan matnni AI
 kamchiliklar ro‘yxati bilan bir marta avtomatik qayta yozadi. Ko‘rsatilgan tekshiruv natijasi ekrandagi yakuniy
 matnga tegishli.
