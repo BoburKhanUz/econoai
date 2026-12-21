@@ -39,6 +39,16 @@ _INSIGNIFICANT = re.compile(
     r"|ishonchli\s+emas|p\s*(?:≥|>=|>)\s*0[.,]05"
 )
 _SIGNIFICANT = re.compile(r"(?<![a-z'])ahamiyatli(?!\s+(?:emas|bo'lmagan))|ahamiyatga\s+ega(?!\s+emas)")
+# A significance word negated by what follows it within a few words (N-2/N-5 after-run, real model):
+# «… 5% darajada ahamiyatli hisoblanmaydi», «… qat'iy ahamiyatga ega dalil keltirish qiyin».
+_NEGATED_AFTER = re.compile(r"\W*(?:[\w']+\s+){0,4}?(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di)\b)")
+# Panel results name several models; a sentence about a model other than the chosen one («pooled modelda
+# … ahamiyatga ega (p = 3.41e-07)») is not about the chosen model's coefficient.
+_MODELS = {
+    "pooled": re.compile(r"\bpooled\b|\bols\b|birlashtirilgan"),
+    "fe": re.compile(r"\bfe\b|fixed\s+effect|qat'iy\s+(?:ta'sir|effekt)|belgilangan\s+effekt"),
+    "re": re.compile(r"\bre\b|random\s+effect|tasodifiy\s+(?:ta'sir|effekt)"),
+}
 _EFFECT = re.compile(
     r"(?:ijobiy|salbiy|musbat|manfiy|kuchli|sezilarli)\s+(?:\w+\s+){0,2}?"
     r"(?:ta'sir|bog'liqlik|bog'lanish|aloqa)\w*\s+(?:\w+\s+)?(?:(?:kuzatil|aniqlan|ko'rsat|tasdiqlan|isbotlan)(?!ma)|mavjud|bor\b)"
@@ -216,7 +226,8 @@ def _judge(f: _Fact, seg: str, tail: str) -> tuple[str, str] | None:
         if _INSIGNIFICANT.search(seg):
             return "ahamiyatsiz", f"p = {f.p:.4g} < {ALPHA}: 5% darajada ahamiyatli"
         return None
-    if _SIGNIFICANT.search(seg) and not _INSIGNIFICANT.search(seg):
+    significant = any(not _NEGATED_AFTER.match(seg, m.end()) for m in _SIGNIFICANT.finditer(seg))
+    if significant and not _INSIGNIFICANT.search(seg):
         return "ahamiyatli", f"p = {f.p:.4g} ≥ {ALPHA}: 5% darajada ahamiyatsiz"
     if _EFFECT.search(seg) and not _HEDGE.search(seg):
         return "ta’sir aniqlangan deb yozilgan", f"p = {f.p:.4g} ≥ {ALPHA}: 5% darajada ahamiyatsiz"
@@ -225,6 +236,9 @@ def _judge(f: _Fact, seg: str, tail: str) -> tuple[str, str] | None:
 
 def check_claims(text: str, r: AnalysisResult) -> ClaimCheck:
     facts = _test_facts(r) + _coef_facts(r)
+    preferred = r.summary.get("preferred_model")
+    chosen = _MODELS.get(str(preferred)) if preferred else None
+    others = [rx for name, rx in _MODELS.items() if name != preferred] if chosen else []
     report = ClaimCheck()
     if not facts:
         return report
@@ -237,7 +251,10 @@ def check_claims(text: str, r: AnalysisResult) -> ClaimCheck:
             continue
         report.checked += 1
         judged: set[tuple[str, str]] = set()
+        other_model = any(rx.search(sentence) for rx in others) and not chosen.search(sentence)
         for f, seg, tail in segments:
+            if f.kind == "coef" and other_model:
+                continue
             found = _judge(f, seg, tail)
             if found and (f.label, found[0]) not in judged:  # a fact named twice in one sentence counts once
                 judged.add((f.label, found[0]))

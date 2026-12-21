@@ -295,3 +295,41 @@ def test_latex_wrapped_variable_names_are_still_checked():
     assert found(correct, ols()) == []
     wrong = "$\\text{ln\\_Investitsiya}$ koeffitsienti $0.8564$ ni tashkil qiladi, lekin ahamiyatsiz."
     assert found(wrong, ols()) == [("ln_Investitsiya", "ahamiyatsiz")]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # N-2/N-5 after-run, recommendations #4 final text (real model): flagged before the fix
+        "Bu holatda, investitsiyalar va YHM o‘rtasida pozitiv yo'nalishdagi munosabat mavjud, ammo bu "
+        "munosabat 5% darajada ahamiyatli hisoblanmaydi [R].",
+        # after-run, recommendations #4 first draft
+        "Bu natija shuni ko‘rsatadiki, hududlardagi investitsiyalar hajmi YHM ni oshirishga qaratilgan "
+        "tendensiya mavjud, lekin ushbu tahlil natijalari bo‘yicha qat'iy ahamiyatga ega dalil keltirish "
+        "qiyin .",
+    ],
+)
+def test_significance_word_negated_after_it_is_not_a_claim(text):
+    assert found(text, panel(inv_fe_p=0.0738517)) == []
+
+
+def test_significance_claims_still_found_next_to_unrelated_words():
+    # baseline recommendations #6 (real model): a true contradiction that must stay flagged
+    text = (
+        "Ushbu modelda, $\\text{ln\\_Investitsiya}$ o‘zgaruvchisining koeffitsiyenti 0.115764 bo‘lib, "
+        "statistik jihatdan sezilarli darajada ahamiyatli (p = 0.0738517) bo‘lganligi, investitsiyalarning "
+        "YHMga ijobiy ta'sirini ko‘rsatishi mumkin [R]."
+    )
+    assert found(text, panel(inv_fe_p=0.0738517)) == [("ln_Investitsiya", "ahamiyatli")]
+
+
+def test_sentence_about_another_panel_model_is_not_judged_against_the_chosen_one():
+    # after-run, recommendations #2 first draft: the pooled coefficient is significant, the chosen FE one
+    # is not
+    pooled = (
+        "Biroq, pooled modelda investitsiya koeffitsiyenti 0.540076 bo‘lib, juda yuqori statistik "
+        "ahamiyatga ega (p = 3.41092e-07) ."
+    )
+    assert found(pooled, panel(inv_fe_p=0.0738517)) == []
+    fe = "FE modelda investitsiya koeffitsiyenti statistik ahamiyatga ega."
+    assert found(fe, panel(inv_fe_p=0.0738517)) == [("ln_Investitsiya", "ahamiyatli")]
