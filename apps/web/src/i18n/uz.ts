@@ -134,6 +134,10 @@ export const uz = {
     localHint: "Lokal model: ma’lumot serverdan tashqariga chiqmaydi",
     cloudHint: "Bulutli model: so‘rov tashqi API ga yuboriladi",
     checks: "Tekshiruv natijasi",
+    claimsWarning: (n: number) =>
+      `Diqqat: ${n} ta gap hisob natijasiga zid (test xulosasi yoki koeffitsiyent ahamiyati) — ularga ishonmang:`,
+    claimLine: (subject: string, claim: string, computed: string) =>
+      `«${subject}»: matnda — ${claim}; hisob natijasi — ${computed}.`,
   },
   home: {
     eyebrow: "Iqtisodiy intellekt va tadqiqot platformasi",

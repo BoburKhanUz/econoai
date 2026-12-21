@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { ClaimWarnings } from "@/components/ClaimWarnings";
 import { AiMark, Caret, CheckChip, ComputedLabel, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
@@ -229,6 +230,7 @@ export function RunCard({
               {t.unverified(check.unverified.join(", "))}
             </CheckChip>
           )}
+          <ClaimWarnings claims={check?.claims} />
           {check && check.unverified.length === 0 && check.checked > 0 && (
             <CheckChip kind="ok" testId="verified">
               {t.verified(check.checked)}
