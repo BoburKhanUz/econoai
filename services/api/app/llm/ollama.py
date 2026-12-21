@@ -38,7 +38,7 @@ class OllamaProvider(HttpProvider):
         with self.map_errors():
             async with self.client() as c, c.stream("POST", f"{self.base_url}/api/chat", json=body) as resp:
                 await self.raise_for_status(resp)
-                async for line in resp.aiter_lines():
+                async for line in self.lines(resp):
                     if not line.strip():
                         continue
                     obj = loads(self.name, line)

@@ -59,6 +59,18 @@ Mashq. Skript quyidagilarni bajaradi:
 
 Natija: `DRILL PASSED` yoki farqlar ro‘yxati.
 
+## Muhim cheklovlar
+
+- `restore` joriy bazani **avval o‘chiradi**, keyin zaxirani yozadi. Tiklash yarmida xato bo‘lsa (disk to‘lsa,
+  zaxira boshqa Postgres versiyasidan bo‘lsa), baza bo‘sh qoladi va `api`/`worker`/`web` to‘xtagan holda
+  qoladi. Shuning uchun `restore` dan oldin joriy holatdan ham `create` qiling (avtomatik «xavfsizlik
+  zaxirasi» hali yo‘q — backlog).
+- `create` xizmatlar ishlab turganda bajariladi: `pg_dump` bazaning izchil nusxasini oladi, lekin fayllar
+  (`files.tar`) bir oz keyinroq yoziladi. Shu orada yuklangan hujjat bazada bo‘lib, faylsiz qolishi mumkin.
+  To‘liq izchil nusxa uchun foydalanuvchilar ishlamayotgan paytda oling (`drill` xizmatlarni to‘xtatib oladi).
+- Skriptlar Python 3.10 va undan yangi versiyada ishlashi kerak (3.10 sintaksisi testda tekshiriladi;
+  3.10 interpretatorida ishga tushirilmagan).
+
 ## Tekshirilgan (real bajarilgan)
 
 - `python3 scripts/backup_check.py` — vaqtinchalik foydalanuvchi bilan quyidagi ketma-ketlikni bajaradi:

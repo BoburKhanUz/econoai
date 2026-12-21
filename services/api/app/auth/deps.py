@@ -19,6 +19,14 @@ def current_user(request: Request, db: Annotated[Session, Depends(get_session)])
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
+def optional_user(request: Request, db: Annotated[Session, Depends(get_session)]) -> User | None:
+    """For public endpoints that show more to a signed-in user."""
+    return resolve_session(db, request.cookies.get(get_settings().auth_cookie_name))
+
+
+OptionalUser = Annotated[User | None, Depends(optional_user)]
+
+
 def admin_user(user: CurrentUser) -> User:
     """Role check (P1 roles): only `admin` may manage users."""
     if user.role != "admin":

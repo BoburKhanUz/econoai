@@ -29,6 +29,9 @@ x-app-env: &app-env
   LLM_ANTHROPIC_API_KEY: ${LLM_ANTHROPIC_API_KEY:-}
   LLM_ANTHROPIC_MODEL: ${LLM_ANTHROPIC_MODEL:-}
   LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-2048}
+  # Wait for the first token (includes queueing behind another request) / longest gap mid-stream.
+  LLM_FIRST_TOKEN_TIMEOUT_SECONDS: ${LLM_FIRST_TOKEN_TIMEOUT_SECONDS:-300}
+  LLM_READ_TIMEOUT_SECONDS: ${LLM_READ_TIMEOUT_SECONDS:-120}
   # Academic search connectors (keys optional; missing key = not_configured).
   SEARCH_SOURCES: ${SEARCH_SOURCES:-openalex,crossref,arxiv,semantic_scholar,scopus}
   SEARCH_CACHE_TTL_HOURS: ${SEARCH_CACHE_TTL_HOURS:-72}
@@ -49,7 +52,9 @@ x-app-env: &app-env
 
 services:
   postgres:
-    image: pgvector/pgvector:pg16
+    # Pinned (pgvector 1.0.0 on PostgreSQL 16, the version the tests ran on): an unplanned image change
+    # right before the demo is a risk. Upgrade on purpose: change the tag, back up, then `docker compose pull`.
+    image: pgvector/pgvector:1.0.0-pg16
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-econoai}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -93,7 +98,9 @@ services:
         EXTRAS: docs
     image: econoai-worker:local
     command: ["python", "-m", "app.worker"]
-    environment: *app-env
+    environment:
+      <<: *app-env
+      WORKER_ALIVE_FILE: /tmp/econoai-worker.alive
     volumes:
       - appdata:/data
     extra_hosts:
@@ -101,6 +108,14 @@ services:
     depends_on:
       api:
         condition: service_healthy  # api runs migrations before it becomes healthy
+    # Healthy = the heartbeat thread reached the database within the last 60 s (it beats every 10 s,
+    # also while a long job runs). Reads only a file: no database call from the healthcheck itself.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/econoai-worker.alive') > 60)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
 
   web:
@@ -124,8 +139,14 @@ services:
   #   docker compose exec ollama ollama pull <model>
   # For the GPU, a native Ollama install on the host is simpler (see services/api/README.md).
   ollama:
-    image: ollama/ollama:latest
+    # Pinned to the version the CPU regression ran on (0.40.24, docs/audit/logs/2026-12-20-bench-cpu-no-gpu.log).
+    image: ollama/ollama:0.40.24
     profiles: ["ollama"]
+    environment:
+      # One request at a time: parallel slots multiply the context memory (num_ctx) and on a small
+      # GPU push layers to the CPU. Requests queue instead (see LLM_FIRST_TOKEN_TIMEOUT_SECONDS).
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-1}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
     volumes:
       - ollama-models:/root/.ollama
     healthcheck:

@@ -63,7 +63,11 @@ def build_providers(
     settings: Settings, transport: httpx.AsyncBaseTransport | None = None
 ) -> dict[str, LLMProvider]:
     """Only providers that are configured AND allowed. Cloud adapters are absent unless cloud is enabled."""
-    timeouts = Timeouts(settings.llm_connect_timeout_seconds, settings.llm_read_timeout_seconds)
+    timeouts = Timeouts(
+        settings.llm_connect_timeout_seconds,
+        settings.llm_read_timeout_seconds,
+        settings.llm_first_token_timeout_seconds,
+    )
     states = {p.name: p for p in describe(settings)}
     providers: dict[str, LLMProvider] = {}
     if states["ollama"].status == "configured":

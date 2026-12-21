@@ -24,8 +24,17 @@ class Settings(BaseSettings):
         description="SQLAlchemy URL; psycopg 3 driver",
     )
     worker_poll_seconds: float = 1.0
+    # A running job whose lock is older than this is taken for abandoned (its worker died). A live
+    # worker refreshes the lock every WORKER_HEARTBEAT_SECONDS, also during long jobs.
     worker_stale_job_seconds: int = 600
+    worker_heartbeat_seconds: float = 10.0
     worker_heartbeat_fresh_seconds: int = 30
+    # Touched after every successful heartbeat; the compose healthcheck reads its age (no DB call).
+    # Empty = off (docker-compose.yml sets a path inside the worker container).
+    worker_alive_file: str = ""
+
+    # JSON request bodies (file uploads have UPLOAD_MAX_MB); larger requests get 413 before parsing.
+    request_max_body_mb: int = 10
 
     # --- Auth ---
     auth_cookie_name: str = "econoai_session"
@@ -62,7 +71,11 @@ class Settings(BaseSettings):
     llm_temperature: float | None = Field(default=None, description="empty = provider default")
     llm_max_output_tokens: int = 2048
     llm_connect_timeout_seconds: float = 5.0
+    # Longest gap between two pieces of a reply that is already streaming (a stalled stream).
     llm_read_timeout_seconds: float = 120.0
+    # Longest wait for the first piece: includes waiting behind other requests (Ollama answers one at a
+    # time unless OLLAMA_NUM_PARALLEL > 1), loading the model and reading a long prompt on a slow machine.
+    llm_first_token_timeout_seconds: float = 300.0
     llm_health_ttl_seconds: float = 30.0
     llm_failure_cooldown_seconds: float = 60.0
 

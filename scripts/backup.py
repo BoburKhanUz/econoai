@@ -102,7 +102,7 @@ def git_commit() -> str | None:
 
 
 def create(out: pathlib.Path, with_models: bool) -> pathlib.Path:
-    stamp = dt.datetime.now(dt.UTC).strftime("%Y%m%d-%H%M%S")
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d-%H%M%S")
     target = out / f"econoai-{stamp}"
     target.mkdir(parents=True, exist_ok=False)
     print(f"→ {target}")
@@ -115,7 +115,7 @@ def create(out: pathlib.Path, with_models: bool) -> pathlib.Path:
     print(f"  files.tar  — /data: {dirs}")
     manifest = {
         "format": 1,
-        "created_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+        "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "git_commit": git_commit(),
         "alembic_revision": alembic_revision(),
         "with_models": with_models,

@@ -2,6 +2,11 @@
 
 'ping' is diagnostic; 'parse_document' (stage 2) parses uploads with Docling in the worker;
 'deep_research' (S5-4) runs the deep research graph for one `research_runs` row (ADR-016).
+
+ON_FAILED: job type -> function(payload) called when a job ends 'failed' (handler error with no
+attempts left, or a worker that died during the job). It marks the job's own record failed with an
+Uzbek message, so the user does not wait for ever on "parsing" / "running". It only touches records
+that are still in progress, so a handler's own, more precise error is never overwritten.
 """
 
 from collections.abc import Callable
@@ -33,8 +38,60 @@ def deep_research(payload: dict[str, Any]) -> dict[str, Any]:
     return run_job(payload)
 
 
+DOCUMENT_STOPPED = (
+    "Hujjatni qayta ishlash to‘xtab qoldi (worker qayta ishga tushdi yoki xotira yetmadi). "
+    "Hujjatni o‘chirib, qayta yuklang."
+)
+RESEARCH_STOPPED = "Chuqur tadqiqot to‘xtab qoldi (worker qayta ishga tushdi). Qayta urinib ko‘ring."
+
+
+def parse_document_failed(payload: dict[str, Any]) -> None:
+    import uuid
+
+    from sqlalchemy import update
+
+    from app.db.models import Document
+    from app.db.session import get_sessionmaker
+
+    with get_sessionmaker()() as db:
+        db.execute(
+            update(Document)
+            .where(
+                Document.id == uuid.UUID(payload["document_id"]),
+                Document.status.in_(("queued", "parsing")),
+            )
+            .values(status="failed", error=DOCUMENT_STOPPED)
+        )
+        db.commit()
+
+
+def deep_research_failed(payload: dict[str, Any]) -> None:
+    import uuid
+
+    from sqlalchemy import func, update
+
+    from app.db.models import ResearchRun
+    from app.db.session import get_sessionmaker
+
+    with get_sessionmaker()() as db:
+        db.execute(
+            update(ResearchRun)
+            .where(
+                ResearchRun.id == uuid.UUID(payload["run_id"]),
+                ResearchRun.status.in_(("queued", "running")),
+            )
+            .values(status="failed", error=RESEARCH_STOPPED, updated_at=func.now())
+        )
+        db.commit()
+
+
 HANDLERS: dict[str, Handler] = {
     "ping": ping,
     "parse_document": parse_document,
     "deep_research": deep_research,
+}
+
+ON_FAILED: dict[str, Callable[[dict[str, Any]], None]] = {
+    "parse_document": parse_document_failed,
+    "deep_research": deep_research_failed,
 }

@@ -2,7 +2,12 @@
 
 Workers claim jobs with ``FOR UPDATE SKIP LOCKED`` so several workers never take
 the same job. Failed jobs are retried with exponential backoff up to max_attempts.
-Jobs left 'running' by a crashed worker are re-queued after a timeout.
+
+Crash recovery: while a job runs, the worker refreshes its ``locked_at`` (``touch``). A job left
+'running' by a worker that died (crash, restart, out of memory) is recovered after a timeout, or at
+once when the same worker id starts again. Recovery honours max_attempts: a job that keeps killing the
+worker is marked failed instead of being re-queued for ever (a "poison" job would otherwise block the
+queue again and again).
 """
 
 from __future__ import annotations
@@ -90,16 +95,55 @@ def fail(session: Session, job: ClaimedJob, error: str, base_backoff_seconds: in
     return new_status
 
 
+STALE_ERROR = "worker stopped while running this job (crash, restart or out of memory)"
+
+
+@dataclass(frozen=True)
+class Recovery:
+    requeued: list[ClaimedJob]
+    failed: list[ClaimedJob]  # attempts exhausted: the caller marks the job's own record failed
+
+
+def recover_stale(session: Session, older_than_seconds: int, own_worker_id: str | None = None) -> Recovery:
+    """Recover jobs whose worker died: lock older than the timeout, or held by `own_worker_id`
+    (pass it once at worker start: nothing of this worker can be running before it started)."""
+    rows = session.execute(
+        text("""
+            WITH stale AS (
+                SELECT id FROM jobs
+                WHERE status = 'running'
+                  AND (locked_at < now() - make_interval(secs => :s) OR locked_by = :own)
+                FOR UPDATE SKIP LOCKED
+            )
+            UPDATE jobs SET
+                status = CASE WHEN jobs.attempts >= jobs.max_attempts THEN 'failed' ELSE 'queued' END,
+                error = :e, locked_at = NULL, locked_by = NULL, run_after = now(), updated_at = now()
+            FROM stale WHERE jobs.id = stale.id
+            RETURNING jobs.id, jobs.type, jobs.payload, jobs.attempts, jobs.max_attempts, jobs.status
+        """),
+        {"s": older_than_seconds, "own": own_worker_id, "e": STALE_ERROR},
+    ).all()
+    session.commit()
+    out = Recovery(requeued=[], failed=[])
+    for r in rows:
+        job = ClaimedJob(r.id, r.type, r.payload, r.attempts, r.max_attempts)
+        (out.failed if r.status == "failed" else out.requeued).append(job)
+    return out
+
+
 def requeue_stale(session: Session, older_than_seconds: int) -> int:
-    res = session.execute(
-        text(
-            "UPDATE jobs SET status = 'queued', locked_at = NULL, locked_by = NULL, updated_at = now() "
-            "WHERE status = 'running' AND locked_at < now() - make_interval(secs => :s)"
-        ),
-        {"s": older_than_seconds},
+    """Number of stale jobs recovered (re-queued or, with no attempts left, failed)."""
+    rec = recover_stale(session, older_than_seconds)
+    return len(rec.requeued) + len(rec.failed)
+
+
+def touch(session: Session, job_id: int, worker_id: str) -> None:
+    """Keep a running job's lock fresh, so a long job of a live worker is never taken for stale."""
+    session.execute(
+        text("UPDATE jobs SET locked_at = now() WHERE id = :id AND status = 'running' AND locked_by = :w"),
+        {"id": job_id, "w": worker_id},
     )
     session.commit()
-    return res.rowcount or 0
 
 
 def heartbeat(session: Session, worker_id: str) -> None:
