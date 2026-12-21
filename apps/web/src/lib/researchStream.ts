@@ -5,6 +5,15 @@ import type { Locality, MethodologyResult, ReviewCheck, TopicTrend, Work } from 
 
 export type TopicStage = "query" | "trend" | "works" | "write";
 
+/** N-3: a text that fails the program's check is rewritten once; `done.text` is the text that was checked. */
+export interface RewriteInfo {
+  text: string;
+  first_check: ReviewCheck | null;
+  rewrites: number;
+  rewrite_kept: boolean | null;
+  rewrite_error: string | null;
+}
+
 export type TopicsEvent =
   | { type: "stage"; stage: TopicStage }
   | {
@@ -17,12 +26,13 @@ export type TopicsEvent =
   | { type: "meta"; trend: TopicTrend; sources: { n: number; work: Work }[] }
   | { type: "start"; provider: string; model: string; locality: Locality }
   | { type: "delta"; text: string }
-  | {
+  | { type: "rewrite"; problems: string[] }
+  | ({
       type: "done";
       check: ReviewCheck;
       llm: { provider: string | null; model: string | null; locality: Locality | null };
       latency_ms: number;
-    }
+    } & RewriteInfo)
   | { type: "error"; code: string; message: string };
 
 export interface TopicsBody {
@@ -45,13 +55,14 @@ export type RecommendationsEvent =
     }
   | { type: "start"; provider: string; model: string; locality: Locality }
   | { type: "delta"; text: string }
-  | {
+  | { type: "rewrite"; problems: string[] }
+  | ({
       type: "done";
       run_id: number;
       check: ReviewCheck & { uses_result: boolean };
       llm: { provider: string | null; model: string | null; locality: Locality | null };
       latency_ms: number;
-    }
+    } & RewriteInfo)
   | { type: "error"; code: string; message: string };
 
 export interface RecommendationsBody {

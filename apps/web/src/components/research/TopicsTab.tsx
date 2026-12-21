@@ -5,13 +5,14 @@ import { useEffect, useRef, useState } from "react";
 
 import { CheckSummary } from "@/components/CheckSummary";
 import { CitedText } from "@/components/research/CitedText";
+import { RewriteNote } from "@/components/research/RewriteNote";
 import { TrendChart } from "@/components/research/TrendChart";
 import { workKey } from "@/components/SearchApp";
 import { AiMark, Caret, ComputedLabel, ModelBadge, ModelLine, StreamingDots } from "@/components/ui/ai";
 import { IconCheck, IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type Locality, type ReviewCheck, type TopicTrend, type Work } from "@/lib/api";
-import { streamTopics, type TopicStage, type TopicsEvent } from "@/lib/researchStream";
+import { streamTopics, type RewriteInfo, type TopicStage, type TopicsEvent } from "@/lib/researchStream";
 
 const t = uz.research.topics;
 const STAGES: TopicStage[] = ["query", "trend", "works", "write"];
@@ -33,6 +34,8 @@ interface TopicsState {
   latencyMs: number | null;
   error: string | null;
   finished: boolean;
+  rewriting: boolean;
+  rewrite: RewriteInfo | null;
 }
 
 const EMPTY: TopicsState = {
@@ -47,6 +50,8 @@ const EMPTY: TopicsState = {
   latencyMs: null,
   error: null,
   finished: false,
+  rewriting: false,
+  rewrite: null,
 };
 
 function reduce(s: TopicsState, e: TopicsEvent): TopicsState {
@@ -61,8 +66,19 @@ function reduce(s: TopicsState, e: TopicsEvent): TopicsState {
       return { ...s, model: { provider: e.provider, model: e.model, locality: e.locality } };
     case "delta":
       return { ...s, text: s.text + e.text };
+    case "rewrite":
+      return { ...s, text: "", rewriting: true };
     case "done":
-      return { ...s, check: e.check, latencyMs: e.latency_ms, finished: true, running: false };
+      return {
+        ...s,
+        text: e.text,
+        check: e.check,
+        latencyMs: e.latency_ms,
+        finished: true,
+        running: false,
+        rewriting: false,
+        rewrite: e,
+      };
     case "error":
       return { ...s, error: e.message, running: false };
     default:
@@ -413,8 +429,10 @@ export function TopicsTab() {
               {s.running && <Caret />}
             </div>
           ) : (
-            s.running && <StreamingDots label={t.writing} />
+            s.running && <StreamingDots label={s.rewriting ? uz.research.rewriting : t.writing} />
           )}
+          {s.rewriting && s.text && <p className="muted small">{uz.research.rewriting}</p>}
+          <RewriteNote info={s.rewrite} />
           {s.check && <CheckSummary check={s.check} texts={t} />}
           <p className="muted small">{t.aiDisclaimer}</p>
         </section>
