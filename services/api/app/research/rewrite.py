@@ -48,6 +48,7 @@ def problem_count(check: Check) -> int:
         + len(check.get("invalid_markers") or [])
         + len(check.get("paragraphs_without_citation") or [])
         + len((check.get("numbers") or {}).get("unverified") or [])
+        + len((check.get("claims") or {}).get("contradictions") or [])
     )
 
 
@@ -77,6 +78,11 @@ def problems(check: Check, n_sources: int, result_marker: bool = False) -> list[
             f"Bu raqamlar {where} yo‘q: "
             + ", ".join(unverified)
             + ". Ularni olib tashlang yoki berilgan aniq raqamni aynan o‘sha ko‘rinishda yozing."
+        )
+    for c in (check.get("claims") or {}).get("contradictions") or []:
+        out.append(
+            f"Bu gap hisob natijasiga zid: «{c['sentence']}». Unda «{c['subject']}» haqida «{c['claim']}» "
+            f"deyilgan, hisob natijasida esa: {c['computed']}. Gapni hisob natijasiga mos qilib tuzating."
         )
     return out
 

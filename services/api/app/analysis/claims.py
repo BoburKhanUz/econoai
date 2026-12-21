@@ -1,0 +1,217 @@
+"""Deterministic check of what an AI text says about computed test results and coefficients (N-2, N-5).
+
+The number check (`numbers.py`) proves that every number in a text is real; it cannot see a real number put
+into a wrong sentence. This check reads the sentences that name a computed test or coefficient and compares
+the claim with the computation:
+
+- test verdict: «H0 rad etildi» / «H0 rad etilmadi» against the computed conclusion (diagnostics table,
+  Hausman test);
+- inverted H0: the alternative hypothesis written as H0 (seen on the real model: «gomoskedastik emasligi
+  haqidagi H0» for Breusch–Pagan, whose H0 is homoskedasticity);
+- coefficient significance: a coefficient with p ≥ 0.05 described as an established effect («ijobiy ta’sir
+  kuzatiladi») or as «ahamiyatli», and a coefficient with p < 0.05 described as «ahamiyatsiz».
+
+Only sentences that name the test or the variable are judged, and only by fixed word patterns: a sentence the
+patterns do not understand is left alone (no finding), so the check can miss a wrong sentence but should not
+flag a correct one. Every finding names the sentence, the claim and the computed value.
+"""
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from app.analysis.diagnostics import ALPHA, H1_WORDING
+from app.analysis.types import AnalysisResult
+
+_APOSTROPHES = str.maketrans({c: "'" for c in "‘’ʻʼ`´"})
+
+# Verdict words. "rad etilmadi" must be tested before "rad etildi" (the second is a prefix-free match anyway
+# because "etil" is followed by "ma").
+_KEPT = re.compile(r"rad\s+etil(?:ma(?:di|ydi|gan|sligi|ganligi)|mas)|rad\s+eta\s+olma|rad\s+qilinma")
+_REJECTED = re.compile(r"rad\s+etil(?:di|adi|gan|ishi|ganligi)\b|rad\s+qilin(?:di|adi)\b")
+_H0 = re.compile(r"\bh0\b|\bh₀|nol\s+gipotez")
+_BEFORE_H0 = re.compile(r"(?:haqidagi|degan|deb\s+hisoblovchi|ta'kidlovchi)\s*[«\"]?\s*$")
+H0_WINDOW = 90
+INVERTED = "H0 teskari ifodalangan (muqobil gipoteza H0 deb yozilgan)"
+
+_INSIGNIFICANT = re.compile(
+    r"ahamiyatsiz|ahamiyatli\s+emas|ahamiyatga\s+ega\s+emas|ahamiyatli\s+bo'lmagan|tasdiqlanmadi"
+    r"|ishonchli\s+emas|p\s*(?:≥|>=|>)\s*0[.,]05"
+)
+_SIGNIFICANT = re.compile(r"(?<![a-z'])ahamiyatli(?!\s+(?:emas|bo'lmagan))|ahamiyatga\s+ega(?!\s+emas)")
+_EFFECT = re.compile(
+    r"(?:ijobiy|salbiy|musbat|manfiy|kuchli|sezilarli)\s+(?:\w+\s+){0,2}?"
+    r"(?:ta'sir|bog'liqlik|aloqa)\w*\s+(?:\w+\s+)?(?:(?:kuzatil|aniqlan|ko'rsat|tasdiqlan|isbotlan)(?!ma)|mavjud|bor\b)"
+    r"|\b(?:oshiradi|kamaytiradi|ta'sir\s+qiladi|ta'sir\s+ko'rsatadi)\b"
+)
+# Words that make an effect sentence about an insignificant coefficient a hedged one (not a claim).
+_HEDGE = re.compile(
+    r"ahamiyatsiz|ahamiyatli\s+emas|ahamiyatga\s+ega\s+emas|tasdiqlanmadi|aniqlanmadi|kuzatilmadi|mumkin"
+    r"|ehtimol|taxmin|ishonchli\s+emas|yo'nalish|emas\b|yo'q\b|asos\s+bermaydi|xulosa\s+qilib\s+bo'lmaydi"
+    r"|rad\s+etilma|\w+ma(?:ydi|di|gan)\b"
+)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
+_INTERCEPT = {"const", "intercept", "_cons"}
+# The property a diagnostic test is about, as the model names it instead of the test («gomoskedastiklik va
+# normallikning H0 gipotezalari rad etilmadi»).
+TEST_ALIASES = {
+    "Breusch–Pagan": ["gomoskedastik", "geteroskedastik"],
+    "Jarque–Bera": ["normallik", "normal taqsim"],
+    "Ljung–Box": ["avtokorrelyatsiya"],
+}
+
+
+def _norm(text: str) -> str:
+    return text.translate(_APOSTROPHES).lower()
+
+
+@dataclass
+class _Fact:
+    kind: str  # "test" | "coef"
+    label: str
+    mention: re.Pattern[str]
+    rejected: bool  # test: H0 rejected at ALPHA; coef: significant at ALPHA
+    p: float
+    h1: re.Pattern[str] | None = None
+
+
+@dataclass
+class ClaimCheck:
+    checked: int = 0  # sentences that name a computed test or coefficient
+    contradictions: list[dict[str, str]] = field(default_factory=list)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"checked": self.checked, "contradictions": self.contradictions}
+
+
+def _words_pattern(words: list[str], abbrev: str | None = None) -> re.Pattern[str]:
+    alts = [re.escape(_norm(w)).replace(r"\ ", r"\s+") + r"\w*" for w in words]
+    if abbrev:
+        alts.append(re.escape(abbrev.lower()))
+    return re.compile(r"(?<![\w])(?:" + "|".join(alts) + r")(?![\w])")
+
+
+def _test_facts(r: AnalysisResult) -> list[_Fact]:
+    facts: list[_Fact] = []
+    for t in r.tables:
+        if t.name == "diagnostics":
+            for row in t.rows:
+                name, p, conclusion = str(row[0]), row[3], str(row[4])
+                label = name.split(" (")[0]
+                parts = [w for w in re.split(r"[–\-\s]+", label) if len(w) >= 3]
+                abbrev = "".join(w[0] for w in parts).upper() if len(parts) >= 2 else None
+                h1 = H1_WORDING.get(name)
+                facts.append(
+                    _Fact(
+                        "test",
+                        label,
+                        _words_pattern(parts + TEST_ALIASES.get(label, []), abbrev),
+                        conclusion.startswith("H0 rad etildi"),
+                        float(p),
+                        re.compile(h1) if h1 else None,
+                    )
+                )
+        elif t.name == "hausman" and t.rows and t.rows[0][2] is not None:
+            p = float(t.rows[0][2])
+            facts.append(_Fact("test", "Hausman", _words_pattern(["Hausman"]), p < ALPHA, p))
+    return facts
+
+
+def _coef_facts(r: AnalysisResult) -> list[_Fact]:
+    preferred = r.summary.get("preferred_model")
+    names = ["coefficients", f"coefficients_{preferred}"] if preferred else ["coefficients"]
+    table = next((t for n in names for t in r.tables if t.name == n), None)
+    if table is None:
+        return []
+    terms = [(str(row[0]), row[4]) for row in table.rows if str(row[0]).lower() not in _INTERCEPT]
+    stems = [re.sub(r"^(?:ln|log)_", "", term) for term, _ in terms]
+    facts: list[_Fact] = []
+    for (term, p), stem in zip(terms, stems, strict=True):
+        if p is None:
+            continue
+        words = [term, term.replace("_", " ")]
+        if stem != term and len(stem) >= 5 and stems.count(stem) == 1:
+            words.append(stem.replace("_", " "))
+        alts = [re.escape(_norm(w)) + r"\w*" for w in dict.fromkeys(words)]
+        mention = re.compile(r"(?<![\w])(?:" + "|".join(alts) + r")")
+        facts.append(_Fact("coef", term, mention, float(p) < ALPHA, float(p)))
+    return facts
+
+
+def _segments(sentence: str, facts: list[_Fact]) -> list[tuple[_Fact, str]]:
+    """The part of a sentence that speaks about each named fact: the whole sentence when it names one fact,
+    otherwise from each mention to the next mention of another fact."""
+    hits = sorted((m.start(), i) for i, f in enumerate(facts) for m in f.mention.finditer(sentence))
+    named = list(dict.fromkeys(i for _, i in hits))
+    if len(named) == 1:
+        return [(facts[named[0]], sentence)]
+    out: list[tuple[_Fact, str]] = []
+    for k, (start, i) in enumerate(hits):
+        if k and hits[k - 1][1] == i:
+            continue
+        end = next((s for s, j in hits[k + 1 :] if j != i), len(sentence))
+        out.append((facts[i], sentence[start:end]))
+    return out
+
+
+def _inverted_h0(seg: str, h1: re.Pattern[str]) -> bool:
+    for m in _H0.finditer(seg):
+        after = seg[m.end() : m.end() + H0_WINDOW]
+        cut = re.search(r"rad\s+et|\bp\s*[=<>≥]", after)
+        if cut:
+            after = after[: cut.start()]
+        before = seg[max(0, m.start() - H0_WINDOW) : m.start()]
+        if h1.search(after) or (_BEFORE_H0.search(before) and h1.search(before)):
+            return True
+    return False
+
+
+def _judge(f: _Fact, seg: str) -> tuple[str, str] | None:
+    """(claim, computed) when the segment contradicts the fact, else None."""
+    if f.kind == "test":
+        kept, rejected = bool(_KEPT.search(seg)), bool(_REJECTED.search(seg))
+        if kept != rejected:
+            if rejected and not f.rejected:
+                return "H0 rad etildi", f"H0 rad etilmadi (p = {f.p:.4g})"
+            if kept and f.rejected:
+                return "H0 rad etilmadi", f"H0 rad etildi (p = {f.p:.4g})"
+        if f.h1 is not None and _inverted_h0(seg, f.h1):
+            return INVERTED, "H0 natijadagi «H0: …» izohida"
+        return None
+    if f.rejected:
+        if _INSIGNIFICANT.search(seg):
+            return "ahamiyatsiz", f"p = {f.p:.4g} < {ALPHA}: 5% darajada ahamiyatli"
+        return None
+    if _SIGNIFICANT.search(seg) and not _INSIGNIFICANT.search(seg):
+        return "ahamiyatli", f"p = {f.p:.4g} ≥ {ALPHA}: 5% darajada ahamiyatsiz"
+    if _EFFECT.search(seg) and not _HEDGE.search(seg):
+        return "ta’sir aniqlangan deb yozilgan", f"p = {f.p:.4g} ≥ {ALPHA}: 5% darajada ahamiyatsiz"
+    return None
+
+
+def check_claims(text: str, r: AnalysisResult) -> ClaimCheck:
+    facts = _test_facts(r) + _coef_facts(r)
+    report = ClaimCheck()
+    if not facts:
+        return report
+    for raw in _SENTENCE.split(text):
+        sentence = _norm(raw.strip())
+        if not sentence:
+            continue
+        segments = _segments(sentence, facts)
+        if not segments:
+            continue
+        report.checked += 1
+        for f, seg in segments:
+            found = _judge(f, seg)
+            if found:
+                quote = " ".join(raw.split())
+                report.contradictions.append(
+                    {
+                        "subject": f.label,
+                        "claim": found[0],
+                        "computed": found[1],
+                        "sentence": quote[:200] + ("…" if len(quote) > 200 else ""),
+                    }
+                )
+    return report

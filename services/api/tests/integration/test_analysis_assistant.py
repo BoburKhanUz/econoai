@@ -335,3 +335,21 @@ def test_granger_on_non_stationary_levels_is_run_on_differences(env):
     assert "«ln_YHM» ADF p = 0.766" in plan["adjustments"][0] and "birinchi farqlar" in plan["adjustments"][0]
     summary = by_kind(events)["result"][0]["run"]["result"]["summary"]
     assert summary["series"] == "1-farq" and summary["n_obs"] == 15
+
+
+def test_interpretation_contradicting_the_result_is_reported(env):
+    """N-2: the claim check runs on the interpretation; the finding is in `done` and stored with the run."""
+    text = "x koeffitsiyenti statistik jihatdan ahamiyatsiz, shuning uchun x ning y ga ta’siri yo‘q."
+    c = client(FakeProvider("ollama", "local", text=text))
+    ds = dataset(c)
+    body = {"dataset_id": ds, "tool": "ols", "params": {"y": "y", "x": ["x"]}}
+    run = c.post("/api/analysis/runs", json=body).json()
+    coef = next(t for t in run["result"]["tables"] if t["name"] == "coefficients")
+    assert next(row for row in coef["rows"] if row[0] == "x")[4] < 0.05  # x is significant in the fixture
+    with c.stream("POST", f"/api/analysis/runs/{run['id']}/interpret", json={}) as r:
+        r.read()
+        events = parse_sse(r.text)
+    claims = by_kind(events)["done"][0]["check"]["claims"]
+    assert [(f["subject"], f["claim"]) for f in claims["contradictions"]] == [("x", "ahamiyatsiz")]
+    stored = c.get(f"/api/analysis/runs/{run['id']}").json()
+    assert stored["interpretation_meta"]["check"]["claims"] == claims

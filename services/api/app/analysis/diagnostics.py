@@ -20,6 +20,13 @@ CONDITION_THRESHOLD = 30.0
 BP_NAME = "Breusch–Pagan (H0: qoldiqlar dispersiyasi o‘zgarmas — gomoskedastiklik)"
 JB_NAME = "Jarque–Bera (H0: qoldiqlar normal taqsimlangan)"
 LB_NAME = "Ljung–Box (H0: qoldiqlarda avtokorrelyatsiya yo‘q)"
+# Wording of each alternative hypothesis (H1), apostrophes normalised to "'", lower case: `claims.py` flags a
+# sentence that presents it as H0 (N-2: «gomoskedastik emasligi haqidagi H0» for Breusch–Pagan).
+H1_WORDING = {
+    BP_NAME: r"gomoskedastik\w*\s+emas|geteroskedastik\w*\s+(?:bor|mavjud)|dispersiya\w*\s+o'zgaruvchan",
+    JB_NAME: r"normal\s+taqsimlanma|normal\s+emas",
+    LB_NAME: r"avtokorrelyatsiya\w*\s+(?:bor|mavjud)",
+}
 
 
 def p_text(p: float) -> str:

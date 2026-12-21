@@ -55,8 +55,8 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `POST /api/analysis/runs` | `{dataset_id, tool, params}` → hisob natijasi (saqlanadi) |
 | `GET /api/analysis/runs?dataset_id=`, `GET/DELETE /api/analysis/runs/{id}` | natijalar |
 | `GET /api/analysis/runs/{id}/chart.svg` | grafik (prognoz + ishonch oralig‘i, scatter, koeffitsientlar, korrelyatsiya) |
-| `POST /api/analysis/ask` | `{dataset_id, question}` yoki `{tool, params}` → **SSE**: `meta`, `plan`, `result`, `start`, `delta`, `done` (`check`) / `error` |
-| `POST /api/analysis/runs/{id}/interpret` | mavjud natijani AI sharhlashi (**SSE**), raqam tekshiruvi saqlanadi |
+| `POST /api/analysis/ask` | `{dataset_id, question}` yoki `{tool, params}` → **SSE**: `meta`, `plan`, `result`, `start`, `delta`, `done` (`check`: raqamlar + `claims` — test xulosasi va koeffitsiyent ahamiyatiga zid gaplar) / `error` |
+| `POST /api/analysis/runs/{id}/interpret` | mavjud natijani AI sharhlashi (**SSE**), raqam va da’vo (`claims`, N-2) tekshiruvi saqlanadi |
 | `GET /api/library?style=apa\|gost` | saqlangan manbalar, tanlangan uslubda formatlangan |
 | `POST /api/library` | `{work}` (qidiruv natijasi) → saqlash; DOI bo‘lsa Crossref’dan to‘liq metama’lumot |
 | `POST /api/library/doi` | `{doi}` → Crossref orqali qo‘shish (404 — topilmadi, 503 — Crossref javob bermadi) |
@@ -68,7 +68,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `POST /api/research/methodology` | `{question, dataset_id?}` → katalogdan usullar, tadqiqot savollari, ustunlarga tekshirilgan gipotezalar |
 | `POST /api/research/methodology/stream` | xuddi shu, SSE (web UI shuni ishlatadi, R-1): `meta`, `stage {plan\|repair, attempt}`, `start`, `delta`, `done {natija, latency_ms}` / `error`. Token va 15 s keep-alive tufayli CPU’dagi uzun javob web proxy’ning 300 s chegarasida uzilmaydi |
 | `POST /api/research/hypotheses/test` | gipoteza (`y, x_main, controls, expected_sign, tool, entity?, time?, time_effects?, alpha?`) → vosita natijasi + deterministik xulosa |
-| `POST /api/research/recommendations` | `{run_id, work_ids?, question?}` → **SSE**: `meta`, `start`, `delta`, [`rewrite`, `delta`], `done` (`text`, `check`: [R]/[n] dalil, raqamlar; `first_check`, `rewrites`) / `error` |
+| `POST /api/research/recommendations` | `{run_id, work_ids?, question?}` → **SSE**: `meta`, `start`, `delta`, [`rewrite`, `delta`], `done` (`text`, `check`: [R]/[n] dalil, raqamlar, `claims`; `first_check`, `rewrites`) / `error` |
 | `POST /api/research/deep` | `{question}` (10–1000 belgi) → `201 {id, status}`; tadqiqot worker da (`deep_research`) |
 | `GET /api/research/deep`, `GET/DELETE /api/research/deep/{id}` | chuqur tadqiqotlar (faqat egasiga): `progress`, `result`, `error` |
 | `GET /api/docs` | OpenAPI hujjati |
