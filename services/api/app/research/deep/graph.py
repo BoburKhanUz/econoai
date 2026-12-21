@@ -36,6 +36,7 @@ from app.llm.types import LLMError, Message
 from app.references.review import MARKER, Source
 from app.research.deep import prompts as P
 from app.research.deep.checks import check_part, context_texts, to_sources
+from app.research.streaming import read_timeout_of, timeout_message
 from app.search import query_builder as qb
 
 log = logging.getLogger(__name__)
@@ -226,8 +227,10 @@ def cut_incomplete(text: str) -> str:
     return t[: ends[-1].end()]
 
 
-def checked(part: dict[str, Any], n_sources: int, contexts: list[str]) -> dict[str, Any]:
-    check = check_part(part["text"], part["allowed"], n_sources, contexts)
+def checked(
+    part: dict[str, Any], n_sources: int, contexts: list[str], sources: list[Source] | None = None
+) -> dict[str, Any]:
+    check = check_part(part["text"], part["allowed"], n_sources, contexts, sources)
     if part.get("truncated"):
         check["truncated"] = True
         check["ok"] = False
@@ -275,6 +278,9 @@ def build_graph(deps: Deps):
                 max_output_tokens=max_tokens,
             )
         except NoProviderAvailable as e:
+            if read_timeout_of(e.errors):
+                seconds = deps.runtime.settings.llm_read_timeout_seconds
+                raise DeepResearchError("llm_timeout", timeout_message(seconds, "Chuqur tadqiqot")) from e
             raise DeepResearchError(
                 "no_provider", "Til modeli hozir mavjud emas. Birozdan keyin qayta urinib ko‘ring."
             ) from e
@@ -398,12 +404,12 @@ def build_graph(deps: Deps):
         return {"parts": [out["intro"], *state["parts"], out["conclusion"]], "llm": used}
 
     async def check(state: DeepState) -> DeepState:
-        n, ctx = len(state["sources"]), contexts(state)
-        parts = [{**p, "check": checked(p, n, ctx)} for p in state["parts"]]
+        n, ctx, srcs = len(state["sources"]), contexts(state), sources_of(state)
+        parts = [{**p, "check": checked(p, n, ctx, srcs)} for p in state["parts"]]
         return {"parts": parts, "round": state.get("round", 0)}
 
     async def revise(state: DeepState) -> DeepState:
-        n, ctx = len(state["sources"]), contexts(state)
+        n, ctx, srcs = len(state["sources"]), contexts(state), sources_of(state)
         used = list(state.get("llm", []))
         parts = []
         for p in state["parts"]:
@@ -417,7 +423,7 @@ def build_graph(deps: Deps):
             used = _add_llm({"llm": used}, c)
             text = clean_text(c.text, p["heading"])
             candidate = {**p, "text": text, "truncated": is_truncated(c, max_tokens)}
-            new_check = checked(candidate, n, ctx)
+            new_check = checked(candidate, n, ctx, srcs)
             p = {**p, "revisions": p["revisions"] + 1}
             if candidate["text"] and problem_count(new_check) <= problem_count(p["check"]):
                 p.update(text=candidate["text"], truncated=candidate["truncated"], check=new_check)

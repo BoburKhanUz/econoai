@@ -135,14 +135,21 @@ def messages(p: Prepared) -> list[Message]:
 
 
 def units(text: str) -> list[str]:
-    """Paragraphs, with every list item counted as its own unit (each recommendation needs evidence)."""
+    """Paragraphs, with every list item counted as its own unit (each recommendation needs evidence).
+
+    A Markdown heading line is a unit of its own, so the paragraph written right under it (no blank line) is
+    still checked instead of being skipped together with the heading."""
     out: list[str] = []
     for para in re.split(r"\n\s*\n", text.strip()):
         current: list[str] = []
         for line in para.split("\n"):
-            if LIST_ITEM.match(line) and current:
+            heading = bool(review.HEADING_LINE.match(line))
+            if (heading or LIST_ITEM.match(line)) and current:
                 out.append(" ".join(current))
                 current = []
+            if heading:
+                out.append(line.strip())
+                continue
             current.append(line.strip())
         if current:
             out.append(" ".join(current))

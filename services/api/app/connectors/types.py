@@ -1,9 +1,11 @@
 """Connector data types shared by all academic sources (architecture §5.1)."""
 
+import re
 from datetime import datetime
 from typing import Literal
+from urllib.parse import unquote
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 SourceName = Literal["openalex", "crossref", "semantic_scholar", "arxiv", "scopus"]
 ConnectorStatus = Literal["ok", "not_configured", "unauthorized", "rate_limited", "unavailable", "error"]
@@ -37,6 +39,13 @@ class Work(BaseModel):
     type: str | None = None
     provenance: Provenance
 
+    @field_validator("doi", mode="before")
+    @classmethod
+    def _doi(cls, v: object) -> str | None:
+        """Works also arrive from clients (POST /api/library); a DOI is always stored normalized, so the
+        library key, the Crossref lookup and deduplication agree. Not a DOI -> None."""
+        return normalize_doi(v) if isinstance(v, str) else None
+
 
 class SearchQuery(BaseModel):
     text: str = Field(min_length=2, max_length=500)
@@ -64,15 +73,20 @@ class ConnectorError(Exception):
         self.retry_after = retry_after
 
 
-DOI_PREFIXES = ("https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "http://dx.doi.org/", "doi:")
+_DOI_URL = re.compile(r"^(?:https?://)?(?:dx\.|www\.)?doi\.org/", re.IGNORECASE)
+_DOI = re.compile(r"10\.\d+(?:\.\d+)*/\S+")
 
 
 def normalize_doi(raw: str | None) -> str | None:
+    """'https://doi.org/10.1/ABC', 'doi: 10.1/abc', '10.1%2Fabc.' -> '10.1/abc'; anything else -> None.
+
+    DOIs are case-insensitive, so they are compared in lower case. Trailing sentence punctuation (from a
+    copied reference) and URL encoding are removed; whitespace inside or a missing suffix is not a DOI."""
     if not raw:
         return None
-    doi = raw.strip().lower()
-    for prefix in DOI_PREFIXES:
-        if doi.startswith(prefix):
-            doi = doi[len(prefix) :]
-            break
-    return doi if doi.startswith("10.") else None
+    doi = unquote(raw.strip()).strip().lower()
+    doi = _DOI_URL.sub("", doi)
+    if doi.startswith("doi:"):
+        doi = doi[4:].strip()
+    doi = doi.rstrip(".,;")
+    return doi if _DOI.fullmatch(doi) else None

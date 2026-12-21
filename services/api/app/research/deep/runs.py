@@ -29,6 +29,9 @@ MAX_ACTIVE_PER_USER = 2
 RESULTS_PER_SOURCE = 8
 LIST_LIMIT = 100
 INTERNAL_ERROR = "Chuqur tadqiqotda ichki xatolik yuz berdi. Qayta urinib ko‘ring."
+ORPHANED_ERROR = (
+    "Chuqur tadqiqot yakunlanmadi: fon jarayoni uni bajarmay to‘xtadi. Savolni qayta yuborib ko‘ring."
+)
 
 
 class RunError(Exception):
@@ -45,7 +48,30 @@ class RunDeleted(Exception):
 # ---------------------------------------------------------------- API operations
 
 
+def reconcile_orphans(db: Session, user_id: int) -> int:
+    """Mark the user's queued/running runs whose job is no longer queued or running as failed.
+
+    A run normally reaches done/failed inside its job. If the job ended without that (the handler raised
+    before the run was touched, the job row was removed, attempts were exhausted), the run would stay
+    "queued"/"running" forever: the page would poll it endlessly and it would count against
+    MAX_ACTIVE_PER_USER. A crashed worker is not such a case: its job is re-queued as stale and re-runs."""
+    res = db.execute(
+        text(
+            "UPDATE research_runs AS r SET status = 'failed', error = :msg, updated_at = now() "
+            "WHERE r.user_id = :u AND r.status IN ('queued', 'running') AND NOT EXISTS ("
+            "  SELECT 1 FROM jobs AS j WHERE j.type = :t AND j.payload->>'run_id' = r.id::text "
+            "  AND j.status IN ('queued', 'running'))"
+        ),
+        {"msg": ORPHANED_ERROR, "u": user_id, "t": JOB_TYPE},
+    )
+    db.commit()
+    if res.rowcount:
+        log.warning("deep_research: %s orphaned run(s) of user %s marked failed", res.rowcount, user_id)
+    return res.rowcount or 0
+
+
 def create_run(db: Session, user_id: int, question: str) -> ResearchRun:
+    reconcile_orphans(db, user_id)
     active = db.scalar(
         select(func.count())
         .select_from(ResearchRun)
@@ -66,6 +92,7 @@ def create_run(db: Session, user_id: int, question: str) -> ResearchRun:
 
 
 def list_runs(db: Session, user_id: int) -> list[ResearchRun]:
+    reconcile_orphans(db, user_id)
     return list(
         db.scalars(
             select(ResearchRun)
@@ -144,8 +171,13 @@ def _set(session_factory: Callable[[], Session], run_id: uuid.UUID, **values: An
 
 
 def _heartbeat(session_factory: Callable[[], Session], run_id: uuid.UUID) -> None:
-    """Keep the job's lock fresh so a long run on a slow local model is not re-queued as stale."""
+    """Keep the job's lock fresh so a long run on a slow local model is not re-queued as stale.
+
+    Called after every LLM call and search, it also stops a run the user deleted (RunDeleted) right away
+    instead of after the current node, which on a CPU model can mean several more minutes of LLM calls."""
     with session_factory() as db:
+        if db.scalar(select(ResearchRun.id).where(ResearchRun.id == run_id)) is None:
+            raise RunDeleted(str(run_id))
         db.execute(
             text(
                 "UPDATE jobs SET locked_at = now() WHERE status = 'running' AND type = :t "
@@ -176,15 +208,16 @@ def run_job(
         if run is None:
             return {"run_id": str(run_id), "status": "deleted"}
         question = run.question
-    deps = Deps(
-        runtime=runtime or build_runtime(settings),
-        search=connector_search(
-            connectors if connectors is not None else build_connectors(settings), factory, settings
-        ),
-        limits=limits or Limits(),
-        tick=lambda: _heartbeat(factory, run_id),
-    )
     try:
+        # Inside the try: a configuration error here must fail the run, not leave it "queued" forever.
+        deps = Deps(
+            runtime=runtime or build_runtime(settings),
+            search=connector_search(
+                connectors if connectors is not None else build_connectors(settings), factory, settings
+            ),
+            limits=limits or Limits(),
+            tick=lambda: _heartbeat(factory, run_id),
+        )
         _set(
             factory,
             run_id,

@@ -30,10 +30,10 @@ from app.connectors.types import ConnectorError, Provenance, Work
 from app.llm.complete import complete
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
-from app.llm.types import Message
+from app.llm.types import LLMError, Message
 from app.references.model import reference_from_work
 from app.references.review import Source, check_review, source_line
-from app.research.streaming import TextSink, error_event, stream_text
+from app.research.streaming import TextSink, error_event, read_timeout_of, stream_text, timeout_message
 from app.search import query_builder as qb
 
 log = logging.getLogger(__name__)
@@ -241,9 +241,18 @@ async def build_search_text(runtime: LLMRuntime, area: str) -> tuple[qb.BuiltQue
                 runtime, messages, local_only=False, sensitive_detected=False, max_output_tokens=600
             )
         except NoProviderAvailable as e:
+            if read_timeout_of(e.errors):
+                seconds = runtime.settings.llm_read_timeout_seconds
+                raise TopicsError("llm_timeout", timeout_message(seconds, "Kalit so‘zlar")) from e
             raise TopicsError(
                 "no_provider",
                 "Til modeli hozir mavjud emas. "
+                "Inglizcha kalit so‘zlarni o‘zingiz yozib qayta urinib ko‘ring.",
+            ) from e
+        except LLMError as e:  # the model started answering and the stream broke off
+            raise TopicsError(
+                "llm_interrupted",
+                f"Til modeli javobi uzilib qoldi ({e.provider}). "
                 "Inglizcha kalit so‘zlarni o‘zingiz yozib qayta urinib ko‘ring.",
             ) from e
         try:
@@ -389,7 +398,7 @@ async def stream_topics(
     yield sse_event(
         "done",
         {
-            "check": check_review(sink.text, len(ctx.works), context_texts(ctx)),
+            "check": check_review(sink.text, len(ctx.works), context_texts(ctx), ctx.sources),
             "llm": sink.llm(),
             "latency_ms": int((time.monotonic() - started) * 1000),
         },

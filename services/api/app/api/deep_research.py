@@ -59,7 +59,9 @@ def list_runs(user: CurrentUser, db: SessionDep) -> list[dict[str, Any]]:
 
 @router.get("/{run_id}", response_model=None)
 def get_run(run_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
-    """Full run: progress (node, next, sub_questions, counts) and, when done, the result."""
+    """Full run: progress (node, next, sub_questions, counts) and, when done, the result. A queued/running
+    run whose job has ended without finishing it is reported as failed (`runs.reconcile_orphans`)."""
+    runs.reconcile_orphans(db, user.id)
     try:
         return runs.detail(runs.get_owned(db, user.id, run_id))
     except runs.RunError as e:

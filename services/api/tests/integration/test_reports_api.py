@@ -232,3 +232,37 @@ def test_text_only_report_without_software_citations(env):
     doc = Document(io.BytesIO(r.content))
     assert "Foydalanilgan adabiyotlar" not in text_of(doc)
     assert len(doc.inline_shapes) == 0
+
+
+def test_time_series_tests_cite_statsmodels(env):
+    """ADF (unit_root) and Granger are computed with statsmodels, so a report with only those runs must cite
+    it too (it used to be cited only for ols/forecast)."""
+    c = login()
+    r = c.post(
+        "/api/datasets",
+        params={"filename": "pul.csv", "title": "Pul massasi va inflyatsiya"},
+        content=make_csv(),
+        headers={"content-type": "application/octet-stream"},
+    )
+    ds = r.json()["id"]
+    adf = c.post(
+        "/api/analysis/runs",
+        json={"dataset_id": ds, "tool": "unit_root", "params": {"columns": ["inflyatsiya"], "time": "yil"}},
+    )
+    assert adf.status_code == 201, adf.text
+    gr = c.post(
+        "/api/analysis/runs",
+        json={
+            "dataset_id": ds,
+            "tool": "granger",
+            "params": {"y": "inflyatsiya", "x": "pul_massasi", "time": "yil", "max_lag": 1},
+        },
+    )
+    assert gr.status_code == 201, gr.text
+    for run_id in (adf.json()["id"], gr.json()["id"]):
+        body = {"title": "Vaqt qatorlari", "sections": [{"kind": "run", "run_id": run_id}]}
+        doc = Document(io.BytesIO(c.post("/api/reports/docx", json=body).content))
+        assert "Seabold, S., & Perktold, J. (2010)" in text_of(doc)
+        body["include_software"] = False
+        doc = Document(io.BytesIO(c.post("/api/reports/docx", json=body).content))
+        assert "Seabold" not in text_of(doc)

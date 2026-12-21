@@ -257,14 +257,22 @@ class _Builder:
         if prov.get("is_sample"):
             self.para(L.SAMPLE, bold=True, color=WARN)
 
+    def model_line(self, metas: list[dict[str, Any]]) -> None:
+        """'Model: ollama / qwen (lokal)': which model wrote an AI text (transparency of the report)."""
+        items = []
+        for meta in metas:
+            model = " / ".join(str(x) for x in (meta.get("provider"), meta.get("model")) if x)
+            if model:
+                where = {"local": "lokal", "cloud": "bulut"}.get(meta.get("locality") or "", "")
+                items.append(model + (f" ({where})" if where else ""))
+        if items:
+            self.para("Model: " + "; ".join(dict.fromkeys(items)), color=MUTED, size=10)
+
     def interpretation(self, b: RunBlock) -> None:
         meta = b.interpretation_meta or {}
         check = meta.get("check")
         self.doc.add_heading(L.AI_TITLE, level=2)
-        model = " / ".join(str(x) for x in (meta.get("provider"), meta.get("model")) if x)
-        if model:
-            where = {"local": "lokal", "cloud": "bulut"}.get(meta.get("locality") or "", "")
-            self.para(f"Model: {model}" + (f" ({where})" if where else ""), color=MUTED, size=10)
+        self.model_line([meta])
         unverified = list((check or {}).get("unverified") or [])
         self.body_text(b.interpretation or "", highlight=unverified)
         if check is None:
@@ -309,6 +317,7 @@ class _Builder:
     def research_block(self, n: int, b: ResearchBlock) -> None:
         self.doc.add_heading(f"{n}. {b.heading}", level=1)
         self.para(L.RESEARCH_LABEL, italic=True, color=MUTED, size=10)
+        self.model_line(b.llm)
         if b.ok:
             self.para(L.RESEARCH_OK, color=MUTED, size=10)
         else:

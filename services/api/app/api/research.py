@@ -3,10 +3,13 @@ recommendations (B10).
 
 Streams are SSE."""
 
-from typing import Annotated, Any
+import asyncio
+import logging
+from collections.abc import Awaitable
+from typing import Annotated, Any, Protocol, TypeVar
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser
@@ -22,7 +25,10 @@ from app.research import methodology, recommendations, topics
 from app.research.methods_kb import METHODS
 from app.search.deps import get_connectors
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/research", tags=["research"])
+T = TypeVar("T")
+DISCONNECT_POLL_SECONDS = 1.0
 ConnectorsDep = Annotated[dict[SourceName, HttpConnector], Depends(get_connectors)]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 SessionDep = Annotated[Session, Depends(get_session)]
@@ -30,6 +36,38 @@ SessionDep = Annotated[Session, Depends(get_session)]
 
 def _err(status: int, detail: str) -> JSONResponse:
     return JSONResponse({"detail": detail}, status_code=status)
+
+
+class _Disconnectable(Protocol):
+    async def is_disconnected(self) -> bool: ...
+
+
+class ClientGone(Exception):
+    """The client closed the connection; the work for it was cancelled."""
+
+
+async def cancel_on_disconnect(
+    request: _Disconnectable, work: Awaitable[T], poll: float = DISCONNECT_POLL_SECONDS
+) -> T:
+    """Await `work`, cancelling it as soon as the client disconnects (raises ClientGone).
+
+    A non-streaming LLM call is not cancelled by the server when the client goes away (e.g. the web proxy
+    gave up after its timeout), so the local model would keep generating for nobody and the next request
+    would queue behind it (Ollama serves one request at a time). Cancelling the task closes the HTTP stream
+    to the provider, which stops the generation."""
+    task = asyncio.ensure_future(work)
+    try:
+        while True:
+            done, _ = await asyncio.wait({task}, timeout=poll)
+            if done:
+                return task.result()
+            if await request.is_disconnected():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+                raise ClientGone()
+    finally:
+        if not task.done():
+            task.cancel()
 
 
 def reject_sensitive(*texts: str | None) -> None:
@@ -70,12 +108,21 @@ def list_methods(user: CurrentUser) -> list[dict[str, Any]]:
 
 @router.post("/methodology", response_model=None)
 async def research_methodology(
-    body: methodology.MethodologyIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+    body: methodology.MethodologyIn,
+    request: Request,
+    user: CurrentUser,
+    db: SessionDep,
+    runtime: RuntimeDep,
 ) -> Any:
-    """Methods from the catalogue, research questions and hypotheses (validated against the dataset)."""
+    """Methods from the catalogue, research questions and hypotheses (validated against the dataset).
+    The LLM call is cancelled when the client disconnects (see `cancel_on_disconnect`)."""
     try:
         ds, sensitive, findings = methodology.prepare(db, user.id, body)
-        return await methodology.suggest(runtime, body.question.strip(), ds, sensitive, findings)
+        work = methodology.suggest(runtime, body.question.strip(), ds, sensitive, findings)
+        return await cancel_on_disconnect(request, work)
+    except ClientGone:
+        log.info("research.methodology: client disconnected, LLM call cancelled")
+        return Response(status_code=499)
     except DatasetError as e:
         return _err(e.status, e.detail)
     except methodology.MethodologyError as e:

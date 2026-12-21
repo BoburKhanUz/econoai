@@ -35,10 +35,18 @@ def context_texts(question: str, sub_questions: list[dict[str, str]], sources: l
     return out
 
 
-def check_part(text: str, allowed: list[int], n_sources: int, contexts: list[str]) -> dict[str, Any]:
-    """`check_review` plus: a marker to a source this part was not given is invalid too."""
-    check = check_review(text, n_sources, contexts)
+def check_part(
+    text: str,
+    allowed: list[int],
+    n_sources: int,
+    contexts: list[str],
+    sources: list[Source] | None = None,
+) -> dict[str, Any]:
+    """`check_review` plus: a marker to a source this part was not given is invalid too, and (with `sources`)
+    so is an author-year citation of a work that is not among the sources this part was given."""
     allowed_set = set(allowed)
+    given = None if sources is None else [s for s in sources if s.n in allowed_set]
+    check = check_review(text, n_sources, contexts, given)
     foreign = [
         m.group(0)
         for m in MARKER.finditer(text)

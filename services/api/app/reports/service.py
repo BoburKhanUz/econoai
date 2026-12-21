@@ -48,6 +48,10 @@ STATSMODELS = Reference(
 )
 
 
+# Analysis tools computed with statsmodels (regression, ARIMA/ETS, ADF, Granger) and with linearmodels.
+STATSMODELS_TOOLS = frozenset({"ols", "forecast", "unit_root", "granger"})
+
+
 class ReportError(Exception):
     def __init__(self, status: int, detail: str):
         super().__init__(detail)
@@ -172,7 +176,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     if wb_ref:
         refs.append(wb_ref)
     tools = {r.tool for r in runs.values()}
-    if spec.include_software and tools & {"ols", "forecast"}:
+    if spec.include_software and tools & STATSMODELS_TOOLS:
         refs.append(STATSMODELS)
     if spec.include_software and "panel" in tools:
         refs.append(linearmodels_reference())
@@ -190,7 +194,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
         if isinstance(s, ReviewSection):
             sources = reviews[i]
             prepared = review_mod.PreparedReview(topic=s.topic, sources=sources, sensitive=False)
-            check = review_mod.check_review(s.text, len(sources), review_mod.context_texts(prepared))
+            check = review_mod.check_review(s.text, len(sources), review_mod.context_texts(prepared), sources)
             local = {src.n: src.reference for src in sources}
             blocks.append(
                 ReviewBlock(
@@ -270,7 +274,7 @@ def _research_block(
     parts = []
     for p in result.get("parts") or []:
         allowed = [n for n in p.get("sources") or [] if n in refs]
-        check = deep_checks.check_part(p["text"], allowed, len(sources), contexts)
+        check = deep_checks.check_part(p["text"], allowed, len(sources), contexts, sources)
         local = {n: refs[n] for n in allowed}
         parts.append(
             ResearchPart(
@@ -285,6 +289,7 @@ def _research_block(
         parts=parts,
         ok=all(p.check["ok"] for p in parts),
         warnings=list(result.get("warnings") or []),
+        llm=[x for x in result.get("llm") or [] if isinstance(x, dict)],
     )
 
 
