@@ -288,7 +288,7 @@ def scenario_economist(c: Client, state: dict) -> None:
          f"N={summary['n_obs']}")
     done = llm_step("AI interpretation in Uzbek streamed", events)
     if done is not None:
-        text = "".join(d.get("text", "") for e, d in events if e == "delta")
+        text = done.get("text") or "".join(d.get("text", "") for e, d in events if e == "delta")
         chk = done["check"]
         info(f"number check: {chk['checked']} numbers, unverified={chk['unverified']}; {' '.join(text.split())[:240]}")
     state["panel_run"] = run["id"]
@@ -403,6 +403,18 @@ def report_check(what: str, chk: dict, text: str = "") -> None:
         show_flagged(what, chk, text)
 
 
+def report_rewrite(what: str, done: dict) -> None:
+    """N-3: whether the first draft failed the check and was rewritten once (the final check decides WARN)."""
+    if not done.get("rewrites"):
+        return
+    first = done.get("first_check") or {}
+    outcome = ("rewrite failed: " + done["rewrite_error"]) if done.get("rewrite_error") else (
+        "rewrite kept" if done.get("rewrite_kept") else "rewrite had more problems; first draft kept")
+    info(f"{what}: first draft failed the check (uncited_paragraphs="
+         f"{len(first.get('paragraphs_without_citation', []))} invalid={first.get('invalid_markers')} "
+         f"unverified_numbers={first.get('numbers', {}).get('unverified')}); rewritten once, {outcome}")
+
+
 def assistant_topics(c: Client, state: dict) -> list[str]:
     """Topic proposals; up to 3 of the OpenAlex works (with DOI) are saved for the recommendations step."""
     events = c.sse("/api/research/topics", {"area": ASSISTANT_AREA, "search_text": ASSISTANT_SEARCH})
@@ -431,8 +443,9 @@ def assistant_topics(c: Client, state: dict) -> list[str]:
         return []
     done = llm_step("topic proposals streamed with [n] citations", events)
     if done is not None:
-        text = "".join(d.get("text", "") for e, d in events if e == "delta")
+        text = done.get("text") or "".join(d.get("text", "") for e, d in events if e == "delta")
         info(f"topics ({done['llm']['model']}): {' '.join(text.split())[:240]}")
+        report_rewrite("topics", done)
         report_check("topics", done["check"], text)
     saved = []
     for src in [x for x in meta["sources"] if x["work"].get("doi")][:3]:
@@ -514,10 +527,11 @@ def assistant_recommendations(c: Client, run_id: int, work_ids: list[str]) -> No
          (meta.get("run") or {}).get("id") == run_id and len(meta.get("sources", [])) == len(work_ids), events[:1])
     done = llm_step("recommendations streamed with [R]/[n] evidence", events)
     if done is not None:
-        text = "".join(d.get("text", "") for e, d in events if e == "delta")
+        text = done.get("text") or "".join(d.get("text", "") for e, d in events if e == "delta")
         chk = done["check"]
         info(f"recommendations ({done['llm']['model']}): uses_result={chk['uses_result']}; "
              f"{' '.join(text.split())[:240]}")
+        report_rewrite("recommendations", done)
         report_check("recommendations", chk, text)
 
 

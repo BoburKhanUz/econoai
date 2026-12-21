@@ -558,9 +558,12 @@ check("recommendations: SSE starts with the run and numbered sources",
       kinds[:1] == ["meta"] and events[0][1]["run"]["id"] == run["id"], kinds)
 if args.expect_llm:
     check("recommendations streamed and checked", kinds[-1] == "done", kinds)
-    rc = events[-1][1]["check"]
+    done = events[-1][1]
+    rc = done["check"]
+    check("recommendations: done carries the checked text and the rewrite count (N-3)",
+          isinstance(done.get("text"), str) and done.get("rewrites") in (0, 1), {k: done.get(k) for k in ("rewrites", "rewrite_kept")})
     print(f"INFO  recommendations check: uses_result={rc['uses_result']} cited={rc['cited']} "
-          f"unverified={rc['numbers']['unverified']} (tiny CI model; quality not judged)")
+          f"unverified={rc['numbers']['unverified']} rewrites={done.get('rewrites')} (tiny CI model; quality not judged)")
 else:
     ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
     check("recommendations, or an Uzbek no-model message", ok, events[-1][:2])
@@ -577,6 +580,10 @@ else:
           kinds)
     if args.expect_llm and meta and meta["sources"]:
         check("topic proposals streamed and checked", kinds[-1] == "done", kinds)
+        if kinds[-1] == "done":
+            done = events[-1][1]
+            check("topics: done carries the checked text and the rewrite count (N-3)",
+                  isinstance(done.get("text"), str) and done.get("rewrites") in (0, 1), {k: done.get(k) for k in ("rewrites", "rewrite_kept")})
 
 
 # Deep research API + worker wiring only (a full run takes many LLM calls; see demo_scenarios.py --deep).
