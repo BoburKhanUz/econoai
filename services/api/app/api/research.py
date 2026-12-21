@@ -129,6 +129,25 @@ async def research_methodology(
         return _err(e.status, e.detail)
 
 
+@router.post("/methodology/stream", response_model=None)
+def research_methodology_stream(
+    body: methodology.MethodologyIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+) -> Any:
+    """The same as POST /methodology, as SSE (what the web UI uses, R-1):
+    meta, stage {stage, attempt}, start, delta, done {<methodology result>, latency_ms} / error.
+    Tokens and keep-alive pings flow while the model writes, so a slow CPU answer is not cut by the web
+    proxy; closing the connection stops the stream and with it the LLM call."""
+    try:
+        ds, sensitive, findings = methodology.prepare(db, user.id, body)
+    except DatasetError as e:
+        return _err(e.status, e.detail)
+    return StreamingResponse(
+        methodology.stream_suggest(runtime, body.question.strip(), ds, sensitive, findings),
+        media_type="text/event-stream",
+        headers=SSE_HEADERS,
+    )
+
+
 @router.post("/hypotheses/test", response_model=None)
 def research_hypothesis_test(body: methodology.HypothesisTestIn, user: CurrentUser, db: SessionDep) -> Any:
     """Run the tool for one hypothesis and give a deterministic verdict on the sign and p-value of x_main."""

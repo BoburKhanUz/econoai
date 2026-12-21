@@ -13,7 +13,7 @@ from app.chat.sse import sse_event
 from app.llm.relay import relay
 from app.llm.router import NoProviderAvailable, Started, plan_route
 from app.llm.runtime import LLMRuntime
-from app.llm.types import ChatChunk, LLMError, LLMProvider, Message
+from app.llm.types import ChatChunk, GenerationParams, LLMError, LLMProvider, Message
 
 # app/llm/http.py maps httpx.ReadTimeout to LLMError(kind="unreachable", detail="ReadTimeout"): the server
 # was reached but sent nothing for llm_read_timeout_seconds — on a single-request local server (Ollama on
@@ -71,6 +71,7 @@ async def stream_text(
     local_only: bool = False,
     what: str = "Javob",
     privacy_reason: str = "So‘rovda maxfiy ma’lumot bor",
+    params: GenerationParams | None = None,
 ) -> AsyncIterator[str]:
     plan = plan_route(
         runtime.providers,
@@ -79,7 +80,7 @@ async def stream_text(
         conversation_local_only=local_only,
         sensitive_detected=sensitive,
     )
-    async for item in relay(plan, messages, runtime):
+    async for item in relay(plan, messages, runtime, params=params):
         if isinstance(item, str):
             yield item
         elif isinstance(item, Started):

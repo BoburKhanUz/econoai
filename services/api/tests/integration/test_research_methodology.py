@@ -149,3 +149,46 @@ def test_invalid_hypothesis_columns_are_422(env):
     }
     r = c.post("/api/research/hypotheses/test", json={**spec, "dataset_id": ds})
     assert r.status_code == 422 and "eksport" in r.json()["detail"]
+
+
+def sse(r) -> list[dict]:
+    """Events of an SSE response body (keep-alive comments skipped)."""
+    out = []
+    for block in r.text.split("\n\n"):
+        lines = [x for x in block.split("\n") if x and not x.startswith(":")]
+        if lines:
+            event = lines[0].removeprefix("event: ")
+            out.append({"event": event, **json.loads(lines[1].removeprefix("data: "))})
+    return out
+
+
+def test_methodology_stream_gives_the_same_result_as_the_json_endpoint(env):
+    llm = FakeProvider("ollama", "local", text=json.dumps(ANSWER, ensure_ascii=False))
+    c = client(llm)
+    ds = dataset(c)
+    q = {"question": "Investitsiya hududlar YHM ini oshiradimi?", "dataset_id": ds}
+    r = c.post("/api/research/methodology/stream", json=q)
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    events = sse(r)
+    assert [e["event"] for e in events[:3]] == ["meta", "stage", "start"] and events[-1]["event"] == "done"
+    assert events[0]["dataset"]["id"] == ds and events[0]["local_only"] is False
+    done = events[-1]
+    plain = c.post("/api/research/methodology", json=q).json()
+    assert {k: v for k, v in done.items() if k not in ("event", "latency_ms")} == plain
+    [h] = done["hypotheses"]
+    assert h["testable"] and h["spec"]["controls"] == ["mehnat"]
+
+
+def test_methodology_stream_errors(env):
+    cloud = FakeProvider("anthropic", "cloud", text=json.dumps(ANSWER))
+    c = client(cloud)
+    ds = dataset(c, confidential=True)
+    q = {"question": "Investitsiya YHM ni oshiradimi?", "dataset_id": ds}
+    events = sse(c.post("/api/research/methodology/stream", json=q))
+    assert events[0]["event"] == "meta" and events[0]["local_only"] is True
+    assert events[-1]["event"] == "error" and events[-1]["code"] == "local_required"
+    assert "lokal" in events[-1]["message"] and cloud.calls == []
+    # someone else's dataset: plain 404 before the stream starts
+    other = client(email="m2@uni.uz")
+    assert other.post("/api/research/methodology/stream", json=q).status_code == 404
+    assert client().post("/api/research/methodology/stream", json={"question": "qisqa"}).status_code == 422
