@@ -6,7 +6,7 @@ import asyncio
 from app.llm.types import Message
 from app.references.review import check_review
 from app.research import recommendations, topics
-from app.research.rewrite import Checked, problem_count, problems, write_checked
+from app.research.rewrite import Checked, problem_count, problems, strip_preamble, write_checked
 from tests.fakes import FakeProvider
 from tests.unit.test_research_llm_errors import collect, runtime
 
@@ -140,3 +140,23 @@ def test_problems_name_the_evidence_kind_and_the_allowed_numbers():
 def test_prompts_carry_the_structure_sentence_example():
     for system in (topics.SYSTEM, recommendations.SYSTEM):
         assert "tuzilishni tavsiflovchi gap" in system and "Noto‘g‘ri" in system
+
+
+def test_the_preamble_seen_on_the_real_model_is_dropped_from_the_rewrite():
+    seen = "Mana, barcha qoidalarga rioya qilingan qayta yozilgan matn:"
+    body = "**Dolzarb Muammolar**\n\nMatn [1]."
+    assert strip_preamble(f"{seen}\n\n{body}") == body
+    assert strip_preamble(f"**{seen}**\nMatn [1].") == "Matn [1]."
+    # an ordinary first line, a heading or a long sentence ending in a colon stays
+    for text in (
+        "Dolzarb muammolar quyidagilar:\n- birinchi [1]",
+        "## 1. Mavzu\nMatn [1].",
+        "Qayta yozilgan " + "uzun " * 40 + "gap:\nMatn [1].",
+        seen,
+    ):
+        assert strip_preamble(text) == text
+
+
+def test_the_rewrite_preamble_is_not_shown_and_not_checked():
+    events, out = run(scripted(BAD, f"Mana, qayta yozilgan matn:\n\n{GOOD}"))
+    assert out.text == GOOD and out.check["ok"] is True and out.rewrite_kept is True

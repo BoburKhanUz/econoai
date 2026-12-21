@@ -8,6 +8,7 @@ stays. Either way the final text and its check go into `done`, so what the user 
 checked, and a text that still fails is shown as failing (never hidden, never relabelled).
 """
 
+import re
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,6 +19,26 @@ from app.llm.types import Message
 from app.research.streaming import TextSink, stream_text
 
 Check = dict[str, Any]
+
+# A first line that only announces the rewrite, seen on the real model despite "Faqat yangi matnni
+# qaytaring": "Mana, barcha qoidalarga rioya qilingan qayta yozilgan matn:". Short, ends with a colon and
+# names the rewrite.
+_PREAMBLE_WORDS = re.compile(r"qayta\s+yozil|tuzatil|yangi\s+matn|rewritten|revised", re.IGNORECASE)
+PREAMBLE_MAX_CHARS = 160
+
+
+def strip_preamble(text: str) -> str:
+    """Drop a leading line that only introduces the rewritten text (it is not part of the answer)."""
+    lines = text.strip().split("\n")
+    first = lines[0].strip().strip("*_ ").strip()
+    if (
+        len(lines) > 1
+        and len(first) <= PREAMBLE_MAX_CHARS
+        and first.endswith(":")
+        and _PREAMBLE_WORDS.search(first)
+    ):
+        return "\n".join(lines[1:]).strip()
+    return text
 
 
 def problem_count(check: Check) -> int:
@@ -130,8 +151,9 @@ async def write_checked(
         out.rewrite_kept = False
         out.rewrite_error = (again.error or {}).get("message")
         return
-    new_check = check(again.text)
-    if again.text.strip() and problem_count(new_check) <= problem_count(out.check):
-        out.text, out.check, out.rewrite_kept = again.text, new_check, True
+    new_text = strip_preamble(again.text)
+    new_check = check(new_text)
+    if new_text.strip() and problem_count(new_check) <= problem_count(out.check):
+        out.text, out.check, out.rewrite_kept = new_text, new_check, True
     else:
         out.rewrite_kept = False
