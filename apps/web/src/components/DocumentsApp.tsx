@@ -11,6 +11,8 @@ import { splitCitations, streamAsk, type AskEvent, type AskSource } from "@/lib/
 
 const t = uz.documents;
 const POLL_MS = 3000;
+/** A document still queued after this long means the worker is probably not taking jobs. */
+const QUEUED_LONG_MS = 2 * 60 * 1000;
 
 function formatSize(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -99,6 +101,8 @@ function AnswerView({ a }: { a: Answer }) {
 export function DocumentsApp() {
   const { user, failed } = useRequireUser();
   const [docs, setDocs] = useState<DocumentInfo[]>([]);
+  /** Time of the last successful list load (to spot documents stuck in the queue). */
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [confidentialUpload, setConfidentialUpload] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,6 +116,7 @@ export function DocumentsApp() {
   const reload = useCallback(async () => {
     try {
       setDocs(await api.documents());
+      setCheckedAt(Date.now());
     } catch (e) {
       setError(e instanceof ApiError ? e.message : uz.chat.loadError);
     }
@@ -122,7 +127,11 @@ export function DocumentsApp() {
     let ignore = false;
     api
       .documents()
-      .then((d) => !ignore && setDocs(d))
+      .then((d) => {
+        if (ignore) return;
+        setDocs(d);
+        setCheckedAt(Date.now());
+      })
       .catch((e) => !ignore && setError(e instanceof ApiError ? e.message : uz.chat.loadError));
     return () => {
       ignore = true;
@@ -280,6 +289,11 @@ export function DocumentsApp() {
                         .join(" · ")}
                     </div>
                     {d.error && <div className="error small">{d.error}</div>}
+                    {d.status === "queued" && checkedAt !== null && checkedAt - Date.parse(d.created_at) > QUEUED_LONG_MS && (
+                      <p className="warning doc-queued-long" role="status" data-testid="doc-queued-long">
+                        {t.queuedLong}
+                      </p>
+                    )}
                   </div>
                   <div className="chat-actions">
                     {!d.confidential && (

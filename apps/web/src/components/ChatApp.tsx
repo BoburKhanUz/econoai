@@ -168,8 +168,13 @@ export function ChatApp() {
         patchLast((m) => ({ ...m, streaming: false, status: "partial", errorMessage: t.stopped }));
       } else {
         const msg = e instanceof ApiError ? e.message : uz.auth.networkError;
-        patchLast((m) => (m.streaming ? { ...m, streaming: false, status: "error", errorMessage: msg } : m));
+        // Text received before the connection broke stays visible, marked as incomplete.
+        patchLast((m) =>
+          m.streaming ? { ...m, streaming: false, status: m.content ? "partial" : "error", errorMessage: msg } : m,
+        );
         setError(msg);
+        // Offer the question again so it can be re-sent with one click.
+        setInput((cur) => cur || content);
       }
     } finally {
       abortRef.current = null;

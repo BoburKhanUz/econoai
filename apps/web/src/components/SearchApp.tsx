@@ -25,15 +25,18 @@ function WorkCard({
   work,
   sources,
   saveState,
+  saveError,
   onSave,
 }: {
   work: Work;
   sources: string[];
   saveState: SaveState;
+  /** Backend reason of the last failed save (Uzbek). */
+  saveError?: string;
   onSave: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const authors = work.authors.slice(0, 4).map((a) => a.name).join(", ") + (work.authors.length > 4 ? " va boshq." : "");
+  const authors = work.authors.slice(0, 4).map((a) => a.name).join(", ") + (work.authors.length > 4 ? ` ${t.etAl}` : "");
   const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
   return (
     <article className="work" data-testid="work">
@@ -95,6 +98,11 @@ function WorkCard({
           </button>
         )}
       </div>
+      {saveState === "failed" && saveError && (
+        <p className="error small" role="alert">
+          {saveError}
+        </p>
+      )}
       {open && work.abstract && <p className="abstract">{work.abstract}</p>}
     </article>
   );
@@ -117,6 +125,7 @@ export function SearchApp() {
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!user) return;
@@ -135,8 +144,9 @@ export function SearchApp() {
     try {
       await api.saveWork(work);
       setSaveStates((s) => ({ ...s, [key]: "saved" }));
-    } catch {
+    } catch (e) {
       setSaveStates((s) => ({ ...s, [key]: "failed" }));
+      setSaveErrors((m) => ({ ...m, [key]: e instanceof ApiError ? e.message : uz.chat.loadError }));
     }
   }
 
@@ -314,6 +324,26 @@ export function SearchApp() {
               </span>
             ))}
           </div>
+          {result && (
+            // Uzbek reasons (stale cache, source not configured) visible without a hover tooltip; the technical
+            // detail of a failed request (HTTP code, exception name) stays in the chip's tooltip.
+            <ul className="source-notes muted small" data-testid="source-notes">
+              {result.sources
+                .filter((s) => s.detail && (s.stale || s.status === "not_configured"))
+                .map((s) => (
+                  <li key={s.source}>
+                    <strong>{t.sourceNames[s.source] ?? s.source}:</strong> {s.detail}
+                  </li>
+                ))}
+              {result.sources
+                .filter((s) => s.status === "ok" && s.total !== null)
+                .map((s) => (
+                  <li key={`${s.source}-total`}>
+                    {t.sourceNames[s.source] ?? s.source}: {t.totalAt(s.total ?? 0)}
+                  </li>
+                ))}
+            </ul>
+          )}
         </section>
 
         {error && (
@@ -336,6 +366,7 @@ export function SearchApp() {
                   work={w.work}
                   sources={w.sources}
                   saveState={saveStates[workKey(w.work)] ?? "idle"}
+                  saveError={saveErrors[workKey(w.work)]}
                   onSave={() => void save(w.work)}
                 />
               ))}

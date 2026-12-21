@@ -1,7 +1,7 @@
 // SSE client for POST /api/documents/ask (answers with numbered [n] sources; not stored on the server).
 
 import { errorFrom } from "@/lib/api";
-import { parseSse } from "@/lib/chatStream";
+import { readSse } from "@/lib/chatStream";
 
 export interface AskSource {
   n: number;
@@ -45,16 +45,7 @@ export async function streamAsk(
     signal,
   });
   if (!res.ok || !res.body) throw await errorFrom(res);
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += value.replace(/\r\n/g, "\n");
-    const parsed = parseSse<AskEvent>(buffer);
-    buffer = parsed.rest;
-    parsed.events.forEach(onEvent);
-  }
+  await readSse<AskEvent>(res.body, onEvent, signal);
 }
 
 /** Split an answer into text and [n] citation markers (only n that exist among the sources). */

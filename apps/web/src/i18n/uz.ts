@@ -21,6 +21,32 @@ export const uz = {
       unknown: "Noma’lum",
     },
     lastSeen: (s: number) => `${s} soniya oldin`,
+    // Structural fallbacks for the technical (English) `detail` of /api/system/status.
+    noHeartbeat: "Worker hali ishga tushmagan (signal yo‘q)",
+    pgvectorMissing: "pgvector kengaytmasi o‘rnatilmagan",
+    databaseError: "Bazaga ulanib bo‘lmadi",
+  },
+  // Errors shared by every page (src/lib/api.ts, SSE readers, the /api proxy).
+  errors: {
+    /** Error response without a JSON `detail` (e.g. an HTML page from a proxy). */
+    http: (status: number) =>
+      status === 413
+        ? "So‘rov yoki fayl juda katta."
+        : status === 504 || status === 524
+          ? "Server javobi kutish vaqti tugadi. Birozdan so‘ng qayta urinib ko‘ring."
+          : status >= 500
+            ? `Serverda xatolik yuz berdi (HTTP ${status}). Birozdan so‘ng qayta urinib ko‘ring.`
+            : `So‘rov bajarilmadi (HTTP ${status}).`,
+    /** The SSE stream ended without its final event (connection lost, server restarted). */
+    streamCut: "Aloqa uzildi: javob oxirigacha kelmadi. Ko‘rsatilgan matn to‘liq emas — qayta urinib ko‘ring.",
+    /** The web proxy could not reach the API. */
+    backendDown: "Backend bilan aloqa yo‘q",
+    /** The proxy waited 300 s for the response headers (slow non-streaming AI endpoint, e.g. a CPU-only model). */
+    backendTimeout:
+      "Server 5 daqiqa ichida javob bermadi (lokal model sekin ishlayotgan bo‘lishi mumkin). Backend ishlayapti — birozdan so‘ng qayta urinib ko‘ring yoki savolni qisqartiring.",
+    /** 422 from Pydantic's own (English) validators: only the field name is kept. */
+    validation: (field: string) =>
+      field ? `Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas: ${field}.` : "Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas.",
   },
   workerCheck: {
     title: "Worker tekshiruvi",
@@ -152,6 +178,7 @@ export const uz = {
     haveAccount: "Hisobingiz bormi?",
     registrationClosed: "Ro‘yxatdan o‘tish yopiq. Hisob olish uchun administratorga murojaat qiling.",
     networkError: "Server bilan aloqa yo‘q. Keyinroq urinib ko‘ring.",
+    sessionExpired: "Seans tugagan. Qaytadan kiring — so‘ng ochiq bo‘lgan sahifangizga qaytasiz.",
   },
   llm: {
     title: "Til modellari",
@@ -264,6 +291,7 @@ export const uz = {
     openAccess: "Ochiq PDF",
     showAbstract: "Annotatsiya",
     noDoi: "DOI yo‘q",
+    etAl: "va boshq.",
     builderTitle: "So‘rov generatori (AI)",
     builderIntro: "Tadqiqot savolingizni o‘zbek tilida yozing — AI asosiy tushunchalarni ajratadi, qidiruv so‘rovlarini esa kod tuzadi.",
     builderPlaceholder: "Masalan: Xorijdan pul o‘tkazmalari O‘zbekistonda uy xo‘jaliklari iste’moliga qanday ta’sir qiladi?",
@@ -295,6 +323,8 @@ export const uz = {
       ready: "Tayyor",
       failed: "Xato",
     } as Record<string, string>,
+    queuedLong:
+      "Hujjat 2 daqiqadan beri navbatda turibdi: fon vazifalari (worker) ishlamayotgan bo‘lishi mumkin. Bosh sahifadagi «Tizim holati»ni tekshiring.",
     pages: (n: number) => `${n} bet`,
     chunks: (n: number) => `${n} parcha`,
     noEmbeddings: "faqat matnli qidiruv",
@@ -380,6 +410,7 @@ export const uz = {
     colOriginal: "Asl sarlavha",
     colType: "Tur",
     colMissing: "Bo‘sh",
+    colInvalid: "Noto‘g‘ri (bo‘sh qilindi)",
     colNote: "Izoh",
     types: { integer: "butun son", numeric: "son", datetime: "sana", text: "matn" } as Record<string, string>,
     preview: (n: number) => `Dastlabki ${n} qator`,
@@ -392,6 +423,11 @@ export const uz = {
     working: "Bajarilmoqda… (lokal modelda bir necha daqiqagacha)",
     planLabel: "AI rejasi",
     planUser: "Tanlangan vosita",
+    planNoTool: "AI mos vosita topmadi",
+    requestUrls: (n: number) => `API so‘rovlari (${n}) — natijani qayta olish uchun`,
+    indicatorNames: "Ko‘rsatkichlar",
+    /** Forecast interval columns: the level comes from the stored result (summary.confidence). */
+    boundWithLevel: (name: string, level: number) => `${name} (${Math.round(level * 100)}%)`,
     corrected: "ustun nomi tuzatildi",
     adjusted: "reja tuzatildi",
     localOnly: "Maxfiy ma’lumot yoki savol — AI faqat lokal modelda.",
@@ -459,6 +495,7 @@ export const uz = {
     obs: (n: number) => `${n} kuzatuv`,
     dropped: (n: number) => `${n} qator bo‘sh qiymat sababli chiqarildi`,
     chartAlt: (tool: string) => `${tool} grafigi`,
+    chartFailed: "Grafikni yuklab bo‘lmadi. Hisoblangan natija quyidagi jadvallarda.",
     interpret: "AI sharhi",
     interpretation: "AI sharhi",
     reinterpret: "Qayta sharhlash",
@@ -484,6 +521,8 @@ export const uz = {
       granger: "Granger testi: x → y",
       granger_reverse: "Teskari yo‘nalish: y → x",
       stationarity: "Qatorlarning statsionarligi (ADF)",
+      diagnostics: "Model diagnostikasi",
+      vif: "Multikollinearlik (VIF)",
     } as Record<string, string>,
     columnNames: {
       column: "Ustun",
@@ -528,6 +567,10 @@ export const uz = {
       df_num: "df (surat)",
       df_denom: "df (maxraj)",
       adf_p_value: "ADF p",
+      test: "Test",
+      vif: "VIF",
+      rmse: "RMSE",
+      mape_pct: "MAPE, %",
     } as Record<string, string>,
     summaryNames: {
       dependent: "Bog‘liq o‘zgaruvchi",
@@ -539,6 +582,7 @@ export const uz = {
       aic: "AIC",
       bic: "BIC",
       durbin_watson: "Durbin-Watson",
+      condition_number: "Shart soni (standartlashtirilgan)",
       strongest_pair: "Eng kuchli bog‘liqlik",
       strongest_r: "r",
       strongest_p: "p",

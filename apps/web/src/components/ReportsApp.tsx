@@ -237,9 +237,14 @@ export function ReportsApp() {
         ctrl.signal,
       );
     } catch (e) {
-      if (!ctrl.signal.aborted) setReview((r) => ({ ...r, error: e instanceof ApiError ? e.message : t.loadError }));
+      // Only the current request may update the state (an older, replaced one is aborted silently).
+      if (abort.current === ctrl)
+        setReview((r) => ({
+          ...r,
+          error: ctrl.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : t.loadError,
+        }));
     } finally {
-      setReview((r) => ({ ...r, running: false }));
+      if (abort.current === ctrl) setReview((r) => ({ ...r, running: false }));
     }
   }
 
