@@ -9,7 +9,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.datasets.parsing import ColumnInfo, DatasetParseError, Parsed, parse_table
+from app.datasets.parsing import ColumnInfo, DatasetParseError, Parsed, parse_table, to_long
 from app.db.models import Dataset
 from app.llm.privacy import detect_sensitive
 
@@ -39,7 +39,10 @@ def _sensitive_scan(frame: pd.DataFrame, columns: list[ColumnInfo]) -> list:
             continue
         values = frame[c.name].dropna().head(5000)
         if c.type in ("integer", "numeric"):
-            values = values.map(lambda v: str(int(v)) if float(v).is_integer() else str(v))
+            # Identifiers (JSHSHIR, card, account, phone) are whole numbers. Fractional values are not
+            # scanned: str(17.5241796514054) has a 13-digit tail that looked like a JSHSHIR, which made
+            # every full-precision World Bank import "confidential" (sticky, local-only AI).
+            values = values[values.map(lambda v: float(v).is_integer())].map(lambda v: str(int(v)))
         # " ; " cannot be part of any detector pattern, so a match never spans two cells
         # (space-joined years "2001 2002 2003 2004" looked like a card number).
         chunk = " ; ".join(str(v) for v in values)[:budget]
@@ -110,6 +113,7 @@ def store_upload(
     title: str = "",
     sheet: str | None = None,
     confidential: bool = False,
+    long_format: bool = False,
 ) -> Dataset:
     settings = get_settings()
     if len(data) > settings.upload_max_mb * 1024 * 1024:
@@ -119,6 +123,8 @@ def store_upload(
         raise DatasetError(415, "Faqat CSV yoki XLSX fayllar qabul qilinadi.")
     try:
         parsed = parse_table(data, filename, sheet=sheet or None)
+        if long_format:
+            parsed = to_long(parsed)
     except DatasetParseError as e:
         raise DatasetError(422, e.message) from e
     return save_frame(
@@ -133,10 +139,10 @@ def store_upload(
     )
 
 
-def load_frame(ds: Dataset) -> pd.DataFrame:
+def load_frame(ds: Dataset, nrows: int | None = None) -> pd.DataFrame:
     types = {c["name"]: c["type"] for c in ds.columns}
     dtypes = {n: "string" for n, t in types.items() if t == "text"}
-    frame = pd.read_csv(ds.data_path, dtype=dtypes, keep_default_na=True)
+    frame = pd.read_csv(ds.data_path, dtype=dtypes, keep_default_na=True, nrows=nrows)
     for n, t in types.items():
         if t == "datetime":
             frame[n] = pd.to_datetime(frame[n], errors="coerce")
@@ -171,7 +177,7 @@ def dataset_out(ds: Dataset) -> dict[str, Any]:
 
 
 def preview(ds: Dataset, n: int = PREVIEW_ROWS) -> list[list[Any]]:
-    head = load_frame(ds).head(n)
+    head = load_frame(ds, nrows=n)  # not the whole file: GET /datasets/{id} calls this every time
     rows = []
     for rec in head.itertuples(index=False):
         out = []
