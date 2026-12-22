@@ -57,6 +57,9 @@
      Sabab (haqiqiy model, 2026-12-22): «investitsiyalar YaIMga qanday ta’sir qiladi?» savolida reja
      y va x ni almashtirib qo‘ygan, sharh esa teskari regressiyani «investitsiya YaIMni oshiradi» deb yozgan.
      Metama’lumoti yo‘q ustunga yorliq o‘ylab topilmaydi.
+     Sharh va tavsiyalarga hisoblangan regressiya yo‘nalishi ham beriladi (y — …, x — …): reja savoldagi
+     yo‘nalishdan farq qilsa, matn hisobga zid yozilmasin. O‘lchov va cheklov (teskari savolni lokal model
+     baribir «YaIM = y» deb rejalashtiradi): `docs/audit/logs/2026-12-22-siat-column-labels-probe/`.
    - Davr: yillik — butun son `Yil`. Choraklik va oylik — matn `Davr` (`2024-Q1`, `2024-01`).
      Bu ko‘rinish vaqt tartibida saralanadi. Turli davriylikdagi ko‘rsatkichlar birlashtirilmaydi (422).
    - Bir nechta ko‘rsatkich (ko‘pi bilan 5) SOATO kodi va davr bo‘yicha birlashtiriladi. Biri faqat

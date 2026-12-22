@@ -1,0 +1,7 @@
+{"label": "before-2c2650d", "question": "inv->grp", "i": 1, "tool": null, "y": null, "x": null, "correct": false}
+{"label": "before-2c2650d", "question": "inv->grp", "i": 2, "tool": "panel", "y": "siat_1326", "x": "siat_1299", "correct": false}
+{"label": "before-2c2650d", "question": "inv->grp", "i": 3, "tool": "panel", "y": "siat_1326", "x": "siat_1299", "correct": false}
+{"label": "before-2c2650d", "question": "grp->inv", "i": 1, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": false}
+{"label": "before-2c2650d", "question": "grp->inv", "i": 2, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": false}
+{"label": "before-2c2650d", "question": "grp->inv", "i": 3, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": false}
+SUMMARY before-2c2650d: 0/6 plans with the intended y/x
