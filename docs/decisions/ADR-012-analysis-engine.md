@@ -31,6 +31,9 @@
    - Hausman testi klassik formula bilan, oddiy kovariatsiyalarda hisoblanadi.
    - Hausman uchun nashr qilingan etalon bilan solishtirish hali qilinmagan.
 4. **Prognoz:** ARIMA (kichik AIC to‘ri, p+q ≤ 3, d ∈ {0,1}) va ETS (damped trend).
+   - d AIC bilan emas, ADF va KPSS testlari bilan tanlanadi (B-04, 2026-12-22): d = 0 faqat ikkala test ham
+     statsionarlikni ko‘rsatsa, aks holda d = 1; AIC faqat shu d dagi (p, q) orasida solishtiriladi
+     (turli d dagi AIC solishtirib bo‘lmaydi — boshqa qatorning likelihood’i).
    - Oxirgi kuzatuvlarda (holdout) naive bazaviy model bilan solishtiriladi; natija har doim ko‘rsatiladi (Spike 3 topilmasi).
    - Ishonch oralig‘i statsmodels’dan olinadi.
 5. **Golden testlar** endi bevosita EconoAI vositalari orqali ishlaydi va CI backend job’ida:

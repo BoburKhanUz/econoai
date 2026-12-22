@@ -128,6 +128,13 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
      Joriy narxlardagi ko‘rsatkichlar uchun bu tavsiya etiladi.
    - *Prognoz:* qiymat va yil ustunini tanlang. Dastur ARIMA va ETS modellarini oxirgi kuzatuvlarda
      solishtiradi va 95% ishonch oralig‘i bilan grafik chizadi.
+     ARIMA da farqlash tartibi d (0 yoki 1) birlik ildiz testlari bilan tanlanadi: ADF (H0: birlik ildiz) va
+     KPSS (H0: statsionar), ikkalasi ham konstanta bilan, 5% darajada. d = 0 faqat ikkala test ham qatorni
+     statsionar deb ko‘rsatsa tanlanadi; testlar zid bo‘lsa yoki aniq xulosa bermasa — ehtiyotkor tanlov
+     d = 1. Qator 10 kuzatuvdan qisqa bo‘lsa, testlar o‘tkazilmaydi va d = 1. So‘ng AIC faqat shu d dagi
+     (p, q) modellar orasida solishtiriladi. Yakuniy model ARIMA bo‘lsa, natijada «ARIMA farqlash tartibi
+     (d)», «d tanlash asosi» va ikkala testning statistikasi, p-qiymati va 5% kritik qiymati jadvali chiqadi.
+     KPSS p-qiymati statsmodels jadvalida 0.01–0.1 oralig‘i bilan chegaralangan.
    - *Statsionarlik testi (ADF):* tekshiriladigan qatorlarni va yil ustunini tanlang. Dastur (statsmodels)
      Dickey–Fuller testini darajada va birinchi farqda hisoblaydi. Natijada p-qiymat, MacKinnon kritik
      qiymatlari va integratsiya tartibi (I(0), I(1) yoki «aniqlanmadi») chiqadi. Lag soni sukut bo‘yicha AIC
