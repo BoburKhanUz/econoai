@@ -6,7 +6,8 @@ contact address in `mailto` — set CROSSREF_MAILTO to an institutional address 
 
 from typing import Any
 
-from app.connectors.base import HttpConnector, clean_text
+from app.connectors.base import HttpConnector
+from app.connectors.text import clean_text
 from app.connectors.types import Author, Provenance, SearchQuery, Work, normalize_doi
 
 SELECT = "DOI,title,author,issued,container-title,abstract,is-referenced-by-count,URL,type"

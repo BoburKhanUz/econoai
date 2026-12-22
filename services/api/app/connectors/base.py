@@ -1,10 +1,8 @@
 """HTTP plumbing shared by connectors: client, polite pacing, error mapping."""
 
 import asyncio
-import re
 import time
 from datetime import UTC, datetime
-from html import unescape
 from typing import Any
 
 import httpx
@@ -171,12 +169,3 @@ def _retry_after(raw: str | None) -> float | None:
         return float(raw)
     except ValueError:
         return None
-
-
-def clean_text(raw: str | None) -> str | None:
-    """Strip JATS/HTML tags (Crossref abstracts) and collapse whitespace."""
-    if not raw:
-        return None
-    text = re.sub(r"<[^>]+>", " ", raw)
-    text = re.sub(r"\s+", " ", unescape(text)).strip()
-    return text or None
