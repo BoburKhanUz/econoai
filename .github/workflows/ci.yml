@@ -155,8 +155,15 @@ jobs:
           done
           exit 1
       - run: docker compose --profile ollama up -d --build --wait --wait-timeout 300
-      - name: Pull the CI model into the Ollama container
-        run: docker compose exec -T ollama ollama pull "$CI_OLLAMA_MODEL"
+      # Retried: a download cut short fails with "digest mismatch, file must be downloaded again"
+      # (seen on 2026-12-22 at 391/397 MB); as the message says, the next attempt downloads it again.
+      - name: Pull the CI model into the Ollama container (retried)
+        run: |
+          for i in 1 2 3; do
+            docker compose exec -T ollama ollama pull "$CI_OLLAMA_MODEL" && exit 0
+            echo "model pull failed (attempt $i), retrying in $((i * 15))s"; sleep $((i * 15))
+          done
+          exit 1
       - run: python3 scripts/smoke_test.py --timeout 120 --parse-timeout 900 --expect-llm
       # Browser e2e (Playwright, ADR-017) against the same running stack: no request mocking.
       - uses: actions/setup-node@v5
