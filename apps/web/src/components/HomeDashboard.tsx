@@ -58,7 +58,8 @@ const MODULES: { id: "a" | "b"; letter: string; title: string; desc: string; too
   },
 ];
 
-/** Public home: module overview and system status. The session is optional here (no redirect). */
+/** Public home: module overview and system status. The session is optional here (no redirect); the LLM panel
+ * and the worker check are shown only after login. */
 export function HomeDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [userLoading, setUserLoading] = useState(true);
@@ -156,10 +157,13 @@ export function HomeDashboard() {
           </div>
           <div className="system-grid">
             <StatusPanel />
-            <div className="system-side">
-              <LlmStatusPanel />
-              <WorkerCheck />
-            </div>
+            {/* LLM status and the worker check need a session (QA-1); anonymous visitors see component states only. */}
+            {user && (
+              <div className="system-side">
+                <LlmStatusPanel />
+                <WorkerCheck />
+              </div>
+            )}
           </div>
         </section>
         <footer className="site-footer">{uz.footer}</footer>
