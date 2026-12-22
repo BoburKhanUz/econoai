@@ -1,0 +1,292 @@
+// UX-1 «kam harakat — maksimal natija»: remembered dataset, run card scroll, «Hisobotga qo'shish», example chips,
+// Ctrl+Enter and the topic → methodology hand-over. No test here waits for the local model:
+// - Ctrl+Enter tests only check that the submit request STARTS; `route.abort()` stops it before the server, so no
+//   LLM work is started and no response (real or fake) is shown as a result.
+// - The topic → methodology test needs a finished topic proposal, which only the LLM writes. Its SSE response is
+//   a test fixture (`route.fulfill`, marked «NAMUNA»), confined to this file — it is never part of the app.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import type { Page, Request } from "@playwright/test";
+
+import { uz } from "../src/i18n/uz";
+import { appCli } from "./env";
+import { expect, test } from "./fixtures";
+
+const t = uz.analysis;
+const r = uz.research;
+const PANEL_XLSX = path.resolve(__dirname, "../../../demo/data/hududlar_panel_2010_2025.xlsx");
+const REPUBLIC_XLSX = path.resolve(__dirname, "../../../demo/data/respublika_2010_2025.xlsx");
+const LAST_DATASET_KEY = "econoai.analysis.lastDataset";
+const REPORT_KEY = "econoai.report.v1";
+
+type Listed = { id: string; title: string; rows: number };
+
+let created: string[] = [];
+
+test.afterEach(async ({ page }) => {
+  // Datasets made by a test are deleted with their runs (also when the test failed half-way).
+  for (const id of created) {
+    const res = await page.request.delete(`/api/datasets/${id}`);
+    expect([204, 404]).toContain(res.status());
+  }
+  created = [];
+});
+
+const listDatasets = async (page: Page) => (await (await page.request.get("/api/datasets")).json()) as Listed[];
+
+/** Uploads through the UI; the new id comes from the API list (the browser does not keep the upload response). */
+async function uploadInUi(page: Page, file: string): Promise<Listed> {
+  const before = new Set((await listDatasets(page)).map((d) => d.id));
+  const uploaded = page.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname === "/api/datasets");
+  await page.getByTestId("dataset-upload").setInputFiles(file);
+  expect((await uploaded).status()).toBe(201);
+  let fresh: Listed | undefined;
+  await expect.poll(async () => (fresh = (await listDatasets(page)).find((d) => !before.has(d.id)))).toBeDefined();
+  created.push(fresh!.id);
+  await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(fresh!.title);
+  return fresh!;
+}
+
+/** Uploads through the API (no UI needed) and returns the dataset id. */
+async function uploadViaApi(page: Page, file: string): Promise<string> {
+  const res = await page.request.post(`/api/datasets?filename=${encodeURIComponent(path.basename(file))}&confidential=false`, {
+    data: readFileSync(file),
+    headers: { "content-type": "application/octet-stream" },
+  });
+  expect(res.status()).toBe(201);
+  const id = ((await res.json()) as { id: string }).id;
+  created.push(id);
+  return id;
+}
+
+/** Starts watching for a POST to `pathname` and aborts it before it reaches the server (no LLM work). */
+async function abortPost(page: Page, pathname: string): Promise<() => Promise<Request>> {
+  await page.route(
+    (url) => url.pathname === pathname,
+    (route) => (route.request().method() === "POST" ? route.abort() : route.fallback()),
+  );
+  const seen = page.waitForRequest((req) => req.method() === "POST" && new URL(req.url()).pathname === pathname, { timeout: 10_000 });
+  return () => seen;
+}
+
+/** Records POSTs to `pathname`, to assert that a chip click or plain Enter sent nothing. */
+function countPosts(page: Page, pathname: string): () => number {
+  let n = 0;
+  page.on("request", (req) => {
+    if (req.method() === "POST" && new URL(req.url()).pathname === pathname) n += 1;
+  });
+  return () => n;
+}
+
+test("tahlil: oxirgi ochilgan to‘plam qayta ochiladi, World Bank bloki yig‘iladi", async ({ page }) => {
+  await page.goto("/analysis");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
+  if ((await listDatasets(page)).length === 0) {
+    // No dataset yet: the World Bank import starts open.
+    await expect(page.getByTestId("wb-details")).toHaveAttribute("open", "");
+  }
+  const panel = await uploadInUi(page, PANEL_XLSX);
+  const republic = await uploadInUi(page, REPUBLIC_XLSX);
+  expect(await page.evaluate((k) => localStorage.getItem(k), LAST_DATASET_KEY)).toBe(republic.id);
+
+  // Reload: the last opened dataset is open again without any click; the World Bank block is closed.
+  await page.reload();
+  await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(republic.title);
+  await expect(page.getByTestId("wb-details")).not.toHaveAttribute("open", "");
+
+  // Open the other one, reload: it is remembered instead.
+  await page.getByTestId("dataset").filter({ hasText: panel.title }).getByTestId("dataset-open").click();
+  await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(panel.title);
+  await page.reload();
+  await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(panel.title);
+
+  // A ?dataset= link wins over the remembered dataset.
+  await page.goto(`/analysis?dataset=${republic.id}`);
+  await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(republic.title);
+
+  // Deleting the remembered dataset clears the key.
+  page.once("dialog", (d) => void d.accept());
+  await page.getByTestId("dataset").filter({ hasText: republic.title }).getByRole("button", { name: t.delete, exact: true }).click();
+  await expect(page.getByTestId("dataset").filter({ hasText: republic.title })).toHaveCount(0);
+  expect(await page.evaluate((k) => localStorage.getItem(k), LAST_DATASET_KEY)).toBeNull();
+});
+
+test("tahlil: yangi natija kartasi ko‘rinadi, «Hisobotga qo‘shish» → /reports (takrorlanmaydi)", async ({ page }) => {
+  await page.goto("/analysis");
+  const ds = await uploadInUi(page, REPUBLIC_XLSX);
+
+  // Start from the top of the page; Playwright scrolls the run button only just into view.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByTestId("tool-select").selectOption("describe");
+  await page.getByTestId("run-tool").click();
+  const run = page.getByTestId("run").first();
+  await expect(run).toBeVisible({ timeout: 60_000 });
+  // The new card was scrolled to the top of the viewport (its CSS scroll-margin-top is 80px), not left below
+  // the manual form.
+  await expect
+    .poll(async () => run.evaluate((el) => Math.round(el.getBoundingClientRect().top)), { timeout: 5_000 })
+    .toBeLessThanOrEqual(81);
+  await expect(run).toBeInViewport();
+
+  const runs = (await (await page.request.get(`/api/analysis/runs?dataset_id=${ds.id}`)).json()) as { id: number }[];
+  expect(runs).toHaveLength(1);
+  const runId = runs[0].id;
+
+  await run.getByTestId("add-to-report").click();
+  await expect(run.getByTestId("report-added")).toContainText(t.addedToReport);
+  await expect(run.getByTestId("add-to-report")).toHaveCount(0);
+  // After a reload the card knows the run is already in the report (no second copy can be added).
+  await page.reload();
+  const again = page.getByTestId("run").first();
+  await expect(again.getByTestId("report-added")).toContainText(t.alreadyInReport);
+  await expect(again.getByTestId("add-to-report")).toHaveCount(0);
+
+  await again.getByTestId("report-link").click();
+  await expect(page).toHaveURL(/\/reports$/);
+  const sections = page.getByTestId("sections").locator("li");
+  await expect(sections).toHaveCount(1);
+  await expect(sections.first().locator(".badge")).toHaveText(uz.reports.kind.run);
+  await expect(sections.first()).toContainText(`#${runId}`);
+  const stored = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), REPORT_KEY);
+  expect(stored.sections.filter((s: { kind: string; run_id: number }) => s.kind === "run" && s.run_id === runId)).toHaveLength(1);
+});
+
+test("tahlil: namuna savollar maydonni to‘ldiradi (yubormaydi), Enter — yangi qator, Ctrl+Enter — yuboradi", async ({ page }) => {
+  await page.goto("/analysis");
+  await uploadInUi(page, REPUBLIC_XLSX);
+  const posts = countPosts(page, "/api/analysis/ask");
+  const chips = page.getByTestId("analysis-examples").getByRole("button");
+  await expect(chips).toHaveCount(3);
+  const first = (await chips.first().textContent()) ?? "";
+  await chips.first().click();
+  const input = page.getByTestId("analysis-ask-input");
+  await expect(input).toHaveValue(first);
+  await expect(input).toBeFocused();
+  await expect(page.getByText(uz.forms.submitHint).first()).toBeVisible();
+
+  await input.press("End");
+  await input.press("Enter");
+  await expect(input).toHaveValue(`${first}\n`);
+  expect(posts()).toBe(0);
+
+  const sent = await abortPost(page, "/api/analysis/ask");
+  await input.press("Control+Enter");
+  const req = await sent();
+  expect(req.postDataJSON()).toMatchObject({ question: first });
+});
+
+test("tadqiqot: namunalar va Ctrl+Enter (mavzu, metodologiya, chuqur tadqiqot)", async ({ page }) => {
+  const cases = [
+    { hash: "mavzu", chips: "topic-examples", input: "topic-area", examples: r.topics.examples, post: "/api/research/topics" },
+    { hash: "metodologiya", chips: "method-examples", input: "method-question", examples: r.methodology.examples, post: "/api/research/methodology/stream" },
+    { hash: "chuqur", chips: "deep-examples", input: "deep-question", examples: r.deep.examples, post: "/api/research/deep" },
+  ];
+  for (const c of cases) {
+    await page.goto(`/research#${c.hash}`);
+    const posts = countPosts(page, c.post);
+    const chips = page.getByTestId(c.chips).getByRole("button");
+    await expect(chips).toHaveCount(c.examples.length);
+    await chips.nth(1).click();
+    const input = page.getByTestId(c.input);
+    await expect(input).toHaveValue(c.examples[1]);
+    await expect(input).toBeFocused();
+    expect(posts(), `${c.hash}: a chip click sends nothing`).toBe(0);
+
+    const sent = await abortPost(page, c.post);
+    await input.press("Control+Enter");
+    const req = await sent();
+    expect(JSON.stringify(req.postDataJSON())).toContain(c.examples[1]);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});
+
+test("tavsiyalar: eng yangi tahlil natijasi oldindan tanlanadi; Ctrl+Enter yuboradi", async ({ page }) => {
+  const id = await uploadViaApi(page, REPUBLIC_XLSX);
+  const make = async () => {
+    const res = await page.request.post("/api/analysis/runs", { data: { dataset_id: id, tool: "describe", params: {} } });
+    expect(res.status()).toBeLessThan(300);
+    return ((await res.json()) as { id: number }).id;
+  };
+  await make();
+  const newest = await make();
+
+  await page.goto("/research#tavsiyalar");
+  await expect(page.getByTestId("rec-run")).toHaveValue(String(newest));
+  const sent = await abortPost(page, "/api/research/recommendations");
+  await page.getByTestId("rec-question").fill("Investitsiyani qanday oshirish mumkin?");
+  await page.getByTestId("rec-question").press("Control+Enter");
+  const req = await sent();
+  expect(req.postDataJSON()).toMatchObject({ run_id: newest });
+});
+
+test("mavzu → metodologiya: taklif qilingan mavzu bir bosishda savol maydoniga o‘tadi (SSE — test namunasi)", async ({ page }) => {
+  // NAMUNA (test fixture, not a real result): a finished topic proposal in the shape research/topics.py streams.
+  const titles = ["Namuna mavzu: kichik biznes krediti va bandlik", "Namuna mavzu: raqamli to‘lovlar va iste’mol"];
+  const text = `## Dolzarb muammolar\nNamuna matn.\n\n## 1. ${titles[0]}\nNamuna xatboshi.\n\n## 2. **${titles[1]}**\nNamuna xatboshi.`;
+  const done = {
+    text,
+    check: {
+      sources: 0,
+      cited: [],
+      uncited_sources: [],
+      invalid_markers: [],
+      paragraphs_without_citation: [],
+      numbers: { checked: 0, verified: [], unverified: [] },
+      no_citations: true,
+      ok: false,
+    },
+    llm: { provider: null, model: null, locality: null },
+    latency_ms: 1,
+    first_check: null,
+    rewrites: 0,
+    rewrite_kept: null,
+    rewrite_error: null,
+  };
+  await page.route(
+    (url) => url.pathname === "/api/research/topics",
+    (route) =>
+      route.fulfill({ status: 200, contentType: "text/event-stream", body: `event: done\ndata: ${JSON.stringify(done)}\n\n` }),
+  );
+
+  await page.goto("/research#mavzu");
+  await page.getByTestId("topic-area").fill("Namuna yo‘nalish");
+  await page.getByTestId("topic-run").click();
+  const next = page.getByTestId("topic-next");
+  await expect(next.getByTestId("topic-to-methodology")).toHaveCount(2);
+  await next.getByRole("button", { name: r.topics.toMethodologyLabel(titles[1]) }).click();
+
+  await expect(page).toHaveURL(/#metodologiya$/);
+  await expect(page.getByRole("tab", { name: r.tabs.methodology, exact: true })).toHaveAttribute("aria-selected", "true");
+  const question = page.getByTestId("method-question");
+  await expect(question).toHaveValue(titles[1]);
+  await expect(question).toBeFocused();
+  await expect(page.getByTestId("method-run")).toBeEnabled();
+});
+
+test("bosh sahifa: ichki bosqich qatori yo‘q; .env maslahatlari faqat administratorga", async ({ page, browser, baseURL }) => {
+  await page.goto("/");
+  await expect(page.getByText("5-bosqich")).toHaveCount(0);
+  const panel = page.locator('[data-testid^="llm-"]');
+  await expect(panel.first()).toBeVisible();
+  const configRows = page.locator('[data-testid^="llm-"][data-state="not_configured"], [data-testid^="llm-"][data-state="disabled"]');
+  for (const row of await configRows.all()) await expect(row).not.toContainText("LLM_");
+
+  // The same rows for an administrator carry the .env hint (only if this stack has such a provider).
+  const n = await configRows.count();
+  test.skip(n === 0, "no provider is «not configured» or «disabled» in this stack");
+  const admin = { email: `e2e-admin-ux-${Date.now()}@example.invalid`, password: `Ux-${Date.now()}-parol` };
+  appCli(["create-user", "--email", admin.email, "--name", "E2E Admin UX", "--admin", "--password-stdin"], `${admin.password}\n`);
+  const ctx = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  try {
+    expect((await ctx.request.post("/api/auth/login", { data: admin })).status()).toBe(200);
+    const adminPage = await ctx.newPage();
+    await adminPage.goto("/");
+    const adminRows = adminPage.locator('[data-testid^="llm-"][data-state="not_configured"], [data-testid^="llm-"][data-state="disabled"]');
+    await expect(adminRows).toHaveCount(n);
+    await expect(adminRows.first()).toContainText("LLM_");
+  } finally {
+    await ctx.close();
+    appCli(["delete-user", "--email", admin.email]);
+  }
+});

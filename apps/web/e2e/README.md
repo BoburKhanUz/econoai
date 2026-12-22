@@ -2,6 +2,9 @@
 
 Haqiqiy ishlab turgan stekka qarshi (`docker compose`: web :3000 → api → postgres, worker, Ollama).
 **So‘rovlar soxtalashtirilmaydi** (`page.route` yo‘q) — CLAUDE.md qoida 6. Qaror: `docs/decisions/ADR-017-playwright-browser-e2e.md`.
+Yagona istisno — `15-ux-fewer-steps` (pastda): LLM ni ishga tushirmaslik uchun u Ctrl+Enter so‘rovini serverga
+yetmasdan `route.abort()` bilan to‘xtatadi (natija ko‘rsatilmaydi), «mavzu → metodologiya» testida esa tugagan
+mavzu taklifi faqat shu fayl ichidagi **NAMUNA** SSE javobi (`route.fulfill`) — ilova kodida soxta javob yo‘q.
 
 ## Ishga tushirish
 
@@ -39,6 +42,8 @@ tadqiqotni o‘chiradi.
 | `11-documents-qa-llm` | PDF yuklash (Docling, worker), hujjat bo‘yicha savol: javob kartasi, manbalar, tekshiruv natijasi (R-6: soxta [n] belgilari matnda va ogohlantirishda bir xil; faqat tuzilma, sifat emas). Faqat `E2E_EXPECT_LLM=1` da | ha |
 | `12-documents` | noto‘g‘ri fayllar (matn, eski `.doc`, bo‘sh) o‘zbekcha rad etiladi; test ichida yaratilgan DOCX yuklanadi, worker tahlili «Tayyor» (yoki «Xato» sababi bilan — test yiqiladi), parchalar soni API bilan bir xil, «Maxfiy» belgisi, o‘chirish (QA-4) | yo‘q |
 | `13-reports` | kutubxona (ikki haqiqiy nashr, API orqali saqlanadi): APA va GOST matni server formatlagani bilan bir xil; DOI shakli (noto‘g‘ri DOI — o‘zbekcha xato, bor DOI — «kutubxonada bor»); hisobot quruvchisi qayta yuklashda saqlanadi; DOCX yuklab olinadi (fayl nomi, `PK` zip, sarlavha, bo‘lim matni, adabiyotlar ro‘yxati va DOI lar); manbani o‘chirish (QA-4) | yo‘q |
+| `14-home-siat` | bosh sahifa «Tizim holati»: kirmagan foydalanuvchiga kirish taklifi, kirganga to‘liq matn; SIAT demo fayli — manba, litsenziya havolasi va «Manba» varag‘i | yo‘q |
+| `15-ux-fewer-steps` | UX-1: oxirgi to‘plam qayta ochiladi (`?dataset=` ustun, o‘chirilganda kalit tozalanadi), World Bank bloki yig‘iladi; yangi natija kartasiga aylantirish, «Hisobotga qo‘shish» → `/reports` (takrorlanmaydi); namuna chiplari maydonni to‘ldiradi (yubormaydi); Enter — yangi qator, Ctrl+Enter — so‘rov boshlanadi (`route.abort`); tavsiyalarda eng yangi natija tanlangan; mavzu → metodologiya (NAMUNA SSE); bosh sahifada ichki bosqich qatori yo‘q, `.env` maslahati faqat administratorga | yo‘q |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 
