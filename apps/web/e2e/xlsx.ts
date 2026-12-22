@@ -14,7 +14,7 @@ function crc32(buf: Buffer): number {
 }
 
 /** Minimal zip archive with stored (uncompressed) entries. */
-function zip(files: Record<string, string>): Buffer {
+export function zip(files: Record<string, string>): Buffer {
   const parts: Buffer[] = [];
   const central: Buffer[] = [];
   let offset = 0;

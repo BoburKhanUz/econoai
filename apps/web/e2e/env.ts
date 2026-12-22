@@ -17,6 +17,14 @@ export const BACKEND = {
   wrongPassword: "Email yoki parol noto‘g‘ri.",
   /** Cleaning report line of a long-format upload (services/api/app/datasets/parsing.py `to_long`). */
   longFormatReport: "Keng jadval uzun formatga o‘tkazildi",
+  /** Refused document uploads (services/api/app/documents/service.py). */
+  documentUnsupported: "Faqat PDF va Word (.docx) fayllar qabul qilinadi.",
+  documentLegacyDoc: "Eski Word formati (.doc) qabul qilinmaydi. Faylni Word da .docx yoki PDF qilib saqlang.",
+  documentEmpty: "Fayl bo‘sh.",
+  /** services/api/app/references/service.py `save_doi` */
+  invalidDoi: "DOI noto‘g‘ri. Masalan: 10.1016/j.worlddev.2010.10.006",
+  /** Reference list heading of the DOCX report (services/api/app/reports/labels.py `REFERENCES`). */
+  reportReferences: "Foydalanilgan adabiyotlar",
 };
 
 /** Runs `python -m app.cli ...` in the api container, like scripts/smoke_test.py does. */

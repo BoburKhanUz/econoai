@@ -37,6 +37,8 @@ tadqiqotni o‘chiradi.
 | `09-session` | seans tugaganda himoyalangan so‘rov `/login?next=...&expired=1` ga yo‘naltiradi, «Seans tugagan» xabari, qayta kirgach o‘sha sahifaga qaytish (tashqi manbaga so‘rov ketmaydi) | yo‘q |
 | `10-long-format` | SIAT ko‘rinishidagi keng XLSX (yillar ustunlarda; test ichida yaratiladi): katakchasiz — keng jadval, «Uzun formatga o‘tkazish» bilan — `Hudud`/`Yil`/`Qiymat`, qatorlar soni va ko‘rinish (D-03) | yo‘q |
 | `11-documents-qa-llm` | PDF yuklash (Docling, worker), hujjat bo‘yicha savol: javob kartasi, manbalar, tekshiruv natijasi (R-6: soxta [n] belgilari matnda va ogohlantirishda bir xil; faqat tuzilma, sifat emas). Faqat `E2E_EXPECT_LLM=1` da | ha |
+| `12-documents` | noto‘g‘ri fayllar (matn, eski `.doc`, bo‘sh) o‘zbekcha rad etiladi; test ichida yaratilgan DOCX yuklanadi, worker tahlili «Tayyor» (yoki «Xato» sababi bilan — test yiqiladi), parchalar soni API bilan bir xil, «Maxfiy» belgisi, o‘chirish (QA-4) | yo‘q |
+| `13-reports` | kutubxona (ikki haqiqiy nashr, API orqali saqlanadi): APA va GOST matni server formatlagani bilan bir xil; DOI shakli (noto‘g‘ri DOI — o‘zbekcha xato, bor DOI — «kutubxonada bor»); hisobot quruvchisi qayta yuklashda saqlanadi; DOCX yuklab olinadi (fayl nomi, `PK` zip, sarlavha, bo‘lim matni, adabiyotlar ro‘yxati va DOI lar); manbani o‘chirish (QA-4) | yo‘q |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 
