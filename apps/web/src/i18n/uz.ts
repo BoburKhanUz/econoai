@@ -66,6 +66,11 @@ export const uz = {
     timeout: "Worker 15 soniya ichida javob bermadi",
   },
   footer: "5-bosqich: tadqiqot yordamchisi — mavzu, metodologiya va gipoteza, dalilga asoslangan tavsiyalar, chuqur tadqiqot.",
+  /** UX-1: shared helpers of multi-line forms (Ctrl/⌘+Enter, example chips). */
+  forms: {
+    submitHint: "Ctrl+Enter (Mac: ⌘+Enter) — yuborish",
+    examplesLabel: "Namunalar — bosing, matn maydonga qo‘yiladi",
+  },
   nav: {
     login: "Kirish",
     register: "Ro‘yxatdan o‘tish",
@@ -376,6 +381,7 @@ export const uz = {
     notPersisted: "Savol-javob saqlanmaydi (MVP).",
     fulltextOnly: "Faqat matnli qidiruv ishlatildi.",
     disclaimer: "AI javoblari xato bo‘lishi mumkin. [n] havolalar orqali hujjatdagi asl matnni tekshiring.",
+    examples: ["Hujjatda qaysi ekonometrik usullar qo‘llangan?", "Asosiy xulosalar va tavsiyalarni qisqacha bayon qiling."],
   },
   analysis: {
     title: "Ma’lumot tahlili",
@@ -534,6 +540,16 @@ export const uz = {
     verified: (n: number) => `Sharhdagi ${n} ta raqamning barchasi hisob natijasi bilan tasdiqlandi.`,
     aiDisclaimer: "AI sharhi xato bo‘lishi mumkin; raqamlarni yuqoridagi jadvaldan tekshiring.",
     deleteRun: "O‘chirish",
+    addToReport: "Hisobotga qo‘shish",
+    addedToReport: "Hisobotga qo‘shildi",
+    alreadyInReport: "Bu natija hisobotda bor",
+    openReport: "Hisobotni ochish →",
+    /** Example questions of the AI assistant, built from the open dataset's numeric columns. */
+    examples: {
+      describe: (cols: string) => `${cols} bo‘yicha tavsifiy statistikani hisoblang`,
+      forecast: (col: string) => `${col} uchun keyingi 5 yilga prognoz bering`,
+      correlation: (a: string, b: string) => `${a} va ${b} o‘rtasidagi korrelyatsiyani hisoblang`,
+    },
     tableNames: {
       numeric: "Sonli ustunlar",
       categorical: "Matnli ustunlar",
@@ -675,6 +691,16 @@ export const uz = {
       area: "Tadqiqot yo‘nalishi",
       areaPlaceholder: "Masalan: O‘zbekistonda xorijdan pul o‘tkazmalarining uy xo‘jaliklari iste’moliga ta’siri",
       areaNeed: "Yo‘nalishni kamida 3 belgida yozing.",
+      examples: [
+        "O‘zbekistonda kichik biznesni kreditlashning bandlikka ta’siri",
+        "Hududlarda to‘g‘ridan-to‘g‘ri xorijiy investitsiyalar va iqtisodiy o‘sish",
+        "Raqamli to‘lovlarning uy xo‘jaliklari iste’moliga ta’siri",
+      ],
+      /** UX-1: hand a proposed topic («## 1. Mavzu nomi» heading) over to the methodology tab. */
+      nextTitle: "Keyingi qadam: mavzu bo‘yicha metodologiya",
+      nextIntro: "Mavzu «Metodologiya va gipoteza» bo‘limidagi savol maydoniga qo‘yiladi — tahrirlab, so‘ng yuborasiz.",
+      toMethodology: "Metodologiya tuzish →",
+      toMethodologyLabel: (title: string) => `«${title}» mavzusi uchun metodologiya tuzish`,
       yearFrom: "Yildan (ixtiyoriy)",
       yearFromHint: "bo‘sh — so‘nggi 10 yil",
       yearInvalid: (max: number) => `Yil 1950 dan ${max} gacha bo‘lishi kerak.`,
@@ -795,6 +821,11 @@ export const uz = {
       questionPlaceholder:
         "Masalan: Pul o‘tkazmalari va ishsizlik hududlar bo‘yicha uy xo‘jaliklari daromadiga qanday ta’sir qiladi?",
       questionNeed: "Savolni kamida 10 belgida yozing.",
+      examples: [
+        "Investitsiyalar hududlar bo‘yicha yalpi hududiy mahsulot o‘sishiga qanday ta’sir qiladi?",
+        "Inflyatsiya va real ish haqi o‘rtasida qanday bog‘liqlik bor?",
+        "Pul o‘tkazmalari uy xo‘jaliklari iste’molini qanchalik oshiradi?",
+      ],
       dataset: "Ma’lumotlar to‘plami (ixtiyoriy)",
       noDataset: "— tanlanmagan (gipotezalar tekshirilmaydi) —",
       noDatasets: "Ma’lumotlar to‘plami yo‘q. Gipotezani tekshirish uchun avval «Ma’lumot tahlili» sahifasida yuklang.",
@@ -865,6 +896,10 @@ export const uz = {
       questionPlaceholder:
         "Masalan: Markaziy Osiyo mamlakatlarida xorijdan pul o‘tkazmalari uy xo‘jaliklari iste’moli va kambag‘allikka qanday ta’sir qiladi?",
       questionNeed: "Savolni kamida 10 belgida yozing.",
+      examples: [
+        "Markaziy Osiyoda energiya narxlari islohoti inflyatsiya va kambag‘allikka qanday ta’sir qiladi?",
+        "Raqamli iqtisodiyot rivojlanishi kichik biznes samaradorligiga qanday ta’sir qiladi?",
+      ],
       counter: (n: number, max: number) => `${n} / ${max}`,
       backgroundNote:
         "Tadqiqot fonda bajariladi: lokal modelda bir necha daqiqadan o‘nlab daqiqagacha davom etishi mumkin. Sahifani yopsangiz ham ish to‘xtamaydi — natijani «Mening tadqiqotlarim» ro‘yxatidan ochasiz.",
