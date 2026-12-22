@@ -1,6 +1,6 @@
 # `src/lib` unit testlari
 
-Brauzer yordamchilari (`readSse`, `errorFrom`, `safeNext`, `plainMath`) uchun kichik testlar: stek, tarmoq va soxta backend
+Brauzer yordamchilari (`readSse`, `errorFrom`, `safeNext`/`loginUrl` — `loginRedirect.test.ts`, ochiq yo‘naltirishdan himoya, `plainMath`) uchun kichik testlar: stek, tarmoq va soxta backend
 javoblari yo‘q — faqat funksiyalarning o‘zi. Yangi dependency talab qilinmaydi (Node ≥ 22.7, `node:test`).
 
 ```bash

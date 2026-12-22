@@ -8,7 +8,16 @@ import { AiMark, Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import { IconAlert, IconChat, IconLock, IconPlus, IconSend, IconSparkle } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
-import { api, ApiError, type ChatMessage, type Conversation, type LlmStatus, type User } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  currentPath,
+  loginUrl,
+  type ChatMessage,
+  type Conversation,
+  type LlmStatus,
+  type User,
+} from "@/lib/api";
 import { streamChat, type ChatEvent } from "@/lib/chatStream";
 import { plainMath } from "@/lib/plainMath";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
@@ -81,7 +90,7 @@ export function ChatApp() {
     let ignore = false;
     loadInitial().then((r) => {
       if (ignore) return;
-      if (r === "unauthorized") router.replace("/login");
+      if (r === "unauthorized") router.replace(loginUrl(currentPath()));
       else if (r === "error") setLoadFailed(true);
       else {
         setUser(r.user);
