@@ -35,12 +35,17 @@ test.describe("bosh sahifa: tizim holati", () => {
 const DEMO_XLSX = path.join(__dirname, "../../../demo/data/respublika_2010_2025.xlsx");
 
 test("SIAT demo fayli: manba, litsenziya havolasi va «Manba» varag‘i ko‘rsatiladi", async ({ page }) => {
+  type Listed = { id: string; title: string };
+  const listIds = async () => ((await (await page.request.get("/api/datasets")).json()) as Listed[]).map((d) => d.id);
+  const before = new Set(await listIds());
   await page.goto("/analysis");
   const uploaded = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/datasets");
   await page.getByTestId("dataset-upload").setInputFiles(DEMO_XLSX);
-  const res = await uploaded;
-  expect(res.status()).toBe(201);
-  const id = ((await res.json()) as { id: string }).id;
+  expect((await uploaded).status()).toBe(201);
+  // The response body is not read here: the page re-renders and the browser may already have dropped it.
+  const fresh = (await listIds()).filter((i) => !before.has(i));
+  expect(fresh, "exactly one new dataset after the upload").toHaveLength(1);
+  const id = fresh[0];
   try {
     const prov = page.getByTestId("dataset-detail").getByTestId("provenance");
     await expect(prov).toHaveAttribute("data-source", "siat");
