@@ -374,6 +374,9 @@ export const uz = {
     upload: "CSV/XLSX yuklash",
     uploading: "Yuklanmoqda…",
     confidentialUpload: "Maxfiy ma’lumot (AI sharhi faqat lokal modelda)",
+    longFormat: "Uzun formatga o‘tkazish (yillar ustunlarda)",
+    longFormatHint:
+      "SIAT/stat.uz jadvallari uchun: yillar ustunlarda, ko‘rsatkich yoki hududlar qatorlarda bo‘lsa, faylni tanlashdan oldin belgilang — har qator «obyekt, Yil, Qiymat» ko‘rinishiga o‘tkaziladi (qiymatlar o‘zgarmaydi).",
     empty: "Hali ma’lumotlar to‘plami yo‘q.",
     select: "Tanlash",
     selected: "Tanlangan",

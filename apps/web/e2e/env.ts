@@ -15,6 +15,8 @@ export const EXPECT_LLM = process.env.E2E_EXPECT_LLM === "1";
 /** Backend messages that are not UI strings (src/i18n/uz.ts); the same texts scripts/smoke_test.py checks. */
 export const BACKEND = {
   wrongPassword: "Email yoki parol noto‘g‘ri.",
+  /** Cleaning report line of a long-format upload (services/api/app/datasets/parsing.py `to_long`). */
+  longFormatReport: "Keng jadval uzun formatga o‘tkazildi",
 };
 
 /** Runs `python -m app.cli ...` in the api container, like scripts/smoke_test.py does. */

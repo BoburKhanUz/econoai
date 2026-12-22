@@ -513,8 +513,10 @@ export const api = {
   datasets: () => request<DatasetInfo[]>("/api/datasets"),
   dataset: (id: string) => request<DatasetInfo>(`/api/datasets/${id}`),
   /** The CSV/XLSX file is sent as the raw request body (no multipart). */
-  uploadDataset: (file: File, confidential: boolean) => {
+  /** `longFormat` (D-03): a years-as-columns table (SIAT export) is stored as one row per object and year. */
+  uploadDataset: (file: File, confidential: boolean, longFormat = false) => {
     const q = new URLSearchParams({ filename: file.name, confidential: String(confidential) });
+    if (longFormat) q.set("long_format", "true");
     return request<DatasetInfo>(`/api/datasets?${q}`, {
       method: "POST",
       body: file,
