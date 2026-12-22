@@ -36,6 +36,7 @@ tadqiqotni o‘chiradi.
 | `08-admin` | oddiy foydalanuvchiga «Boshqaruv» menyusi yo‘q va `/admin` rad etiladi; administrator foydalanuvchini faolsizlantiradi (seansi tugaydi, kira olmaydi), qayta faollashtiradi va rolini almashtiradi | yo‘q |
 | `09-session` | seans tugaganda himoyalangan so‘rov `/login?next=...` ga yo‘naltiradi, «Seans tugagan» xabari, qayta kirgach o‘sha sahifaga qaytish (tashqi manbaga so‘rov ketmaydi) | yo‘q |
 | `10-long-format` | SIAT ko‘rinishidagi keng XLSX (yillar ustunlarda; test ichida yaratiladi): katakchasiz — keng jadval, «Uzun formatga o‘tkazish» bilan — `Hudud`/`Yil`/`Qiymat`, qatorlar soni va ko‘rinish (D-03) | yo‘q |
+| `11-documents-qa-llm` | PDF yuklash (Docling, worker), hujjat bo‘yicha savol: javob kartasi, manbalar, tekshiruv natijasi (R-6: soxta [n] belgilari matnda va ogohlantirishda bir xil; faqat tuzilma, sifat emas). Faqat `E2E_EXPECT_LLM=1` da | ha |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 
