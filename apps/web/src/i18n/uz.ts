@@ -191,6 +191,7 @@ export const uz = {
     registrationClosed: "Ro‘yxatdan o‘tish yopiq. Hisob olish uchun administratorga murojaat qiling.",
     networkError: "Server bilan aloqa yo‘q. Keyinroq urinib ko‘ring.",
     sessionExpired: "Seans tugagan. Qaytadan kiring — so‘ng ochiq bo‘lgan sahifangizga qaytasiz.",
+    loginRequired: "Bu sahifani ochish uchun avval kiring — so‘ng shu sahifaga qaytasiz.",
   },
   llm: {
     title: "Til modellari",
