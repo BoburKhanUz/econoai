@@ -25,6 +25,8 @@ tadqiqotni o‘chiradi.
 | `E2E_COMPOSE_DIR` | `docker-compose.yml` va `.env` turgan papka (sukut: repozitoriy ildizi) |
 | `E2E_EXPECT_LLM=1` | lokal model javob berishi shart (CI). Bo‘lmasa, o‘zbekcha «javob olinmadi» holati ham qabul qilinadi |
 | `E2E_CHROMIUM_EXECUTABLE` | boshqa Chromium binari (faqat berilganda ishlatiladi) |
+| `E2E_APP_CLI` | `app.cli` uchun boshqa buyruq (compose’siz lokal backend uchun, masalan `uv run --directory <repo>/services/api python -m app.cli`; `DATABASE_URL` meros qilinadi). Berilmasa — `docker compose exec -T api python -m app.cli` (CI) |
+| `E2E_SIAT_LIVE=0` | `16-siat-import` ni o‘tkazib yuborish (stekdan `api.siat.stat.uz` ga chiqish bo‘lmasa). Sukut — ishga tushadi |
 
 ## Testlar
 | Fayl | Nima tekshiriladi | LLM |
@@ -44,6 +46,7 @@ tadqiqotni o‘chiradi.
 | `13-reports` | kutubxona (ikki haqiqiy nashr, API orqali saqlanadi): APA va GOST matni server formatlagani bilan bir xil; DOI shakli (noto‘g‘ri DOI — o‘zbekcha xato, bor DOI — «kutubxonada bor»); hisobot quruvchisi qayta yuklashda saqlanadi; DOCX yuklab olinadi (fayl nomi, `PK` zip, sarlavha, bo‘lim matni, adabiyotlar ro‘yxati va DOI lar); manbani o‘chirish (QA-4) | yo‘q |
 | `14-home-siat` | bosh sahifa «Tizim holati»: kirmagan foydalanuvchiga kirish taklifi, kirganga to‘liq matn; SIAT demo fayli — manba, litsenziya havolasi va «Manba» varag‘i | yo‘q |
 | `15-ux-fewer-steps` | UX-1: oxirgi to‘plam qayta ochiladi (`?dataset=` ustun, o‘chirilganda kalit tozalanadi), World Bank bloki yig‘iladi; yangi natija kartasiga aylantirish, «Hisobotga qo‘shish» → `/reports` (takrorlanmaydi); namuna chiplari maydonni to‘ldiradi (yubormaydi); Enter — yangi qator, Ctrl+Enter — so‘rov boshlanadi (`route.abort`); tavsiyalarda eng yangi natija tanlangan; mavzu → metodologiya (NAMUNA SSE); bosh sahifada ichki bosqich qatori yo‘q, `.env` maslahati faqat administratorga | yo‘q |
+| `16-siat-import` | SIAT bloki (ADR-019) **haqiqiy backend va haqiqiy SIAT portali** bilan (soxtalashtirish yo‘q): blok ochiq va World Bank’dan yuqorida; «aholi» qidiruvi → 246 belgilanadi (yorliqda 14 hudud) → yillar 2015–2020 → import: so‘rov tanasi (sukutlar yuborilmaydi), yangi to‘plam tanlanadi va eslab qolinadi, 84 qator, «SIAT (stat.uz)» belgisi, manba (CC BY 4.0, siat.stat.uz, API so‘rovi havolasi, «varaq» matni yo‘q). Tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; yillik + choraklik → ogohlantirish va tugma o‘chadi; teskari yillar — xato; blok yopilgani eslab qolinadi. Tarmoq kerak (`E2E_SIAT_LIVE=0` — o‘tkazib yuborish) | yo‘q |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 
