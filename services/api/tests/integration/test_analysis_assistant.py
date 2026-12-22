@@ -86,7 +86,8 @@ def by_kind(events):
 def result_json(messages) -> dict:
     """What the interpreting LLM was given: the computed result (JSON after the marker)."""
     user = messages[-1].content
-    return json.loads(user.split("Hisoblangan natija (JSON):\n", 1)[1])
+    # the JSON is followed by optional blocks (regression direction, column meanings)
+    return json.JSONDecoder().raw_decode(user.split("Hisoblangan natija (JSON):\n", 1)[1])[0]
 
 
 def planner_then(interpretation):
