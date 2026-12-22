@@ -21,10 +21,10 @@ import {
   IconSearch,
 } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
-import { api, ApiError, type User } from "@/lib/api";
+import { api, ApiError, currentPath, loginUrl, type User } from "@/lib/api";
 import { getHash, getServerHash, setHash, subscribeHash } from "@/lib/hash";
 
-/** Loads the current user; redirects to /login when the session is missing. */
+/** Loads the current user; without a session goes to /login?next=<this page> and comes back after logging in. */
 export function useRequireUser(): { user: User | null; failed: boolean } {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
@@ -36,7 +36,7 @@ export function useRequireUser(): { user: User | null; failed: boolean } {
       .then((u) => !ignore && setUser(u))
       .catch((e) => {
         if (ignore) return;
-        if (e instanceof ApiError && e.status === 401) router.replace("/login");
+        if (e instanceof ApiError && e.status === 401) router.replace(loginUrl(currentPath()));
         else setFailed(true);
       });
     return () => {
