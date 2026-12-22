@@ -252,10 +252,45 @@ class _Builder:
                 details.append(f"{L.RETRIEVED}: {str(prov['retrieved_at'])[:10]}")
             for line in details:
                 self.para(line, color=MUTED, size=10)
+        elif prov.get("source") == "siat":
+            self.siat_source(p, b, prov)
         elif b.dataset_filename:
             p.add_run(L.UPLOAD.format(filename=b.dataset_filename) + ".")
         if prov.get("is_sample"):
             self.para(L.SAMPLE, bold=True, color=WARN)
+
+    def siat_source(self, p, b: RunBlock, prov: dict[str, Any]) -> None:
+        """CC BY 4.0 attribution: creator, title, URL, licence + link, retrieval date and changes made."""
+        p.add_run(
+            L.SIAT.format(
+                publisher=prov.get("publisher", ""),
+                title=prov.get("title", ""),
+                url=prov.get("url", ""),
+                license=prov.get("license", ""),
+                license_url=prov.get("license_url", ""),
+            )
+        )
+        if b.citation:
+            p.add_run(f" {b.citation}")
+        p.add_run(".")
+        details = [
+            L.SIAT_DECLARED.format(sheet=prov.get("declared_in", "Manba"), filename=b.dataset_filename or "—")
+        ]
+        indicators = prov.get("indicators") or {}
+        if indicators:
+            details.append(
+                f"{L.INDICATORS}: " + "; ".join(f"{k} — {v}" if v else k for k, v in indicators.items())
+            )
+        if prov.get("pages"):
+            details.append(f"{L.SIAT_PAGES}: " + ", ".join(prov["pages"]))
+        if prov.get("retrieved_at"):
+            details.append(f"{L.RETRIEVED}: {str(prov['retrieved_at'])[:10]}")
+        changes = L.CHANGES + (L.CHANGES_LONG if prov.get("long_format") else "") + "."
+        if prov.get("prepared_note"):
+            changes += " " + L.PREPARED_NOTE.format(note=prov["prepared_note"]) + "."
+        details.append(changes)
+        for line in details:
+            self.para(line, color=MUTED, size=10)
 
     def model_line(self, metas: list[dict[str, Any]]) -> None:
         """'Model: ollama / qwen (lokal)': which model wrote an AI text (transparency of the report)."""

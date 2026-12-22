@@ -266,3 +266,91 @@ def test_time_series_tests_cite_statsmodels(env):
         body["include_software"] = False
         doc = Document(io.BytesIO(c.post("/api/reports/docx", json=body).content))
         assert "Seabold" not in text_of(doc)
+
+
+def siat_workbook() -> bytes:
+    """Synthetic table (rule 6) in a workbook that declares SIAT / CC BY 4.0 in a «Manba» sheet (R-5)."""
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Respublika"
+    ws.append(["yil", "pul_massasi", "inflyatsiya"])
+    for line in make_csv().decode().splitlines()[1:]:
+        y, m, i = line.split(",")
+        ws.append([int(y), float(m), float(i)])
+    ms = wb.create_sheet("Manba")
+    for row in [
+        ("Maydon", "Qiymat"),
+        ("Manba", "O‘zbekiston Respublikasi Statistika agentligi, SIAT portali (https://siat.stat.uz)"),
+        ("Litsenziya", "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"),
+        ("Yuklab olingan sana", "2026-12-19"),
+        ("inflyatsiya: nomi", "Sinov ko‘rsatkichi"),
+        ("inflyatsiya: kodi", "9.99.99.0001"),
+        ("inflyatsiya: sahifa", "https://siat.stat.uz/data/1/"),
+    ]:
+        ms.append(list(row))
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def test_siat_dataset_is_cited_with_cc_by_attribution(env):
+    """R-5: a report on a dataset whose file declares SIAT lists SIAT (title, URL, CC BY 4.0, changes) in the
+    source line and in the reference list; a plain upload in the same report keeps its old source line."""
+    c = login()
+    r = c.post(
+        "/api/datasets",
+        params={"filename": "respublika.xlsx", "title": "Respublika"},
+        content=siat_workbook(),
+        headers={"content-type": "application/octet-stream"},
+    )
+    assert r.status_code == 201, r.text
+    ds = r.json()
+    assert ds["source"] == "upload" and ds["provenance"]["source"] == "siat"
+    assert ds["provenance"]["license"] == "CC BY 4.0" and ds["provenance"]["long_format"] is False
+    assert ds["report"][0].startswith("Manba: O‘zbekiston Respublikasi Statistika agentligi, SIAT portali")
+    plain = c.post(
+        "/api/datasets",
+        params={"filename": "pul.csv", "title": "Pul"},
+        content=make_csv(),
+        headers={"content-type": "application/octet-stream"},
+    ).json()
+    assert plain["provenance"] is None
+    runs = []
+    for d in (ds["id"], plain["id"]):
+        run = c.post("/api/analysis/runs", json={"dataset_id": d, "tool": "describe", "params": {}})
+        assert run.status_code == 201, run.text
+        runs.append(run.json()["id"])
+    sections = [{"kind": "run", "run_id": x, "include_interpretation": False} for x in runs]
+
+    doc = Document(
+        io.BytesIO(c.post("/api/reports/docx", json={"title": "SIAT", "sections": sections}).content)
+    )
+    body = text_of(doc)
+    assert (
+        "SIAT portali (https://siat.stat.uz); litsenziya: CC BY 4.0 "
+        "(https://creativecommons.org/licenses/by/4.0/) "
+        "(O‘zbekiston Respublikasi Statistika agentligi, 2026)."
+    ) in body
+    assert "Manba yuklangan fayldagi «Manba» varag‘ida ko‘rsatilgan (fayl: respublika.xlsx)" in body
+    assert "Ko‘rsatkichlar: 9.99.99.0001 — Sinov ko‘rsatkichi" in body
+    assert "O‘zgartirishlar: EconoAI faylni o‘qib tozalagan" in body
+    assert "Foydalanuvchi yuklagan fayl: pul.csv." in body  # the plain upload is unchanged
+    idx = [p.text for p in doc.paragraphs].index("Foydalanilgan adabiyotlar")
+    refs = [p.text for p in doc.paragraphs[idx + 1 :] if p.text]
+    assert refs == [
+        "O‘zbekiston Respublikasi Statistika agentligi. (2026). SIAT portali [Data set]. "
+        "Retrieved December 19, 2026, from https://siat.stat.uz"
+    ]
+
+    gost = {"title": "SIAT", "style": "gost", "sections": sections}
+    doc = Document(io.BytesIO(c.post("/api/reports/docx", json=gost).content))
+    idx = [p.text for p in doc.paragraphs].index("Foydalanilgan adabiyotlar")
+    refs = [p.text for p in doc.paragraphs[idx + 1 :] if p.text]
+    assert refs == [
+        "1. SIAT portali : [Data set] / O‘zbekiston Respublikasi Statistika agentligi. – Toshkent : "
+        "O‘zbekiston Respublikasi Statistika agentligi, 2026. – URL: https://siat.stat.uz "
+        "(murojaat sanasi: 19.12.2026)."
+    ]
+    assert "(https://creativecommons.org/licenses/by/4.0/) [1]." in text_of(doc)

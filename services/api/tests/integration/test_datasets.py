@@ -78,6 +78,7 @@ def test_xlsx_upload_with_sheet(env):
     r = upload(login("u1@uni.uz"), data=buf.getvalue(), filename="f.xlsx", sheet="Data")
     assert r.status_code == 201, r.text
     assert r.json()["sheet"] == "Data" and r.json()["rows"] == 10
+    assert r.json()["provenance"] is None  # no «Manba» declaration: an ordinary user upload
 
 
 @pytest.mark.parametrize(
@@ -147,3 +148,26 @@ def test_owner_only_patch_and_delete(env):
     assert r.json()["title"] == "Hududlar 2022–2023" and r.json()["confidential_reason"] == "user"
     assert a.delete(f"/api/datasets/{d['id']}").status_code == 204
     assert list((env / "datasets").glob("*")) == []
+
+
+def test_siat_declared_wide_workbook_keeps_provenance_in_long_format(env):
+    """R-5: «Manba» sheet declares SIAT / CC BY 4.0; the long-format conversion is recorded as a change."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Jadval"
+    ws.append(["Hudud", 2020, 2021, 2022])
+    ws.append(["Andijon", 1.5, 2.5, 3.5])
+    ws.append(["Buxoro", 4.5, 5.5, 6.5])
+    ms = wb.create_sheet("Manba")
+    ms.append(["Manba", "O‘zbekiston Respublikasi Statistika agentligi, SIAT portali (https://siat.stat.uz)"])
+    ms.append(["Litsenziya", "CC BY 4.0"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    r = upload(login("u1@uni.uz"), data=buf.getvalue(), filename="siat.xlsx", long_format="true")
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert d["rows"] == 6 and d["sheet"] == "Jadval"
+    prov = d["provenance"]
+    assert prov["source"] == "siat" and prov["long_format"] is True and "retrieved_at" not in prov
+    assert prov["license_url"] == "https://creativecommons.org/licenses/by/4.0/"
+    assert d["report"][0].startswith("Manba:") and "CC BY 4.0" in d["report"][0]

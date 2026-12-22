@@ -238,7 +238,8 @@ class Dataset(Base):
         JSONB
     )  # name, original, type, missing, invalid, note
     report: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
-    # Provenance of imported data (source, retrieved_at, request_url, is_sample); null for user uploads.
+    # Provenance of imported data (source, retrieved_at, request_url, is_sample). Null for user uploads,
+    # except a workbook that declares SIAT (CC BY 4.0) in a «Manba» sheet (app/datasets/declared_source.py).
     provenance: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     confidential: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     confidential_reason: Mapped[str | None] = mapped_column(String(32))  # user | sensitive_data
