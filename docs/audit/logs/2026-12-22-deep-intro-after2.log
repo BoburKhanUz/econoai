@@ -1,0 +1,12 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+[04:15:13] 2026-12-20-stage6-deep-rep2-0a rep 1: 173s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:17:23] 2026-12-20-stage6-deep-rep3-0a rep 1: 130s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:18:35] 2026-12-20-stage6-deep-rep2-0a rep 2: 71s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:19:41] 2026-12-20-stage6-deep-rep3-0a rep 2: 66s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:20:42] 2026-12-20-stage6-deep-rep2-0a rep 3: 61s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:22:14] 2026-12-20-stage6-deep-rep3-0a rep 3: 93s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:23:28] 2026-12-20-stage6-deep-rep2-0a rep 4: 74s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:25:56] 2026-12-20-stage6-deep-rep3-0a rep 4: 148s first_ok=False uncited=1 rounds=1 final_ok=True error=None
+[04:27:15] 2026-12-20-stage6-deep-rep2-0a rep 5: 79s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+[04:28:21] 2026-12-20-stage6-deep-rep3-0a rep 5: 66s first_ok=True uncited=0 rounds=0 final_ok=True error=None
+EXIT=0
