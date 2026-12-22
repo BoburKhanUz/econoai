@@ -193,11 +193,17 @@ WORLDBANK = "World Bank, World Development Indicators ({license})"
 SIAT = "{publisher}, {title} ({url}); litsenziya: {license} ({license_url})"
 SIAT_DECLARED = "Manba yuklangan fayldagi «{sheet}» varag‘ida ko‘rsatilgan (fayl: {filename})"
 SIAT_PAGES = "Ko‘rsatkich sahifalari"
+SIAT_API = "Ma’lumot SIAT portali e’lon qilgan ochiq JSON fayllardan EconoAI orqali olingan"
 CHANGES = (
     "O‘zgartirishlar: EconoAI faylni o‘qib tozalagan (zarur bo‘lsa sarlavha va izoh qatorlarini olib "
     "tashlagan, son formatlari va ustun turlarini aniqlagan) va CSV ko‘rinishida saqlagan"
 )
 CHANGES_LONG = "; yillar ustunlardan uzun formatga (obyekt × yil) o‘tkazilgan"
+CHANGES_API = (
+    "O‘zgartirishlar: EconoAI SIAT JSON faylidan tanlangan qatorlar (respublika, viloyatlar yoki "
+    "tasniflagich bandlari) va davrni ajratib, jadvalni uzun formatga (obyekt × davr) o‘tkazgan va CSV "
+    "ko‘rinishida saqlagan; qiymatlar o‘zgartirilmagan"
+)
 PREPARED_NOTE = "Fayl tayyorlovchisi izohi: «{note}»"
 INDICATORS = "Ko‘rsatkichlar"
 COUNTRIES = "Mamlakatlar"

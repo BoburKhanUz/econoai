@@ -273,9 +273,16 @@ class _Builder:
         if b.citation:
             p.add_run(f" {b.citation}")
         p.add_run(".")
-        details = [
-            L.SIAT_DECLARED.format(sheet=prov.get("declared_in", "Manba"), filename=b.dataset_filename or "—")
-        ]
+        # Imported by the SIAT connector (ADR-019), not declared in an uploaded file's «Manba» sheet.
+        api = prov.get("via") == "siat_api"
+        if api:
+            details = [L.SIAT_API]
+        else:
+            details = [
+                L.SIAT_DECLARED.format(
+                    sheet=prov.get("declared_in", "Manba"), filename=b.dataset_filename or "—"
+                )
+            ]
         indicators = prov.get("indicators") or {}
         if indicators:
             details.append(
@@ -285,7 +292,10 @@ class _Builder:
             details.append(f"{L.SIAT_PAGES}: " + ", ".join(prov["pages"]))
         if prov.get("retrieved_at"):
             details.append(f"{L.RETRIEVED}: {str(prov['retrieved_at'])[:10]}")
-        changes = L.CHANGES + (L.CHANGES_LONG if prov.get("long_format") else "") + "."
+        if api:
+            changes = L.CHANGES_API + "."
+        else:
+            changes = L.CHANGES + (L.CHANGES_LONG if prov.get("long_format") else "") + "."
         if prov.get("prepared_note"):
             changes += " " + L.PREPARED_NOTE.format(note=prov["prepared_note"]) + "."
         details.append(changes)
