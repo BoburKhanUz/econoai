@@ -2412,6 +2412,64 @@ button.example .icon {
   background: var(--surface-2);
   scrollbar-width: thin;
 }
+/* Narrow screens: the tab row scrolls sideways; a fade with an arrow marks the side that hides more tabs. */
+.tabs-scroller {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0; /* not a scroll container itself: without this a grid/flex parent widens it to all tabs */
+}
+.tabs-scroller > .tabs {
+  min-width: 0;
+}
+.tabs-more {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 40px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.tabs-more-start {
+  left: 1px;
+  border-radius: 11px 0 0 11px;
+  background: linear-gradient(to right, var(--surface-2) 45%, transparent);
+}
+.tabs-more-end {
+  right: 1px;
+  border-radius: 0 11px 11px 0;
+  background: linear-gradient(to left, var(--surface-2) 45%, transparent);
+}
+/* a chevron pointing to the hidden tabs */
+.tabs-more::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid var(--text-2);
+  border-right: 2px solid var(--text-2);
+}
+.tabs-more-start::after {
+  left: 10px;
+  transform: translateY(-50%) rotate(-135deg);
+}
+.tabs-more-end::after {
+  right: 10px;
+  transform: translateY(-50%) rotate(45deg);
+}
+.tabs-scroller[data-more-start] .tabs-more-start,
+.tabs-scroller[data-more-end] .tabs-more-end {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs-more {
+    transition: none;
+  }
+}
+
 .tab,
 button.tab {
   flex: none;

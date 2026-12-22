@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --experimental-transform-types --no-warnings=ExperimentalWarning --import ./test/register.mjs --test test/*.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

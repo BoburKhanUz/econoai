@@ -7,6 +7,7 @@ import { AiMark, Caret, CheckChip, ComputedLabel, ModelBadge, StreamingDots } fr
 import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
+import { plainMath } from "@/lib/plainMath";
 
 const t = uz.analysis;
 
@@ -78,7 +79,7 @@ function DataTable({ table, confidence }: { table: ResultTable; confidence?: num
 
 /** AI text with unverified numbers (or other flagged tokens) highlighted. */
 export function Highlighted({
-  text,
+  text: raw,
   unverified,
   title = t.unverified,
 }: {
@@ -86,8 +87,10 @@ export function Highlighted({
   unverified: string[];
   title?: (token: string) => string;
 }) {
+  // LaTeX the model wrote is shown as plain text; flagged tokens get the same cleanup so they still match.
+  const text = plainMath(raw);
   if (!unverified.length) return <>{text}</>;
-  const escaped = [...new Set(unverified)].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const escaped = [...new Set(unverified.map(plainMath))].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const re = new RegExp(`(?<![\\w.,])(${escaped.join("|")})(?![\\w])`, "g");
   const out: React.ReactNode[] = [];
   let last = 0;
