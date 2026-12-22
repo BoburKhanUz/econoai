@@ -1,6 +1,7 @@
 # EconoAI backend image. Two builds from this file (docker-compose.yml):
 #   api    — default, light (no document parsing libraries)
-#   worker — EXTRAS=docs: adds Docling + CPU torch for PDF parsing (ADR-011), ~1.7 GB larger
+#   worker — EXTRAS=docs: adds Docling + CPU torch for PDF parsing (ADR-011), ~1.7 GB larger,
+#            plus ~0.7 GB of baked Docling models (layout, table structure, RapidOCR)
 FROM python:3.11-slim
 
 ARG EXTRAS=""
@@ -14,6 +15,20 @@ RUN pip install --no-cache-dir "uv>=0.9,<1"
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache ${EXTRAS:+--extra $EXTRAS}
+
+# Worker only: Docling's layout, table-structure and RapidOCR models are baked into the image, so a parse
+# never downloads them (no Hugging Face call at run time: offline demo, no rate-limit failures).
+# docker-compose.yml points the worker at them with DOCLING_ARTIFACTS_PATH. Retried: a build may hit
+# Hugging Face rate limits too. Before an image layer is cached this needs the network once.
+RUN if [ "$EXTRAS" = "docs" ]; then \
+      for i in 1 2 3 4 5; do \
+        HF_HOME=/tmp/hf docling-tools models download layout tableformer rapidocr -o /opt/docling-models \
+          && break; \
+        [ "$i" = 5 ] && exit 1; echo "model download failed (attempt $i), retrying in $((i * 20))s"; \
+        sleep $((i * 20)); \
+      done; \
+      rm -rf /tmp/hf && chmod -R a+rX /opt/docling-models; \
+    fi
 
 COPY alembic.ini ./
 COPY migrations ./migrations

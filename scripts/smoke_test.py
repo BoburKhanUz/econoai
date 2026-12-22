@@ -38,7 +38,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="http://localhost:3000")
 ap.add_argument("--timeout", type=int, default=90)
 ap.add_argument("--expect-llm", action="store_true")
-ap.add_argument("--parse-timeout", type=int, default=600, help="first parse downloads Docling models")
+ap.add_argument("--parse-timeout", type=int, default=600, help="Docling parse in the worker (CPU)")
 args = ap.parse_args()
 
 jar = http.cookiejar.CookieJar()
