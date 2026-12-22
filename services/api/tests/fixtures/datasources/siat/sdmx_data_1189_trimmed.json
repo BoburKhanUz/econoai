@@ -1,0 +1,182 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-08-26",
+    "value_ru": "2022-08-26",
+    "value_en": "2022-08-26",
+    "value_uzc": "2022-08-26"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-07-15",
+    "value_ru": "2026-07-15",
+    "value_en": "2026-07-15",
+    "value_uzc": "2026-07-15"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "1.08.02.0021",
+    "value_ru": "1.08.02.0021",
+    "value_en": "1.08.02.0021",
+    "value_uzc": "1.08.02.0021"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami nomi",
+    "name_ru": "Имя индикатора",
+    "name_en": "Indicator name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "KQIT* toifalari bo'yicha O'zbekiston Respublikasi eksportinig dinamikasi",
+    "value_ru": "Динамика экспорта Республики Узбекистан по категориям ШЭК",
+    "value_en": "Export dynamics of the Republic of Uzbekistan by BEC categories",
+    "value_uzc": "КҚИТ* тоифалари бўйича Ўзбекистон Республикаси экспортиниг динамикаси"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "yillik",
+    "value_ru": "ежегодно",
+    "value_en": "annually",
+    "value_uzc": "йиллик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "mln.AQSH.doll.",
+    "value_ru": "млн. доллар США",
+    "value_en": "million US dollars",
+    "value_uzc": "млн.АҚШ.долл."
+   },
+   {
+    "name_uz": "Klassifikatorlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Классификаторлар",
+    "value_uz": "KQIT  Keng Qamrovli Iqtisodiy Tasniflagich",
+    "value_ru": "Широкая Экономическая Категория (ШЭК)",
+    "value_en": "Broad Economic Category (BEC)",
+    "value_uzc": "КҚИТ  Кенг Қамровли Иқтисодий Таснифлагич"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi",
+    "name_ru": "Методы расчета",
+    "name_en": "Calculation methodology",
+    "name_uzc": "Ҳисоблаш методикаси",
+    "value_uz": "https://lib.stat.uz/uz/features/tashqi-iqtisodiy-faoliyat-va-savdo/625-barcha-sotish-tarmoqlari-bo-yicha-chakana-savdo-tovar-aylanmasi-va-tovar-zahiralarini-statistik-hisoblash-bo-yicha-uslubiy-qo-llanma-49",
+    "value_ru": "https://lib.stat.uz/ru/features-3/vneshneekonomicheskaya-deyatelnost-i-torgovlya/626-09032022",
+    "value_en": "https://lib.stat.uz/ru/features-3/vneshneekonomicheskaya-deyatelnost-i-torgovlya/626-09032022",
+    "value_uzc": "https://lib.stat.uz/uz/features/tashqi-iqtisodiy-faoliyat-va-savdo/625-barcha-sotish-tarmoqlari-bo-yicha-chakana-savdo-tovar-aylanmasi-va-tovar-zahiralarini-statistik-hisoblash-bo-yicha-uslubiy-qo-llanma-49"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "O‘zbekiston Respublikasi Milliy statistika qo‘mitasi",
+    "value_ru": "Национальный комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Tashqi iqtisodiy faoliyat va savdo statistikasi boshqarmasi",
+    "value_ru": "Управление статистики внешнеэкономической деятельности и торговли",
+    "value_en": "Department of Foreign Economic Activity and Trade Statistics",
+    "value_uzc": "Ташқи иқтисодий фаолият ва савдо статистикаси бошқармаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Davlat bojxona qo‘mitasi tomonidan bojxona yuk deklaratsiyalari ma’lumotlari asosida shakllantirilgan (oylik) ma’lumotlar ba’zasi, Markaziy bank tomonidan eksport qilingan qimmatbaho metallar to‘g‘risidagi (oylik) ma’lumotlar  Davlat statistika hisobotlari asosida eksport-import  xizmatlari hajmi (oylik) 12-korxona oylik, 1- kb TIF yillik, Davlat statistika kuzatuvlari asosida shakllantirilgan  turizm xizmatlarning eksport-import hajmlari (turistlar o‘rtasida har ikki yilda bir marta tanlanma kuzatuv (so‘rovnoma) o‘tkaziladi).  Jismoniy shaxslar tomonidan deklaratsiya to‘ldirmasdan olib kiralayotgan va olib chiqilayotgan tovarlar (meva-sabzavotlardan tashqari) bo‘yicha statistik kuzatuv ma’lumotlari (bir yilda ikki marta kuzatilib, so‘ng har oy baholanib boriladi)",
+    "value_ru": "База данных (ежемесячно), сформированная Государственным таможенным комитетом на основе данных таможенных грузовых деклараций, содержащая (ежемесячно) информацию о драгоценных металлах, вывозимых Центральным банком, Экспорт-импорт на основе государственной статистической отчетности объем услуг (ежемесячно) 12-korxona ежемесячно, 1-kb TIF ежегодно, Формируется на основе государственных статистических наблюдений экспортно-импортные объемы туристских услуг (выборочное наблюдение (анкетирование) проводится среди туристов один раз в два года). Данные статистического наблюдения за ввозимыми и вывозимыми физическими лицами товарами (кроме фруктов и овощей) без заполнения декларации (отслеживаются два раза в год, а затем оцениваются ежемесячно)",
+    "value_en": "Database (monthly), formed by the State Customs Committee on the basis of customs cargo declarations, containing (monthly) information on precious metals exported by the Central Bank, Export-import based on state statistical reporting volume of services (monthly) 12-korxona monthly, 1-kb TIF annually, The export-import volumes of tourist services are formed on the basis of state statistical observations (selective observation (questionnaire) is carried out among tourists once every two years). Statistical observation data on goods imported and exported by individuals (except fruits and vegetables) without filling out a declaration (tracked twice a year, and then evaluated monthly)",
+    "value_uzc": "Давлат божхона қўмитаси томонидан божхона юк декларациялари маълумотлари асосида шакллантирилган (ойлик) маълумотлар баъзаси, Марказий банк томонидан экспорт қилинган қимматбаҳо металлар тўғрисидаги (ойлик) маълумотлар  Давлат статистика ҳисоботлари асосида экспорт-импорт  хизматлари ҳажми (ойлик) 12-корхона ойлик, 1- кб ТИФ йиллик, Давлат статистика кузатувлари асосида шакллантирилган  туризм хизматларнинг экспорт-импорт ҳажмлари (туристлар ўртасида ҳар икки йилда бир марта танланма кузатув (сўровнома) ўтказилади).  Жисмоний шахслар томонидан декларация тўлдирмасдан олиб киралаётган ва олиб чиқилаётган товарлар (мева-сабзавотлардан ташқари) бўйича статистик кузатув маълумотлари (бир йилда икки марта кузатилиб, сўнг ҳар ой баҳоланиб борилади)"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "2010-2023 yillar uchun",
+    "value_ru": "за 2010-2023 годы",
+    "value_en": "for 2010-2023",
+    "value_uzc": "2010-2023 йиллар учун"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi (qisqacha)",
+    "name_ru": "Методы расчета (сокращенно)",
+    "name_en": "Calculation methodology (briefly)",
+    "name_uzc": "Ҳисоблаш методикаси (қисқача)",
+    "value_uz": "Tovarlarning tashqi savdo statistikasi Oʻzbekiston Respublikasi bojxona hududiga olib kirish (import) yoki Oʻzbekiston Respublikasi bojxona hududidan olib chiqish (eksport) natijasida mamlakat material resurslari zaxiralariga qoʻshiladigan yoki ulardan ayirib tashlanadigan tovarlar hisobini tashqi savdo umumiy hisob tizimi asosida yuritadi.",
+    "value_ru": "Статистика внешней торговли товарами ведет учет товаров, которые добавляются к запасам материальных ресурсов страны или вычитаются из них в результате их ввоза (импорта) на таможенную территорию Республики Узбекистан или их вывоза (экспорта) за пределы таможенной территории Республики Узбекистан на основании общей системы учета внешней торговли.",
+    "value_en": "5",
+    "value_uzc": "Товарларнинг ташқи савдо статистикаси Ўзбекистон Республикаси божхона ҳудудига олиб кириш (импорт) ёки Ўзбекистон Республикаси божхона ҳудудидан олиб чиқиш (экспорт) натижасида мамлакат материал ресурслари захираларига қўшиладиган ёки улардан айириб ташланадиган товарлар ҳисобини ташқи савдо умумий ҳисоб тизими асосида юритади."
+   }
+  ],
+  "data": [
+   {
+    "Code": "100.0",
+    "Klassifikator": "Oziq-ovqat mahsulotlari va ichimliklar",
+    "Klassifikator_ru": "Пищевые продукты и напитки",
+    "Klassifikator_en": "Food and Beverage",
+    "Klassifikator_uzc": "Озиқ-овқат маҳсулотлари ва ичимликлар",
+    "2020": 1374.42,
+    "2021": 1373.6,
+    "2022": 1686.5,
+    "2023": 0.0
+   },
+   {
+    "Code": "110",
+    "Klassifikator": "Homashyo",
+    "Klassifikator_ru": "Сырьевые",
+    "Klassifikator_en": "Raw materials",
+    "Klassifikator_uzc": "Ҳомашё",
+    "2020": 1018.56,
+    "2021": 974.32,
+    "2022": 1150.0,
+    "2023": 0.0
+   },
+   {
+    "Code": "120.0",
+    "Klassifikator": "Qayta ishlangan",
+    "Klassifikator_ru": "Обработанные",
+    "Klassifikator_en": "Processed",
+    "Klassifikator_uzc": "Қайта ишланган",
+    "2020": 355.85,
+    "2021": 399.28,
+    "2022": 536.5,
+    "2023": 0.0
+   },
+   {
+    "Code": "210",
+    "Klassifikator": "Homashyo",
+    "Klassifikator_ru": "Сырьевые",
+    "Klassifikator_en": "Raw materials",
+    "Klassifikator_uzc": "Ҳомашё",
+    "2020": 379.4,
+    "2021": 408.4,
+    "2022": 277.0,
+    "2023": 0.0
+   }
+  ]
+ }
+]
