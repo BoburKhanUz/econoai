@@ -82,6 +82,16 @@ sozlamasiga qarab o‘zi yoqiladi.
 1. **CSV/XLSX yuklash** orqali fayl yuklang (birinchi varaq o‘qiladi) yoki **World Bank ko‘rsatkichlari**
    bo‘limidan ko‘rsatkich oling. Dastur ustun turlarini aniqlaydi va o‘nlik vergullarni to‘g‘ri o‘qiydi.
    Tozalash hisobotini ham ko‘rsatadi.
+   - *Ko‘p qatorli sarlavha:* sarlavha 2–3 qatordan iborat bo‘lsa (masalan, birlashtirilgan «YaIM, mlrd so‘m»
+     katagi ostida «2023», «2024» ustunlari), ustun nomlari yuqoridan pastga « / » bilan birlashtiriladi:
+     «YaIM, mlrd so‘m / 2023», «YaIM, mlrd so‘m / 2024». Birlashtirilgan katakning nomi uning ostidagi har bir
+     ustunga beriladi, bir xil qism takrorlanmaydi («Izoh / Izoh» emas, «Izoh»). Hisobotda «Sarlavha 2 qatordan
+     iborat: …» qatori chiqadi. Dastur ikkinchi qatorni faqat u ma’lumot bo‘la olmasa sarlavha deb oladi
+     (sonli qator, ustundagi qiymatni takrorlovchi matn ma’lumot bo‘lib qoladi); shubha bo‘lsa, birinchi qator
+     sarlavha bo‘ladi va hisobotda birlashtirish qatori chiqmaydi.
+     «Uzun formatga o‘tkazish» tanlansa, «YaIM / 2023» kabi ustunlar ham yil ustuni hisoblanadi: bitta umumiy
+     sarlavha bo‘lsa qiymatlar «Qiymat» ustuniga, bir nechta («YaIM», «Aholi») bo‘lsa har biri o‘z ustuniga
+     o‘tadi (har qatorda: hudud, yil, YaIM, Aholi).
    - *SIAT ma’lumotlari:* XLSX faylda **«Manba»** varag‘i bo‘lsa va unda «Manba» qatorida SIAT portali
      (`siat.stat.uz`), «Litsenziya» qatorida **CC BY 4.0** yozilgan bo‘lsa, dastur manbani yozib oladi.
      Tozalash hisobotining birinchi qatorida «Manba: … SIAT portali …» chiqadi, jadval nomi ostida esa manba,
