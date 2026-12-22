@@ -156,6 +156,8 @@ markerlari sukut bo‘yicha o‘chirilgan), 11 min 54 s. `e5f5f7e` dan keyin to�
   klasterlangan SE va klassik Hausman cheklovlari ochiq yozildi.
 - ARIMA da d (0/1) AIC bilan tanlanadi — turli d dagi AIC ni solishtirish metodik jihatdan zaif; holdout qisman
   yumshatadi. O‘zgartirilmadi (model tanlovini o‘zgartirish real LLM/demo regressiyasini talab qiladi).
+  **Bajarildi (B-04, 2026-12-22):** d endi ADF/KPSS bilan tanlanadi, AIC faqat bir d ichida; demo holdouti
+  o‘zgarmadi.
 - Panel `r2_fe` va `r2_re` linearmodels’ning transformatsiyalangan model R² lari (overall emas); vaqt effektlari
   bilan `r2_fe` ≠ `r2_within_fe`. Nomlash chalg‘itishi mumkin — faqat hujjatlashtirildi.
 - Yangi kalitlar UI va DOCX da xom nom bilan chiqadi, toki 5-bo‘limdagi matnlar qo‘shilmaguncha.
