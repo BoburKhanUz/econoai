@@ -10,6 +10,7 @@ import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type ChatMessage, type Conversation, type LlmStatus, type User } from "@/lib/api";
 import { streamChat, type ChatEvent } from "@/lib/chatStream";
+import { plainMath } from "@/lib/plainMath";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.chat;
@@ -353,7 +354,8 @@ export function ChatApp() {
                 <div className="msg-inner">
                   <div className="msg-who">{m.role === "user" ? t.you : t.assistant}</div>
                   <div className="msg-body">
-                    {m.content}
+                    {/* display only: LaTeX the model wrote is shown as plain text; the stored message is unchanged */}
+                    {m.role === "assistant" ? plainMath(m.content) : m.content}
                     {m.streaming && (m.content ? <Caret /> : <StreamingDots label={t.thinking} />)}
                   </div>
                   {m.role === "assistant" && (m.provider || m.status !== "complete") && (
