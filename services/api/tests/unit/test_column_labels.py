@@ -4,7 +4,13 @@ from types import SimpleNamespace
 
 from app.analysis.assistant import context_texts, interpret_messages, plan_messages
 from app.analysis.types import AnalysisResult
-from app.datasets.column_labels import column_labels, columns_for_prompt, labels_for_prompt, used_columns
+from app.datasets.column_labels import (
+    column_labels,
+    columns_for_prompt,
+    labels_for_prompt,
+    regression_roles,
+    used_columns,
+)
 from app.research import methodology
 
 COLUMNS = [
@@ -91,3 +97,16 @@ def test_helpers():
     ]
     assert labels_for_prompt({"a": "A"}, ["b"]) == ""
     assert columns_for_prompt(UPLOAD, missing=False).splitlines()[0] == "- Hudud: text"
+
+
+def test_regression_roles_name_y_and_x_for_the_interpreter():
+    params = {"y": "siat_1299", "x": ["siat_1326"], "entity": "Hudud", "time": "Yil"}
+    roles = regression_roles(params, column_labels(SIAT))
+    assert "bog‘liq o‘zgaruvchi (y) — Yalpi ichki (hududiy) mahsulot hajmi (yillik) (siat_1299)" in roles
+    assert "omil(lar) (x) — Asosiy kapitalga investitsiyalar hajmi (yillik) (siat_1326)" in roles
+    assert regression_roles(params, {}).startswith(
+        "Hisoblangan regressiya yo‘nalishi: bog‘liq o‘zgaruvchi (y) — siat_1299;"
+    )
+    assert regression_roles({"value": "siat_1299"}, {}) == ""  # forecast: no y/x
+    user = interpret_messages("?", "panel", params, RESULT, column_labels(SIAT))[1].content
+    assert "Hisoblangan regressiya yo‘nalishi" in user and "teskari yo‘nalish" in user

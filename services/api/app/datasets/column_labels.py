@@ -73,3 +73,26 @@ def used_columns(params: dict[str, Any]) -> list[str]:
         elif isinstance(v, list):
             out += [x for x in v if isinstance(x, str)]
     return out
+
+
+def regression_roles(params: dict[str, Any], labels: dict[str, str]) -> str:
+    """For ols/panel: which column was computed as y and which as x, so the text keeps the computed direction.
+
+    Seen on the real model: the planner made GRP y for «how does GRP affect investments?», and the
+    interpretation then wrote the question's direction («GRP raises investments») over the opposite
+    regression.
+    """
+    y, xs = params.get("y"), params.get("x")
+    if not isinstance(y, str) or not isinstance(xs, list) or not xs:
+        return ""
+
+    def name(c: str) -> str:
+        return f"{labels[c].split(',')[0]} ({c})" if c in labels else c
+
+    factors = ", ".join(name(x) for x in xs if isinstance(x, str))
+    return (
+        "Hisoblangan regressiya yo‘nalishi: "
+        f"bog‘liq o‘zgaruvchi (y) — {name(y)}; omil(lar) (x) — {factors}.\n"
+        "Koeffitsiyent x ning y ga bog‘liqligini bildiradi: xulosani aynan shu yo‘nalishda yozing. Savolda "
+        "teskari yo‘nalish so‘ralgan bo‘lsa, buni ochiq ayting: bu hisob o‘sha yo‘nalishni baholamagan."
+    )

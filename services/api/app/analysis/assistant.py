@@ -34,7 +34,13 @@ from app.analysis.tools import TOOLS
 from app.analysis.types import AnalysisResult, result_numbers
 from app.chat import prompts as chat_prompts
 from app.chat.sse import sse_event
-from app.datasets.column_labels import column_labels, columns_for_prompt, labels_for_prompt, used_columns
+from app.datasets.column_labels import (
+    column_labels,
+    columns_for_prompt,
+    labels_for_prompt,
+    regression_roles,
+    used_columns,
+)
 from app.datasets.service import get_owned, load_frame
 from app.db.models import AnalysisRun, Dataset
 from app.db.session import get_sessionmaker
@@ -341,9 +347,12 @@ def interpret_messages(
 ) -> list[Message]:
     q = question or f"{TOOL_LABELS_UZ.get(tool, tool)} natijasini sharhlang."
     user = f"Savol: {q}\n\nHisoblangan natija (JSON):\n{result_for_prompt(tool, params, r)}"
-    meaning = labels_for_prompt(labels or {}, used_columns(params))
-    if meaning:
-        user += f"\n\n{meaning}"
+    for block in (
+        labels_for_prompt(labels or {}, used_columns(params)),
+        regression_roles(params, labels or {}),
+    ):
+        if block:
+            user += f"\n\n{block}"
     return [Message("system", INTERPRET_PROMPT), Message("user", user)]
 
 
