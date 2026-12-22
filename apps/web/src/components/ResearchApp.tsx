@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { DeepResearchTab } from "@/components/research/DeepResearchTab";
@@ -20,6 +20,30 @@ const TABS = [
   { id: "deep", hash: "chuqur", label: t.tabs.deep },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
+/** Width of the `.tabs-more` edge fade in globals.css. */
+const EDGE_FADE = 40;
+
+/** Which edges of a horizontally scrolling element hide more content (narrow screens: the tabs do not fit). */
+function useScrollEdges(ref: RefObject<HTMLElement | null>, rendered: boolean) {
+  const [edges, setEdges] = useState({ start: false, end: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      setEdges({ start: el.scrollLeft > 1, end: el.scrollLeft < max - 1 });
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [ref, rendered]); // the element only exists once the page has rendered (after the user loads)
+  return edges;
+}
 
 export function ResearchApp() {
   const { user, failed } = useRequireUser();
@@ -28,6 +52,20 @@ export function ResearchApp() {
   const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
   const tab: TabId = TABS.find((x) => `#${x.hash}` === hash)?.id ?? "topics";
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const edges = useScrollEdges(listRef, Boolean(user));
+
+  // On a narrow screen the open tab may be scrolled out of view (e.g. after a sidebar link to #chuqur). Scroll
+  // it into view with room for the edge fade, so the arrow never covers it (the browser clamps at both ends).
+  useEffect(() => {
+    const list = listRef.current;
+    const el = tabRefs.current[tab];
+    if (!list || !el) return;
+    const left = el.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    const right = left + el.offsetWidth;
+    if (left < EDGE_FADE) list.scrollLeft += left - EDGE_FADE;
+    else if (right > list.clientWidth - EDGE_FADE) list.scrollLeft += right - (list.clientWidth - EDGE_FADE);
+  }, [tab, user]);
 
   function select(id: TabId, focus = false) {
     const next = TABS.find((x) => x.id === id)?.hash;
@@ -58,26 +96,36 @@ export function ResearchApp() {
           <h1>{t.title}</h1>
           <p className="muted">{t.intro}</p>
         </header>
-        <div className="tabs" role="tablist" aria-label={t.tabsLabel} onKeyDown={onKey}>
-          {TABS.map((x) => (
-            <button
-              key={x.id}
-              ref={(el) => {
-                tabRefs.current[x.id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`tab-${x.id}`}
-              aria-selected={tab === x.id}
-              aria-controls={`panel-${x.id}`}
-              tabIndex={tab === x.id ? 0 : -1}
-              className={tab === x.id ? "tab active" : "tab"}
-              onClick={() => select(x.id)}
-              data-testid={`tab-${x.id}`}
-            >
-              {x.label}
-            </button>
-          ))}
+        {/* The fades and arrows only show while some tabs are scrolled out of view (narrow screens). */}
+        <div
+          className="tabs-scroller"
+          data-more-start={edges.start || undefined}
+          data-more-end={edges.end || undefined}
+          data-testid="tabs-scroller"
+        >
+          <div className="tabs" role="tablist" aria-label={t.tabsLabel} onKeyDown={onKey} ref={listRef}>
+            {TABS.map((x) => (
+              <button
+                key={x.id}
+                ref={(el) => {
+                  tabRefs.current[x.id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`tab-${x.id}`}
+                aria-selected={tab === x.id}
+                aria-controls={`panel-${x.id}`}
+                tabIndex={tab === x.id ? 0 : -1}
+                className={tab === x.id ? "tab active" : "tab"}
+                onClick={() => select(x.id)}
+                data-testid={`tab-${x.id}`}
+              >
+                {x.label}
+              </button>
+            ))}
+          </div>
+          <span className="tabs-more tabs-more-start" aria-hidden="true" />
+          <span className="tabs-more tabs-more-end" aria-hidden="true" />
         </div>
         {/* All panels stay mounted so a running stream and the results survive a tab switch. */}
         <div role="tabpanel" id="panel-topics" aria-labelledby="tab-topics" hidden={tab !== "topics"}>

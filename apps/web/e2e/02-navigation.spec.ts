@@ -93,4 +93,32 @@ test.describe("telefon ekrani (390px)", () => {
     await expect(page).toHaveURL(/\/search$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(uz.search.title);
   });
+
+  test("tadqiqot tablari: yonga surish belgisi va ochiq tab ko‘rinadi", async ({ page }) => {
+    await page.goto("/research#mavzu");
+    const scroller = page.getByTestId("tabs-scroller");
+    const more = (side: "start" | "end") => scroller.locator(`.tabs-more-${side}`);
+    // At 390px the four tabs do not fit: only the end side hides tabs, so only its arrow shows.
+    await expect(scroller).toHaveAttribute("data-more-end", "true");
+    await expect(scroller).not.toHaveAttribute("data-more-start");
+    await expect(more("end")).toHaveCSS("opacity", "1");
+    await expect(more("start")).toHaveCSS("opacity", "0");
+    // A link to the last tab scrolls it into view; then the start side hides tabs instead.
+    await page.goto("/research#chuqur");
+    const deep = page.getByRole("tab", { name: uz.research.tabs.deep, exact: true });
+    await expect(deep).toHaveAttribute("aria-selected", "true");
+    await expect(deep).toBeInViewport({ ratio: 1 });
+    await expect(scroller).toHaveAttribute("data-more-start", "true");
+    await expect(scroller).not.toHaveAttribute("data-more-end");
+    // The arrows are decoration only (the tablist itself is what screen readers and the keyboard use).
+    await expect(more("start")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+test("tadqiqot tablari: keng ekranda surish belgisi yo‘q", async ({ page }) => {
+  await page.goto("/research");
+  const scroller = page.getByTestId("tabs-scroller");
+  await expect(page.getByRole("tab", { name: uz.research.tabs.deep, exact: true })).toBeVisible();
+  await expect(scroller).not.toHaveAttribute("data-more-end");
+  await expect(scroller).not.toHaveAttribute("data-more-start");
 });
