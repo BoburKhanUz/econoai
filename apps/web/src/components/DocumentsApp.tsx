@@ -5,9 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { AiMark, Caret, CheckChip, ModelBadge, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconDocument, IconLock, IconSparkle, IconUpload } from "@/components/ui/icons";
+import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DocumentInfo } from "@/lib/api";
 import { splitCitations, streamAsk, type AskEvent, type AskSource } from "@/lib/askStream";
+import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.documents;
 const POLL_MS = 3000;
@@ -19,7 +21,10 @@ function formatSize(bytes: number): string {
 }
 
 type Answer = {
+  id: number;
   question: string;
+  /** Scope the question was asked in (null = all ready documents): «Qayta urinish» resends exactly this. */
+  documentIds: string[] | null;
   text: string;
   sources: AskSource[];
   cited: number[];
@@ -30,10 +35,12 @@ type Answer = {
   notes: string[];
   provider: string | null;
   locality: "local" | "cloud" | null;
-  error: string | null;
+  error: StreamFailure | null;
 };
 
-function AnswerView({ a }: { a: Answer }) {
+let answerSeq = 0;
+
+function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => void; retryDisabled: boolean }) {
   const parts = splitCitations(a.text, a.sources.length);
   return (
     <article className="answer ai-card" data-testid="answer" aria-busy={!a.done}>
@@ -57,11 +64,7 @@ function AnswerView({ a }: { a: Answer }) {
           : !a.done && !a.error && <StreamingDots label={t.thinking} />}
         {a.text && !a.done && <Caret />}
       </div>
-      {a.error && (
-        <p className="error" role="alert">
-          {a.error}
-        </p>
-      )}
+      {a.error && <RetryError failure={a.error} onRetry={onRetry} disabled={retryDisabled} testId="answer-error" />}
       <div className="msg-meta">
         {a.locality && <ModelBadge locality={a.locality} />}
         {a.provider && <span>{a.provider}</span>}
@@ -180,36 +183,46 @@ export function DocumentsApp() {
     }
   }
 
-  async function ask() {
+  function ask() {
     const q = question.trim();
-    if (q.length < 2) return;
+    if (q.length < 2 || asking) return;
+    setQuestion("");
+    void runAsk(q, scope === "all" ? null : [scope], null);
+  }
+
+  /** Streams one answer; with `replaceId` (retry) the failed card is replaced in place by the new attempt. */
+  async function runAsk(q: string, documentIds: string[] | null, replaceId: number | null) {
     const controller = new AbortController();
     abortRef.current = controller;
     setAsking(true);
-    setQuestion("");
+    const id = replaceId ?? ++answerSeq;
     const blank: Answer = {
-      question: q, text: "", sources: [], cited: [], done: false, uncited: false, localOnly: false,
+      id, question: q, documentIds, text: "", sources: [], cited: [], done: false, uncited: false, localOnly: false,
       retrieval: null, notes: [], provider: null, locality: null, error: null,
     };
-    setAnswers((prev) => [blank, ...prev]);
-    const patch = (f: (a: Answer) => Answer) => setAnswers((prev) => [f(prev[0]), ...prev.slice(1)]);
+    setAnswers((prev) => (replaceId === null ? [blank, ...prev] : prev.map((a) => (a.id === id ? blank : a))));
+    const patch = (f: (a: Answer) => Answer) => setAnswers((prev) => prev.map((a) => (a.id === id ? f(a) : a)));
     try {
       await streamAsk(
         q,
-        scope === "all" ? null : [scope],
+        documentIds,
         (e: AskEvent) => {
           if (e.type === "meta")
             patch((a) => ({ ...a, sources: e.sources, localOnly: !!e.local_only, retrieval: e.retrieval, notes: e.notes }));
           else if (e.type === "start") patch((a) => ({ ...a, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
           else if (e.type === "delta") patch((a) => ({ ...a, text: a.text + e.text }));
           else if (e.type === "done") patch((a) => ({ ...a, done: true, cited: e.cited, uncited: !!e.uncited }));
-          else if (e.type === "error") patch((a) => ({ ...a, done: true, error: e.message }));
+          else if (e.type === "error") patch((a) => ({ ...a, done: true, error: failureFromEvent(e.message, !!a.text) }));
         },
         controller.signal,
       );
     } catch (e) {
-      const msg = controller.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : uz.chat.loadError;
-      patch((a) => ({ ...a, done: true, error: msg }));
+      const aborted = controller.signal.aborted;
+      patch((a) => ({
+        ...a,
+        done: true,
+        error: failureFromError(e, { aborted, partial: !!a.text, stopped: uz.chat.stopped, fallback: uz.chat.loadError }),
+      }));
     } finally {
       setAsking(false);
       abortRef.current = null;
@@ -323,7 +336,7 @@ export function DocumentsApp() {
               className="composer"
               onSubmit={(e) => {
                 e.preventDefault();
-                void ask();
+                ask();
               }}
             >
               <label className="scope">
@@ -362,8 +375,13 @@ export function DocumentsApp() {
             {t.disclaimer} {t.notPersisted}
           </p>
           <div className="answers" aria-live="polite">
-            {answers.map((a, i) => (
-              <AnswerView key={answers.length - i} a={a} />
+            {answers.map((a) => (
+              <AnswerView
+                key={a.id}
+                a={a}
+                onRetry={() => void runAsk(a.question, a.documentIds, a.id)}
+                retryDisabled={asking}
+              />
             ))}
           </div>
         </section>

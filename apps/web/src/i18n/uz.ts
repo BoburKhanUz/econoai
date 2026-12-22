@@ -38,7 +38,7 @@ export const uz = {
             ? `Serverda xatolik yuz berdi (HTTP ${status}). Birozdan so‘ng qayta urinib ko‘ring.`
             : `So‘rov bajarilmadi (HTTP ${status}).`,
     /** The SSE stream ended without its final event (connection lost, server restarted). */
-    streamCut: "Aloqa uzildi: javob oxirigacha kelmadi. Ko‘rsatilgan matn to‘liq emas — qayta urinib ko‘ring.",
+    streamCut: "Aloqa uzildi: javob oxirigacha kelmadi.",
     /** The web proxy could not reach the API. */
     backendDown: "Backend bilan aloqa yo‘q",
     /** The proxy waited 300 s for the response headers (slow non-streaming AI endpoint, e.g. a CPU-only model). */
@@ -47,6 +47,14 @@ export const uz = {
     /** 422 from Pydantic's own (English) validators: only the field name is kept. */
     validation: (field: string) =>
       field ? `Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas: ${field}.` : "Kiritilgan qiymat noto‘g‘ri yoki talabga mos emas.",
+  },
+  // Shared failure box of the AI streams (components/ui/RetryError.tsx, lib/streamFailure.ts).
+  stream: {
+    retry: "Qayta urinish",
+    /** Shown when text had already arrived before the stream failed or was stopped. */
+    partialNote: "Ko‘rsatilgan AI matni to‘liq emas — javob oxirigacha kelmagan.",
+    /** Marker on the AI card itself when its text is incomplete. */
+    partialMark: "Bu matn to‘liq emas: javob oxirigacha kelmadi.",
   },
   workerCheck: {
     title: "Worker tekshiruvi",

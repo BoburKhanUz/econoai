@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatValue, Highlighted } from "@/components/analysis/RunCard";
 import { AiMark, CheckChip, ComputedLabel, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
+import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import {
   api,
@@ -18,6 +19,7 @@ import {
   type VerdictStatus,
 } from "@/lib/api";
 import { streamMethodology, type MethodologyStage } from "@/lib/researchStream";
+import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.research.methodology;
 const ALPHAS = [0.01, 0.05, 0.1] as const;
@@ -240,10 +242,12 @@ export function MethodologyTab() {
   const [catalog, setCatalog] = useState<ResearchMethod[]>([]);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<MethodologyResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<StreamFailure | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [tests, setTests] = useState<Record<number, TestState>>({});
   const abort = useRef<AbortController | null>(null);
+  /** Request of the last plan, resent unchanged by «Qayta urinish». */
+  const lastBody = useRef<{ question: string; dataset_id?: string } | null>(null);
   const testAborts = useRef<Set<AbortController>>(new Set());
 
   useEffect(() => {
@@ -267,7 +271,10 @@ export function MethodologyTab() {
 
   const canRun = question.trim().length >= 10 && !running;
 
-  async function suggest() {
+  async function suggest(retry = false) {
+    const body = retry ? lastBody.current : { question: question.trim(), ...(datasetId ? { dataset_id: datasetId } : {}) };
+    if (!body) return;
+    lastBody.current = body;
     abort.current?.abort();
     testAborts.current.forEach((c) => c.abort());
     testAborts.current.clear();
@@ -282,7 +289,7 @@ export function MethodologyTab() {
     let failed: string | null = null;
     try {
       await streamMethodology(
-        { question: question.trim(), ...(datasetId ? { dataset_id: datasetId } : {}) },
+        body,
         (e) => {
           if (e.type === "stage") {
             chars = 0;
@@ -300,9 +307,17 @@ export function MethodologyTab() {
         },
         ctrl.signal,
       );
-      if (failed) setError(failed);
+      // The model's JSON is never shown (only its length), so there is no partial text to mark.
+      if (failed) setError(failureFromEvent(failed, false));
     } catch (e) {
-      setError(ctrl.signal.aborted ? uz.research.stopped : errorText(e));
+      setError(
+        failureFromError(e, {
+          aborted: ctrl.signal.aborted,
+          partial: false,
+          stopped: uz.research.stopped,
+          fallback: uz.research.loadError,
+        }),
+      );
     } finally {
       setRunning(false);
       setProgress(null);
@@ -388,11 +403,7 @@ export function MethodologyTab() {
           </div>
         </form>
         {running && <StreamingDots label={progressLabel(progress)} />}
-        {error && (
-          <p className="error" role="alert" data-testid="method-error">
-            {error}
-          </p>
-        )}
+        {error && <RetryError failure={error} onRetry={() => void suggest(true)} disabled={running} testId="method-error" />}
         {catalog.length > 0 && (
           <details className="catalog">
             <summary>{t.catalogTitle(catalog.length)}</summary>

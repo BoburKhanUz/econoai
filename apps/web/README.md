@@ -18,6 +18,17 @@ bir xil image lokal va serverda ishlaydi (ADR-007), CORS kerak emas.
 | `/analysis` | CSV/XLSX va World Bank to‘plamlari, tozalash hisoboti, vositalar (qo‘lda), SVG grafiklar, AI yordamchi — tasdiqlanmagan raqamlar belgilanadi (`src/lib/analysisStream.ts`) |
 | `/research` | Tadqiqot yordamchisi (5-bosqich). «Mavzu» (`#mavzu`): SSE oqimi (`src/lib/researchStream.ts`) — bosqichlar, OpenAlex/Scopus so‘rovi (natija emas), yillik nashrlar diagrammasi (joriy yil shtrixlangan, jadval ko‘rinishi), o‘sish, provenance, [n] manbalar va kutubxonaga saqlash, iqtibos/raqam tekshiruvi. «Metodologiya va gipoteza» (`#metodologiya`): katalogdagi usullar (DOI bilan), tadqiqot savollari, gipotezalar va «Tekshirish» — natija dasturda hisoblanadi, `/analysis?dataset=<id>#run-<n>` havolasi bilan |
 
+## AI oqimlari: «Qayta urinish» (FE-4)
+Barcha SSE oqimlari `readSse` (`src/lib/chatStream.ts`) orqali o‘qiladi. Oqim uzilsa (`stream_cut`), server `error`
+hodisasini yuborsa yoki so‘rov xato bilan tugasa, sahifa umumiy `src/components/ui/RetryError.tsx` ni ko‘rsatadi:
+xabar, ko‘rsatilgan matn to‘liq bo‘lmasa — «to‘liq emas» belgisi va «Qayta urinish» tugmasi (`data-testid="retry"`).
+Tugma **oxirgi so‘rovni o‘zgartirmasdan** qayta yuboradi (forma keyin tahrirlangan bo‘lsa ham). «To‘xtatish»
+bosilganda tugma chiqmaydi — «To‘xtatildi.» xabari qoladi. Qoidalar `src/lib/streamFailure.ts` da (unit test:
+`test/streamFailure.test.ts`). `/analysis` dagi tahlil kartasida (`RunCard`) alohida tugma yo‘q: u yerda mavjud
+«Qayta sharhlash» tugmasi xuddi shu so‘rovni qayta yuboradi, «to‘liq emas» izohi xabar matniga qo‘shiladi. Chatda qayta urinish savol pufakchasini takrorlamaydi: uzilgan javob «to‘liq emas» belgisi bilan
+qoladi, yangi javob uning ostiga qo‘shiladi. Birinchi urinish serverga yetib borgan bo‘lsa, backend savolni har
+yuborishda saqlaydi — suhbat qayta ochilganda savol ikki marta ko‘rinadi.
+
 Sessiya `httpOnly` cookie da turadi, shuning uchun JavaScript tokenni ko‘rmaydi. Proxy `X-Forwarded-Host` ni
 uzatadi (backenddagi CSRF tekshiruvi uchun) va bir nechta `Set-Cookie` header larini saqlaydi.
 

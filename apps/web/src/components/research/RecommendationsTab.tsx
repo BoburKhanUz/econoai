@@ -8,9 +8,16 @@ import { CitedText } from "@/components/research/CitedText";
 import { RewriteNote } from "@/components/research/RewriteNote";
 import { AiMark, Caret, CheckChip, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
+import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type Locality, type ReviewCheck, type SavedWork } from "@/lib/api";
-import { streamRecommendations, type RecommendationsEvent, type RewriteInfo } from "@/lib/researchStream";
+import {
+  streamRecommendations,
+  type RecommendationsBody,
+  type RecommendationsEvent,
+  type RewriteInfo,
+} from "@/lib/researchStream";
+import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.research.recommendations;
 const MAX_WORKS = 10;
@@ -25,7 +32,7 @@ interface RecState {
   text: string;
   check: (ReviewCheck & { uses_result: boolean }) | null;
   latencyMs: number | null;
-  error: string | null;
+  error: StreamFailure | null;
   rewriting: boolean;
   rewrite: RewriteInfo | null;
 }
@@ -55,7 +62,7 @@ function reduce(s: RecState, e: RecommendationsEvent): RecState {
     case "done":
       return { ...s, text: e.text, check: e.check, latencyMs: e.latency_ms, running: false, rewriting: false, rewrite: e };
     case "error":
-      return { ...s, error: e.message, running: false };
+      return { ...s, error: failureFromEvent(e.message, !!s.text), running: false };
     default:
       return s;
   }
@@ -72,6 +79,8 @@ export function RecommendationsTab() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [s, setS] = useState<RecState>(EMPTY);
   const abort = useRef<AbortController | null>(null);
+  /** Request of the last run, resent unchanged by «Qayta urinish». */
+  const lastBody = useRef<RecommendationsBody | null>(null);
 
   useEffect(() => {
     Promise.all([api.allRuns(), api.library("apa")])
@@ -90,21 +99,29 @@ export function RecommendationsTab() {
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < MAX_WORKS ? [...p, id] : p));
   }
 
-  async function start() {
-    if (run === null) return;
+  async function start(retry = false) {
+    const body: RecommendationsBody | null = retry
+      ? lastBody.current
+      : run && { run_id: run.id, work_ids: picked, ...(question.trim() ? { question: question.trim() } : {}) };
+    if (!body) return;
+    lastBody.current = body;
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
     setS({ ...EMPTY, running: true });
     try {
-      await streamRecommendations(
-        { run_id: run.id, work_ids: picked, ...(question.trim() ? { question: question.trim() } : {}) },
-        (e) => setS((x) => reduce(x, e)),
-        ctrl.signal,
-      );
+      await streamRecommendations(body, (e) => setS((x) => reduce(x, e)), ctrl.signal);
     } catch (e) {
-      const msg = ctrl.signal.aborted ? uz.research.stopped : e instanceof ApiError ? e.message : uz.research.loadError;
-      setS((x) => ({ ...x, error: msg }));
+      const aborted = ctrl.signal.aborted;
+      setS((x) => ({
+        ...x,
+        error: failureFromError(e, {
+          aborted,
+          partial: !!x.text,
+          stopped: uz.research.stopped,
+          fallback: uz.research.loadError,
+        }),
+      }));
     } finally {
       setS((x) => ({ ...x, running: false }));
     }
@@ -211,9 +228,7 @@ export function RecommendationsTab() {
           </div>
         </form>
         {s.error && (
-          <p className="error" role="alert" data-testid="rec-error">
-            {s.error}
-          </p>
+          <RetryError failure={s.error} onRetry={() => void start(true)} disabled={s.running} testId="rec-error" />
         )}
       </section>
 
@@ -257,6 +272,11 @@ export function RecommendationsTab() {
             s.running && <StreamingDots label={s.rewriting ? uz.research.rewriting : t.working} />
           )}
           {s.rewriting && s.text && <p className="muted small">{uz.research.rewriting}</p>}
+          {s.error?.partial && !s.running && (
+            <p className="warning" role="status" data-testid="partial-mark">
+              {uz.stream.partialMark}
+            </p>
+          )}
           <RewriteNote info={s.rewrite} />
           {s.check && (
             <>
