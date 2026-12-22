@@ -161,7 +161,7 @@ export function HomeDashboard() {
                 and the right column says where the rest is instead of staying empty. */}
             {user && (
               <div className="system-side">
-                <LlmStatusPanel />
+                <LlmStatusPanel isAdmin={user.role === "admin"} />
                 <WorkerCheck />
               </div>
             )}
@@ -176,7 +176,6 @@ export function HomeDashboard() {
             )}
           </div>
         </section>
-        <footer className="site-footer">{uz.footer}</footer>
       </main>
     </>
   );

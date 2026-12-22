@@ -65,7 +65,6 @@ export const uz = {
     failed: "Vazifa bajarilmadi",
     timeout: "Worker 15 soniya ichida javob bermadi",
   },
-  footer: "5-bosqich: tadqiqot yordamchisi — mavzu, metodologiya va gipoteza, dalilga asoslangan tavsiyalar, chuqur tadqiqot.",
   /** UX-1: shared helpers of multi-line forms (Ctrl/⌘+Enter, example chips). */
   forms: {
     submitHint: "Ctrl+Enter (Mac: ⌘+Enter) — yuborish",
