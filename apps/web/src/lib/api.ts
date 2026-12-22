@@ -167,7 +167,7 @@ export interface DatasetColumn {
 export interface DatasetInfo {
   id: string;
   title: string;
-  source: "upload" | "worldbank";
+  source: "upload" | "worldbank" | "siat";
   filename: string | null;
   size_bytes: number | null;
   sheet: string | null;
@@ -179,6 +179,74 @@ export interface DatasetInfo {
   confidential_reason: "user" | "sensitive_data" | null;
   created_at: string;
   preview?: (string | number | boolean | null)[][];
+}
+
+/** SIAT (siat.stat.uz) periodicity of an indicator: annual, quarterly, monthly; null when SIAT gives none. */
+export type SiatFrequency = "A" | "Q" | "M";
+
+/** One SIAT catalogue entry (`GET /api/datasets/siat/indicators`, ADR-019). Names are as SIAT publishes them. */
+export interface SiatIndicator {
+  id: number;
+  code: string;
+  name: string;
+  name_ru: string | null;
+  name_en: string | null;
+  /** SIAT's own label, e.g. "Yillik" */
+  periodicity: string | null;
+  frequency: SiatFrequency | null;
+  status: string | null;
+  updated_at: string | null;
+  category: string[];
+  page_url: string;
+}
+
+export interface SiatCatalogInfo {
+  count: number;
+  source_url: string;
+  retrieved_at: string;
+  cached: boolean;
+  /** SIAT did not answer: the last saved copy of the catalogue is shown (stale-if-error) */
+  stale: boolean;
+}
+
+export interface SiatSearchResult {
+  query: string;
+  total: number;
+  items: SiatIndicator[];
+  catalog: SiatCatalogInfo;
+}
+
+/** What an import of one indicator would contain (`GET /api/datasets/siat/indicators/{id}`). */
+export interface SiatIndicatorDetails {
+  id: number;
+  code: string;
+  name: string;
+  unit: string | null;
+  periodicity: string | null;
+  frequency: SiatFrequency | null;
+  /** false: items are classifier categories (not regions); such an indicator is imported alone, without regions */
+  territorial: boolean;
+  first_period: string | null;
+  last_period: string | null;
+  periods: number;
+  /** SOATO codes and names (1700 = the Republic) or classifier items */
+  items: { code: string; name: string }[];
+  meta: Record<string, string | null>;
+  page_url: string;
+  request_url: string;
+  retrieved_at: string;
+  cached: boolean;
+  stale: boolean;
+  license: string;
+  license_url: string;
+}
+
+export interface SiatImportBody {
+  indicators: number[];
+  regions?: string[];
+  year_from?: number;
+  year_to?: number;
+  title?: string;
 }
 
 export type ToolName = "describe" | "correlation" | "ols" | "panel" | "forecast" | "unit_root" | "granger";
@@ -556,6 +624,10 @@ export const api = {
   },
   importWorldBank: (body: { indicators: string[]; countries: string[]; year_from: number; year_to: number }) =>
     request<DatasetInfo>("/api/datasets/worldbank", json("POST", body)),
+  siatSearch: (q: string, limit = 20, signal?: AbortSignal) =>
+    request<SiatSearchResult>(`/api/datasets/siat/indicators?${new URLSearchParams({ q, limit: String(limit) })}`, { signal }),
+  siatIndicator: (id: number, signal?: AbortSignal) => request<SiatIndicatorDetails>(`/api/datasets/siat/indicators/${id}`, { signal }),
+  importSiat: (body: SiatImportBody) => request<DatasetInfo>("/api/datasets/siat", json("POST", body)),
   updateDataset: (id: string, patch: { title?: string; confidential?: boolean }) =>
     request<DatasetInfo>(`/api/datasets/${id}`, json("PATCH", patch)),
   deleteDataset: (id: string) => request<void>(`/api/datasets/${id}`, { method: "DELETE" }),
