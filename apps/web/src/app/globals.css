@@ -2265,6 +2265,145 @@ button.example .icon {
 .wb-form .checks code {
   font-size: 10.5px;
 }
+/* SIAT import (ADR-019): search → tick → import; the main source, above World Bank */
+.siat-form > .field {
+  margin-bottom: -4px;
+}
+.siat-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.siat-search > .icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.siat-search input {
+  width: 100%;
+  padding-left: 34px !important;
+}
+.siat-form .chips {
+  margin-top: 0;
+}
+button.chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--text);
+}
+.siat-results-wrap {
+  display: grid;
+  gap: 6px;
+}
+.siat-results-wrap[aria-busy="true"] .siat-results {
+  opacity: 0.6;
+}
+.siat-results-wrap > p {
+  margin: 0;
+}
+.siat-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.siat-results li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.siat-results li:last-child {
+  border-bottom: 0;
+}
+.siat-results li.on {
+  background: var(--brand-soft);
+}
+.siat-results .check {
+  align-items: flex-start;
+  color: var(--text);
+}
+.siat-results .check input {
+  margin-top: 3px;
+}
+.siat-meta {
+  padding-left: 24px;
+  overflow-wrap: anywhere;
+}
+.siat-picked-wrap {
+  display: grid;
+  gap: 8px;
+}
+.siat-picked-wrap > p.field {
+  margin: 0;
+}
+.siat-picked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.siat-picked li {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--r);
+  background: var(--brand-soft);
+  font-size: var(--fs-sm);
+}
+.siat-picked li > span {
+  display: grid;
+  gap: 1px;
+  padding: 3px 0;
+  min-width: 0;
+}
+.siat-picked li button.icon-button {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 4px;
+}
+.siat-stale-note {
+  color: var(--warn-text);
+}
+.siat-filters > summary {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.siat-filters .row {
+  margin-top: 8px;
+}
+.siat-filters > p {
+  margin: 6px 0 0;
+}
+.siat-regions {
+  margin-top: 10px !important;
+  display: grid;
+  gap: 6px;
+}
+.siat-regions .check {
+  font-weight: 400;
+}
+.siat-region-list {
+  margin-top: 4px;
+}
+.siat-next {
+  align-self: center;
+}
+.siat-attribution {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
 .ask-state {
   margin-top: 12px;
   display: grid;

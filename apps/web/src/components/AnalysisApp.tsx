@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-import { UploadDataset, WorldBankImport } from "@/components/analysis/DataSources";
+import { SiatImport, UploadDataset, WorldBankImport } from "@/components/analysis/DataSources";
 import { formatValue, RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
 import { ToolForm } from "@/components/analysis/ToolForm";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
@@ -15,6 +15,7 @@ import { api, ApiError, type AnalysisRun, type DatasetInfo } from "@/lib/api";
 import { analysisExamples } from "@/lib/analysisExamples";
 import { streamAnalysisAsk, streamInterpret, type AnalysisEvent } from "@/lib/analysisStream";
 import { clearLastDataset, getLastDataset, pickInitialDataset, setLastDataset } from "@/lib/lastDataset";
+import { useRememberedOpen } from "@/lib/rememberedOpen";
 import { scrollIntoViewGently } from "@/lib/scroll";
 import { failureFromError, failureFromEvent, failureText, type StreamFailure } from "@/lib/streamFailure";
 import { submitOnModEnter } from "@/lib/submitShortcut";
@@ -31,6 +32,9 @@ type AskState = {
   done: boolean;
 };
 
+/** Remembers only that the user closed (or reopened) the SIAT block; open by default. */
+const SIAT_OPEN_KEY = "econoai.analysis.siatOpen";
+
 const blankLive: LiveInterpretation = { text: "", check: null, provider: null, locality: null, error: null, streaming: true };
 
 type WbProvenance = {
@@ -43,10 +47,18 @@ type WbProvenance = {
   indicators?: Record<string, string>;
 };
 
-/** Provenance of an uploaded workbook that declares SIAT (CC BY 4.0) in a «Manba» sheet (R-5, datasets/declared_source.py). */
+/**
+ * SIAT provenance (CC BY 4.0): an uploaded workbook that declares SIAT in a «Manba» sheet (R-5,
+ * datasets/declared_source.py: `declared_in`), or an import through the SIAT connector (ADR-019: `via: "siat_api"`,
+ * `request_urls`, `cached`, `stale`).
+ */
 type SiatProvenance = {
   source: "siat";
+  via?: string;
   declared_in?: string;
+  request_urls?: string[];
+  cached?: boolean;
+  stale?: boolean;
   publisher?: string;
   title?: string;
   url?: string;
@@ -83,34 +95,47 @@ function Indicators({ items }: { items: Record<string, string> | undefined }) {
   );
 }
 
+function UrlList({ urls, summary }: { urls: string[]; summary: string }) {
+  if (urls.length === 0) return null;
+  return (
+    <details className="small">
+      <summary>{summary}</summary>
+      <ul className="notes request-urls">
+        {urls.map((u) => (
+          <li key={u}>
+            <ExternalLink href={u}>{u}</ExternalLink>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function SiatSource({ p }: { p: SiatProvenance }) {
   const pages = p.pages ?? [];
+  const viaApi = p.via === "siat_api";
   return (
-    <div data-testid="provenance" data-source="siat">
+    <div data-testid="provenance" data-source="siat" data-via={p.via ?? "upload"}>
       <p className="muted small">
         {t.provenance}: {p.publisher}, {p.url ? <ExternalLink href={p.url}>{p.title}</ExternalLink> : p.title}
         {p.retrieved_at ? ` · ${t.retrieved} ${p.retrieved_at.slice(0, 10)}` : ""} · {t.license}{" "}
         {p.license_url ? <ExternalLink href={p.license_url}>{p.license}</ExternalLink> : p.license}
-        {p.declared_in ? ` · ${t.siatDeclaredIn(p.declared_in)}` : ""}
+        {viaApi ? ` · ${t.siatViaApi}` : p.declared_in ? ` · ${t.siatDeclaredIn(p.declared_in)}` : ""}
+        {viaApi && p.cached ? ` · ${t.cached}` : ""}
       </p>
+      {viaApi && p.stale && (
+        <p className="warning small" data-testid="provenance-stale">
+          {t.siatStaleImport}
+        </p>
+      )}
       <Indicators items={p.indicators} />
       {p.prepared_note && (
         <p className="muted small">
           {t.siatNote}: {p.prepared_note}
         </p>
       )}
-      {pages.length > 0 && (
-        <details className="small">
-          <summary>{t.siatPages(pages.length)}</summary>
-          <ul className="notes request-urls">
-            {pages.map((u) => (
-              <li key={u}>
-                <ExternalLink href={u}>{u}</ExternalLink>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <UrlList urls={pages} summary={t.siatPages(pages.length)} />
+      {viaApi && <UrlList urls={p.request_urls ?? []} summary={t.requestUrls((p.request_urls ?? []).length)} />}
     </div>
   );
 }
@@ -128,18 +153,7 @@ function Provenance({ ds }: { ds: DatasetInfo }) {
         {p.cached ? ` · ${t.cached}` : ""}
       </p>
       <Indicators items={p.indicators} />
-      {urls.length > 0 && (
-        <details className="small">
-          <summary>{t.requestUrls(urls.length)}</summary>
-          <ul className="notes request-urls">
-            {urls.map((u) => (
-              <li key={u}>
-                <ExternalLink href={u}>{u}</ExternalLink>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <UrlList urls={urls} summary={t.requestUrls(urls.length)} />
     </div>
   );
 }
@@ -239,6 +253,8 @@ export function AnalysisApp() {
   const askRef = useRef<HTMLTextAreaElement | null>(null);
   /** Set once the user opens or creates a dataset: the automatic reopen on page load must not override it. */
   const userPicked = useRef(false);
+  // SIAT is the main source for this audience and its block is short until a search: open unless the user closed it.
+  const [siatOpen, setSiatOpen] = useRememberedOpen(SIAT_OPEN_KEY, true);
 
   const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : t.loadError);
 
@@ -517,6 +533,15 @@ export function AnalysisApp() {
               ))}
             </ul>
           )}
+          <details
+            className="wb-details siat-details"
+            open={siatOpen}
+            onToggle={(e) => setSiatOpen(e.currentTarget.open)}
+            data-testid="siat-details"
+          >
+            <summary>{t.siatTitle}</summary>
+            <SiatImport onCreated={(d) => void created(d)} />
+          </details>
           {/* UX-1: the import form is long; it starts open only for a user without any dataset. */}
           <details className="wb-details" open={listLoaded && datasets.length === 0} data-testid="wb-details">
             <summary>{t.wbTitle}</summary>

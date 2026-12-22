@@ -385,7 +385,7 @@ export const uz = {
   analysis: {
     title: "Ma’lumot tahlili",
     intro:
-      "CSV/XLSX yuklang yoki World Bank’dan ko‘rsatkich oling. Statistika, regressiya, panel model va prognoz dasturda hisoblanadi; AI faqat vosita tanlaydi va natijani sharhlaydi.",
+      "CSV/XLSX yuklang yoki O‘zbekiston rasmiy statistikasi (SIAT) va World Bank’dan ko‘rsatkich oling. Statistika, regressiya, panel model va prognoz dasturda hisoblanadi; AI faqat vosita tanlaydi va natijani sharhlaydi.",
     datasets: "Ma’lumotlar to‘plamlari",
     upload: "CSV/XLSX yuklash",
     uploading: "Yuklanmoqda…",
@@ -406,7 +406,7 @@ export const uz = {
       user: "foydalanuvchi belgilagan",
       sensitive_data: "shaxsiy/maxfiy ma’lumot aniqlangan",
     } as Record<string, string>,
-    sources: { upload: "Yuklangan fayl", worldbank: "World Bank" } as Record<string, string>,
+    sources: { upload: "Yuklangan fayl", worldbank: "World Bank", siat: "SIAT (stat.uz)" } as Record<string, string>,
     rows: (n: number) => `${n.toLocaleString("uz")} qator`,
     cols: (n: number) => `${n} ustun`,
     wbTitle: "World Bank ko‘rsatkichlari",
@@ -421,6 +421,79 @@ export const uz = {
     wbImport: "Import qilish",
     wbImporting: "World Bank’dan olinmoqda…",
     wbNeedIndicator: "Kamida bitta ko‘rsatkich tanlang.",
+    /** SIAT import block (ADR-019): search → tick → import. */
+    siatTitle: "SIAT ko‘rsatkichlari (stat.uz)",
+    siatIntro:
+      "O‘zbekiston Respublikasi Statistika agentligining rasmiy ma’lumotlari: ko‘rsatkichni qidiring, belgilang va import qiling. Kalit kerak emas; hududlar va yillar bo‘yicha jadval tayyor holda keladi.",
+    siatSearchLabel: "Ko‘rsatkichni qidirish",
+    siatSearchPlaceholder: "masalan: aholi soni, investitsiyalar, 246",
+    siatSearchHint: "O‘zbekcha, ruscha yoki inglizcha nom, ko‘rsatkich raqami (masalan 246) yoki agentlik kodi (2.01.02).",
+    siatSuggestionsLabel: "Tez qidiruv",
+    /** Chips only fill the search box with `query`: the results are the real SIAT search for that text. */
+    siatSuggestions: [
+      { label: "YaIM (hududlar)", query: "yalpi hududiy mahsulot" },
+      { label: "Aholi soni", query: "aholi soni" },
+      { label: "Investitsiyalar", query: "investitsiyalar" },
+      { label: "Ishsizlik", query: "ishsizlik" },
+      { label: "Iste’mol narxlari (inflyatsiya)", query: "iste’mol narxlari" },
+      { label: "Eksport", query: "eksport" },
+      { label: "O‘rtacha ish haqi", query: "ish haqi" },
+    ] as readonly { label: string; query: string }[],
+    siatSearching: "Qidirilmoqda…",
+    siatFound: (total: number, shown: number) =>
+      shown < total
+        ? `${total} ta ko‘rsatkich topildi, dastlabki ${shown} tasi ko‘rsatilmoqda — so‘rovni aniqlashtiring.`
+        : `${total} ta ko‘rsatkich topildi.`,
+    siatNothing: "Hech narsa topilmadi. Boshqa so‘z, ko‘rsatkich raqami yoki agentlik kodini sinab ko‘ring.",
+    siatResults: "Qidiruv natijalari",
+    siatCode: "kod",
+    siatUpdated: (date: string) => `yangilangan ${date}`,
+    siatPage: "SIAT sahifasi",
+    siatCatalog: (count: number, date: string) => `Katalog: ${count.toLocaleString("uz")} ko‘rsatkich · olingan ${date}`,
+    siatStaleCatalog: (date: string) =>
+      `SIAT hozir javob bermadi — katalogning ${date} dagi saqlangan nusxasi ko‘rsatilmoqda.`,
+    siatStaleDetails: (id: number, date: string) =>
+      `SIAT ${id}: portal javob bermadi — ${date} dagi saqlangan nusxa ishlatiladi.`,
+    siatPicked: (n: number, max: number) => `Tanlangan ko‘rsatkichlar (${n}/${max})`,
+    siatRemove: (name: string) => `«${name}» ni olib tashlash`,
+    siatMax: (max: number) => `Ko‘pi bilan ${max} ta ko‘rsatkich tanlanadi.`,
+    siatDetailsLoading: "ma’lumot olinmoqda…",
+    siatRegionsCount: (n: number) => `${n} hudud`,
+    siatCategoriesCount: (n: number) => `${n} toifa`,
+    siatFreq: { A: "yillik", Q: "choraklik", M: "oylik" } as Record<string, string>,
+    siatFreqConflict: (list: string) =>
+      `Turli davriylikdagi ko‘rsatkichlar (${list}) bitta jadvalga birlashtirilmaydi — bir xil davriylikdagilarini qoldiring.`,
+    siatNotTerritorial: (id: number) =>
+      `SIAT ${id} hududlar kesimida emas (toifalar bo‘yicha): u faqat bittadan import qilinadi, hudud tanlanmaydi.`,
+    siatFilters: "Yillar va hududlar",
+    siatYearsAll: "barcha yillar",
+    siatYearsRange: (from: string, to: string) => `${from || "…"}–${to || "…"}`,
+    siatYearFrom: "Yildan",
+    siatYearTo: "Yilgacha",
+    siatYearsHint: (first: number | null, last: number | null) =>
+      first && last ? `Bo‘sh qoldirilsa — mavjud barcha davr (${first}–${last}).` : "Bo‘sh qoldirilsa — mavjud barcha davr.",
+    siatYearInvalid: "Yilni 4 xonali son bilan yozing (masalan 2015).",
+    siatYearOrder: "Boshlang‘ich yil oxirgi yildan katta bo‘lmasligi kerak.",
+    siatRegions: "Hududlar",
+    siatRegionsDefault: (n: number | null) =>
+      n ? `Barcha hududlar (${n} ta, respublika jami qatorisiz)` : "Barcha hududlar (respublika jami qatorisiz)",
+    siatRegionsDefaultShort: "barcha hududlar",
+    siatRegionsRepublic: "Faqat O‘zbekiston Respublikasi (jami)",
+    siatRegionsRepublicShort: "respublika",
+    siatRegionsCustom: "Hududlarni o‘zim tanlayman",
+    siatRegionsPicked: (n: number) => `${n} ta hudud`,
+    siatRegionsNeedPick: "Kamida bitta hududni belgilang.",
+    siatRegionsFrom: (name: string) => `Ro‘yxat «${name}» ko‘rsatkichi bo‘yicha.`,
+    siatImport: (n: number) => (n ? `Import qilish (${n})` : "Import qilish"),
+    siatImporting: "SIAT’dan olinmoqda…",
+    siatNeedIndicator: "Avval ko‘rsatkichni belgilang.",
+    siatImported: (title: string) => `«${title}» import qilindi va tanlandi.`,
+    siatAttribution: "Manba",
+    siatPublisher: "O‘zbekiston Respublikasi Statistika agentligi",
+    siatPortal: "SIAT portali",
+    /** Provenance of a dataset imported through the SIAT connector (via = "siat_api"). */
+    siatViaApi: "SIAT ochiq JSON fayllaridan EconoAI orqali olingan",
+    siatStaleImport: "Diqqat: SIAT import paytida javob bermadi — oxirgi saqlangan nusxa ishlatildi.",
     indicators: {
       "FP.CPI.TOTL.ZG": "Inflyatsiya, iste’mol narxlari (yillik %)",
       "NY.GDP.MKTP.KD.ZG": "YaIM o‘sishi (yillik %)",
