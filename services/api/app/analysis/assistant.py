@@ -5,7 +5,9 @@ The LLM never produces a number of its own (rule 10):
    dataset's columns; one repair round is allowed.
 2. The numbers come from `runs.execute` (statsmodels/linearmodels), stored as an AnalysisRun.
 3. The LLM explains the stored result. Every number in its text is checked against the result
-   (`numbers.check_numbers`); unverified numbers are reported to the user and stored with the run.
+   (`numbers.check_numbers`), and its sentences about test verdicts and coefficient significance are compared
+   with the result (`claims.check_claims`); unverified numbers and contradictions are reported to the user and
+   stored with the run.
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes every call local-only.
 Tools stay usable without any LLM (manual /api/analysis/runs).
 """
@@ -24,6 +26,7 @@ from typing import Any
 import pandas as pd
 
 from app.analysis import runs
+from app.analysis.claims import check_claims
 from app.analysis.numbers import check_numbers
 from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
 from app.analysis.timeseries import granger_level_unit_roots
@@ -84,7 +87,14 @@ Qoidalar:
    modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating.
 9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
    p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini ishlatmang:
-   test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik."""
+   test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik.
+10. Diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box) xulosasini jadvalning `conclusion`
+   ustunidan aynan ko‘chiring va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.
+   Noto‘g‘ri: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi.»
+   To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi:
+   normallikdan chetlanish aniqlanmadi.»
+11. p ≥ 0.05 bo‘lgan koeffitsiyentni «ta’sir qiladi», «oshiradi» yoki «ahamiyatli» demang: «5% darajada
+   ahamiyatsiz» deb yozing."""
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",
@@ -509,18 +519,21 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
             yield _error("internal", "Ichki xatolik yuz berdi.")
             return
     answer = "".join(text)
-    check = check_numbers(answer, result_numbers(r), context_texts(p.question, run["params"], r, ds))
+    numbers = check_numbers(answer, result_numbers(r), context_texts(p.question, run["params"], r, ds))
+    # The number check fields stay at the top level (stored runs and clients read them there); the claim check
+    # (N-2: test verdicts, H0 wording, coefficient significance) is added under "claims".
+    check = {**numbers.as_dict(), "claims": check_claims(answer, r).as_dict()}
     meta = {
         "provider": provider.name if provider else None,
         "model": provider.model if provider else None,
         "locality": provider.locality if provider else None,
         "route_reason": plan.reason,
         "local_only": plan.local_only,
-        "check": check.as_dict(),
+        "check": check,
         "latency_ms": int((time.monotonic() - started) * 1000),
     }
     await _with_db(_save_interpretation, run["id"], answer, meta)
-    yield sse_event("done", {"run_id": run["id"], "check": check.as_dict(), "latency_ms": meta["latency_ms"]})
+    yield sse_event("done", {"run_id": run["id"], "check": check, "latency_ms": meta["latency_ms"]})
 
 
 async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:

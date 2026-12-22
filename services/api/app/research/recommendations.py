@@ -3,7 +3,8 @@
 The LLM writes recommendations only from (a) the stored result of a real computation, cited as [R], and
 (b) numbered saved works, cited as [n]. The code then checks the text (rules 10 and 11):
 - every [n] points to a given source; every substantive paragraph or list item carries [R] or [n];
-- every number occurs in the computed result, the sources' metadata/abstracts or the question.
+- every number occurs in the computed result, the sources' metadata/abstracts or the question;
+- no sentence contradicts the computed test verdicts or coefficient significance (`analysis.claims`, N-5).
 A failing draft is sent back to the model once with the concrete problems (`research.rewrite`, N-3).
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes the LLM call local-only.
 """
@@ -21,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.analysis import runs
 from app.analysis.assistant import TOOL_LABELS_UZ, result_for_prompt
 from app.analysis.assistant import context_texts as result_context_texts
+from app.analysis.claims import check_claims
 from app.analysis.numbers import check_numbers
 from app.analysis.types import AnalysisResult, result_numbers
 from app.chat.sse import sse_event
@@ -49,7 +51,12 @@ Qoidalar:
 2. Raqamlarni faqat natijadan yoki manba annotatsiyasidan, aynan o‘sha ko‘rinishda (yoki 2–4 xonagacha
    yaxlitlab) keltiring. Farq, nisbat yoki foizni o‘zingiz hisoblamang. Juda kichik p-qiymatni
    natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
-3. Statistik ahamiyatsiz (p ≥ 0.05) natijaga tayangan tavsiyani kuchli da’vo sifatida yozmang.
+3. Statistik ahamiyatsiz (p ≥ 0.05) natijaga tayangan tavsiyani kuchli da’vo sifatida yozmang. Bunday
+   koeffitsiyentni «ijobiy ta’sir kuzatiladi», «oshiradi» yoki «ahamiyatli» demang: belgisini aytib,
+   «5% darajada ahamiyatsiz — ta’sir tasdiqlanmadi» deb yozing. Noto‘g‘ri (p = 0.21): «Investitsiyalarning
+   YHMga ijobiy ta’siri kuzatiladi [R].» To‘g‘ri: «Investitsiya koeffitsiyenti musbat, lekin 5% darajada
+   ahamiyatsiz (p = 0.21) — ta’sir tasdiqlanmadi [R].» Test xulosasini H0 orqali, natijadagi «H0: …»
+   izohidan aynan olib yozing.
    Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — tavsiyalarni shunga mos ehtiyotkor yozing.
 4. Tuzilishi: «## Asosiy xulosa» (1 xatboshi); «## Tavsiyalar» — 3–5 ta raqamlangan band, har birida
    amaliy chora, uning asosi va kutilayotgan ta’sir yo‘nalishi; «## Cheklovlar» (1 xatboshi).
@@ -187,6 +194,7 @@ def check(text: str, p: Prepared) -> dict[str, Any]:
     contexts += review.context_texts(review.PreparedReview(topic="", sources=p.sources, sensitive=False))
     stripped = RESULT_MARKER.sub(" ", review.MARKER.sub(" ", text))
     numbers = check_numbers(stripped, result_numbers(p.result), contexts)
+    claims = check_claims(stripped, p.result)
     return {
         "sources": n,
         "cited": sorted(cited),
@@ -195,8 +203,13 @@ def check(text: str, p: Prepared) -> dict[str, Any]:
         "invalid_markers": list(dict.fromkeys(invalid)),
         "paragraphs_without_citation": uncited,
         "numbers": numbers.as_dict(),
+        "claims": claims.as_dict(),
         "no_citations": not cited and not uses_result,
-        "ok": (bool(cited) or uses_result) and not invalid and not uncited and not numbers.unverified,
+        "ok": (bool(cited) or uses_result)
+        and not invalid
+        and not uncited
+        and not numbers.unverified
+        and not claims.contradictions,
     }
 
 

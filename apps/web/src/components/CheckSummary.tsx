@@ -1,3 +1,4 @@
+import { ClaimWarnings } from "@/components/ClaimWarnings";
 import { CheckChip } from "@/components/ui/ai";
 import { uz } from "@/i18n/uz";
 import type { ReviewCheck } from "@/lib/api";
@@ -37,6 +38,7 @@ export function CheckSummary({ check, texts }: { check: ReviewCheck; texts?: Par
           {t.checkNumbers(unverified.join(", "))}
         </CheckChip>
       )}
+      <ClaimWarnings claims={check.claims} />
       {check.ok && <CheckChip kind="ok">{t.checkOk}</CheckChip>}
       {check.uncited_sources.length > 0 && (
         <CheckChip kind="info">{t.checkUnused(check.uncited_sources.map((n) => `[${n}]`).join(", "))}</CheckChip>

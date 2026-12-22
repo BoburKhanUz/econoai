@@ -20,6 +20,30 @@ CONDITION_THRESHOLD = 30.0
 BP_NAME = "Breusch–Pagan (H0: qoldiqlar dispersiyasi o‘zgarmas — gomoskedastiklik)"
 JB_NAME = "Jarque–Bera (H0: qoldiqlar normal taqsimlangan)"
 LB_NAME = "Ljung–Box (H0: qoldiqlarda avtokorrelyatsiya yo‘q)"
+# Wording of each alternative hypothesis (H1), apostrophes normalised to "'", lower case: `claims.py` flags a
+# sentence that presents it as H0 (N-2: «gomoskedastik emasligi haqidagi H0» for Breusch–Pagan).
+H1_WORDING = {
+    BP_NAME: r"gomoskedastik\w*\s+emas|geteroskedastik\w*\s+(?:bor|mavjud)|dispersiya\w*\s+o'zgaruvchan",
+    JB_NAME: r"normal\s+taqsimlanma|normal\s+emas",
+    LB_NAME: r"avtokorrelyatsiya\w*\s+(?:bor|mavjud)",
+}
+_NOT_FOUND = r"(?:aniqlanmadi|kuzatilmadi|aniqlamaydi|yo'q)"
+_FOUND = r"(?:bor|mavjud|aniqlandi|kuzatildi)(?!\w)"
+# What a sentence concludes from each test, as (H1 holds / H0 property absent, H0 holds / H1 absent).
+# The first contradicts a test whose H0 was kept, the second one whose H0 was rejected (`claims.py`).
+# Real model, BP and JB with H0 kept: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi».
+TEST_FINDINGS = {
+    BP_NAME: (
+        rf"geteroskedastik\w*\s+{_FOUND}|gomoskedastik\w*\s+(?:va\s+\w+\s+)?(?:{_NOT_FOUND}|emas)",
+        rf"geteroskedastik\w*\s+(?:va\s+\w+\s+)?{_NOT_FOUND}",
+    ),
+    JB_NAME: (
+        rf"normal\s+taqsimlanmagan|normallik(?!dan)\w*\s+(?:va\s+\w+\s+)?{_NOT_FOUND}"
+        rf"|normallikdan\s+chetlanish\s+{_FOUND}",
+        rf"normallikdan\s+chetlanish\s+{_NOT_FOUND}",
+    ),
+    LB_NAME: (rf"avtokorrelyatsiya\w*\s+{_FOUND}", rf"avtokorrelyatsiya\w*\s+{_NOT_FOUND}"),
+}
 
 
 def p_text(p: float) -> str:

@@ -446,6 +446,8 @@ if args.expect_llm:
     check("interpretation streamed by the local model", "delta" in kinds and kinds[-1] == "done", kinds)
     chk = events[-1][1]["check"]
     print(f"INFO  number check: {chk['checked']} numbers, unverified={chk['unverified']} (tiny CI model; quality not judged)")
+    check("interpretation: done carries the claim check (N-2)",
+          isinstance(chk.get("claims", {}).get("contradictions"), list), sorted(chk))
 else:
     ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
     check("interpretation, or an Uzbek no-model message (result still stored)", ok, events[-1][:2])
@@ -562,6 +564,8 @@ if args.expect_llm:
     rc = done["check"]
     check("recommendations: done carries the checked text and the rewrite count (N-3)",
           isinstance(done.get("text"), str) and done.get("rewrites") in (0, 1), {k: done.get(k) for k in ("rewrites", "rewrite_kept")})
+    check("recommendations: check carries the claim check (N-5)",
+          isinstance(rc.get("claims", {}).get("contradictions"), list), sorted(rc))
     print(f"INFO  recommendations check: uses_result={rc['uses_result']} cited={rc['cited']} "
           f"unverified={rc['numbers']['unverified']} rewrites={done.get('rewrites')} (tiny CI model; quality not judged)")
 else:

@@ -198,10 +198,25 @@ export interface AnalysisResult {
   dropped_rows: number;
 }
 
+export interface ClaimContradiction {
+  subject: string;
+  claim: string;
+  computed: string;
+  sentence: string;
+}
+
+/** Sentences about computed test verdicts / coefficient significance compared with the result (N-2, N-5). */
+export interface ClaimCheck {
+  checked: number;
+  contradictions: ClaimContradiction[];
+}
+
 export interface NumberCheck {
   checked: number;
   verified: string[];
   unverified: string[];
+  /** absent in interpretations stored before the claim check */
+  claims?: ClaimCheck;
 }
 
 export interface AnalysisRun {
@@ -253,6 +268,8 @@ export interface ReviewCheck {
   invalid_markers: string[];
   paragraphs_without_citation: string[];
   numbers: NumberCheck;
+  /** only in evidence-based recommendations */
+  claims?: ClaimCheck;
   no_citations: boolean;
   ok: boolean;
 }

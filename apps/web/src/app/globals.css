@@ -1210,6 +1210,16 @@ p.ok {
 .check-chip > span:last-child {
   overflow-wrap: anywhere;
 }
+.check-chip > div {
+  overflow-wrap: anywhere;
+}
+.claims-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.claims-list q {
+  color: var(--muted);
+}
 .check-icon {
   display: inline-grid;
   place-items: center;

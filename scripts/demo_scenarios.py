@@ -291,6 +291,7 @@ def scenario_economist(c: Client, state: dict) -> None:
         text = done.get("text") or "".join(d.get("text", "") for e, d in events if e == "delta")
         chk = done["check"]
         info(f"number check: {chk['checked']} numbers, unverified={chk['unverified']}; {' '.join(text.split())[:240]}")
+        report_claims("AI interpretation", chk.get("claims"))
     state["panel_run"] = run["id"]
 
     republic = upload_dataset(c, REPUBLIC)
@@ -381,7 +382,20 @@ def check_reasons(chk: dict, text: str) -> list[str]:
         at = text.find(token)
         around = " ".join(text[max(at - 70, 0):at + len(token) + 70].split()) if at >= 0 else "(not found)"
         reasons.append(f"number not in any result: {token}  …{around}…")
+    reasons += [f"contradicts the result ({c['subject']}: {c['claim']}; computed {c['computed']}): «{c['sentence']}»"
+                for c in (chk.get("claims") or {}).get("contradictions", [])]
     return reasons
+
+
+def report_claims(what: str, claims: dict | None) -> None:
+    """N-2/N-5: sentences about test verdicts / coefficient significance that contradict the computation."""
+    if claims is None:
+        return
+    found = claims.get("contradictions", [])
+    info(f"{what} claim check: {claims.get('checked')} sentences about tests/coefficients, contradictions={len(found)}")
+    for c in found:
+        warn(f"{what}: contradicts the result ({c['subject']}: {c['claim']}; computed {c['computed']}): "
+             f"«{c['sentence']}»")
 
 
 def show_flagged(what: str, chk: dict, text: str) -> None:
@@ -397,9 +411,10 @@ def report_check(what: str, chk: dict, text: str = "") -> None:
     """Print the program's check of an AI text; a failed check is a warning (model quality), never hidden."""
     unverified = chk.get("numbers", {}).get("unverified", [])
     info(f"{what} check: ok={chk.get('ok')} cited={chk.get('cited')} invalid={chk.get('invalid_markers')} "
-         f"uncited_paragraphs={len(chk.get('paragraphs_without_citation', []))} unverified_numbers={unverified}")
+         f"uncited_paragraphs={len(chk.get('paragraphs_without_citation', []))} unverified_numbers={unverified} "
+         f"contradictions={len((chk.get('claims') or {}).get('contradictions', []))}")
     if not chk.get("ok"):
-        warn(f"{what}: the program's check flagged the AI text (citations or numbers); shown to the user as such")
+        warn(f"{what}: the program's check flagged the AI text (citations, numbers or claims); shown as such")
         show_flagged(what, chk, text)
 
 
@@ -412,7 +427,8 @@ def report_rewrite(what: str, done: dict) -> None:
         "rewrite kept" if done.get("rewrite_kept") else "rewrite had more problems; first draft kept")
     info(f"{what}: first draft failed the check (uncited_paragraphs="
          f"{len(first.get('paragraphs_without_citation', []))} invalid={first.get('invalid_markers')} "
-         f"unverified_numbers={first.get('numbers', {}).get('unverified')}); rewritten once, {outcome}")
+         f"unverified_numbers={first.get('numbers', {}).get('unverified')} "
+         f"contradictions={len((first.get('claims') or {}).get('contradictions', []))}); rewritten once, {outcome}")
 
 
 def assistant_topics(c: Client, state: dict) -> list[str]:

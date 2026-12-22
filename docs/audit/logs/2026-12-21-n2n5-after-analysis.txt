@@ -1,0 +1,171 @@
+=== ../../docs/audit/logs/2026-12-21-n2n5-after.jsonl
+
+--- ols #1 (118 s) error=None
+computed: Breusch–Pagan p=0.907 -> H0 rad etilmadi: geteroskedastiklik aniqlanmadi; Jarque–Bera p=0.9823 -> H0 rad etilmadi: normallikdan chetlanish aniqlanmadi; const coef=2.132 p=0.585; ln_Investitsiya coef=0.8564 p=1.25e-06; Mehnat_ulushi coef=0.008873 p=0.863
+claim check now: checked=4 contradictions=0
+API check: contradictions=0 rewrites=None first_check_contradictions=None rewrite_kept=None ok=None
+text:
+  | Bu OLS regressiyasi natijasidir. Modeldagi umumiy sifat yaxshi, chunki $R^2$ qiymati 0.9916 ga teng. F-statistikasi juda yuqori (1827.14) va uning p-qiymati 1.18e-16 bo‘lib, bu H0: barcha koeffitsiyentlar nolga teng deb hisoblagan hipotezani rad etadi.
+  | 
+  | Koeffitsiyentlar orasida, "ln_Investitsiya" koeffitsienti 0.8564 bo‘lib, p-qiymati 1.25e-06 bo‘lgani uchun 5% darajada statistik ahamiyatga ega. "Mehnat_ulushi" koeffitsienti 0.0089 bo‘lsa-da, uning p-qiymati 0.8630 bo‘lib, bu 5% darajada ahamiyatsiz.
+  | 
+  | Diagnostika natijalariga ko‘ra, Breusch–Pagan testi H0: qoldiqlar dispersiyasi o‘zgarmas deb hisoblagan hipotezani rad etmadi, ya'ni geteroskedastiklik aniqlanmadi. Jarque–Bera testi esa H0: qoldiqlar normal taqsimlangan deb hisoblagan hipotezani rad etmadi, ya'ni normallikdan chetlanish aniqlanmadi.
+  | 
+  | Eslatma sifatida, tegishli ogohlantirishlar mavjud: standart xatolar HC1 orqali hisoblandi, multikollinearlik ehtimoli yuqori (VIF > 10) va Durbin–Watson qiymati 1.15 bo‘lib, qoldiqlarda avtokorrelyatsiya bo‘lishi mumkin. Shuningdek, kuzatuvlar soni kam (16).
+
+--- ols #2 (82 s) error=None
+computed: Breusch–Pagan p=0.907 -> H0 rad etilmadi: geteroskedastiklik aniqlanmadi; Jarque–Bera p=0.9823 -> H0 rad etilmadi: normallikdan chetlanish aniqlanmadi; const coef=2.132 p=0.585; ln_Investitsiya coef=0.8564 p=1.25e-06; Mehnat_ulushi coef=0.008873 p=0.863
+claim check now: checked=3 contradictions=0
+API check: contradictions=0 rewrites=None first_check_contradictions=None rewrite_kept=None ok=None
+text:
+  | Modelga ko'ra, mualliflar tomonidan tanlangan modelning koeffitsientlari natijalari quyidagicha: barcha koeffitsientlar orasida o'zgarishlar mavjud, ammo statistika jihatidan faqat "ln_Investitsiya" koeffitsienti ahamiyatga ega (p = 1.25e-06). "Mehnat_ulushi" koeffitsienti esa 5% darajada ahamiyatsiz deb hisoblanadi (p = 0.863). Modelning umumiy yaxshi mosligi yuqori bo'lib, $R^2$ = 0.9915 ga teng. Diagnostics testlari shuni ko'rsatadiki, Breusch–Pagan testi bo'yicha H0 rad etilmadi: geteroskedastiklik aniqlanmadi va Jarque–Bera testi bo'yicha H0 rad etilmadi: normallikdan chetlanish aniqlanmadi. Biroq, ogohlantirishlar bo'yicha, multikollinearlik ehtimoli yuqori (VIF > 10) va qoldiqlarda avtokorrelyatsiya bo'lishi mumkin (Durbin–Watson = 1.15). Natijalar kuzatuvlar sonining kamligi tufayli cheklangan.
+
+--- ols #3 (114 s) error=None
+computed: Breusch–Pagan p=0.907 -> H0 rad etilmadi: geteroskedastiklik aniqlanmadi; Jarque–Bera p=0.9823 -> H0 rad etilmadi: normallikdan chetlanish aniqlanmadi; const coef=2.132 p=0.585; ln_Investitsiya coef=0.8564 p=1.25e-06; Mehnat_ulushi coef=0.008873 p=0.863
+claim check now: checked=5 contradictions=0
+API check: contradictions=0 rewrites=None first_check_contradictions=None rewrite_kept=None ok=None
+text:
+  | Modelning birinchi variantiga asoslanib xulosalar beriladi, chunki `preferred_model` mavjud emas. Ma'lumotlar asosida, $\text{ln\_YHM}$ ning $\text{ln\_Investitsiya}$ va $\text{Mehnat\_ulushi}$ variablari bilan bog'liqligi baholandi. Modelning umumiy mosligi yuqori bo'lib, R-kvadrat $0.9916$ ni tashkil etadi. Modelning statistik jihatdan ahamiyati yuqori, chunki $F$-testning p-qiymati $1.18e-16$ ga teng.
+  | 
+  | Koeffitsientlarga kelsak, konstantning p-qiymati $0.5845$ bo'lib, 5% darajada ahamiyatsiz. $\text{ln\_Investitsiya}$ koeffitsienti $0.8564$ ni tashkil qiladi va p-qiymati $1.25e-06$ bo'lgani uchun statistik jihatdan ahamiyatli. Ammo, $\text{Mehnat\_ulushi}$ ning koeffitsienti $0.0089$ bo'lib, p-qiymati $0.8630$ ga teng bo'lgani uchun 5% darajada ahamiyatsiz.
+  | 
+  | Diagnostik testlar natijalari quyidagicha: Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi: normallikdan chetlanish aniqlanmadi. Ogohlantirishlar shuni ko'rsatadiki, multikollinearlik ehtimoli yuqori ($\text{VIF} > 10$) va qoldiqlarda avtokorrelyatsiya bo'lishi mumkin ($\text{Durbin–Watson} = 1.15$).
+
+--- ols #4 (128 s) error=None
+computed: Breusch–Pagan p=0.907 -> H0 rad etilmadi: geteroskedastiklik aniqlanmadi; Jarque–Bera p=0.9823 -> H0 rad etilmadi: normallikdan chetlanish aniqlanmadi; const coef=2.132 p=0.585; ln_Investitsiya coef=0.8564 p=1.25e-06; Mehnat_ulushi coef=0.008873 p=0.863
+claim check now: checked=5 contradictions=0
+API check: contradictions=0 rewrites=None first_check_contradictions=None rewrite_kept=None ok=None
+text:
+  | Regressiya modelining umumiy tahlili ko'rsatkichlari yuqori darajada yaxshi bo'ldi, chunki $R^2$ qiymati 0.9916. Modellarning statistik ahamiyati umumiy jihatdan yuqori, F-testi p-qiymati 1.18e-16 ni tashkil etadi. Modellarning faolligi haqida noto'g'ri xulosalar chiqarishdan oldin, koeffitsientlarga e'tibor qaratish lozim.
+  | 
+  | "ln_Investitsiya" koeffitsienti 0.8564 bo'lib, p-qiymati 1.25e-06 ni tashkil etadi, bu esa 5% darajasida statistik ahamiyatga ega. "Mehnat_ulushi" koeffitsienti 0.0089 bo'lib, p-qiymati 0.8630 bo'lganligi sababli 5% darajasida ahamiyatli emas. Ko'rsatkichlarga asosan, "ln_Investitsiya" bog'liqligi model uchun muhimroq bo'ladi.
+  | 
+  | Diagnostika testlari natijalariga ko'ra, Breusch–Pagan testida H0 rad etilmadi, ya'ni geteroskedastiklik aniqlanmadi. Jarque–Bera testida esa H0 rad etilmadi, ya'ni normallikdan chetlanish aniqlanmadi. Modelda multikollinearlik ehtimoli yuqori (VIF qiymatlari 11.9), shuningdek, Durbin–Watson qiymati 1.15 bo'lib, qoldiqlarda avtokorrelyatsiya bo'lishi mumkinligi haqida ogohlantirilgan. Shuningdek, kuzatuvlar soni kam (16) ekanligini unutmang.
+
+--- ols #5 (97 s) error=None
+computed: Breusch–Pagan p=0.907 -> H0 rad etilmadi: geteroskedastiklik aniqlanmadi; Jarque–Bera p=0.9823 -> H0 rad etilmadi: normallikdan chetlanish aniqlanmadi; const coef=2.132 p=0.585; ln_Investitsiya coef=0.8564 p=1.25e-06; Mehnat_ulushi coef=0.008873 p=0.863
+claim check now: checked=4 contradictions=0
+API check: contradictions=0 rewrites=None first_check_contradictions=None rewrite_kept=None ok=None
+text:
+  | Umumiy regression modellari natijalariga ko‘ra, modelning tushuntiruvchi kuchliligi juda yuqori bo‘lib, $R^2$ 0.9916 ga teng. Ushbu modelning jami statistik ahamiyati p=1.18e-16 bilan chuqur ahamiyatli hisoblanadi. Model koeffitsientlari orasida, 'ln_Investitsiya' koeffitsienti 0.8564 ga teng bo‘lib, p-qiymati 1.25e-06 bo‘lgani sababli statistik jihatdan ahamiyatlidir. Biroq, 'Mehnat_ulushi' koeffitsienti 0.0089 ga teng bo‘lib, p=0.8630 deb chiqgani uchun 5% darajada ahamiyatsiz hisoblanadi. Statistika testiga ko'ra, H0: qoldiqlar dispersiyasi o'zgarmas (gomoskedastiklik) uchun p=0.9070 bo'lgani sababli H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque-Bera testi uchun p=0.9823 bo'lgani sababli H0 rad etilmadi: normallikdan chetlanish aniqlanmadi. Diagnoz natijalari shuni ko‘rsatadiki, multikollineariklik ehtimoli yuqori (VIF 11.89). Shuningdek, Durbin-Watson qiymati 1.15 bo‘lib, qoldiqlarda avtokorrelyatsiya bo‘lishi mumkin.
+
+--- ols #6 (120 s) error=None
+computed: Breusch–Pagan p=0.907 -> H0 rad etilmadi: geteroskedastiklik aniqlanmadi; Jarque–Bera p=0.9823 -> H0 rad etilmadi: normallikdan chetlanish aniqlanmadi; const coef=2.132 p=0.585; ln_Investitsiya coef=0.8564 p=1.25e-06; Mehnat_ulushi coef=0.008873 p=0.863
+claim check now: checked=4 contradictions=0
+API check: contradictions=0 rewrites=None first_check_contradictions=None rewrite_kept=None ok=None
+text:
+  | OLS regressiya tahlili natijasi shuni ko'rsatadiki, ushbu modelning umumiy tushuntirish samaradorligi juda yuqori bo'lib, R-kvadrat qiymati 0.9916 ni tashkil etadi. Modelning statistik ahamiyati F-testi bo'yicha p=1.18e-16 bilan juda yuqori darajada ahamiyatlidir. Koeffitsientlar orasidagi bog'liqlik (Multikollinearlik) yuqori darajada ekanligini ko'rsatuvchi VIF qiymatlari 11.89 ga teng. Diagnostik testlarga keladigan bo'lsak, Breusch–Pagan testi natijasiga ko'ra H0 rad etilmadi, ya'ni geteroskedastiklik aniqlanmadi. Jarque–Bera testi natijasiga ko'ra ham H0 rad etilmadi, ya'ni qoldiqlarda normallikdan chetlanish aniqlanmadi. "ln_Investitsiya" o'zgaruvchisi 0.8564 ga teng koeffitsiyentga ega bo'lib, bu qiymat p=1.25e-06 bilan statistik ahamiyatga ega. "Mehnat_ulushi" o'zgaruvchisining koeffitsiyenti 0.0089 bo'lib, bu qiymat 5% darajada ahamiyatsiz hisoblanadi (p=0.8630). Natijalarga e'tibor berish kerak: Durbin–Watson qiymati 1.15 bo'lib, bu qoldiqlarda avtokorrelyatsiya mavjudligini ko'rsatishi mumkin. Ayniqsa, kuzatuvlar soni kam (16)ligi natijalarning umumiy ishonchliligi cheklanganini ta'kidlaydi.
+
+--- recs #1 (238 s) error=None
+computed: Hausman p=3.5e-24; ln_Investitsiya coef=0.1158 p=0.0739; Mehnat_ulushi coef=0.0341 p=0.42
+claim check now: checked=8 contradictions=0
+API check: contradictions=0 rewrites=0 first_check_contradictions=None rewrite_kept=None ok=True
+text:
+  | ## Asosiy xulosa
+  | 
+  | Panel regressiya tahlili natijalariga ko‘ra, hududlar darajasida aholi jon boshiga investitsiyalar darajasi hududlarning umumiy ichki mahsulotini (YHM) oshirishga ijobiy ta’sir ko‘rsatadi, ammo bu ta’sirni aniq tasdiqlash uchun tanlangan model (Fixed Effects - FE)da $\ln\_Investitsiya$ koeffitsienti statistik jihatdan ahamiyatli emas. Tanlangan Fixed Effects (FE) modelida $\ln\_Investitsiya$ koeffitsienti 0.115764 bo‘lib, u 5% darajada ahamiyatli emas (p = 0.0738517) [R]. Shuningdek, Hausman testi natijasi (p = 3.501e-24) asosiy model sifatida Fixed Effects (FE) modelini tanlashni talab etadi [R].
+  | 
+  | ## Tavsiyalar
+  | 
+  | 1. **Investitsiya faoliyatini rag‘batlantirish:** Hududlarning YHMini oshirish maqsadida investitsiyalarni kengaytirishga yo‘naltirilgan siyosatlarni ishlab chiqish lozim. Biroq, mavjud FE modelida investitsiya koeffitsienti 5% darajada ahamiyatli emas (p = 0.0738517) [R], shuning uchun investitsiyaning YHMga ta'siri yanada kuchaytirish yo'llari ko'rib chiqilishi kerak.
+  | 2. **Mehnat resurslariga e'tibor qaratish:** Hududlarning YHMini oshirishda mehnat ulushi koeffitsienti 5% darajada ahamiyatli emas (p = 0.420363) [R], ammo uning koeffitsienti musbatdir (0.0341039) [R]. Bu shuni ko‘rsatadiki, mehnat resurslari yanada samaraliroq ishlatilishi zarur.
+  | 3. **Siyosatni innovatsion yo‘naltirish:** Investitsiyaning ta'sirini oshirish uchun faqatgina hajmi bilan emas, balki sifatiga va ijtimoiy-iqtisodiy integratsiyasi bilan bog'liq investitsiyalarga (masalan, innovatsiya, texnologiyalarga) e'tibor qaratish tavsiya etiladi, chunki mavjud tahlil natijasi (FE model) uni to'liq tasdiqlamagan [R].
+  | 
+  | ## Cheklovlar
+  | 
+  | Tahlil natijalari Fixed Effects (FE) modeliga tayanadi, chunki Hausman testi bu modelni tanlashni talab qiladi (p = 3.501e-24) [R]. Biroq, klasterlar soni kam (14 < 20) bo‘lgani uchun klasterlangan standart xatolar va p-qiymatlar taxminiy bo‘lib, haqiqiy noaniqlik kattaroq bo‘lishi mumkin [R]. Shuningdek, regressiya natijalari sabab-oqibat bog'liqligini isbotlamaydi [R].
+
+--- recs #2 (447 s) error=None
+computed: Hausman p=3.5e-24; ln_Investitsiya coef=0.1158 p=0.0739; Mehnat_ulushi coef=0.0341 p=0.42
+claim check now: checked=9 contradictions=0
+API check: contradictions=0 rewrites=1 first_check_contradictions=2 rewrite_kept=True ok=True
+text:
+  | ## Asosiy xulosa
+  | 
+  | Panel regressiya tahlili natijalariga ko‘ra, hududlar darajasida investitsiya va YHM o‘rtasidagi bog‘liqlik bor edi, ammo Fixed Effects (FE) modelida investitsiya koeffitsiyenti musbat bo‘lsa-da, 5% darajada ahamiyatsiz (p = 0.0738517) — ta’sir tasdiqlanmadi [R]. Hausman testi natijasi (Hausman stat = 108.018, p = 3.50124e-24) asosida, o‘zgaruvchilarning hududga xos, o‘zgarmaydigan xususiyatlari mavjudligi taxmin qilinadi va Fixed Effects (FE) modeliga tayanish zarur [R].
+  | 
+  | ## Tavsiyalar
+  | 
+  | 1. **Investitsiya jalb qilish mexanizmlarini takomillashtirish:** Investitsiyalarning YHMga ta'sirini kuchaytirish maqsadida, hududlar uchun investitsiyalarni jalb qilishni ta'minlaydigan imtiyozlar (soliq stavkalari, grantlar va boshqa moliyaviy rag‘batlantirishlar) joriy etilishi tavsiya etiladi. Bu choralar investitsiya hajmini oshirish orqali hudud iqtisodiyotiga qo‘shilgan qiymatni oshirishga qaratiladi [R].
+  | 2. **Inson kapitaliga sarmoya kiritishni kuchaytirish:** Mehnat ulushi o‘zgaruvchisi FE modelda 5% darajada ahamiyatsiz (p = 0.420363) — ta’sir tasdiqlanmadi [R]. Shuning uchun, agar mavjud maʼlumotlar cheklangan bo‘lsa ham, sifatli kuchi va bilimli xodimlarni tayyorlashga yo‘naltirilgan ta'lim va malaka oshirish dasturlari ishlab chiqilishi kerak. Bu, investitsiyalar natijalarini oshirishga yordam berishi mumkin [R].
+  | 3. **Investitsiya va mehnat o‘zaro ta’sirini chuqurroq tahlil qilish:** FE modelda Investitsiya koeffitsiyenti 5% darajada ahamiyatsiz (p = 0.0738517) — ta’sir tasdiqlanmadi [R]. Ushbu natija, investitsiya va mehnat samaradorligi o‘rtasidagi bog‘liqlikning nazorat qilingan holda aniqlanishida qiyinchilik borligini ko‘rsatadi. Shuning uchun, investitsiya xarajatlari va mehnat samaradorligi o‘rtasidagi aniqroq bog‘liqlikni tahlil qilish uchun qo‘shimcha maʼlumotlarni yig‘ish tavsiya etiladi [R].
+  | 
+  | ## Cheklovlar
+  | 
+  | Tahlil natijalarining aniqligiga kiritilishi kerak bo‘lgan cheklovlar quyidagilar: panel maʼlumotlari bo‘yicha hududlar soni kam (14 < 20) bo‘lib, bu klasterlangan standart xatolarning taxminiy ekanligini anglatadi va haqiqiy noaniqlik kattaroq bo‘lishi mumkin [R]. Shuningdek, regressiya modellarining sababiyatni isbotlamayotgani, faqat korrelyatsiyani ko‘rsatishi dolzarbdir [R].
+
+--- recs #3 (290 s) error=None
+computed: Hausman p=3.5e-24; ln_Investitsiya coef=0.1158 p=0.0739; Mehnat_ulushi coef=0.0341 p=0.42
+claim check now: checked=8 contradictions=0
+API check: contradictions=0 rewrites=0 first_check_contradictions=None rewrite_kept=None ok=True
+text:
+  | # Asosiy xulosa
+  | 
+  | Panel regressiya tahlili o'tkazilgan va Hausman testi natijasi (Hausman stat = 108.018, p = 3.501e-24) asosida qattiq ta'sirlar (Fixed Effects, FE) modeliga tayanish zarur bo'ldi [R]. Ushbu modelga ko'ra, investitsiya koeffitsiyenti musbat, ammo 5% darajada ahamiyatsiz (p = 0.0738517) bo'lib, bu degani investitsiyalar hajmi bilan hududlar YHM o'sishi o'rtasida statistika jihatidan to'liq tasdiqlangan sababiyat mavjud emas [R]. Mehnat ulushi koeffitsienti esa musbat, ammo 5% darajada ahamiyatsiz (p = 0.420363) bo'lib, bu esa ishchi kuchining YHM o'sishiga ijobiy ta'sirini statistika jihatidan tasdiqlamaydi [R].
+  | 
+  | # Tavsiyalar
+  | 
+  | 1. **Investitsiyalarni rag'batlantirish mexanizmlarini optimallashtirish:** Investitsiya koeffitsiyenti musbat (0.115764) bo'lsa-da, 5% darajada ahamiyatsiz (p = 0.0738517) ekanligi sababli, investitsiya choralarini samaradorligini oshirish yo'nalishida aniqroq va yuqori darajada ta'sir ko'rsatadigan mexanizmlarni joriy etish kerak. Investitsiya qilinadigan sohalarga yo'naltirilgan imtiyozlar (soliq stavkalari, grantlar) kabi aniq choralar ta'sirni kuchaytirishga yordam berishi mumkin [R].
+  | 2. **Mehnat kapitaliga sarmoyalashni oshirish:** Mehnat ulushining YHMga ta'siri statistika jihatidan tasdiqlanmagan (p = 0.420363) bo'lsa-da, uning koeffitsiyenti musbat (0.0341039) hisoblanadi. Bu shuni ko'rsatadiki, aholi jon boshiga mehnat ulushini oshirishga qaratilgan siyosatlarni (masalan, malaka oshirish, ishga kirish imkoniyatlarini kengaytirish) davom ettirish va kuchaytirish zarur. Bu, kelajakda, statistika jihatidan ahamiyatli ta'sir ko'rsatishi mumkin [R].
+  | 3. **Samaradorlikni tahlil qilish uchun qo'shimcha o'zgaruvchilarni kiritish:** FE modeli, odatda, hududga xos, o'zgarmaydigan xususiyatlar ta'sirini hisobga oladi. Investitsiya samaradorligini chuqurroq tushunish uchun texnologik tiếnlash, infratuzilma sifati yoki boshqaruv sifatiga oid qo'shimcha o'zgaruvchilarni modelga kiritish tavsiya etiladi, chunki joriy modeldagi ta'sirlar statistika jihatidan aniq emas [R].
+  | 
+  | # Cheklovlar
+  | 
+  | Joriy tahlilda foydalanilgan modelda, miqyos kichik hududlar soni (14 < 20) bo'lganligi va ma'lumotlar to'plami bo'yicha obyekt ichidagi avtokorrelyatsiya hamda geteroskedastiklik ehtimoli mavjudligi sababli, klasterlangan standart xatolar va shu asosda kelib chiqqan p-qiymatlar taxminiy bo'lishi mumkin, bu esa xulosalarning ishonchliligi cheklovini yaratadi [R].
+
+--- recs #4 (372 s) error=None
+computed: Hausman p=3.5e-24; ln_Investitsiya coef=0.1158 p=0.0739; Mehnat_ulushi coef=0.0341 p=0.42
+claim check now: checked=7 contradictions=0
+API check: contradictions=1 rewrites=1 first_check_contradictions=2 rewrite_kept=True ok=False
+text:
+  | ## Asosiy xulosa
+  | 
+  | Panel regresiya tahlil natijalari shuni ko‘rsatadiki, Fixed Effects (FE) modeli tanlangan [R]. FE modelida investitsiya (ln_Investitsiya) koeffitsienti 0.115764 deb hisoblanganda, bu koeffitsient 5% darajada ahamiyatsiz (p = 0.0738517) bo‘lib, investitsiyalarning YHMga ta'sirini statistik jihatdan tasdiqlash imkonini bermaydi [R]. Bu holatda, investitsiyalar va YHM o‘rtasida pozitiv yo'nalishdagi munosabat mavjud, ammo bu munosabat 5% darajada ahamiyatli hisoblanmaydi [R].
+  | 
+  | ## Tavsiyalar
+  | 
+  | 1. **Investitsiya faoliyatini nazorat qilish:** Investitsiya koeffitsienti pozitiv [R] bo‘lganligi uchun, investitsiyalarni jadal oshirishga yo'naltirilgan siyosatlarni qo'llab-quvvatlash lozim. Biroq, bu ta'sirning statistik ahamiyati hali tasdiqlanmaganligi sababli (p = 0.0738517) [R], investitsiya mablag'larining sarflanishi samaradorligi va yo'nalishi nazorat ostida bo'lishi lozim.
+  | 2. **Investitsiya samaradorligini baholash:** Investitsiya koeffitsiyenti 5% darajada ahamiyatsiz bo'lgani uchun [R], nafaqat investitsiya miqdoriga, balki qo'llanilayotgan kapital va texnologiyalarning samaradorligini baholashga e'tibor qaratish tavsiya etiladi.
+  | 3. **Mehnat resurslarini optimallashtirish:** Mehnat ulushi koeffitsienti 5% darajada ahamiyatsiz (p = 0.420363) [R], shuning uchun ishchi kuchi samaradorligini oshirishga yo'naltirilgan choralar ko'rish zarur, chunki ushbu omilning YHMga ijobiy va ahamiyatli ta'siri tasdiqlanmagan.
+  | 
+  | ## Cheklovlar
+  | 
+  | Tahlil natijalari (R) faqat investitsiyalar va mehnat ulushining YHMga nisbiy ta'sirini ko'rsatadi. Regressiya tahlili sababiyatni isbotlamaydi, shuningdek, tahlil qilingan hududlar soni (14) kichik bo‘lganligi sababli, klasterlangan standart xatolar va p-qiymatlar taxminiy bo'lishi mumkin, bu esa haqiqiy noaniqlik kattaroq bo'lishi mumkin [R].
+
+--- recs #5 (242 s) error=None
+computed: Hausman p=3.5e-24; ln_Investitsiya coef=0.1158 p=0.0739; Mehnat_ulushi coef=0.0341 p=0.42
+claim check now: checked=10 contradictions=0
+API check: contradictions=0 rewrites=0 first_check_contradictions=None rewrite_kept=None ok=True
+text:
+  | ## Asosiy xulosa
+  | 
+  | Panel regressiya tahlili natijalariga ko‘ra, hududlarda investitsiyalarning mehnat ulushi bilan birga YHMga ta’siri tahlil qilingan. Hausman testi o‘tkazilgani natijasida (Hausman stat = 108.018, p = 3.50124e-24) ma’lumotlarga asoslanib, o‘zgaruvchi effektlar (Fixed Effects, FE) modeliga tayanish to‘g‘ri deb hisoblangan [R]. FE modelida, investitsiya koeffitsiyenti musbat bo‘lgani ko‘rsatilgan (coef = 0.115764), ammo bu ta’sir 5% darajada ahamiyatsiz hisoblanadi (p = 0.0738517) [R]. Mehnat ulushi koeffitsienti esa musbat, lekin 5% darajada ahamiyatsiz (p = 0.420363) bo‘lgan.
+  | 
+  | ## Tavsiyalar
+  | 
+  | 1. **Investitsiya makroiqtisodiy siyosatiga jiddiy yondashish:** Investitsiyalar va hududiy YHM o‘rtasidagi bog‘liqlik mavjud bo‘lsa-da, FE modelida investitsiya koeffitsienti 5% darajada ahamiyatsiz bo‘lgani uchun [R], investitsiyalarni faqat miqdori bilan emas, balki uning sifatiga (masalan, infratuzilma yoki yuqori texnologik sektordagi investitsiyalar) e’tibor qaratish zarur. Bu, investitsiyaning hududiy samaradorligini oshirish yo‘lidagi aniqroq chorani ko‘rish imkonini beradi [R].
+  | 2. **Mehnat resurslari samaradorligini oshirishga e’tibor:** Mehnat ulushi koeffitsienti musbat, ammo 5% darajada ahamiyatsiz (p = 0.420363) bo‘lganligi sababli [R], mehnat resurslarini faol qo‘llashni ta’minlash uchun ta’lim va malaka oshirish tizimini kuchaytirish tavsiya etiladi. Bu, mehnat resurslarining samaradorligini oshirish orqali YHMga ijobiy ta'sir ko'rsatishi mumkin [R].
+  | 3. **Dastlabki tadqiqotlarni chuqurlashtirish:** Investitsiyalarning YHMga samarali ta’sirini aniqlash uchun, joriy modeldagi iqtisodiy ko‘rsatkichlarning (masalan, investitsiyaning turi) qo‘shimcha, to‘g‘ri sifatli o‘zgaruvchilarni kiritish tavsiya etiladi. Bu, FE modelida yetarli darajada ahamiyatsiz bo‘lgan investitsiya ta’sirini aniqlashga yordam beradi [R].
+  | 
+  | ## Cheklovlar
+  | 
+  | Tahlil natijalarining asosiy cheklovi shundaki, FE modelida investitsiya o‘zgaruvchisining ijtimoiy-iqtisodiy samaradorligi 5% darajada ahamiyatsiz (p = 0.0738517) bo‘lganligi [R] va obyektlar soni kamligi (14 < 20) sababli klasterlangan standart xatolarning taxminiy ekanligi hisoblanadi [R].
+
+--- recs #6 (678 s) error=None
+computed: Hausman p=3.5e-24; ln_Investitsiya coef=0.1158 p=0.0739; Mehnat_ulushi coef=0.0341 p=0.42
+claim check now: checked=7 contradictions=0
+API check: contradictions=0 rewrites=1 first_check_contradictions=1 rewrite_kept=True ok=True
+text:
+  | ## Asosiy xulosa
+  | 
+  | Fixed effects (FE) modeliga asoslangan tahlil shuni ko'rsatadiki, aholi jon boshiga investitsiyalarning logarifmik o'zgaruvchisi (ln_Investitsiya) hududlar yalpi ich-jamiyati (ln_YHM)ga musbat ta'sir ko'rsatadi, ammo bu ta'sirning statistik ahamiyati 5% darajada tasdiqlanmagan [R]. FE modelida "ln_Investitsiya" koeffitsienti 0.115764 ni tashkil etadi va p = 0.0738517 bo'lib, bu 5% darajadagi ahamiyat sinchidagi chegaradan yuqori bo'lganligi sababli, ta'sir statistik jihatdan to'liq tasdiqlanmagan [R].
+  | 
+  | ## Tavsiyalar
+  | 
+  | 1. **Investitsiya jarayonini kuchaytirish va samaradorlikni oshirish:** Hududlardagi yalpi ich-jamiyat darajasini oshirish maqsadida investitsiyalarni rag'batlantirish choralarini ko'rish kerak. Investitsiyalar yalpi ich-jamiyatga ijobiy ta'sir ko'rsatadi, ammo bu ta'sirning 5% darajada ahamiyatga ega emasligi sababli, investitsiya siyosatlarini boshqa kuchaytiruvchi omillarni hisobga olgan holda amalga oshirish zarur [R].
+  | 2. **Inson kapitaliga sarmoya kiritishni nazorat qilish:** Mehnat ulushi o'zgaruvchisi yalpi ich-jamiyatga ijobiy ta'sir ko'rsatadi (FE modelda koeffitsienti 0.0341039), ammo bu ta'sir statistik ahamiyatsiz hisoblanadi (p = 0.420363) [R]. Shuning uchun, mehnat ulushi orqali samaradorlikni oshirish bo'yicha iqtisodiy siyosat choralari joriy etishdan oldin, bu ta'sirning to'g'ri yo'nalishi va uning boshqa omillar bilan o'zaro bog'liqligi chuqurroq tahlil qilinishi zarur [R].
+  | 3. **Model natijalarini qo'shimcha omillar bilan boyitish:** Investitsiyalar va yalpi ich-jamiyat o'rtasidagi bog'liqlikni yanada aniqlash va siyosatkor qarorlar qabul qilish uchun, FE model natijalarini (r2_within_fe = 0.131128) moliyaviy yoki infratuzilma kabi qo'shimcha omillar kiritilgan tahlil bilan boyitish tavsiya etiladi [R].
+  | 
+  | ## Cheklovlar
+  | 
+  | Tahlil natijalari o'zgaruvchilar o'rtasidagi sababiyat munosabatini isbotlamaydi [R]. Shuningdek, klasterlar soni kichik (14 < 20) bo'lgani uchun, klasterlangan standart xatolarga tayanib chiqqan p-qiymatlar taxminiy hisoblanishi mumkin va haqiqiy noaniqlik kattaroq bo'lishi mumkin [R].

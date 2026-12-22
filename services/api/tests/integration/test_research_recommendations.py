@@ -145,3 +145,25 @@ def test_foreign_run_and_works_are_404(env):  # noqa: F811
     assert recommend(c2, run_id=run["id"])[0] == 404
     run2 = ols_run(c2, dataset(c2))
     assert recommend(c2, run_id=run2["id"], work_ids=ids)[0] == 404
+
+
+def test_recommendation_contradicting_coefficient_significance_is_rewritten(env):  # noqa: F811
+    """N-5: a sentence that calls a significant coefficient insignificant fails the check and is sent back."""
+    c0 = client()
+    ds = dataset(c0)
+    run = ols_run(c0, ds)
+    coef = next(t for t in run["result"]["tables"] if t["name"] == "coefficients")
+    assert next(row for row in coef["rows"] if row[0] == "x")[4] < 0.05
+    draft = "## Tavsiyalar\n1. x koeffitsiyenti ahamiyatsiz, x ga e’tibor qaratish shart emas [R]."
+    fixed = "## Tavsiyalar\n1. x koeffitsiyenti 5% darajada ahamiyatli, x ni qo‘llab-quvvatlash kerak [R]."
+    llm = FakeProvider(
+        "ollama", "local", respond=lambda m: fixed if "Dastur tekshiruvi" in m[-1].content else draft
+    )
+    status, events = recommend(client(llm), run_id=run["id"])
+    assert status == 200, events
+    problems = dict(events)["rewrite"]["problems"]
+    assert any("hisob natijasiga zid" in p and "«x»" in p and "ahamiyatsiz" in p for p in problems)
+    done = events[-1][1]
+    assert done["first_check"]["claims"]["contradictions"][0]["subject"] == "x"
+    assert done["check"]["ok"] is True and done["check"]["claims"]["contradictions"] == []
+    assert done["text"] == fixed and done["rewrite_kept"] is True
