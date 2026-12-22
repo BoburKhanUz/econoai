@@ -48,7 +48,7 @@ RESEARCH_STOPPED = "Chuqur tadqiqot to‘xtab qoldi (worker qayta ishga tushdi).
 def parse_document_failed(payload: dict[str, Any]) -> None:
     import uuid
 
-    from sqlalchemy import update
+    from sqlalchemy import func, update
 
     from app.db.models import Document
     from app.db.session import get_sessionmaker
@@ -60,7 +60,9 @@ def parse_document_failed(payload: dict[str, Any]) -> None:
                 Document.id == uuid.UUID(payload["document_id"]),
                 Document.status.in_(("queued", "parsing")),
             )
-            .values(status="failed", error=DOCUMENT_STOPPED)
+            # Keep the reason of the last failed attempt (process_document stores it and re-queues the
+            # document); a worker that died mid-parse left none, so the generic "stopped" text is used.
+            .values(status="failed", error=func.coalesce(Document.error, DOCUMENT_STOPPED))
         )
         db.commit()
 

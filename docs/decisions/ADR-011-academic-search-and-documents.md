@@ -49,6 +49,8 @@ Shartlar:
 ## Oqibatlar
 - Worker image katta: ~2.9 GB (venv ~2.0 GB, shundan torch ~0.8 GB); api image ~370 MB.
   Docling modellari birinchi tahlilda Hugging Face dan yuklanadi va `appdata` volume da (`HF_HOME=/data/hf-cache`) qoladi.
+  *Yangilanish (2026-12-22):* CI da Hugging Face 429 qaytargani uchun modellar endi worker image ga qurish vaqtida
+  yuklanadi (`/opt/docling-models`, `DOCLING_ARTIFACTS_PATH`, ~0.7 GB); tahlil vaqtida yuklab olish yo‘q.
 - Real API testlari (`pytest -m live`, 5 ta golden so‘rov) va Docling testi (`-m docling`) alohida CI job larda.
 - FTS da o‘zak ajratish (stemming) yo‘q; prefiks so‘rov qisman o‘rnini bosadi.
 - Semantic Scholar va Scopus kalit va obuna bo‘lmaguncha «ishlaydi» deb ko‘rsatilmaydi.

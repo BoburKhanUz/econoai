@@ -65,7 +65,7 @@ Uchinchi modul qo‘shilmaydi. Doirani kengaytirish faqat foydalanuvchi tasdig�
 
 ## Buyruqlar
 Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring), so‘ng
-- `docker compose up -d --build --wait` — ishga tushirish (worker image Docling bilan, ~2.9 GB); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
+- `docker compose up -d --build --wait` — ishga tushirish (worker image Docling bilan, ~2.9 GB + ~0.7 GB Docling modellari image ichida); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
 - `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish (`--admin`);
   `set-role --email ... --role admin|user`; admin sahifasi `/admin`, API `/api/admin/users` (`AdminUser` dependency)
 - `docker compose exec api python -m app.cli rescan-confidential [--apply]` — detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (ADR-018)

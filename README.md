@@ -68,8 +68,9 @@ python3 scripts/smoke_test.py
   sinovidan o‘tgan; 4-senariy (`--deep` bilan) lokal `gemma4:e4b` bilan 2 marta o‘tgan (1 marta 3 takror emas) —
   [natijalar](docs/audit/2026-12-19-stage5-verification.md).
 
-Hujjatlar: `worker` image Docling va CPU torch bilan alohida quriladi (~2.9 GB). Birinchi PDF tahlilida
-Docling modellari Hugging Face dan yuklanadi va `appdata` volume da saqlanadi (internet kerak). Semantik qidiruv
+Hujjatlar: `worker` image Docling va CPU torch bilan alohida quriladi (~2.9 GB, shuningdek ~0.7 GB Docling modellari).
+Docling modellari (layout, jadval tuzilmasi, RapidOCR) image ni qurishda bir marta yuklanadi va image ichida qoladi
+(`/opt/docling-models`): hujjat tahlili internet talab qilmaydi. Semantik qidiruv
 uchun hostdagi Ollama ga embedding modelini yuklang (`ollama pull bge-m3`) va `.env` da `EMBEDDING_MODEL=bge-m3`
 deb yozing; bo‘sh bo‘lsa, faqat matnli qidiruv ishlaydi.
 
