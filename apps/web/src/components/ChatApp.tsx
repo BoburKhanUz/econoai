@@ -6,13 +6,25 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AppNav, PageState } from "@/components/AppNav";
 import { AiMark, Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import { IconAlert, IconChat, IconLock, IconPlus, IconSend, IconSparkle } from "@/components/ui/icons";
+import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type ChatMessage, type Conversation, type LlmStatus, type User } from "@/lib/api";
 import { streamChat, type ChatEvent } from "@/lib/chatStream";
+import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.chat;
 
 type UIMessage = ChatMessage & { streaming?: boolean; errorMessage?: string };
+
+/** The last message sent, kept for «Qayta urinish» (FE-4). */
+type LastSend = {
+  content: string;
+  /** null until the conversation is created (creating it may be what failed) */
+  convId: string | null;
+  confidential: boolean;
+  /** The question's bubble is already in the list: a retry adds only a new answer below the failed one. */
+  userShown: boolean;
+};
 
 let tempId = -1;
 
@@ -58,6 +70,9 @@ export function ChatApp() {
   const [newConfidential, setNewConfidential] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Failure of the last send (stream cut, server `error` event, request error); not set after «To‘xtatish». */
+  const [failure, setFailure] = useState<StreamFailure | null>(null);
+  const lastSend = useRef<LastSend | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -92,6 +107,7 @@ export function ChatApp() {
   async function openConversation(id: string) {
     if (streaming) return;
     setError(null);
+    setFailure(null);
     setNotices([]);
     setActiveId(id);
     try {
@@ -109,6 +125,7 @@ export function ChatApp() {
     setMessages([]);
     setNotices([]);
     setError(null);
+    setFailure(null);
   }
 
   function patchLast(update: (m: UIMessage) => UIMessage) {
@@ -145,36 +162,65 @@ export function ChatApp() {
     }
   }
 
-  async function send() {
-    const content = input.trim();
+  /**
+   * Sends the composer text, or with `retry` the last message again (same text, same conversation) after a failure.
+   * The failed answer stays visible, marked as incomplete; a retry does not repeat the question's bubble.
+   */
+  async function send(retry = false) {
+    const last = retry ? lastSend.current : null;
+    if (retry && !last) return;
+    const content = last ? last.content : input.trim();
     if (!content || streaming) return;
     setError(null);
+    setFailure(null);
     setStreaming(true);
-    let convId = activeId;
+    const req: LastSend = last ?? { content, convId: activeId, confidential: newConfidential, userShown: false };
+    lastSend.current = req;
+    const controller = new AbortController();
+    let gotText = false;
+    let serverError: string | null = null;
     try {
-      if (!convId) {
-        const c = await api.createConversation(newConfidential);
+      if (!req.convId) {
+        const c = await api.createConversation(req.confidential);
         upsertConversation(c);
         setActiveId(c.id);
-        convId = c.id;
+        req.convId = c.id;
       }
-      setInput("");
-      setMessages((list) => [...list, draft("user", content), { ...draft("assistant", ""), streaming: true }]);
-      const controller = new AbortController();
+      if (!retry) setInput("");
+      const showUser = !req.userShown;
+      setMessages((list) => [
+        ...list,
+        ...(showUser ? [draft("user", content)] : []),
+        { ...draft("assistant", ""), streaming: true },
+      ]);
+      req.userShown = true;
       abortRef.current = controller;
-      await streamChat(convId, content, onEvent, controller.signal);
+      await streamChat(
+        req.convId,
+        content,
+        (e) => {
+          if (e.type === "delta" && e.text) gotText = true;
+          if (e.type === "error") serverError = e.message;
+          onEvent(e);
+        },
+        controller.signal,
+      );
+      if (serverError !== null) setFailure(failureFromEvent(serverError, gotText));
     } catch (e) {
-      if (e instanceof DOMException && e.name === "AbortError") {
+      const f = failureFromError(e, {
+        aborted: controller.signal.aborted,
+        partial: gotText,
+        stopped: t.stopped,
+        fallback: uz.auth.networkError,
+      });
+      // Text received before the failure stays visible, marked as incomplete.
+      if (!f.retryable) {
         patchLast((m) => ({ ...m, streaming: false, status: "partial", errorMessage: t.stopped }));
       } else {
-        const msg = e instanceof ApiError ? e.message : uz.auth.networkError;
-        // Text received before the connection broke stays visible, marked as incomplete.
         patchLast((m) =>
-          m.streaming ? { ...m, streaming: false, status: m.content ? "partial" : "error", errorMessage: msg } : m,
+          m.streaming ? { ...m, streaming: false, status: m.content ? "partial" : "error", errorMessage: f.message } : m,
         );
-        setError(msg);
-        // Offer the question again so it can be re-sent with one click.
-        setInput((cur) => cur || content);
+        setFailure(f);
       }
     } finally {
       abortRef.current = null;
@@ -344,6 +390,14 @@ export function ChatApp() {
             <p className="error" role="alert">
               {error}
             </p>
+          )}
+          {failure && (
+            <RetryError
+              failure={failure}
+              onRetry={() => void send(true)}
+              disabled={streaming}
+              testId="chat-error"
+            />
           )}
 
           <form

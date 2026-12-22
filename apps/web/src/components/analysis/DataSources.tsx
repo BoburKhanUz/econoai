@@ -12,6 +12,7 @@ const MAX_INDICATORS = 5;
 
 export function UploadDataset({ onCreated }: { onCreated: (d: DatasetInfo) => void }) {
   const [confidential, setConfidential] = useState(false);
+  const [longFormat, setLongFormat] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -20,7 +21,7 @@ export function UploadDataset({ onCreated }: { onCreated: (d: DatasetInfo) => vo
     setUploading(true);
     setError(null);
     try {
-      onCreated(await api.uploadDataset(file, confidential));
+      onCreated(await api.uploadDataset(file, confidential, longFormat));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t.loadError);
     } finally {
@@ -51,7 +52,21 @@ export function UploadDataset({ onCreated }: { onCreated: (d: DatasetInfo) => vo
           <input type="checkbox" checked={confidential} onChange={(e) => setConfidential(e.target.checked)} />
           {t.confidentialUpload}
         </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={longFormat}
+            onChange={(e) => setLongFormat(e.target.checked)}
+            disabled={uploading}
+            aria-describedby="long-format-hint"
+            data-testid="dataset-long-format"
+          />
+          {t.longFormat}
+        </label>
       </div>
+      <p id="long-format-hint" className="muted small">
+        {t.longFormatHint}
+      </p>
       {error && (
         <p className="error" role="alert" data-testid="upload-error">
           {error}

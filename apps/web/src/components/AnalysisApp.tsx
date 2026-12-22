@@ -8,17 +8,21 @@ import { ToolForm } from "@/components/analysis/ToolForm";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { AiMark, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconLock, IconSparkle } from "@/components/ui/icons";
+import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type DatasetInfo } from "@/lib/api";
 import { streamAnalysisAsk, streamInterpret, type AnalysisEvent } from "@/lib/analysisStream";
+import { failureFromError, failureFromEvent, failureText, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.analysis;
 
 type AskState = {
   question: string;
+  /** Dataset the question was asked about: «Qayta urinish» resends exactly this request. */
+  datasetId: string;
   plan: Extract<AnalysisEvent, { type: "plan" }> | null;
   localOnly: boolean;
-  error: string | null;
+  error: StreamFailure | null;
   done: boolean;
 };
 
@@ -280,8 +284,13 @@ export function AnalysisApp() {
     if (e.type === "start") patchLive(runId, (l) => ({ ...l, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
     else if (e.type === "delta") patchLive(runId, (l) => ({ ...l, text: l.text + e.text }));
     else if (e.type === "done") patchLive(runId, (l) => ({ ...l, check: e.check, streaming: false }));
-    else if (e.type === "error") patchLive(runId, (l) => ({ ...l, error: e.message, streaming: false }));
+    // The run card shows a plain message; its own «Qayta sharhlash» button resends the same interpretation request.
+    else if (e.type === "error")
+      patchLive(runId, (l) => ({ ...l, error: failureText(failureFromEvent(e.message, !!l.text)), streaming: false }));
   }
+
+  const streamFailure = (e: unknown, aborted: boolean, partial: boolean) =>
+    failureFromError(e, { aborted, partial, stopped: uz.chat.stopped, fallback: t.loadError });
 
   async function interpret(run: AnalysisRun) {
     const controller = new AbortController();
@@ -291,25 +300,32 @@ export function AnalysisApp() {
     try {
       await streamInterpret(run.id, (e) => onInterpretEvent(run.id, e), controller.signal);
     } catch (e) {
-      const msg = controller.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : t.loadError;
-      patchLive(run.id, (l) => ({ ...l, error: msg, streaming: false }));
+      const aborted = controller.signal.aborted;
+      patchLive(run.id, (l) => ({ ...l, error: failureText(streamFailure(e, aborted, !!l.text)), streaming: false }));
     } finally {
       setBusy(false);
       abortRef.current = null;
     }
   }
 
-  async function askAi() {
-    const q = question.trim();
-    if (!current || q.length < 2) return;
+  /**
+   * AI assistant; with `retry` the failed question is sent again unchanged (same dataset and text, even if the
+   * input was edited). A failure after the run was computed is retried on the run card with «Qayta sharhlash»
+   * (interpretation of the stored run only; the result is not computed again).
+   */
+  async function askAi(retry = false) {
+    const last = retry ? ask : null;
+    const q = last ? last.question : question.trim();
+    const datasetId = last ? last.datasetId : current?.id;
+    if (!datasetId || busy || q.length < 2) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setBusy(true);
-    setAsk({ question: q, plan: null, localOnly: false, error: null, done: false });
+    setAsk({ question: q, datasetId, plan: null, localOnly: false, error: null, done: false });
     let runId: number | null = null;
     try {
       await streamAnalysisAsk(
-        { dataset_id: current.id, question: q },
+        { dataset_id: datasetId, question: q },
         (e) => {
           if (e.type === "meta") setAsk((a) => a && { ...a, localOnly: e.local_only });
           else if (e.type === "plan") setAsk((a) => a && { ...a, plan: e });
@@ -318,15 +334,17 @@ export function AnalysisApp() {
             setRuns((rs) => [e.run, ...rs]);
             setLive((m) => ({ ...m, [e.run.id]: blankLive }));
           } else if (runId !== null) onInterpretEvent(runId, e);
-          else if (e.type === "error") setAsk((a) => a && { ...a, error: e.message });
+          else if (e.type === "error") setAsk((a) => a && { ...a, error: failureFromEvent(e.message, false) });
         },
         controller.signal,
       );
-      setQuestion("");
+      if (!retry) setQuestion("");
     } catch (e) {
-      const msg = controller.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : t.loadError;
-      if (runId !== null) patchLive(runId, (l) => ({ ...l, error: msg, streaming: false }));
-      else setAsk((a) => a && { ...a, error: msg });
+      const aborted = controller.signal.aborted;
+      const id = runId as number | null;
+      if (id !== null)
+        patchLive(id, (l) => ({ ...l, error: failureText(streamFailure(e, aborted, !!l.text)), streaming: false }));
+      else setAsk((a) => a && { ...a, error: streamFailure(e, aborted, false) });
     } finally {
       setAsk((a) => a && { ...a, done: true });
       setBusy(false);
@@ -464,9 +482,7 @@ export function AnalysisApp() {
                     </p>
                   )}
                   {ask.error && (
-                    <p className="error" role="alert" data-testid="ask-error">
-                      {ask.error}
-                    </p>
+                    <RetryError failure={ask.error} onRetry={() => void askAi(true)} disabled={busy} testId="ask-error" />
                   )}
                 </div>
               )}

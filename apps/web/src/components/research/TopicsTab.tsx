@@ -10,9 +10,17 @@ import { TrendChart } from "@/components/research/TrendChart";
 import { workKey } from "@/components/SearchApp";
 import { AiMark, Caret, ComputedLabel, ModelBadge, ModelLine, StreamingDots } from "@/components/ui/ai";
 import { IconCheck, IconSparkle } from "@/components/ui/icons";
+import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
-import { api, ApiError, type Locality, type ReviewCheck, type TopicTrend, type Work } from "@/lib/api";
-import { streamTopics, type RewriteInfo, type TopicStage, type TopicsEvent } from "@/lib/researchStream";
+import { api, type Locality, type ReviewCheck, type TopicTrend, type Work } from "@/lib/api";
+import {
+  streamTopics,
+  type RewriteInfo,
+  type TopicsBody,
+  type TopicStage,
+  type TopicsEvent,
+} from "@/lib/researchStream";
+import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.research.topics;
 const STAGES: TopicStage[] = ["query", "trend", "works", "write"];
@@ -32,7 +40,7 @@ interface TopicsState {
   model: { provider: string; model: string; locality: Locality } | null;
   check: ReviewCheck | null;
   latencyMs: number | null;
-  error: string | null;
+  error: StreamFailure | null;
   finished: boolean;
   rewriting: boolean;
   rewrite: RewriteInfo | null;
@@ -80,7 +88,7 @@ function reduce(s: TopicsState, e: TopicsEvent): TopicsState {
         rewrite: e,
       };
     case "error":
-      return { ...s, error: e.message, running: false };
+      return { ...s, error: failureFromEvent(e.message, !!s.text), running: false };
     default:
       return s;
   }
@@ -248,6 +256,8 @@ export function TopicsTab() {
   const [s, setS] = useState<TopicsState>(EMPTY);
   const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
   const abort = useRef<AbortController | null>(null);
+  /** Request of the last run, resent unchanged by «Qayta urinish». */
+  const lastBody = useRef<TopicsBody | null>(null);
 
   useEffect(() => {
     api
@@ -263,24 +273,33 @@ export function TopicsTab() {
   const yearBad = year !== null && (!Number.isInteger(year) || year < 1950 || year > CURRENT_YEAR);
   const canRun = area.trim().length >= 3 && !yearBad && !s.running;
 
-  async function run() {
+  async function run(retry = false) {
+    const body: TopicsBody | null = retry
+      ? lastBody.current
+      : {
+          area: area.trim(),
+          ...(year !== null ? { year_from: year } : {}),
+          ...(keywords.trim() ? { search_text: keywords.trim() } : {}),
+        };
+    if (!body) return;
+    lastBody.current = body;
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
     setS({ ...EMPTY, running: true });
     try {
-      await streamTopics(
-        {
-          area: area.trim(),
-          ...(year !== null ? { year_from: year } : {}),
-          ...(keywords.trim() ? { search_text: keywords.trim() } : {}),
-        },
-        (e) => setS((x) => reduce(x, e)),
-        ctrl.signal,
-      );
+      await streamTopics(body, (e) => setS((x) => reduce(x, e)), ctrl.signal);
     } catch (e) {
-      const msg = ctrl.signal.aborted ? uz.research.stopped : e instanceof ApiError ? e.message : uz.research.loadError;
-      setS((x) => ({ ...x, error: msg }));
+      const aborted = ctrl.signal.aborted;
+      setS((x) => ({
+        ...x,
+        error: failureFromError(e, {
+          aborted,
+          partial: !!x.text,
+          stopped: uz.research.stopped,
+          fallback: uz.research.loadError,
+        }),
+      }));
     } finally {
       setS((x) => ({ ...x, running: false }));
     }
@@ -376,9 +395,7 @@ export function TopicsTab() {
 
         {started && <Stages s={s} />}
         {s.error && (
-          <p className="error" role="alert" data-testid="topic-error">
-            {s.error}
-          </p>
+          <RetryError failure={s.error} onRetry={() => void run(true)} disabled={s.running} testId="topic-error" />
         )}
 
         {s.query && (
@@ -432,6 +449,11 @@ export function TopicsTab() {
             s.running && <StreamingDots label={s.rewriting ? uz.research.rewriting : t.writing} />
           )}
           {s.rewriting && s.text && <p className="muted small">{uz.research.rewriting}</p>}
+          {s.error?.partial && !s.running && (
+            <p className="warning" role="status" data-testid="partial-mark">
+              {uz.stream.partialMark}
+            </p>
+          )}
           <RewriteNote info={s.rewrite} />
           {s.check && <CheckSummary check={s.check} texts={t} />}
           <p className="muted small">{t.aiDisclaimer}</p>

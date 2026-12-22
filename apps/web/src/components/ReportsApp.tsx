@@ -7,6 +7,7 @@ import { CheckSummary } from "@/components/CheckSummary";
 import { Highlighted } from "@/components/analysis/RunCard";
 import { AiMark, Caret, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
+import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import {
   api,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/api";
 import { deepApi, type DeepRunSummary } from "@/lib/deepResearch";
 import { streamReview, type ReviewEvent } from "@/lib/reviewStream";
+import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.reports;
 const STORAGE_KEY = "econoai.report.v1";
@@ -43,7 +45,7 @@ type ReviewState = {
   model: string | null;
   locality: "local" | "cloud" | null;
   check: ReviewCheck | null;
-  error: string | null;
+  error: StreamFailure | null;
   workIds: string[];
   topic: string;
 };
@@ -207,15 +209,17 @@ export function ReportsApp() {
     }
   }
 
-  async function runReview() {
-    const workIds = items.filter((i) => selected.includes(i.id)).map((i) => i.id);
+  /** With `retry` the failed review is requested again with the same works and topic (kept in the state). */
+  async function runReview(retry = false) {
+    const workIds = retry ? review.workIds : items.filter((i) => selected.includes(i.id)).map((i) => i.id);
+    const reviewTopic = retry ? review.topic : topic.trim();
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
-    setReview({ ...EMPTY_REVIEW, running: true, workIds, topic: topic.trim() });
+    setReview({ ...EMPTY_REVIEW, running: true, workIds, topic: reviewTopic });
     try {
       await streamReview(
-        { work_ids: workIds, topic: topic.trim() },
+        { work_ids: workIds, topic: reviewTopic },
         (e) => {
           setReview((r) => {
             switch (e.type) {
@@ -228,7 +232,7 @@ export function ReportsApp() {
               case "done":
                 return { ...r, check: e.check, running: false };
               case "error":
-                return { ...r, error: e.message, running: false };
+                return { ...r, error: failureFromEvent(e.message, !!r.text), running: false };
               default:
                 return r;
             }
@@ -238,11 +242,13 @@ export function ReportsApp() {
       );
     } catch (e) {
       // Only the current request may update the state (an older, replaced one is aborted silently).
-      if (abort.current === ctrl)
+      if (abort.current === ctrl) {
+        const aborted = ctrl.signal.aborted;
         setReview((r) => ({
           ...r,
-          error: ctrl.signal.aborted ? uz.chat.stopped : e instanceof ApiError ? e.message : t.loadError,
+          error: failureFromError(e, { aborted, partial: !!r.text, stopped: uz.chat.stopped, fallback: t.loadError }),
         }));
+      }
     } finally {
       if (abort.current === ctrl) setReview((r) => ({ ...r, running: false }));
     }
@@ -425,9 +431,12 @@ export function ReportsApp() {
           {review.localOnly && <PrivacyNotice>{uz.analysis.localOnly}</PrivacyNotice>}
           {review.running && !review.text && <StreamingDots label={t.reviewWorking} />}
           {review.error && (
-            <p className="error" role="alert">
-              {review.error}
-            </p>
+            <RetryError
+              failure={review.error}
+              onRetry={() => void runReview(true)}
+              disabled={review.running}
+              testId="review-error"
+            />
           )}
           {(review.text || review.check) && (
             <div className="interpretation" data-testid="review">
