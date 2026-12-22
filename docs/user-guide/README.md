@@ -22,7 +22,8 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi:
    `docker compose exec api python -m app.cli create-user --email ...`
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
-3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi, worker va til modellarining holatini ko‘rsatadi.
+3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi va worker holatini ko‘rsatadi. Til modellari holati
+   va **worker tekshiruvi** tugmasi faqat tizimga kirgandan keyin ko‘rinadi.
 
 **Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
 ☰ tugmasi bilan ochiladi):
