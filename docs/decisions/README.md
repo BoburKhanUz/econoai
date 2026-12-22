@@ -23,3 +23,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [016](ADR-016-langgraph-deep-research.md) | Deep Research: LangGraph grafi, `deep_research` fon vazifasi, `research_runs` jadvali (5-bosqich) | Qabul qilingan |
 | [017](ADR-017-playwright-browser-e2e.md) | Brauzer e2e testlari: Playwright, haqiqiy stek, so‘rovlarni soxtalashtirmasdan | Qabul qilingan |
 | [018](ADR-018-rescan-detector-confidential-flags.md) | Detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (D-01), ADR-009 ga istisno | Qabul qilingan |
+| [019](ADR-019-siat-connector.md) | SIAT connectori: katalog qidiruvi, ko‘rsatkich importi, kesh, CC BY 4.0 provenance (backend) | Qabul qilingan |

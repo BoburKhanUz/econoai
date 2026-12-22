@@ -1,0 +1,208 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-11-07",
+    "value_ru": "2022-11-07",
+    "value_en": "2022-11-07",
+    "value_uzc": "2022-11-07"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-11-13",
+    "value_ru": "2026-11-13",
+    "value_en": "2026-11-13",
+    "value_uzc": "2026-11-13"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "1.01.01.0013",
+    "value_ru": "1.01.01.0013",
+    "value_en": "1.01.01.0013",
+    "value_uzc": "1.01.01.0013"
+   },
+   {
+    "name_uz": "Ma'lumotlar to‘plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер набора данных (код)",
+    "name_en": "Datasets Identification Number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификатсия рақами (коди)",
+    "value_uz": "1.01.01.0013",
+    "value_ru": "1.01.01.0013",
+    "value_en": "1.01.01.0013",
+    "value_uzc": "1.01.01.0013"
+   },
+   {
+    "name_uz": "Ma'lumotlar to‘plami nomi",
+    "name_ru": "Имя набора данных",
+    "name_en": "Data set name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "Yalpi hududiy mahsulot hajmi (joriy narxlarda, choraklik)",
+    "value_ru": "Валовой региональный продукт (в текущих ценах, квартальные)",
+    "value_en": "Gross  regional product (at current prices, quarterly)",
+    "value_uzc": "Ялпи ҳудудий маҳсулот ҳажми (жорий нархларда, чораклик)"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "choraklik",
+    "value_ru": "квартальный",
+    "value_en": "quarterly",
+    "value_uzc": "чораклик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "milliy valyuta, mlrd so‘m",
+    "value_ru": "национальная валюта, млрд сум",
+    "value_en": "national currency, billion soums",
+    "value_uzc": "миллий валюта, млрд сўм"
+   },
+   {
+    "name_uz": "Tasniflagichlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Таснифлагичлар",
+    "value_uz": "O‘zbekiston Respublikasi Maʼmuriy-hududiy tuzilmalarni (obyektlarni) belgilash tizimi idoraviy statistik tasniflagichi (MHOBT)",
+    "value_ru": "Ведомственный классификатор Система обозначения административно-территориальных образований (объектов) Республики Узбекистан (СОАТО)",
+    "value_en": "Departmental statistical classifier of the system of designation of administrative-territorial structures (objects) of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Маъмурий-ҳудудий тузилмаларни (обектларни) белгилаш тизими идоравий статистик таснифлагичи (МҲОБТ)"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "O‘zbekiston Respublikasi Milliy statistika qo‘mitasi",
+    "value_ru": "Национальный комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Hisobot va statistika kuzatuvi ma’lumotlari, ma’muriy ma’lumotlar",
+    "value_ru": "Данные отчетности и статистического обследования, административные данные",
+    "value_en": "Reporting and statistical survey data, administrative data",
+    "value_uzc": "Ҳисобот ва статистика кузатуви маълумотлари, маъмурий маълумотлар"
+   },
+   {
+    "name_uz": "Hisoblash uslubiyati",
+    "name_ru": "Методы расчета",
+    "name_en": "Calculation methodology",
+    "name_uzc": "Ҳисоблаш услубияти",
+    "value_uz": "https://lib.stat.uz/uz/features/milliy-hisoblar/733-yalpi-hududiy-mahsulotni-hisoblash-bo-yicha-uslubiy-nizom",
+    "value_ru": "https://lib.stat.uz/ru/features-3/natsionalnye-scheta/734-metodicheskie-polozheniya-po-raschetu-valovogo-regionalnogo-produkta",
+    "value_en": "https://lib.stat.uz/ru/features-3/natsionalnye-scheta/734-metodicheskie-polozheniya-po-raschetu-valovogo-regionalnogo-produkta",
+    "value_uzc": "https://lib.stat.uz/uz/features/milliy-hisoblar/733-yalpi-hududiy-mahsulotni-hisoblash-bo-yicha-uslubiy-nizom"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Milliy hisoblar boshqarmasi",
+    "value_ru": "Управление национальных счетов",
+    "value_en": "Department of National Accounts",
+    "value_uzc": "Миллий ҳисоблар бошқармаси"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "ma'lumotlar o‘sib boruvchi yakun asosida keltirilgan",
+    "value_ru": "данные приведены нарастающим итогом",
+    "value_en": "cumulative data",
+    "value_uzc": "маълумотлар ўсиб борувчи якун асосида келтирилган"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "2017- yildan boshlab ma'lumotlar Aholi va qishloq xo‘jaligini ro‘yxatga olish natijalarini hisobga olgan holda qayta ko‘rib chiqilgan",
+    "value_ru": "С 2017 года данные пересмотрены с учетом результатов переписи населения и сельского хозяйства",
+    "value_en": "Since 2017, the data have been revised taking into account the results of the Population and Agricultural Census.",
+    "value_uzc": "2017- йилдан бошлаб маълумотлар Аҳоли ва қишлоқ хўжалигини рўйхатга олиш натижаларини ҳисобга олган ҳолда қайта кўриб чиқилган"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "hududlar bo`yicha taqsimlanmagan ma`lumotlarni qo`shgan holda",
+    "value_ru": "включая нераспределенные данные по регионам",
+    "value_en": "including unallocated data by region",
+    "value_uzc": "ҳудудлар бўйича тақсимланмаган маълумотларни қўшган ҳолда"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "Joriy narxlarda ishlab chiqarish usulida hisoblangan yalpi ichki (hududiy) mahsulot quyidagi tarkibiy qismlardan tashkil topadi: 1.01.01.0014 -Tarmoqlarning yalpi qo‘shilgan qiymati hajmi (joriy narxlarda, choraklik)(+); 1.01.01.0023 - Mahsulotlarga sof soliqlar hajmi (joriy narxlarda, choraklik)(+);",
+    "value_ru": "Валовой внутренный (региональный) продукт в текущих ценах, рассчитанный производственным методом, состоит из следующих компонентов: 1.01.01.0014 -Валовая добавленная стоимость отраслей (в текущих ценах, квартальные) (+); 1.01.01.0023 - Чистые налоги на продукты (в текущих ценах, квартальные) (+)",
+    "value_en": "Gross domestic (regional) product at current prices, calculated by the production method, consists of the following components: 1.01.01.0014 -Gross value added of industries (at current prices, quarterly) (+); 1.01.01.0023 - Net taxes on products (at current prices, quarterly)(+);",
+    "value_uzc": "Жорий нархларда ишлаб чиқариш усулида ҳисобланган ялпи ички (ҳудудий) маҳсулот қуйидаги таркибий қисмлардан ташкил топади: 1.01.01.0014 -Тармоқларнинг ялпи қўшилган қиймати ҳажми (жорий нархларда, чораклик)(+); 1.01.01.0023 - Маҳсулотларга соф солиқлар ҳажми (жорий нархларда, чораклик)(+);"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi (qisqacha)",
+    "name_ru": "Методология расчета (кратко)",
+    "name_en": "Calculation methodology (briefly)",
+    "name_uzc": "Ҳисоблаш методикаси (қисқача)",
+    "value_uz": "Yalpi ichki mahsulot “Milliy hisoblar tizimi – 2008” xalqaro uslubiyoti bo‘yicha iqtisodiy rezident-birliklar ishlab chiqarish faoliyatining yakuniy natijasini ifodalovchi va ushbu birliklar tomonidan yakuniy foydalanish uchun ishlab chiqarilgan tovarlar va xizmatlar qiymati orqali o‘lchanadi. \nYalpi qo‘shilgan qiymat ishlab chiqarilgan tovarlar va xizmatlar qiymati (ishlab chiqarish) va ishlab chiqarish jarayonida to‘laligicha iste’mol qilingan tovarlar va xizmatlar qiymati (oraliq iste’mol) o‘rtasidagi farq orqali aniqlanadi. YAIM yalpi qo‘shilgan qiymatga mahsulotlar uchun sof soliqlarni qo‘shgan holda aniqlanadi.",
+    "value_ru": "В соответствии с международной методологией «Система национальных счетов - 2008», валовой внутренний продукт измеряется стоимостью товаров и услуг, которые представляют собой конечный результат производственной деятельности экономических единиц-резидентов и производятся для конечного использования этими единицами .\n Валовая добавленная стоимость определяется разницей между стоимостью произведенных товаров и услуг (производство) и стоимостью товаров и услуг, полностью потребленных в процессе производства (промежуточное потребление). ВВП определяется путем прибавления чистых налогов на продукты к валовой добавленной стоимости.",
+    "value_en": "In accordance with the international methodology \"System of National Accounts - 2008\", the gross domestic product is measured by the value of goods and services that represent the final result of the production activity of resident economic units and are produced for final use by these units. \nGross value added is determined by the difference between the value of goods and services produced (production) and the value of goods and services completely consumed in the production process (intermediate consumption). \nGDP is determined by adding net taxes on products to gross value added.",
+    "value_uzc": "Ялпи ички маҳсулот «Миллий ҳисоблар тизими – 2008» халқаро услубиёти бўйича иқтисодий резидент-бирликлар ишлаб чиқариш фаолиятининг якуний натижасини ифодаловчи ва ушбу бирликлар томонидан якуний фойдаланиш учун ишлаб чиқарилган товарлар ва хизматлар қиймати орқали ўлчанади.  Ялпи қўшилган қиймат ишлаб чиқарилган товарлар ва хизматлар қиймати (ишлаб чиқариш) ва ишлаб чиқариш жараёнида тўлалигича истеъмол қилинган товарлар ва хизматлар қиймати (оралиқ истеъмол) ўртасидаги фарқ орқали аниқланади. ЯИМ ялпи қўшилган қийматга маҳсулотлар учун соф солиқларни қўшган ҳолда аниқланади."
+   }
+  ],
+  "data": [
+   {
+    "Code": "1700",
+    "Klassifikator": "O‘zbekiston Respublikasi",
+    "Klassifikator_ru": "Республика Узбекистан",
+    "Klassifikator_en": "Republic of Uzbekistan",
+    "Klassifikator_uzc": "Ўзбекистон Республикаси",
+    "2023-Q1": 262429.0,
+    "2023-Q2": 625634.3,
+    "2023-Q3": 996201.5,
+    "2023-Q4": 1433975.7,
+    "2024-Q1": 325580.1,
+    "2024-Q2": 770781.5,
+    "2024-Q3": 1224362.2,
+    "2024-Q4": 1754667.1
+   },
+   {
+    "Code": "1703",
+    "Klassifikator": "Andijon viloyati",
+    "Klassifikator_ru": "Андижанская область",
+    "Klassifikator_en": "Andijan region",
+    "Klassifikator_uzc": "Aндижон вилояти",
+    "2023-Q1": 12775.4,
+    "2023-Q2": 35492.6,
+    "2023-Q3": 58033.1,
+    "2023-Q4": 86806.2,
+    "2024-Q1": 16363.8,
+    "2024-Q2": 42528.9,
+    "2024-Q3": 69053.4,
+    "2024-Q4": 100960.9
+   }
+  ]
+ }
+]

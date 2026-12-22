@@ -1,0 +1,164 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-12-23",
+    "value_ru": "2022-12-23",
+    "value_en": "2022-12-23",
+    "value_uzc": "2022-12-23"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-08-06",
+    "value_ru": "2026-08-06",
+    "value_en": "2026-08-06",
+    "value_uzc": "2026-08-06"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "1.04.01.0023",
+    "value_ru": "1.04.01.0023",
+    "value_en": "1.04.01.0023",
+    "value_uzc": "1.04.01.0023"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami nomi",
+    "name_ru": "Имя индикатора",
+    "name_en": "Indicator name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "Nomoliyaviy aktivlarga investitsiyalar hajmi (yillik)",
+    "value_ru": "Объем инвестиций в нефинансовые активы (годовая)",
+    "value_en": "The volume of investments in non-financial assets (annual)",
+    "value_uzc": "Номолиявий активларга инвестициялар ҳажми (йиллик)"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "yillik",
+    "value_ru": "годовая",
+    "value_en": "annual",
+    "value_uzc": "йиллик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "mlrd. so'm",
+    "value_ru": "млрд. cум",
+    "value_en": "billion soums",
+    "value_uzc": "млрд. сўм"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi",
+    "name_ru": "Методы расчета",
+    "name_en": "Calculation methodology",
+    "name_uzc": "Ҳисоблаш методикаси",
+    "value_uz": "https://lib.stat.uz/images/metodika/55-buyruq-m_jomolov-ilovasi_compressed.pdf",
+    "value_ru": "https://lib.stat.uz/images/metodika/rus-ilova.pdf",
+    "value_en": "https://lib.stat.uz/images/metodika/rus-ilova.pdf",
+    "value_uzc": "https://lib.stat.uz/images/metodika/55-buyruq-m_jomolov-ilovasi_compressed.pdf"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "O‘zbekiston Respublikasi Milliy statistika qo‘mitasi",
+    "value_ru": "Национальный комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Klassifikatorlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Классификаторлар",
+    "value_uz": "O‘zbekiston Respublikasi Ma'muriy-hududiy tuzilmalarni (obyektlarni) belgilash tizimi idoraviy statistik tasniflagichi (MHOBT)",
+    "value_ru": "Ведомственный классификатор «Система обозначения административно-территориальных образований (объектов) Республики Узбекистан» (СОАТО)",
+    "value_en": "Departmental classifier \"System of designation of administrative-territorial entities (objects) of the Republic of Uzbekistan\" (SOATO)",
+    "value_uzc": "Ўзбекистон Республикаси Маъмурий-ҳудудий тузилмаларни (объектларни) белгилаш тизими идоравий статистик таснифлагичи (МҲОБТ)"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Investitsiyalar va qurilish statistikasi boshqarmasi",
+    "value_ru": "Управление статистики инвестиций и строительства",
+    "value_en": "Department of Investment and construction statistics",
+    "value_uzc": "Инвестициялар ва қурилиш статистикаси бошқармаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Statistika hisoboti",
+    "value_ru": "Статистическая отчетность",
+    "value_en": "Statistical reporting",
+    "value_uzc": "Статистика ҳисоботи"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "Jami asosiy kapitalga o‘zlashtirilgan  investitsiyalarda   hududlar  bo‘yicha  taqsimlanmagan hajm mavjud",
+    "value_ru": "В общем объеме инвестиций в основной капитал имеется нераспределенный  объем по регионам",
+    "value_en": "In the total volume of investments into fixed assets, there is an unallocated volume according to regions",
+    "value_uzc": "Жами асосий капиталга ўзлаштирилган  инвестицияларда   ҳудудлар  бўйича  тақсимланмаган ҳажм мавжуд"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi",
+    "name_ru": "Методы расчета",
+    "name_en": "Calculation methodology",
+    "name_uzc": "Ҳисоблаш методикаси",
+    "value_uz": "\"Asosiy kapitalga investitsiyalar – yangi asosiy fondlarni sotib olish  va takror ishlab chiqarishga yo‘naltirilgan xarajatlar majmuini bildiradi. Bunga barcha moliyalashtirish manbalaridan asosiy kapitalga kiritilgan investitsiyalar,  yangi va import orqali xarid qilingan asosiy vositalarni o‘z ichiga oladi. \"",
+    "value_ru": "\"Инвестиции в основной капитал - совокупность затрат, направленных  на приобретение и воспроизводство новых основных фондов. Инвестиции в основной капитал за счет всех источников финансирования отражаются инвестиции, в части новых и поступивших по импорту основных средств. \"",
+    "value_en": "Investments in fixed capital - a set of costs aimed at for the acquisition and reproduction of new fixed assets. Investments in fixed capital from all sources of financing reflect investments in terms of new and imported fixed assets.",
+    "value_uzc": "\"Асосий капиталга инвестициялар – янги асосий фондларни сотиб олиш  ва такрор ишлаб чиқаришга йўналтирилган харажатлар мажмуини билдиради. Бунга барча молиялаштириш манбаларидан асосий капиталга киритилган инвестициялар,  янги ва импорт орқали харид қилинган асосий воситаларни ўз ичига олади. \""
+   }
+  ],
+  "data": [
+   {
+    "Code": "1700",
+    "Klassifikator": "O‘zbekiston Respublikasi",
+    "Klassifikator_ru": "Республика Узбекистан",
+    "Klassifikator_en": "Republic of Uzbekistan",
+    "Klassifikator_uzc": "Ўзбекистон Республикаси",
+    "2001": 1596.4,
+    "2002": 1871.0,
+    "Unnamed: 26": 0.0,
+    "Unnamed: 27": 0.0,
+    "Unnamed: 28": 16661126.515,
+    "2003": 2271.5
+   },
+   {
+    "Code": "1703",
+    "Klassifikator": "Andijon viloyati",
+    "Klassifikator_ru": "Андижанская область",
+    "Klassifikator_en": "Andijan region",
+    "Klassifikator_uzc": "Aндижон вилояти",
+    "2001": 81.0,
+    "2002": 66.4,
+    "Unnamed: 26": 0.0,
+    "Unnamed: 27": 0.0,
+    "Unnamed: 28": 126994.764,
+    "2003": 126.1
+   }
+  ]
+ }
+]

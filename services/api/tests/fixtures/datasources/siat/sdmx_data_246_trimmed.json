@@ -1,0 +1,218 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-06-09",
+    "value_ru": "2022-06-09",
+    "value_en": "2022-06-09",
+    "value_uzc": "2022-06-09"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-11-12",
+    "value_ru": "2026-11-12",
+    "value_en": "2026-11-12",
+    "value_uzc": "2026-11-12"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "2.01.02.0001",
+    "value_ru": "2.01.02.0001",
+    "value_en": "2.01.02.0001",
+    "value_uzc": "2.01.02.0001"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami nomi",
+    "name_ru": "Имя индикатора",
+    "name_en": "Indicator name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "Doimiy aholi soni (jami)",
+    "value_ru": "Численность постоянного населения (всего)",
+    "value_en": "Permanent population (total)",
+    "value_uzc": "Доимий аҳоли сони (жами)"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "yil boshiga",
+    "value_ru": "на начало года",
+    "value_en": "at the beginning of the year",
+    "value_uzc": "йил бошига"
+   },
+   {
+    "name_uz": "O'lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "ming kishi",
+    "value_ru": "тысяч человек",
+    "value_en": "thousand persons",
+    "value_uzc": "минг киши"
+   },
+   {
+    "name_uz": "Klassifikatorlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Классификаторлар",
+    "value_uz": "O'zbekiston Respublikasi ma'muriy-hududiy tuzilmalarini (obyektlarini) belgilash tizimi idoraviy tasniflagichi (MHOBT)",
+    "value_ru": "Ведомственный классификатор «Система обозначения административно-территориальных образований (объектов) Республики Узбекистан» (СОАТО)",
+    "value_en": "Departmental classifier \"System of designation of administrative-territorial entities (objects) of the Republic of Uzbekistan\" (SOATO)",
+    "value_uzc": "Ўзбекистон Республикаси маъмурий-ҳудудий тузилмаларини (объектларини) белгилаш тизими идоравий таснифлагичи (МҲОБТ)"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi",
+    "name_ru": "Методы расчета",
+    "name_en": "Calculation methodology",
+    "name_uzc": "Ҳисоблаш методикаси",
+    "value_uz": "Doimiy aholi – fuqaroligidan qat'i nazar, hisob sanasida muayyan hududda kamida 12 oy yashagan yoki yashash niyatida bo'lgan shaxslar bo'lib, bunga ushbu hududdan 12 oydan kam muddatga vaqtincha chiqib ketganlar ham kiritiladi. Ushbu hududda doimiy ro'yxatda turgan, lekin boshqa hududda yoki xorijda 12 oy va undan ortiq muddat davomida yashayotgan yoki shu muddatga yashash niyatida ko'chib ketgan shaxslar doimiy aholiga kiritilmaydi. Doimiy aholi sonini baholash – oxirgi aholini ro'yxatga olish ma'lumotlari asosida hisoblanib, unga har yili tug'ilganlar va muayyan hududga ko'chib kelganlar soni qo'shilib, o'lganlar va muayyan hududdan ko'chib ketganlar soni ayriladi.",
+    "value_ru": "Постоянное население – лица независимо от гражданства, которые на дату учета проживали на определенной территории не менее 12 месяцев или намерены проживать на ней не менее 12 месяцев, включая лиц, временно выбывших с этой территории на срок менее 12 месяцев. Лица, постоянно зарегистрированные на данной территории, но проживающие на другой территории или за рубежом 12 месяцев и более либо выбывшие с намерением проживать там в течение указанного срока, в постоянное население не включаются. Оценка численности постоянного населения рассчитывается на основе данных последней переписи населения: ежегодно к ним прибавляется число родившихся и прибывших на данную территорию и вычитается число умерших и выбывших с данной территории.",
+    "value_en": "Permanent population – persons, regardless of citizenship, who on the reference date have lived in a given territory for at least 12 months or intend to live there for at least 12 months, including persons temporarily absent from the territory for less than 12 months. Persons permanently registered in the territory but living in another territory or abroad for 12 months or more, or who have moved away intending to live there for that period, are not included in the permanent population. The permanent population estimate is based on the latest population census data: each year the number of births and arrivals to the territory is added and the number of deaths and departures from the territory is subtracted.",
+    "value_uzc": "Доимий аҳоли – фуқаролигидан қатъи назар, ҳисоб санасида муайян ҳудудда камида 12 ой яшаган ёки яшаш ниятида бўлган шахслар бўлиб, бунга ушбу ҳудуддан 12 ойдан кам муддатга вақтинча чиқиб кетганлар ҳам киритилади. Ушбу ҳудудда доимий рўйхатда турган, лекин бошқа ҳудудда ёки хорижда 12 ой ва ундан ортиқ муддат давомида яшаётган ёки шу муддатга яшаш ниятида кўчиб кетган шахслар доимий аҳолига киритилмайди. Доимий аҳоли сонини баҳолаш – охирги аҳолини рўйхатга олиш маълумотлари асосида ҳисобланиб, унга ҳар йили туғилганлар ва муайян ҳудудга кўчиб келганлар сони қўшилиб, ўлганлар ва муайян ҳудуддан кўчиб кетганлар сони айрилади."
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "O'zbekiston Respublikasi Milliy statistika qo'mitasi",
+    "value_ru": "Национальный комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Demografiya, mehnat va gender statistikasi boshqarmasi",
+    "value_ru": "Управление статистики демографии, труда и гендера",
+    "value_en": "Department of Demography, Labor and Gender Statistics",
+    "value_uzc": "Демография, меҳнат ва гендер статистикаси бошқармаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Aholini ro'yxatga olish natijalari hamda O'zbekiston Respublikasi Adliya va Ichki ishlar vazirliklarining ma'muriy ma'lumotlari",
+    "value_ru": "Итоги переписи населения и административные данные Министерства юстиции и Министерства внутренних дел Республики Узбекистан",
+    "value_en": "Population census results and administrative data of the Ministry of Justice and the Ministry of Internal Affairs of the Republic of Uzbekistan",
+    "value_uzc": "Аҳолини рўйхатга олиш натижалари ҳамда Ўзбекистон Республикаси Адлия ва Ички ишлар вазирликларининг маъмурий маълумотлари"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "2010–2026-yillar ma'lumotlari O'zbekiston Respublikasi Prezidentining 2025-yil 19-sentabrdagi “O'zbekiston Respublikasida aholi va qishloq xo'jaligini ro'yxatga olish tadbirini o'tkazish to'g'risida”gi PF-173-son farmoniga muvofiq 2026-yil 15-yanvar holatiga o'tkazilgan aholini ro'yxatga olish natijalari asosida qayta hisoblangan; Taxiatosh tumani, Shahrisabz, Nurafshon, Ohangaron, Yangiyo'l va Xiva shaharlari hamda Toshkent tumani 2017 yil, Bo'zatov, Bandixon tumanlari va G'ozg'on shahri 2019 yil, Tuproqqal'a va Yangihayot tumanlari 2020 yil, Ko'kdala tumani 2022 yil tashkil topgan. Ma'lumotlar tashkil topgan yildan keyingi yildan boshlab keltirilgan.",
+    "value_ru": "Данные за 2010–2026 годы пересчитаны на основе итогов переписи населения, проведенной по состоянию на 15 января 2026 года в соответствии с Указом Президента Республики Узбекистан от 19 сентября 2025 года № УП-173 «О проведении переписи населения и сельского хозяйства в Республике Узбекистан»; Тахиаташский район, города Шахрисабз, Нурафшан, Ахангаран, Янгиюль и Хива, а также Ташкентский район образованы в 2017 году, Бозатауский, Бандиханский районы и город Газган – в 2019 году, Тупроккалинский и Янгихаётский районы – в 2020 году, Кукдалинский район – в 2022 году. Данные приводятся начиная с года, следующего за годом образования.",
+    "value_en": "Data for 2010–2026 have been recalculated based on the results of the population census conducted as of 15 January 2026 in accordance with Decree of the President of the Republic of Uzbekistan No. DP-173 of 19 September 2025 “On conducting the population and agricultural census in the Republic of Uzbekistan”; Takhiatash district, the cities of Shahrisabz, Nurafshan, Akhangaran, Yangiyul and Khiva, and Tashkent district were established in 2017, Bozatau and Bandikhan districts and the city of Gazgan in 2019, Tuprakkala and Yangihayot districts in 2020, Kukdala district in 2022. Data are shown from the year following the year of establishment.",
+    "value_uzc": "2010–2026 йиллар маълумотлари Ўзбекистон Республикаси Президентининг 2025 йил 19 сентябрдаги «Ўзбекистон Республикасида аҳоли ва қишлоқ хўжалигини рўйхатга олиш тадбирини ўтказиш тўғрисида»ги ПФ-173-сон фармонига мувофиқ 2026 йил 15 январь ҳолатига ўтказилган аҳолини рўйхатга олиш натижалари асосида қайта ҳисобланган; Тахиатош тумани, Шаҳрисабз, Нурафшон, Оҳангарон, Янгийўл ва Хива шаҳарлари ҳамда Тошкент тумани 2017 йил, Бўзатов, Бандихон туманлари ва Ғозғон шаҳри 2019 йил, Тупроққалъа ва Янгиҳаёт туманлари 2020 йил, Кўкдала тумани 2022 йил ташкил топган. Маълумотлар ташкил топган йилдан кейинги йилдан бошлаб келтирилган."
+   }
+  ],
+  "data": [
+   {
+    "Code": "1700",
+    "Klassifikator": "O‘zbekiston Respublikasi",
+    "Klassifikator_ru": "Республика Узбекистан",
+    "Klassifikator_en": "Republic of Uzbekistan",
+    "Klassifikator_uzc": "Ўзбекистон Республикаси",
+    "2015": 31654.6,
+    "2016": 32228.0,
+    "2017": 32788.1,
+    "2018": 33327.4,
+    "2019": 33928.4,
+    "2020": 34585.0,
+    "2021": 35258.4,
+    "2022": 35981.5
+   },
+   {
+    "Code": "1735",
+    "Klassifikator": "Qoraqalpog‘iston Respublikasi",
+    "Klassifikator_ru": "Республика Каракалпакстан",
+    "Klassifikator_en": "Republic of Karakalpakstan",
+    "Klassifikator_uzc": "Қорақалпоғистон Республикаси",
+    "2015": 1848.9,
+    "2016": 1878.3,
+    "2017": 1905.7,
+    "2018": 1930.5,
+    "2019": 1957.7,
+    "2020": 1986.6,
+    "2021": 2013.2,
+    "2022": 2038.7
+   },
+   {
+    "Code": "1735401",
+    "Klassifikator": "Nukus shahri",
+    "Klassifikator_ru": "Город Нукус",
+    "Klassifikator_en": "Nukus city",
+    "Klassifikator_uzc": "Нукус шаҳри",
+    "2015": 301.9,
+    "2016": 305.7,
+    "2017": 310.2,
+    "2018": 314.5,
+    "2019": 319.2,
+    "2020": 324.6,
+    "2021": 329.5,
+    "2022": 335.4
+   },
+   {
+    "Code": "1703",
+    "Klassifikator": "Andijon viloyati",
+    "Klassifikator_ru": "Андижанская область",
+    "Klassifikator_en": "Andijan region",
+    "Klassifikator_uzc": "Aндижон вилояти",
+    "2015": 2848.2,
+    "2016": 2903.3,
+    "2017": 2956.9,
+    "2018": 3006.5,
+    "2019": 3061.7,
+    "2020": 3122.9,
+    "2021": 3184.6,
+    "2022": 3252.3
+   },
+   {
+    "Code": "1703202",
+    "Klassifikator": "Oltinko‘l tumani",
+    "Klassifikator_ru": "Алтынкульский район",
+    "Klassifikator_en": "Altynkul  district",
+    "Klassifikator_uzc": "Олтинкўл тумани",
+    "2015": 167.5,
+    "2016": 170.9,
+    "2017": 174.6,
+    "2018": 177.9,
+    "2019": 181.1,
+    "2020": 185.2,
+    "2021": 189.5,
+    "2022": 193.9
+   },
+   {
+    "Code": "1706",
+    "Klassifikator": "Buxoro viloyati",
+    "Klassifikator_ru": "Бухарская область",
+    "Klassifikator_en": "Bukhara region",
+    "Klassifikator_uzc": "Бухоро вилояти",
+    "2015": 1763.9,
+    "2016": 1794.5,
+    "2017": 1823.1,
+    "2018": 1850.0,
+    "2019": 1879.9,
+    "2020": 1909.2,
+    "2021": 1933.2,
+    "2022": 1964.4
+   }
+  ]
+ }
+]
