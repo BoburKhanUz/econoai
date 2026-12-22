@@ -9,6 +9,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
+from app.datasets.declared_source import read_declared_source, report_line
 from app.datasets.parsing import ColumnInfo, DatasetParseError, Parsed, parse_table, to_long
 from app.db.models import Dataset
 from app.llm.privacy import detect_sensitive
@@ -127,6 +128,11 @@ def store_upload(
             parsed = to_long(parsed)
     except DatasetParseError as e:
         raise DatasetError(422, e.message) from e
+    # Source declared in the file itself (SIAT «Manba» sheet, R-5); None for any other upload.
+    provenance = read_declared_source(data)
+    if provenance is not None:
+        provenance["long_format"] = long_format
+        parsed.report.insert(0, report_line(provenance))
     return save_frame(
         db,
         user_id,
@@ -136,6 +142,7 @@ def store_upload(
         confidential=confidential,
         filename=filename,
         original=data,
+        provenance=provenance,
     )
 
 

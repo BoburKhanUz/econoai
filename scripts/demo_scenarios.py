@@ -321,6 +321,10 @@ def check_docx(blob: bytes, style: str, state: dict) -> str:
     step(f"{style}: bibliography with saved works, data source and software",
          "Foydalanilgan adabiyotlar" in text and "linearmodels" in text and "statsmodels" in text.lower(),
          text[-500:])
+    # demo/data files declare SIAT (CC BY 4.0) in their «Manba» sheet -> attribution in the report (R-5)
+    step(f"{style}: SIAT data source cited with CC BY 4.0",
+         "https://siat.stat.uz" in text and "creativecommons.org/licenses/by/4.0" in text
+         and "SIAT portali" in text and "[Data set]" in text, text[-800:])
     return text
 
 
