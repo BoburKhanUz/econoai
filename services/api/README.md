@@ -63,7 +63,7 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | `DELETE /api/library/{id}` | manbani o‘chirish |
 | `POST /api/library/review` | `{work_ids (2–20), topic?}` → AI adabiyotlar sharhi, **SSE**: `meta` (raqamlangan manbalar), `start`, `delta`, `done` (`check`) / `error` |
 | `POST /api/reports/docx` | `{title, author?, style, sections: [text\|run], references}` → `.docx` fayl (holatsiz) |
-| `POST /api/research/topics` | `{area, year_from?, search_text?}` → **SSE**: `stage`, `query`, `meta` (OpenAlex trend, manbalar), `start`, `delta`, [`rewrite`, `delta`], `done` (`text`, `check`, `first_check`, `rewrites`) / `error` |
+| `POST /api/research/topics` | `{area, year_from?, search_text?}` → **SSE**: `stage`, `query`, `meta` (OpenAlex trend, manbalar), `start`, `delta`, [`rewrite`, `delta`], `done` (`text`, `check`, `first_check`, `rewrites`) / `error`. Kalit so‘z bosqichida ham har 15 s `: ping` (keep-alive, R-4) |
 | `GET /api/research/methods` | usullar katalogi (Crossref da tekshirilgan DOI; `available` — EconoAI hisoblaydimi) |
 | `POST /api/research/methodology` | `{question, dataset_id?}` → katalogdan usullar, tadqiqot savollari, ustunlarga tekshirilgan gipotezalar |
 | `POST /api/research/methodology/stream` | xuddi shu, SSE (web UI shuni ishlatadi, R-1): `meta`, `stage {plan\|repair, attempt}`, `start`, `delta`, `done {natija, latency_ms}` / `error`. Token va 15 s keep-alive tufayli CPU’dagi uzun javob web proxy’ning 300 s chegarasida uzilmaydi |
