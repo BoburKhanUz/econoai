@@ -95,7 +95,7 @@ jobs:
       - run: uv run pytest -q -rs -m live -p no:cacheprovider
 
   frontend:
-    name: Frontend (lint + typecheck + build)
+    name: Frontend (lint + typecheck + unit tests + build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -112,6 +112,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
 
   golden:
