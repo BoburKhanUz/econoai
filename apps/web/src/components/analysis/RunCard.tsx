@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { ClaimWarnings } from "@/components/ClaimWarnings";
@@ -8,6 +9,7 @@ import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
 import { plainMath } from "@/lib/plainMath";
+import { addRunToReport, reportHasRun } from "@/lib/reportStore";
 
 const t = uz.analysis;
 
@@ -128,6 +130,35 @@ function Chart({ run }: { run: AnalysisRun }) {
   );
 }
 
+/**
+ * UX-1: «Hisobotga qo'shish» appends the run as a section of the report builder kept on /reports (localStorage);
+ * a run already in the report is never added twice.
+ */
+function AddToReport({ run }: { run: AnalysisRun }) {
+  // Run cards render only on the client (after the session loads), so localStorage can be read here.
+  const [state, setState] = useState<"idle" | "added" | "exists">(() => (reportHasRun(run.id) ? "exists" : "idle"));
+  if (state === "idle")
+    return (
+      <button
+        type="button"
+        className="secondary small-button"
+        disabled={!run.result}
+        onClick={() => setState(addRunToReport(run.id))}
+        data-testid="add-to-report"
+      >
+        {t.addToReport}
+      </button>
+    );
+  return (
+    <span className="add-report small" role="status" data-testid="report-added">
+      <span className="ok">✓ {state === "added" ? t.addedToReport : t.alreadyInReport}</span>
+      <Link href="/reports" data-testid="report-link">
+        {t.openReport}
+      </Link>
+    </span>
+  );
+}
+
 export function RunCard({
   run,
   live,
@@ -173,6 +204,7 @@ export function RunCard({
             <IconSparkle size={14} />
             {text ? t.reinterpret : t.interpret}
           </button>
+          <AddToReport run={run} />
           <button type="button" className="secondary danger small-button" disabled={busy} onClick={() => onDelete(run)}>
             {t.deleteRun}
           </button>
