@@ -84,7 +84,8 @@ sozlamasiga qarab o‘zi yoqiladi.
    Tozalash hisobotini ham ko‘rsatadi.
    - *SIAT ma’lumotlari:* XLSX faylda **«Manba»** varag‘i bo‘lsa va unda «Manba» qatorida SIAT portali
      (`siat.stat.uz`), «Litsenziya» qatorida **CC BY 4.0** yozilgan bo‘lsa, dastur manbani yozib oladi.
-     Tozalash hisobotining birinchi qatorida «Manba: … SIAT portali …» chiqadi. `demo/data/` dagi namoyish
+     Tozalash hisobotining birinchi qatorida «Manba: … SIAT portali …» chiqadi, jadval nomi ostida esa manba,
+     yuklab olingan sana, litsenziya (CC BY 4.0 havolasi bilan) va ko‘rsatkich kodlari ko‘rinadi. `demo/data/` dagi namoyish
      fayllari shunday tuzilgan. Manba faqat shu aniq yozuvdan olinadi, ustun nomlaridan taxmin qilinmaydi.
      «Manba» varag‘i yo‘q fayl oddiy «foydalanuvchi yuklagan fayl» bo‘lib qoladi. Bu imkoniyatdan oldin
      yuklangan fayllar uchun SIAT manbasini ko‘rsatish kerak bo‘lsa, faylni qayta yuklang.
