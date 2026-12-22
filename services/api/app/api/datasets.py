@@ -30,6 +30,21 @@ class WorldBankIn(BaseModel):
     title: str = Field(default="", max_length=300)
 
 
+class SiatIn(BaseModel):
+    indicators: list[int] = Field(
+        min_length=1, max_length=5, description="SIAT indicator ids (siat.stat.uz/data/<id>/), e.g. 246"
+    )
+    regions: list[str] | None = Field(
+        default=None,
+        max_length=20,
+        description="SOATO codes (1700 = Republic, 1703 = Andijon, ...); empty = all regions, or the "
+        "Republic when an indicator has no regional breakdown",
+    )
+    year_from: int | None = Field(default=None, ge=1900, le=2100, description="empty = first available")
+    year_to: int | None = Field(default=None, ge=1900, le=2100, description="empty = last available")
+    title: str = Field(default="", max_length=300)
+
+
 class DatasetPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
     confidential: bool | None = None
@@ -90,6 +105,47 @@ async def import_worldbank(body: WorldBankIn, user: CurrentUser, db: SessionDep)
     countries = list(dict.fromkeys(c.strip().upper() for c in body.countries))
     try:
         ds = await run_import(db, user.id, codes, countries, body.year_from, body.year_to, title=body.title)
+    except DatasetError as e:
+        return _err(e)
+    return {**service.dataset_out(ds), "preview": service.preview(ds)}
+
+
+@router.get("/siat/indicators")
+async def siat_indicators(
+    user: CurrentUser,
+    q: Annotated[str, Query(min_length=1, max_length=200, description="name words, id or code prefix")],
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> Any:
+    """Search the SIAT catalogue (uz / uzc / ru / en names, indicator id, agency code prefix); cached."""
+    from app.datasources.siat_service import search_indicators
+
+    try:
+        return await search_indicators(q.strip(), limit)
+    except DatasetError as e:
+        return _err(e)
+
+
+@router.get("/siat/indicators/{indicator_id}")
+async def siat_indicator(indicator_id: int, user: CurrentUser) -> Any:
+    """One indicator before import: name, unit, periods, regions / classifier items, agency notes."""
+    from app.datasources.siat_service import indicator_details
+
+    try:
+        return await indicator_details(indicator_id)
+    except DatasetError as e:
+        return _err(e)
+
+
+@router.post("/siat", status_code=201)
+async def import_siat(body: SiatIn, user: CurrentUser, db: SessionDep) -> Any:
+    """Import SIAT indicators (Statistics Agency of Uzbekistan, CC BY 4.0) as a dataset (Postgres cache)."""
+    from app.datasources.siat_service import import_siat as run_import
+
+    regions = list(dict.fromkeys(r.strip() for r in body.regions)) if body.regions else None
+    try:
+        ds = await run_import(
+            db, user.id, body.indicators, regions, body.year_from, body.year_to, title=body.title
+        )
     except DatasetError as e:
         return _err(e)
     return {**service.dataset_out(ds), "preview": service.preview(ds)}

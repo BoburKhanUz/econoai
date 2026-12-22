@@ -1,0 +1,177 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2023-01-13",
+    "value_ru": "2023-01-13",
+    "value_en": "2023-01-13",
+    "value_uzc": "2023-01-13"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-12-01",
+    "value_ru": "2026-12-01",
+    "value_en": "2026-12-01",
+    "value_uzc": "2026-12-01"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "1.08.01.0002",
+    "value_ru": "1.08.01.0002",
+    "value_en": "1.08.01.0002",
+    "value_uzc": "1.08.01.0002"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami nomi",
+    "name_ru": "Имя индикатора",
+    "name_en": "Indicator name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "Tashqi savdo aylanmasi hajmi (oylik, hududlar kesimida)",
+    "value_ru": "Объем внешнеторгового оборота (по месяца, в разрезе регионов)",
+    "value_en": "Volume of foreign trade turnover (by month, by regions)",
+    "value_uzc": "Ташқи савдо айланмаси ҳажми (ойлик, ҳудудлар кесимида)"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "oylik",
+    "value_ru": "ежемесячно",
+    "value_en": "monthly",
+    "value_uzc": "ойлик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "mln.AQSH dollari",
+    "value_ru": "млн.доллар США",
+    "value_en": "million US dollars",
+    "value_uzc": "млн.АҚШ доллари"
+   },
+   {
+    "name_uz": "Klassifikatorlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Классификаторлар",
+    "value_uz": "O‘zbekiston Respublikasi Maʼmuriy-hududiy tuzilmalarni (obyektlarni) belgilash tizimi idoraviy statistik tasniflagichi (MHOBT)",
+    "value_ru": "Ведомственный классификатор Система обозначения административно-территориальных образований (объектов) Республики Узбекистан (СОАТО)",
+    "value_en": "Departmental classifier Designation system for administrative-territorial entities of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Маъмурий-ҳудудий тузилмаларни (объектларни) белгилаш тизими идоравий статистик таснифлагичи (МҲОБТ)"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi",
+    "name_ru": "Методы расчета",
+    "name_en": "Calculation methodology",
+    "name_uzc": "Ҳисоблаш методикаси",
+    "value_uz": "https://lib.stat.uz/uz/features/tashqi-iqtisodiy-faoliyat-va-savdo/414-tovarlar-tash-y-savdosy-statystykasy-ysobyny-tashkyl-ylysh-b-iycha-uslubyi-nyzomha-zhartyrysh-va-shymchalar-kyrytysh",
+    "value_ru": "https://lib.stat.uz/ru/features-3/vneshneekonomicheskaya-deyatelnost-i-torgovlya/665-kalit-ostida-yoki-sotish-uchun-mo-ljallangan-obyektlarda-qurilish-faoliyati-tanlanma-kuzatuvini-tashkil-etish-va-o-tkazish-bo-yicha-tartibni-tasdiqlash-to-g-risida-3",
+    "value_en": "https://lib.stat.uz/ru/features-3/vneshneekonomicheskaya-deyatelnost-i-torgovlya/665-kalit-ostida-yoki-sotish-uchun-mo-ljallangan-obyektlarda-qurilish-faoliyati-tanlanma-kuzatuvini-tashkil-etish-va-o-tkazish-bo-yicha-tartibni-tasdiqlash-to-g-risida-3",
+    "value_uzc": "https://lib.stat.uz/uz/features/tashqi-iqtisodiy-faoliyat-va-savdo/414-tovarlar-tash-y-savdosy-statystykasy-ysobyny-tashkyl-ylysh-b-iycha-uslubyi-nyzomha-zhartyrysh-va-shymchalar-kyrytysh"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "O‘zbekiston Respublikasi Milliy statistika qo‘mitasi",
+    "value_ru": "Национальный комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Investitsiyalar, tashqi savdo va qurilish statistikasi boshqarmasi",
+    "value_ru": "Управление статистики инвестиций, внешней торговли и строительства",
+    "value_en": "Investment, Foreign Trade and Construction Statistics Department",
+    "value_uzc": "Инвестициялар, ташқи савдо ва қурилиш статистикаси бошқармаси"
+   },
+   {
+    "name_uz": "Manba",
+    "name_ru": "Источник",
+    "name_en": "Source",
+    "name_uzc": "Манба",
+    "value_uz": "Bojxona qo‘mitasi tomonidan bojxona yuk deklaratsiyalari ma’lumotlari asosida shakllantirilgan (oylik) ma’lumotlar ba’zasi, Markaziy bank tomonidan eksport qilingan qimmatbaho metallar to‘g‘risidagi (oylik) ma’lumotlar  Statistika hisobotlari asosida eksport-import  xizmatlari hajmi (oylik) 12-korxona oylik, 1- kb TIF yillik, Statistika kuzatuvlari asosida shakllantirilgan  turizm xizmatlarning eksport-import hajmlari (turistlar o‘rtasida har ikki yilda bir marta tanlanma kuzatuv (so‘rovnoma) o‘tkaziladi).  Jismoniy shaxslar tomonidan deklaratsiya to‘ldirmasdan olib kiralayotgan va olib chiqilayotgan tovarlar (meva-sabzavotlardan tashqari) bo‘yicha statistik kuzatuv ma’lumotlari (bir yilda ikki marta kuzatilib, so‘ng har oy baholanib boriladi)",
+    "value_ru": "База данных (ежемесячно), сформированная c Таможенным комитетом на основе данных таможенных грузовых деклараций, содержащая (ежемесячно) информацию о драгоценных металлах, вывозимых Центральным банком, Экспорт-импорт на основе государственной статистической отчетности объем услуг (ежемесячно) 12-korxona ежемесячно, 1-kb TIF ежегодно, Формируется на основе статистических наблюдений экспортно-импортные объемы туристских услуг (выборочное наблюдение (анкетирование) проводится среди туристов один раз в два года).Данные статистического наблюдения за ввозимыми и вывозимыми физическими лицами товарами (кроме фруктов и овощей) без заполнения декларации (отслеживаются два раза в год, а затем оцениваются ежемесячно)",
+    "value_en": "Database (monthly), formed with the Customs Committee on the basis of data from customs cargo declarations, containing (monthly) information on precious metals exported by the Central Bank, Export-import on the basis of state statistical reporting volume of services (monthly) 12-korxona monthly, 1-kb TIF annually Formed on the basis of statistical observations export-import volumes of tourist services (selective observation (questionnaire) is conducted among tourists once every two years) .Data of statistical observation of goods imported and exported by individuals (except fruits and vegetables) without filling out a declaration (monitored twice a year, and then evaluated monthly)",
+    "value_uzc": "Божхона қўмитаси томонидан божхона юк декларациялари маълумотлари асосида шакллантирилган (ойлик) маълумотлар баъзаси, Марказий банк томонидан экспорт қилинган қимматбаҳо металлар тўғрисидаги (ойлик) маълумотлар  Статистика ҳисоботлари асосида экспорт-импорт  хизматлари ҳажми (ойлик) 12-корхона ойлик, 1- кб ТИФ йиллик, Статистика кузатувлари асосида шакллантирилган  туризм хизматларнинг экспорт-импорт ҳажмлари (туристлар ўртасида ҳар икки йилда бир марта танланма кузатув (сўровнома) ўтказилади).  Жисмоний шахслар томонидан декларация тўлдирмасдан олиб киралаётган ва олиб чиқилаётган товарлар (мева-сабзавотлардан ташқари) бўйича статистик кузатув маълумотлари (бир йилда икки марта кузатилиб, сўнг ҳар ой баҳоланиб борилади)"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "2021 yildan boshlab oylar kesimida",
+    "value_ru": "В разрезе месяцев с 2021 года",
+    "value_en": "By months since 2021",
+    "value_uzc": "2021 йилдан бошлаб ойлар кесимида"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi (qisqacha)",
+    "name_ru": "Методы расчета (сокращенно)",
+    "name_en": "Calculation methodology (briefly)",
+    "name_uzc": "Ҳисоблаш методикаси (қисқача)",
+    "value_uz": "Tashqi savdo statistikasi maʼlumotlarini yigʻish Davlat statistika qoʻmitasi, Davlat bojxona qoʻmitasi,  Iqtisodiyot vazirligi va Tashqi iqtisodiy aloqalar, investitsiyalar va savdo vazirligi tomonidan tasdiqlangan “Davlat va bojxona tashqi savdo statistikasi maʼlumotlarini yigʻish va qayta ishlash uslubiy qoʻllanmasi toʻgʻrisidagi Nizom” (AV 2007-yil 20-sentyabr №1717) asosida amalga oshiriladi.",
+    "value_ru": "\"Сбор данных по статистике внешней торговли ведется на основании «Положения о методологии сбора и обработки данных государственной и таможенной внешнеторговой статистики», утвержденного Постановлением Госкомстата, Государственного таможенного комитета, Министерства экономики и Министерства внешних экономических связей, инвестиций и торговли (рег. №1717 от 20 сентября 2007 г.) в целях обеспечения более полного отражения учета внешней торговли товаров в соответствии с методологией платежного баланса. \"",
+    "value_en": "The collection of data on foreign trade statistics is carried out on the basis of the “Regulation on the methodology for collecting and processing data on state and customs foreign trade statistics”, approved by the Resolution of the State Statistics Committee, the State Customs Committee, the Ministry of Economy and the Ministry of Foreign Economic Relations, Investments and Trade (reg. No. 1717 of September 20, 2007) in order to ensure a more complete reflection of the accounting of foreign trade in goods in accordance with the balance of payments methodology.",
+    "value_uzc": "Ташқи савдо статистикаси маълумотларини йиғиш Давлат статистика қўмитаси, Давлат божхона қўмитаси,  Иқтисодиёт вазирлиги ва Ташқи иқтисодий алоқалар, инвестициялар ва савдо вазирлиги томонидан тасдиқланган «Давлат ва божхона ташқи савдо статистикаси маълумотларини йиғиш ва қайта ишлаш услубий қўлланмаси тўғрисидаги Низом» (АВ 2007 йил 20 сентябрь №1717) асосида амалга оширилади."
+   }
+  ],
+  "data": [
+   {
+    "Code": "1700",
+    "Klassifikator": "O‘zbekiston Respublikasi",
+    "Klassifikator_ru": "Республика Узбекистан",
+    "Klassifikator_en": "Republic of Uzbekistan",
+    "Klassifikator_uzc": "Ўзбекистон Республикаси",
+    "2024-M01": 4212.2,
+    "2024-M02": 9872.3,
+    "2024-M03": 15930.6,
+    "2024-M04": 21167.5,
+    "2024-M05": 27216.9,
+    "2024-M06": 31896.8
+   },
+   {
+    "Code": "1703",
+    "Klassifikator": "Andijon viloyati",
+    "Klassifikator_ru": "Андижанская область",
+    "Klassifikator_en": "Andijan region",
+    "Klassifikator_uzc": "Aндижон вилояти",
+    "2024-M01": 335.6,
+    "2024-M02": 713.7,
+    "2024-M03": 1132.1,
+    "2024-M04": 1454.4,
+    "2024-M05": 1793.0,
+    "2024-M06": 2075.5
+   },
+   {
+    "Code": "1703202",
+    "Klassifikator": "Oltinko‘l tumani",
+    "Klassifikator_ru": "Алтынкульский район",
+    "Klassifikator_en": "Altynkul  district",
+    "Klassifikator_uzc": "Олтинкўл тумани",
+    "2024-M01": 6.3,
+    "2024-M02": 14.5,
+    "2024-M03": 21.3,
+    "2024-M04": 31.0,
+    "2024-M05": 38.8,
+    "2024-M06": 44.6
+   }
+  ]
+ }
+]

@@ -26,14 +26,20 @@ import datetime as dt
 import json
 import math
 import pathlib
+import sys
 import time
 import urllib.request
 
 import pandas as pd
 
+# One parser for the SIAT file format: the app connector (app/datasources/siat.py, ADR-019).
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "services" / "api"))
+from app.datasources.siat import DATA_URL as URL  # noqa: E402
+from app.datasources.siat import PAGE_URL as PAGE  # noqa: E402
+from app.datasources.siat import by_region  # noqa: E402
+from app.datasources.siat import metadata as meta  # noqa: E402
+
 UA = "EconoAI/0.1 (research prototype)"
-URL = "https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_{id}.json"
-PAGE = "https://siat.stat.uz/data/{id}/"
 YEARS = list(range(2010, 2026))
 REPUBLIC = "1700"
 
@@ -63,15 +69,6 @@ def fetch(indicator: int) -> dict:
     with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - fixed https URL
         payload = json.load(r)
     return payload[0]
-
-
-def meta(block: dict) -> dict[str, str]:
-    return {m["name_en"]: m["value_uz"] for m in block["metadata"]}
-
-
-def by_region(block: dict) -> dict[str, dict]:
-    """Rows of the 14 regions and the Republic (4-digit SOATO codes; districts have longer codes)."""
-    return {str(r["Code"]): r for r in block["data"] if len(str(r["Code"])) == 4}
 
 
 def value(row: dict, year: int) -> float:

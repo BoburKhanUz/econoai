@@ -35,7 +35,8 @@
      yuklab olish sanasi va litsenziya «Manba» varag‘ida yoziladi.
    - Fayllar repozitoriyda saqlanadi, chunki CC BY 4.0 manba ko‘rsatilsa qayta tarqatishga ruxsat beradi.
      Shu sababli namoyish internet holatiga bog‘liq bo‘lmaydi.
-   - To‘liq SIAT connectori (qidiruv, provenance, kesh) — MVP dan keyin, alohida qaror bilan.
+   - To‘liq SIAT connectori (qidiruv, provenance, kesh) — MVP dan keyin, alohida qaror bilan
+     (qabul qilindi: [ADR-019](ADR-019-siat-connector.md)).
 3. **Namoyish PDF lari — o‘zimiz yozgan o‘quv matnlari.**
    - Uchinchi tomon maqolalarini repozitoriyga joylash litsenziya tekshiruvini talab qiladi.
    - Shuning uchun `demo/docs/` dagi ikki matnni EconoAI jamoasi yozgan. Har bir sahifada

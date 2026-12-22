@@ -213,7 +213,7 @@ class DocumentChunk(Base):
     __table_args__ = (Index("ix_document_chunks_doc_ord", "document_id", "ord"),)
 
 
-DATASET_SOURCES = ("upload", "worldbank")
+DATASET_SOURCES = ("upload", "worldbank", "siat")
 
 
 class Dataset(Base):

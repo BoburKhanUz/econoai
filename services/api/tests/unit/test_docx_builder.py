@@ -205,6 +205,24 @@ def test_siat_long_format_is_listed_as_a_change_and_minimal_provenance_renders()
     assert "yillar ustunlardan uzun formatga (obyekt × yil) o‘tkazilgan." in text
 
 
+def test_siat_connector_import_is_attributed_without_an_uploaded_file():
+    """ADR-019: a dataset imported by the SIAT connector names the open JSON files, not a «Manba» sheet."""
+    prov = {k: v for k, v in SIAT_PROV.items() if k not in ("declared_in", "prepared_note", "long_format")}
+    prov |= {
+        "via": "siat_api",
+        "request_urls": ["https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_1.json"],
+    }
+    data = siat_report(prov)
+    data.blocks[1].dataset_filename = None
+    text = "\n".join(p.text for p in Document(io.BytesIO(build_docx(data))).paragraphs)
+    assert "SIAT portali (https://siat.stat.uz); litsenziya: CC BY 4.0" in text
+    assert "Ma’lumot SIAT portali e’lon qilgan ochiq JSON fayllardan EconoAI orqali olingan" in text
+    assert "yuklangan fayldagi" not in text and "faylni o‘qib tozalagan" not in text
+    assert "Ko‘rsatkich sahifalari: https://siat.stat.uz/data/1/" in text
+    changes = next(p for p in text.split("\n") if p.startswith("O‘zgartirishlar:"))
+    assert changes.endswith("qiymatlar o‘zgartirilmagan.")
+
+
 def test_upload_without_provenance_still_renders_as_before():
     data = sample_report()
     data.blocks[1].provenance = None
