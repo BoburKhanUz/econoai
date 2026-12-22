@@ -54,6 +54,7 @@ def test_planner_sees_what_each_column_is():
     )
     assert "- siat_1326: numeric, 1 — Asosiy kapitalga investitsiyalar hajmi (yillik)" in system
     assert "- Hudud: text, 0\n" in system  # unlabelled columns unchanged
+    assert "«A B ga qanday ta’sir\nqiladi?» savolida y = B, x = [A]" in system  # direction rule
     plain = plan_messages(UPLOAD, "?")[0].content
     assert "- siat_1299: numeric, 0\n" in plain and " — Yalpi" not in plain
 

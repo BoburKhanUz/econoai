@@ -63,6 +63,8 @@ manbada berilgan bo‘lsa):
 {columns}
 {structure}
 Nomi ln_ yoki log_ bilan boshlanadigan ustun allaqachon logarifmlangan: unga log_y=true qo‘ymang.
+Regressiyada y — ta’siri o‘rganilayotgan natija, x — ta’sir qiluvchi omil. «A B ga qanday ta’sir
+qiladi?» savolida y = B, x = [A]; ustunni savoldagi ko‘rsatkich nomi bo‘yicha tanlang.
 
 Javobni FAQAT bitta JSON obyekt sifatida yozing, boshqa matnsiz:
 {{"tool": "<vosita nomi>", "params": {{...}}}}
