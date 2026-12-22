@@ -27,10 +27,17 @@ export const BACKEND = {
   reportReferences: "Foydalanilgan adabiyotlar",
 };
 
-/** Runs `python -m app.cli ...` in the api container, like scripts/smoke_test.py does. */
+/**
+ * `E2E_APP_CLI`: another command prefix for `app.cli`, for a backend that does not run in docker compose
+ * (e.g. `uv run --directory <repo>/services/api python -m app.cli`; it inherits DATABASE_URL). Unset in CI.
+ */
+const APP_CLI = process.env.E2E_APP_CLI?.trim();
+
+/** Runs `python -m app.cli ...` in the api container, like scripts/smoke_test.py does (or `E2E_APP_CLI`). */
 export function appCli(args: string[], input = ""): string {
-  return execFileSync("docker", ["compose", "exec", "-T", "api", "python", "-m", "app.cli", ...args], {
-    cwd: COMPOSE_DIR,
+  const [cmd, ...prefix] = APP_CLI ? APP_CLI.split(/\s+/) : ["docker", "compose", "exec", "-T", "api", "python", "-m", "app.cli"];
+  return execFileSync(cmd, [...prefix, ...args], {
+    cwd: APP_CLI ? undefined : COMPOSE_DIR,
     input,
     encoding: "utf8",
     timeout: 60_000,

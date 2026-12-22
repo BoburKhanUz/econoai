@@ -93,6 +93,8 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
 - Sahifa shu brauzerda **oxirgi ochilgan ma’lumotlar to‘plamini** eslab qoladi va keyingi safar uni o‘zi ochadi.
   Bitta to‘plamingiz bo‘lsa, u avtomatik ochiladi. Boshqa sahifadan kelgan havola (`/analysis?dataset=...`)
   doim ustun turadi. To‘plam o‘chirilsa, eslab qolingani ham o‘chadi.
+- **SIAT ko‘rsatkichlari (stat.uz)** bloki (O‘zbekiston rasmiy statistikasi) eng yuqorida va ochiq turadi:
+  qidiring → belgilang → import qiling ([4.1-bo‘lim](#41-siat-korsatkichlarini-import-qilish)).
 - **World Bank ko‘rsatkichlari** bloki yig‘ilgan holda turadi (kamida bitta to‘plam bo‘lsa); ochish uchun
   sarlavhasini bosing. To‘plam hali yo‘q bo‘lsa, blok ochiq turadi.
 - Vosita yoki AI yordamchisi yangi natija hisoblaganda sahifa **natija kartasiga o‘zi aylantiriladi**
@@ -103,8 +105,8 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
   hisobot quruvchisiga bo‘lim sifatida qo‘shadi (shu brauzerda saqlanadi). Bir natija ikki marta qo‘shilmaydi;
   qo‘shilgach, **Hisobotni ochish →** havolasi chiqadi.
 
-1. **CSV/XLSX yuklash** orqali fayl yuklang (birinchi varaq o‘qiladi) yoki **World Bank ko‘rsatkichlari**
-   bo‘limidan ko‘rsatkich oling. Dastur ustun turlarini aniqlaydi va o‘nlik vergullarni to‘g‘ri o‘qiydi.
+1. **CSV/XLSX yuklash** orqali fayl yuklang (birinchi varaq o‘qiladi) yoki **SIAT ko‘rsatkichlari** /
+   **World Bank ko‘rsatkichlari** bo‘limidan ko‘rsatkich oling. Dastur ustun turlarini aniqlaydi va o‘nlik vergullarni to‘g‘ri o‘qiydi.
    Tozalash hisobotini ham ko‘rsatadi.
    - *Ko‘p qatorli sarlavha:* sarlavha 2–3 qatordan iborat bo‘lsa (masalan, birlashtirilgan «YaIM, mlrd so‘m»
      katagi ostida «2023», «2024» ustunlari), ustun nomlari yuqoridan pastga « / » bilan birlashtiriladi:
@@ -179,19 +181,47 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
 O‘zbekiston Respublikasi Statistika agentligining SIAT portalidagi (<https://siat.stat.uz>) 3277 ta
 ko‘rsatkichni faylsiz, to‘g‘ridan-to‘g‘ri ma’lumotlar to‘plami sifatida olish mumkin (ADR-019).
 
-> **Holat:** backend tayyor va sinovdan o‘tgan. Web sahifadagi tugma va qidiruv oynasi keyingi bosqichda
-> qo‘shiladi. Hozircha import API orqali bajariladi (pastdagi misollar; tizimga kirgan bo‘lish kerak).
+**Sahifada (3 harakat):** `Ma’lumot tahlili` → «Ma’lumotlar to‘plamlari» kartasidagi
+**SIAT ko‘rsatkichlari (stat.uz)** bloki. Blok World Bank blokidan yuqorida va sukut bo‘yicha ochiq turadi
+(qidiruvgacha u qisqa). Uni yopsangiz, shu brauzer buni eslab qoladi; sarlavhani bosib qayta ochasiz.
 
-1. **Ko‘rsatkichni toping:** `GET /api/datasets/siat/indicators?q=doimiy aholi`.
+1. **Qidiring.** Qidiruv maydoniga ko‘rsatkich nomini yozing (kamida 2 harf yoki raqam). Natija yozishni
+   to‘xtatgach o‘zi chiqadi, tugma bosish shart emas.
    - So‘zlar o‘zbekcha (lotin yoki kirill), ruscha yoki inglizcha nomlardan qidiriladi.
      `o‘`, `o'` va `oʻ` bir xil hisoblanadi.
-   - Raqam yozilsa (`246`), ko‘rsatkich id si bo‘yicha topiladi. `2.01.02` kabi yozilsa, agentlik kodi
-     bo‘yicha topiladi.
-   - Natijada id, nom, davriylik (yillik / choraklik / oylik), holat, oxirgi yangilanish va SIAT sahifasi
-     havolasi bor.
-2. **Ko‘rsatkichni ko‘ring (ixtiyoriy):** `GET /api/datasets/siat/indicators/246`. Bu yerda o‘lchov birligi,
-   birinchi va oxirgi davr, hududlar ro‘yxati (SOATO kodlari bilan) va agentlik izohi ko‘rinadi.
-3. **Import qiling:** `POST /api/datasets/siat`, masalan:
+   - Raqam (`246`) — ko‘rsatkich id si bo‘yicha; `2.01.02` — agentlik kodi bo‘yicha.
+   - **Tez qidiruv** tugmalari (YaIM (hududlar), Aholi soni, Investitsiyalar, Ishsizlik, Iste’mol narxlari,
+     Eksport, O‘rtacha ish haqi) faqat qidiruv maydonini to‘ldiradi. Ro‘yxatdagi hamma narsa SIAT katalogidan
+     haqiqiy qidiruv natijasi.
+   - Har bir natijada nom, davriylik, agentlik kodi, id, oxirgi yangilanish sanasi va **SIAT sahifasi**
+     havolasi bor. Ko‘pi bilan 20 ta natija ko‘rsatiladi; ko‘p bo‘lsa, so‘rovni aniqlashtiring.
+2. **Belgilang.** Kerakli ko‘rsatkich(lar)ni katakcha bilan belgilang (1–5 ta). Tanlanganlar pastda yorliq
+   bo‘lib turadi: o‘lchov birligi, davr (masalan `2010–2026`) va hududlar soni bilan. `×` — olib tashlash.
+   - Turli davriylikdagi ko‘rsatkichlar (masalan, yillik va choraklik) tanlansa, ogohlantirish chiqadi va
+     import tugmasi o‘chadi: ular bitta jadvalga birlashtirilmaydi.
+   - Hududsiz (toifalar bo‘yicha) ko‘rsatkich faqat bittadan olinadi; bu ham yozib qo‘yiladi.
+3. **Import qilish (N)** tugmasini bosing. Yangi to‘plam ro‘yxatda **SIAT (stat.uz)** belgisi bilan paydo
+   bo‘ladi va darhol tanlanadi (keyingi safar ham shu to‘plam ochiladi). Xato bo‘lsa, sababi o‘zbekcha
+   chiqadi; **Qayta urinish** tugmasi o‘sha so‘rovni qayta yuboradi.
+
+**Yillar va hududlar (ixtiyoriy)** — tanlangan ko‘rsatkichlar ostidagi yig‘ilgan qator. Sarlavhasida joriy
+tanlov ko‘rinadi (sukut: «barcha yillar · barcha hududlar»):
+- **Yildan / Yilgacha** — bo‘sh qoldirilsa, mavjud barcha davr olinadi.
+- **Hududlar:** «Barcha hududlar» (14 hudud: Qoraqalpog‘iston Respublikasi, 12 viloyat va Toshkent shahri;
+  respublika jami qatori olinmaydi), «Faqat O‘zbekiston Respublikasi (jami)» yoki «Hududlarni o‘zim tanlayman» (ro‘yxat birinchi
+  tanlangan ko‘rsatkich bo‘yicha).
+
+Blok ostida manba qatori turadi: «Manba: O‘zbekiston Respublikasi Statistika agentligi, SIAT portali ·
+CC BY 4.0» (havolalar bilan). SIAT javob bermay, katalogning saqlangan nusxasi ko‘rsatilsa, sariq
+ogohlantirish chiqadi.
+
+**API orqali (xuddi shu amallar):**
+
+1. `GET /api/datasets/siat/indicators?q=doimiy aholi` — qidiruv (id, nom, davriylik, holat, yangilanish,
+   SIAT sahifasi).
+2. `GET /api/datasets/siat/indicators/246` — o‘lchov birligi, birinchi va oxirgi davr, hududlar ro‘yxati
+   (SOATO kodlari bilan) va agentlik izohi.
+3. `POST /api/datasets/siat`, masalan:
 
    ```json
    {"indicators": [246, 2835], "year_from": 2015, "year_to": 2020}
@@ -227,6 +257,9 @@ Qiymatlar SIAT faylidagidek qoladi.
 - Jadval ostida va DOCX hisobotda quyidagilar avtomatik yoziladi:
   - «O‘zbekiston Respublikasi Statistika agentligi, SIAT portali»;
   - litsenziya havolasi, ko‘rsatkich sahifalari va olingan sana.
+- Sahifada import qilingan to‘plam ostida «SIAT ochiq JSON fayllaridan EconoAI orqali olingan» yozuvi va
+  yig‘ilgan **API so‘rovlari** ro‘yxati (ma’lumot fayli havolasi) ham bor. Import paytida portal javob bermay,
+  saqlangan nusxa ishlatilgan bo‘lsa, sariq ogohlantirish chiqadi.
 - Adabiyotlar ro‘yxatiga SIAT portali qo‘shiladi.
 
 **Internet bo‘lmasa:**

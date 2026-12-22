@@ -1,6 +1,6 @@
 # ADR-019: SIAT connectori — rasmiy statistikani to‘g‘ridan-to‘g‘ri import qilish (backend)
 
-**Holat:** Qabul qilingan (backend; UI keyingi bosqichda).
+**Holat:** Qabul qilingan (backend; web UI — `SiatImport` bloki, `apps/web/src/components/analysis/DataSources.tsx`).
 
 **Kontekst:**
 - ADR-015 SIAT ma’lumotlarini faqat namoyish skripti (`scripts/make_demo_data.py`) orqali ishlatdi va
@@ -107,9 +107,10 @@
 ## Oqibatlar
 - Foydalanuvchi O‘zbekiston rasmiy statistikasini (3277 ko‘rsatkich) to‘g‘ridan-to‘g‘ri tahlilga oladi.
   Har bir to‘plamda manba, sana, litsenziya va so‘rov manzillari saqlanadi.
-- UI hali yo‘q: backend tayyor, web blok keyingi bosqichda (`apps/web` ga tegilmadi).
+- Web UI: «Ma’lumot tahlili» sahifasidagi **SIAT ko‘rsatkichlari (stat.uz)** bloki (qidiruv → belgilash →
+  import; yillar va hududlar ixtiyoriy). Foydalanuvchi qo‘llanmasi §4.1, e2e `16-siat-import`.
   - Mavjud SIAT atributsiyasi (jadval ostidagi manba qatori) import qilingan to‘plamda ham ishlaydi.
-  - Web `Dataset.source` turi hozircha `"upload" | "worldbank"`; uni `"siat"` bilan kengaytirish kerak.
+  - Web `Dataset.source` turi `"siat"` bilan kengaytirildi.
 - Ma’lum cheklovlar:
   - tuman darajasi olinmaydi;
   - turli davriylikdagi ko‘rsatkichlar birlashtirilmaydi;
