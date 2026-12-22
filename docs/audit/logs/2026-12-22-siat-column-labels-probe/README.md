@@ -16,7 +16,7 @@ Savollar:
 | `4-full-a9a4f44.log` | a9a4f44, sharh bilan | `inv->grp` sharhi to‘g‘ri; `grp->inv`: reja y = YaIM, sharh esa «YaIM investitsiyaga ta’sir qiladi» — hisoblangan yo‘nalishga zid |
 | `5-full-f846d52.log` | + sharhga y/x yo‘nalishi | 4/4 sharh hisoblangan yo‘nalishni yozadi (investitsiya → YaIM), raqam tekshiruvi: tasdiqlanmagan raqam yo‘q; `grp->inv` rejasi hali ham 0/2 |
 
-Xulosa: ustun ma’nolari tufayli odatiy savol («investitsiya → YaIM») to‘g‘ri rejalashtiriladi (oldin 0/3 — javob kelganlari; keyin 8/8)
+Xulosa: ustun ma’nolari tufayli odatiy savol («investitsiya → YaIM») to‘g‘ri rejalashtiriladi (oldin javob kelgan 2 ta rejadan 0 tasi; keyin 8/8)
 va sharh hisoblangan regressiyaga mos yoziladi. Teskari yo‘nalishdagi savolni bu model baribir «YaIM = y» deb
 rejalashtiradi (0/8) — bu modelning cheklovi; sharh endi buni yashirmaydi, lekin savoldagi yo‘nalish baholanmagan.
 Foydalanuvchi rejadagi y/x ni tekshirishi yoki vositani qo‘lda tanlashi kerak.
