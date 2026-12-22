@@ -1,0 +1,22 @@
+
+Running 17 tests using 1 worker
+
+[1/17] [chromium] › e2e/01-auth.spec.ts:8:5 › kirish: noto‘g‘ri parol o‘zbekcha xato, to‘g‘ri parol bilan kirish va chiqish
+[2/17] [chromium] › e2e/02-navigation.spec.ts:39:5 › yon panel: uchta guruh va har bir sahifa xatosiz ochiladi
+[3/17] [chromium] › e2e/02-navigation.spec.ts:72:7 › telefon ekrani (390px) › asosiy sahifalarda gorizontal siljish yo‘q
+[4/17] [chromium] › e2e/02-navigation.spec.ts:84:7 › telefon ekrani (390px) › menyu tortmasi ochiladi va yopiladi
+[5/17] [chromium] › e2e/02-navigation.spec.ts:97:7 › telefon ekrani (390px) › tadqiqot tablari: yonga surish belgisi va ochiq tab ko‘rinadi
+[6/17] [chromium] › e2e/02-navigation.spec.ts:118:5 › tadqiqot tablari: keng ekranda surish belgisi yo‘q
+[7/17] [chromium] › e2e/03-analysis.spec.ts:25:5 › panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» kartasi (LLM kerak emas)
+[8/17] [chromium] › e2e/03-analysis.spec.ts:80:5 › statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels natijasi (LLM kerak emas)
+[9/17] [chromium] › e2e/04-methodology.spec.ts:7:5 › metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan (LLM kerak emas)
+[10/17] [chromium] › e2e/04-methodology.spec.ts:36:5 › metodologiya: reja oqim (SSE) bilan keladi va natija yoki o‘zbekcha xato bilan tugaydi (LLM)
+[11/17] [chromium] › e2e/05-search.spec.ts:13:5 › ilmiy qidiruv: haqiqiy API natijalari DOI va manba bilan (yoki manba javob bermadi holati)
+[12/17] [chromium] › e2e/06-chat-llm.spec.ts:9:5 › AI suhbat: javob oqim bilan keladi va lokal model belgisi bilan tugaydi
+[13/17] [chromium] › e2e/07-deep-research.spec.ts:19:5 › chuqur tadqiqot: savol navbatga qo‘yiladi, holat belgisi bilan ro‘yxatda, so‘ng o‘chiriladi
+[14/17] [chromium] › e2e/08-admin.spec.ts:11:5 › oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin sahifasi rad etiladi
+[15/17] [chromium] › e2e/08-admin.spec.ts:25:7 › administrator › foydalanuvchini faolsizlantirish, qayta faollashtirish va rolini o‘zgartirish
+[16/17] [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi
+[17/17] [chromium] › e2e/10-long-format.spec.ts:63:5 › uzun format: SIAT ko‘rinishidagi XLSX (yillar ustunlarda) katakcha bilan Hudud/Yil/Qiymat bo‘lib o‘qiladi
+  17 passed (3.6m)
+EXIT=0
