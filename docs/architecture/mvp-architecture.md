@@ -38,7 +38,7 @@ sinovlari **faqat CPU** da (`gemma4:e4b`); RTX 3060 noutbukda hali sinalmagan.
 | SVG grafiklar (matplotlib, server tomonida) | ✅ amalga oshirilgan |
 | AI tahlil yordamchisi: JSON reja → hisob → sharh → raqam tekshiruvi | ✅ amalga oshirilgan; `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU), CI da kichik model |
 | Web: `/analysis` | ✅ amalga oshirilgan |
-| SIAT (stat.uz) | 🟡 faqat namoyish ma’lumotlari: `scripts/make_demo_data.py` ochiq SDMX JSON fayllaridan (CC BY 4.0, ADR-015); connector yo‘q |
+| SIAT (stat.uz): katalog qidiruvi, ko‘rsatkich importi (hudud × davr), Postgres kesh + stale-if-error, CC BY 4.0 provenance (ADR-019) | 🟡 backend amalga oshirilgan (`/api/datasets/siat*`, testlar + live test); **web UI hali yo‘q**. Namoyish fayllari `scripts/make_demo_data.py` bilan (ADR-015), parser umumiy |
 | Manbalar kutubxonasi, Crossref bilan boyitish, APA 7 / GOST R 7.0.100-2018 (ADR-014) | ✅ amalga oshirilgan |
 | DOCX hisobot: jadval, grafik (PNG), AI sharhi, bibliografiya (ADR-014) | ✅ amalga oshirilgan; LibreOffice da tekshirilgan (CI `reports`), MS Word da sinalmagan |
 | AI adabiyotlar sharhi: tanlangan manbalar annotatsiyasi → [n] iqtiboslar → tekshiruv | ✅ amalga oshirilgan (oddiy funksiya, LangGraph emas); `gemma4:e4b` bilan bir martalik qo‘lda sinov (CPU, ~15 daqiqa) |
@@ -267,7 +267,7 @@ Spike natijasi bo‘yicha:
 
 | Connector | Ustuvorlik | Spike topilmasi | Talab |
 |---|---|---|---|
-| `siat` (api.siat.stat.uz) | **P0** | 3277 ko‘rsatkich, uz/uzc/ru/en, JSON | katalog keshi; "yangilanmaydigan" belgisi; foydalanish shartlari tekshirilsin |
+| `siat` (api.siat.stat.uz) | **P0** | 3277 ko‘rsatkich, uz/uzc/ru/en, JSON | ✅ backend: `app/datasources/siat.py` + `siat_service.py` (katalog keshi, import, stale-if-error); litsenziya CC BY 4.0 — portal e’loni (ADR-015, ADR-019); UI keyin |
 | `worldbank` | P0 | beqaror (502/timeout/200) | Postgres keshi, qayta urinish, Data360 zaxirasi; namoyish uchun oldindan kesh |
 | `cbu` | P1 | valyuta kurslari JSON ishlaydi | kunlik kesh |
 | `imf_sdmx` (api.imf.org) | P1 | yangi SDMX API ishlaydi; eski API lar yopiq | — |

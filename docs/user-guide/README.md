@@ -89,6 +89,8 @@ sozlamasiga qarab o‘zi yoqiladi.
      fayllari shunday tuzilgan. Manba faqat shu aniq yozuvdan olinadi, ustun nomlaridan taxmin qilinmaydi.
      «Manba» varag‘i yo‘q fayl oddiy «foydalanuvchi yuklagan fayl» bo‘lib qoladi. Bu imkoniyatdan oldin
      yuklangan fayllar uchun SIAT manbasini ko‘rsatish kerak bo‘lsa, faylni qayta yuklang.
+   - *SIAT ko‘rsatkichlarini to‘g‘ridan-to‘g‘ri import qilish* — quyidagi
+     [4.1-bo‘lim](#41-siat-korsatkichlarini-import-qilish).
 2. **Vosita** ro‘yxatidan birini tanlang:
    - tavsifiy statistika;
    - korrelyatsiya;
@@ -130,6 +132,67 @@ sozlamasiga qarab o‘zi yoqiladi.
    - Real model sinovi: `docs/audit/2026-12-20-p0-ai-planning-real.md`.
    - O‘zgaruvchilar, vaqt effektlari va model turini o‘zingiz tanlashni istasangiz, vositani qo‘lda sozlang.
      So‘ng natija kartasidagi **AI sharhi** tugmasini bosing.
+
+### 4.1 SIAT ko‘rsatkichlarini import qilish
+
+O‘zbekiston Respublikasi Statistika agentligining SIAT portalidagi (<https://siat.stat.uz>) 3277 ta
+ko‘rsatkichni faylsiz, to‘g‘ridan-to‘g‘ri ma’lumotlar to‘plami sifatida olish mumkin (ADR-019).
+
+> **Holat:** backend tayyor va sinovdan o‘tgan. Web sahifadagi tugma va qidiruv oynasi keyingi bosqichda
+> qo‘shiladi. Hozircha import API orqali bajariladi (pastdagi misollar; tizimga kirgan bo‘lish kerak).
+
+1. **Ko‘rsatkichni toping:** `GET /api/datasets/siat/indicators?q=doimiy aholi`.
+   - So‘zlar o‘zbekcha (lotin yoki kirill), ruscha yoki inglizcha nomlardan qidiriladi.
+     `o‘`, `o'` va `oʻ` bir xil hisoblanadi.
+   - Raqam yozilsa (`246`), ko‘rsatkich id si bo‘yicha topiladi. `2.01.02` kabi yozilsa, agentlik kodi
+     bo‘yicha topiladi.
+   - Natijada id, nom, davriylik (yillik / choraklik / oylik), holat, oxirgi yangilanish va SIAT sahifasi
+     havolasi bor.
+2. **Ko‘rsatkichni ko‘ring (ixtiyoriy):** `GET /api/datasets/siat/indicators/246`. Bu yerda o‘lchov birligi,
+   birinchi va oxirgi davr, hududlar ro‘yxati (SOATO kodlari bilan) va agentlik izohi ko‘rinadi.
+3. **Import qiling:** `POST /api/datasets/siat`, masalan:
+
+   ```json
+   {"indicators": [246, 2835], "year_from": 2015, "year_to": 2020}
+   ```
+
+   - Bir martada 1–5 ta ko‘rsatkich olinadi. Ular hudud va davr bo‘yicha bitta jadvalga birlashtiriladi.
+   - `regions` berilmasa, 14 hudud olinadi (respublika qatori olinmaydi). Faqat respublika kerak bo‘lsa:
+     `"regions": ["1700"]`. Ayrim hududlar: `"regions": ["1703", "1726"]` (SOATO kodlari 2-qadamda
+     ko‘rinadi).
+   - Yillar berilmasa, mavjud barcha davr olinadi.
+   - Tuman va shahar darajasidagi qatorlar olinmaydi.
+
+**Natija jadvali:**
+- Hududiy ko‘rsatkich: `Hudud`, `Yil`, `siat_246`, … — panel regressiya uchun «Obyekt» = `Hudud`,
+  «Vaqt» = `Yil`.
+- Faqat respublika: `Yil`, `siat_246`, … — prognoz va vaqt qatori testlari uchun.
+- Choraklik va oylik ko‘rsatkichlarda `Yil` o‘rniga `Davr` ustuni bo‘ladi: `2024-Q1` yoki `2024-01`.
+  Yillik va choraklik ko‘rsatkichni bitta jadvalga birlashtirib bo‘lmaydi.
+- Hududsiz tasniflagichli ko‘rsatkichlar (masalan, mahsulot guruhlari bo‘yicha eksport): `Kod`, `Toifa`,
+  `Yil`, `siat_<id>`. Bunday ko‘rsatkich bittadan olinadi.
+- Ustun izohida ko‘rsatkich nomi va o‘lchov birligi ko‘rsatiladi.
+
+**Tozalash hisoboti** quyidagilarni yozadi:
+- manba, litsenziya va olingan sana;
+- bo‘sh qiymatlar va so‘ralgan davrda yo‘q yillar (ular to‘ldirilmaydi);
+- olinmagan tuman qatorlari;
+- agentlik izohi (masalan, «2026-yilgi aholi ro‘yxati asosida qayta hisoblangan»).
+
+Qiymatlar SIAT faylidagidek qoladi.
+
+**Manba va litsenziya:**
+- SIAT ma’lumotlari **CC BY 4.0** litsenziyasida: manbani ko‘rsatish sharti bilan erkin foydalanish mumkin.
+- Jadval ostida va DOCX hisobotda quyidagilar avtomatik yoziladi:
+  - «O‘zbekiston Respublikasi Statistika agentligi, SIAT portali»;
+  - litsenziya havolasi, ko‘rsatkich sahifalari va olingan sana.
+- Adabiyotlar ro‘yxatiga SIAT portali qo‘shiladi.
+
+**Internet bo‘lmasa:**
+- Bir marta olingan ko‘rsatkich va katalog 24 soat keshda turadi.
+- Portal javob bermasa, oxirgi saqlangan nusxa (30 kungacha) ishlatiladi. Hisobotda «Diqqat: SIAT hozir
+  javob bermadi — oxirgi saqlangan nusxa ishlatildi» deb yoziladi va asl olingan sana ko‘rsatiladi.
+- Nusxa umuman bo‘lmasa, xato chiqadi. Dastur raqamni hech qachon o‘zi to‘ldirmaydi.
 
 ## 5. Kutubxona, sharh va hisobot (`Kutubxona va hisobotlar`)
 
