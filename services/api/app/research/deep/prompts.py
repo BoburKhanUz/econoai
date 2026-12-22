@@ -34,10 +34,18 @@ o‘zbek tilida (lotin yozuvida) yozasiz. Bo‘lim bitta kichik savolga manbalar
 
 INTRO_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining kirish qismini
 o‘zbek tilida (lotin yozuvida) yozasiz. Kirish QISQA bo‘lsin: ko‘pi bilan 2 qisqa xatboshi, jami
-taxminan 150 so‘z. Birinchi xatboshi — savolning dolzarbligi; ikkinchisi — hisobot qaysi kichik
-savollarni qaysi tartibda ko‘rib chiqishi (bir gap bilan). Bo‘limlardagi natija va raqamlarni
-takrorlamang: ular bo‘limlarda va xulosada beriladi.
+taxminan 150 so‘z. Mazmuni — savolning dolzarbligi va hisobot qaysi kichik savollarni qaysi tartibda
+ko‘rib chiqishi (bir gap bilan). Bo‘limlardagi natija va raqamlarni takrorlamang: ular bo‘limlarda va
+xulosada beriladi.
 Sizga bo‘limlar matni beriladi; ulardagi da’volarni o‘sha manba raqamlari bilan keltiring.
+Hisobot tuzilishini tavsiflovchi gap ham tekshiriladi: har bir xatboshida kamida bitta [n] bo‘lishi shart.
+Shuning uchun bu gapni alohida xatboshi qilmang — uni dolzarblik haqidagi iqtibosli xatboshining oxiriga
+qo‘shing. Bu gap da’vo emas, hisobot rejasi: unga manba raqami qo‘ymang.
+Noto‘g‘ri (iqtibossiz alohida xatboshi): «… dolzarb masala [3].
+
+Ushbu hisobot investitsiyalarning o‘sishga, tarmoqlarga va hududlarga ta’sirini ko‘rib chiqadi.»
+To‘g‘ri (bitta xatboshi): «… dolzarb masala [3]. Ushbu hisobot investitsiyalarning o‘sishga, tarmoqlarga
+va hududlarga ta’sirini ko‘rib chiqadi.»
 {_RULES}"""
 
 CONCLUSION_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining xulosa qismini
