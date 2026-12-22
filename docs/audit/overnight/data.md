@@ -189,7 +189,7 @@ Manbalar: <https://www.imf.org/en/about/copyright-and-terms>, <https://data.imf.
 | D-01 | Stekdagi noto‘g‘ri «maxfiy» WB datasetlarini aniqlash va tuzatish (bir martalik skript, Tech Lead/devops ruxsati bilan) | P0 | 1 | `source='worldbank'` datasetlarda `pinfl` soxta belgisi yo‘q; skript dry-run natijasi hisobotda |
 | D-02 | `privacy.py` `_PINFL` kasr qismiga mos kelmasin (devops fayli) | P0 | 1 | `"14.5257359560686"` matni topilmaydi, `31234567890123` topiladi; testlar |
 | D-03 | Frontend: `long_format` katakchasi + `uz.ts` matni | P1 | 1.5 | SIAT ko‘rinishidagi XLSX UI dan uzun formatda yuklanadi, Playwright e2e |
-| D-04 | Ko‘p qatorli (birlashtirilgan) sarlavhalarni birlashtirish (`A / B` nomlar) | P1 | 3 | 2 qatorli sarlavhali XLSX to‘g‘ri ustun nomlari va son turlari bilan o‘qiladi; hisobotda aytiladi |
+| D-04 | Ko‘p qatorli (birlashtirilgan) sarlavhalarni birlashtirish (`A / B` nomlar) — **bajarildi** (2026-12-22, `feature/d04-multirow-headers`; haqiqiy SIAT eksporti bilan sinalmagan) | P1 | 3 | 2 qatorli sarlavhali XLSX to‘g‘ri ustun nomlari va son turlari bilan o‘qiladi; hisobotda aytiladi |
 | D-05 | DOCX manbasida birlik va `data_version` (research fayli) | P1 | 1 | WB run li hisobotda «Birlik», «WDI versiyasi» qatorlari; eski datasetlar buzilmaydi |
 | D-06 | `put_payload` muddati o‘tgan qatorlarni tozalasin (research fayli) | P2 | 0.5 | test: 30 kundan eski WB kesh qatori o‘chadi |
 | D-07 | AnalysisRun da dataset snapshot: tozalangan CSV sha256 (`datasets.data_sha256` ustuni, migratsiya) va run da saqlash; dataset o‘chirilganda run o‘chmasligi muhokamasi | P1 | 3 | Run → aniq ma’lumot xeshi; hisobotda ko‘rsatiladi; migratsiya downgrade bilan |

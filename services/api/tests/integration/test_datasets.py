@@ -171,3 +171,45 @@ def test_siat_declared_wide_workbook_keeps_provenance_in_long_format(env):
     assert prov["source"] == "siat" and prov["long_format"] is True and "retrieved_at" not in prov
     assert prov["license_url"] == "https://creativecommons.org/licenses/by/4.0/"
     assert d["report"][0].startswith("Manba:") and "CC BY 4.0" in d["report"][0]
+
+
+def test_two_row_header_workbook_upload_plain_and_long_format(env):
+    """D-04: merged group cells over years; «Manba» sheet (R-5) handling is unchanged."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Jadval"
+    ws.append(["Hududlar bo‘yicha ko‘rsatkichlar (test jadvali)"])
+    ws.append(["Hudud", "YaIM, mlrd so‘m", None, "Aholi, ming kishi", None])
+    ws.append([None, 2022, 2023, 2022, 2023])
+    ws.append(["Andijon", 1.5, 2.5, 3000, 3100])
+    ws.append(["Buxoro", 4.5, None, 1900, 1950])
+    for rng in ("A2:A3", "B2:C2", "D2:E2"):
+        ws.merge_cells(rng)
+    ms = wb.create_sheet("Manba")
+    ms.append(["Manba", "O‘zbekiston Respublikasi Statistika agentligi, SIAT portali (https://siat.stat.uz)"])
+    ms.append(["Litsenziya", "CC BY 4.0"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    c = login("u1@uni.uz")
+    plain = upload(c, data=buf.getvalue(), filename="siat2.xlsx")
+    assert plain.status_code == 201, plain.text
+    d = plain.json()
+    types = {col["name"]: col["type"] for col in d["columns"]}
+    assert types == {
+        "Hudud": "text",
+        "YaIM, mlrd so‘m / 2022": "numeric",
+        "YaIM, mlrd so‘m / 2023": "numeric",
+        "Aholi, ming kishi / 2022": "integer",
+        "Aholi, ming kishi / 2023": "integer",
+    }
+    assert d["rows"] == 2 and d["preview"][1] == ["Buxoro", 4.5, None, 1900, 1950]
+    assert d["report"][0].startswith("Manba:") and d["provenance"]["source"] == "siat"
+    assert any(r.startswith("Sarlavha 2 qatordan iborat") for r in d["report"])
+    r = upload(c, data=buf.getvalue(), filename="siat2.xlsx", long_format="true")
+    assert r.status_code == 201, r.text
+    d = r.json()
+    assert [col["name"] for col in d["columns"]] == ["Hudud", "Yil", "YaIM, mlrd so‘m", "Aholi, ming kishi"]
+    assert d["rows"] == 4 and d["preview"][:2] == [["Andijon", 2022, 1.5, 3000], ["Andijon", 2023, 2.5, 3100]]
+    assert d["preview"][3] == ["Buxoro", 2023, None, 1950]
+    assert d["provenance"]["long_format"] is True
+    assert any("2 ta qiymat ustuni" in line for line in d["report"])
