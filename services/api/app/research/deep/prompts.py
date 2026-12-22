@@ -40,7 +40,7 @@ xulosada beriladi.
 Sizga bo‘limlar matni beriladi; ulardagi da’volarni o‘sha manba raqamlari bilan keltiring.
 Hisobot tuzilishini tavsiflovchi gap ham tekshiriladi: har bir xatboshida kamida bitta [n] bo‘lishi shart.
 Shuning uchun bu gapni alohida xatboshi qilmang — uni dolzarblik haqidagi iqtibosli xatboshining oxiriga
-qo‘shing.
+qo‘shing. Bu gap da’vo emas, hisobot rejasi: unga manba raqami qo‘ymang.
 Noto‘g‘ri (iqtibossiz alohida xatboshi): «… dolzarb masala [3].
 
 Ushbu hisobot investitsiyalarning o‘sishga, tarmoqlarga va hududlarga ta’sirini ko‘rib chiqadi.»

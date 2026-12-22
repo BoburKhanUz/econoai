@@ -452,6 +452,8 @@ def test_intro_prompt_keeps_the_structure_sentence_inside_a_cited_paragraph():
     # Real local model (docs/audit/2026-12-22-deep-intro.md): the intro's only failure was a separate
     # paragraph "Ushbu tadqiqot … ko‘rib chiqadi." without a [n]. The check stays; the prompt places it.
     assert "alohida xatboshi qilmang" in P.INTRO_SYSTEM
+    # ...and it is not a claim: with the first rule alone the model cited it in 9 of 11 sentences.
+    assert "manba raqami qo‘ymang" in P.INTRO_SYSTEM
     assert "Noto‘g‘ri" in P.INTRO_SYSTEM and "To‘g‘ri" in P.INTRO_SYSTEM
     assert "ikkinchisi —" not in P.INTRO_SYSTEM  # the old prompt asked for that separate paragraph
 
