@@ -23,7 +23,9 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    `docker compose exec api python -m app.cli create-user --email ...`
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
 3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi va worker holatini ko‘rsatadi. Til modellari holati
-   va **worker tekshiruvi** tugmasi faqat tizimga kirgandan keyin ko‘rinadi.
+   va **worker tekshiruvi** tugmasi faqat tizimga kirgandan keyin ko‘rinadi. Sozlanmagan yoki o‘chirilgan
+   model uchun qaysi `.env` o‘zgaruvchisi kerakligi faqat administratorga ko‘rsatiladi; oddiy foydalanuvchi
+   faqat «Sozlanmagan» / «O‘chirilgan» holatini ko‘radi.
 
 **Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
 ☰ tugmasi bilan ochiladi):
@@ -53,6 +55,13 @@ AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» 
 Dastur hisoblagan natijalar esa «Σ Hisoblangan natija» belgili alohida ramkada. Qorong‘i rejim qurilmaning
 sozlamasiga qarab o‘zi yoqiladi.
 
+**Kam harakat bilan ishlash (UX-1).** Ko‘p qatorli savol maydonlarida (tahlil yordamchisi, hujjatlar bo‘yicha
+savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
+- **Ctrl+Enter** (Mac: **⌘+Enter**) — yuborish; oddiy **Enter** yangi qator qo‘shadi. AI suhbatda esa avvalgidek
+  **Enter** yuboradi, **Shift+Enter** — yangi qator.
+- Maydon ostidagi **namuna** tugmalari (chiplar) matnni maydonga qo‘yadi, lekin **yubormaydi** — matnni
+  tahrirlab, so‘ng o‘zingiz yuborasiz. AI suhbatning bo‘sh oynasidagi namunalar ham shunday ishlaydi.
+
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,
@@ -76,8 +85,23 @@ sozlamasiga qarab o‘zi yoqiladi.
    tushunchasi yo‘q (sahifalar Word ochganda hisoblanadi), shuning uchun DOCX parchalarida faqat bo‘lim
    ko‘rsatiladi.
 3. Maxfiy deb belgilangan hujjat faqat lokal modelda tahlil qilinadi.
+4. Savol maydoni ostida ikkita namuna savol bor (bosilsa, maydonga qo‘yiladi); **Ctrl+Enter** — yuborish.
 
 ## 4. Ma’lumot tahlili (`Ma’lumot tahlili`)
+
+**Tezkor ish (UX-1):**
+- Sahifa shu brauzerda **oxirgi ochilgan ma’lumotlar to‘plamini** eslab qoladi va keyingi safar uni o‘zi ochadi.
+  Bitta to‘plamingiz bo‘lsa, u avtomatik ochiladi. Boshqa sahifadan kelgan havola (`/analysis?dataset=...`)
+  doim ustun turadi. To‘plam o‘chirilsa, eslab qolingani ham o‘chadi.
+- **World Bank ko‘rsatkichlari** bloki yig‘ilgan holda turadi (kamida bitta to‘plam bo‘lsa); ochish uchun
+  sarlavhasini bosing. To‘plam hali yo‘q bo‘lsa, blok ochiq turadi.
+- Vosita yoki AI yordamchisi yangi natija hisoblaganda sahifa **natija kartasiga o‘zi aylantiriladi**
+  («harakatni kamaytirish» sozlamasi yoqilgan bo‘lsa — silliq animatsiyasiz).
+- AI yordamchisi ostida ochiq to‘plam ustunlaridan tuzilgan **3 ta namuna savol** bor (tavsifiy statistika,
+  yil ustuni bo‘lsa — prognoz, ikki ustun bo‘lsa — korrelyatsiya). Namuna faqat maydonni to‘ldiradi.
+- Har bir natija kartasidagi **Hisobotga qo‘shish** tugmasi natijani «Kutubxona va hisobotlar» sahifasidagi
+  hisobot quruvchisiga bo‘lim sifatida qo‘shadi (shu brauzerda saqlanadi). Bir natija ikki marta qo‘shilmaydi;
+  qo‘shilgach, **Hisobotni ochish →** havolasi chiqadi.
 
 1. **CSV/XLSX yuklash** orqali fayl yuklang (birinchi varaq o‘qiladi) yoki **World Bank ko‘rsatkichlari**
    bo‘limidan ko‘rsatkich oling. Dastur ustun turlarini aniqlaydi va o‘nlik vergullarni to‘g‘ri o‘qiydi.
@@ -233,13 +257,19 @@ Natijada:
 
 Mavzu taklifi — boshlang‘ich g‘oya. Mavzuni ilmiy rahbar bilan muhokama qiling va manbalarni o‘qib chiqing.
 
+**Mavzudan metodologiyaga (UX-1).** Taklif tugagach, matn ostidagi **«Keyingi qadam»** blokida har bir taklif
+qilingan mavzu (`## 1. Mavzu nomi` sarlavhalari) yonida **Metodologiya tuzish →** tugmasi bo‘ladi. Bosilsa,
+«Metodologiya va gipoteza» bo‘limi ochiladi va mavzu **Tadqiqot savoli** maydoniga qo‘yiladi — kerak bo‘lsa
+tahrirlab, yuborasiz. Matnda bunday sarlavha topilmasa, yozgan yo‘nalishingiz taklif qilinadi.
+Yo‘nalish maydoni ostida 3 ta namuna bor.
+
 ### 6.2 Metodologiya va gipoteza
 
 1. **Tadqiqot savoli** maydoniga savolni yozing (kamida 10 belgi), masalan: «Hududlarda aholi jon boshiga
    investitsiyalar yalpi hududiy mahsulotga qanday ta’sir qiladi?»
 2. **Ma’lumotlar to‘plami** — ixtiyoriy. Tanlansa, gipotezalar shu to‘plam ustunlariga moslanadi va ularni
    dasturda tekshirish mumkin bo‘ladi. Tanlanmasa, gipotezalar faqat matn bo‘lib qoladi.
-3. **Metodologiya taklif qilish** tugmasini bosing.
+3. **Metodologiya taklif qilish** tugmasini bosing (yoki **Ctrl+Enter**). Savol maydoni ostida 3 ta namuna savol bor.
 
 **Usullar katalogi.** Sahifada 8 ta ekonometrik usuldan iborat katalog bor. Har bir usulning qachon qo‘llanishi,
 kerakli ma’lumot va adabiyoti (DOI havolasi bilan; DOI lar Crossref orqali tekshirilgan) ko‘rsatiladi. Har bir
@@ -279,7 +309,8 @@ bo‘limida va DOCX hisobotda ishlatish mumkin.
 
 ### 6.3 Tavsiyalar
 
-1. **Tahlil natijasi** ni tanlang: «Ma’lumot tahlili» sahifasidagi hisob yoki gipoteza testi natijasi.
+1. **Tahlil natijasi** ni tanlang: «Ma’lumot tahlili» sahifasidagi hisob yoki gipoteza testi natijasi. Eng
+   yangi natija oldindan tanlangan bo‘ladi — boshqasi kerak bo‘lsa, ro‘yxatdan almashtiring.
 2. Ixtiyoriy: **Masala** (masalan, «Hududlarda investitsiya samaradorligini qanday oshirish mumkin?») va
    kutubxonadan 10 tagacha **manba**.
 3. **Tavsiya yozish** tugmasini bosing.
@@ -306,7 +337,7 @@ AI tavsiyalari — qaror emas, natija va manbalardan kelib chiqqan taklif. Regre
 
 Chuqur tadqiqot bitta savol bo‘yicha manbalarga asoslangan qisqa sharh tayyorlaydi:
 1. Savolni yozasiz (10–1000 belgi), masalan: «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday
-   ta’sir qiladi?»
+   ta’sir qiladi?» Maydon ostida 2 ta namuna bor; **Ctrl+Enter** — yuborish.
 2. AI savolni 2–4 ta kichik savolga bo‘ladi va har biri uchun inglizcha qidiruv so‘rovini tuzadi.
 3. Dastur har bir kichik savol bo‘yicha ilmiy bazalarda qidiradi. Faqat annotatsiyasi bor ishlar olinadi
    (har bir savolga 5 tagacha), takrorlar olib tashlanadi, manbalar [1..n] raqamlanadi.

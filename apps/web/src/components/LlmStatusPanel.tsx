@@ -8,7 +8,11 @@ import { api, type LlmStatus } from "@/lib/api";
 
 const t = uz.llm;
 
-export function LlmStatusPanel() {
+/** Configuration states whose detail names .env variables: useful to the administrator only. */
+const CONFIG_STATES = new Set(["not_configured", "disabled"]);
+
+/** `isAdmin`: show .env hints (e.g. which LLM_* variables are missing); other users see only the state. */
+export function LlmStatusPanel({ isAdmin = false }: { isAdmin?: boolean }) {
   const [data, setData] = useState<LlmStatus | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -39,16 +43,19 @@ export function LlmStatusPanel() {
             {t.routing}: {t.routingModes[data.routing]} · {t.cloud}: {data.cloud_enabled ? t.cloudOn : t.cloudOff}
           </p>
           <ul className="status-list">
-            {data.providers.map((p) => (
-              <li key={p.name} data-testid={`llm-${p.name}`} data-state={p.status}>
-                <span className={`dot dot-${p.status === "ok" ? "ok" : p.status === "not_configured" || p.status === "disabled" ? "idle" : "error"}`} aria-hidden />
-                <span className="label">
-                  {p.name} <ModelBadge locality={p.locality} />
-                </span>
-                <span className="state">{t.states[p.status]}</span>
-                {(p.model || p.detail) && <span className="note">{[p.model, p.detail].filter(Boolean).join(" — ")}</span>}
-              </li>
-            ))}
+            {data.providers.map((p) => {
+              const detail = isAdmin || !CONFIG_STATES.has(p.status) ? p.detail : null;
+              return (
+                <li key={p.name} data-testid={`llm-${p.name}`} data-state={p.status}>
+                  <span className={`dot dot-${p.status === "ok" ? "ok" : p.status === "not_configured" || p.status === "disabled" ? "idle" : "error"}`} aria-hidden />
+                  <span className="label">
+                    {p.name} <ModelBadge locality={p.locality} />
+                  </span>
+                  <span className="state">{t.states[p.status]}</span>
+                  {(p.model || detail) && <span className="note">{[p.model, detail].filter(Boolean).join(" — ")}</span>}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

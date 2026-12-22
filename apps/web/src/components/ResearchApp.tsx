@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, 
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { DeepResearchTab } from "@/components/research/DeepResearchTab";
-import { MethodologyTab } from "@/components/research/MethodologyTab";
+import { MethodologyTab, type MethodologySeed } from "@/components/research/MethodologyTab";
 import { RecommendationsTab } from "@/components/research/RecommendationsTab";
 import { TopicsTab } from "@/components/research/TopicsTab";
 import { uz } from "@/i18n/uz";
@@ -54,6 +54,8 @@ export function ResearchApp() {
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const listRef = useRef<HTMLDivElement | null>(null);
   const edges = useScrollEdges(listRef, Boolean(user));
+  /** UX-1: a proposed topic handed from the topics tab to the methodology question. */
+  const [methodSeed, setMethodSeed] = useState<MethodologySeed | null>(null);
 
   // On a narrow screen the open tab may be scrolled out of view (e.g. after a sidebar link to #chuqur). Scroll
   // it into view with room for the edge fade, so the arrow never covers it (the browser clamps at both ends).
@@ -129,10 +131,15 @@ export function ResearchApp() {
         </div>
         {/* All panels stay mounted so a running stream and the results survive a tab switch. */}
         <div role="tabpanel" id="panel-topics" aria-labelledby="tab-topics" hidden={tab !== "topics"}>
-          <TopicsTab />
+          <TopicsTab
+            onUseTopic={(text) => {
+              setMethodSeed((prev) => ({ text, n: (prev?.n ?? 0) + 1 }));
+              select("methodology");
+            }}
+          />
         </div>
         <div role="tabpanel" id="panel-methodology" aria-labelledby="tab-methodology" hidden={tab !== "methodology"}>
-          <MethodologyTab />
+          <MethodologyTab seed={methodSeed} />
         </div>
         <div role="tabpanel" id="panel-recommendations" aria-labelledby="tab-recommendations" hidden={tab !== "recommendations"}>
           <RecommendationsTab />

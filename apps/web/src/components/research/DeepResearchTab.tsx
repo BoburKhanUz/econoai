@@ -6,10 +6,12 @@ import { DeepRunDetail } from "@/components/research/DeepRunDetail";
 import { StatusChip, formatTime } from "@/components/research/deepParts";
 import { workKey } from "@/components/SearchApp";
 import { CheckChip } from "@/components/ui/ai";
+import { InputAids } from "@/components/ui/ExampleChips";
 import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type Work } from "@/lib/api";
 import { deepApi, isActive, type DeepRun, type DeepRunSummary } from "@/lib/deepResearch";
+import { submitOnModEnter } from "@/lib/submitShortcut";
 
 import styles from "./DeepResearchTab.module.css";
 
@@ -229,10 +231,21 @@ export function DeepResearchTab({ active }: { active: boolean }) {
               rows={3}
               maxLength={MAX_LEN}
               required
-              aria-describedby="deep-question-note deep-question-count"
+              onKeyDown={submitOnModEnter}
+              aria-describedby="deep-question-note deep-question-count deep-question-hint"
               data-testid="deep-question"
             />
           </label>
+          <InputAids
+            hintId="deep-question-hint"
+            examples={t.examples}
+            disabled={submitting}
+            onPick={(text) => {
+              setQuestion(text);
+              questionRef.current?.focus();
+            }}
+            testId="deep-examples"
+          />
           <div className={styles.formNotes}>
             <p id="deep-question-note" className={styles.bgNote}>
               <span aria-hidden="true">⏱</span> {t.backgroundNote} {t.privacyNote}

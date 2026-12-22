@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { formatValue, Highlighted } from "@/components/analysis/RunCard";
 import { AiMark, CheckChip, ComputedLabel, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { InputAids } from "@/components/ui/ExampleChips";
 import { IconSparkle } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
@@ -20,6 +21,7 @@ import {
 } from "@/lib/api";
 import { streamMethodology, type MethodologyStage } from "@/lib/researchStream";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
+import { submitOnModEnter } from "@/lib/submitShortcut";
 
 const t = uz.research.methodology;
 const ALPHAS = [0.01, 0.05, 0.1] as const;
@@ -234,8 +236,27 @@ function HypothesisCard({
   );
 }
 
-export function MethodologyTab() {
+/** A text handed over from another tab (a proposed topic); `n` changes on every hand-over, even of the same text. */
+export interface MethodologySeed {
+  text: string;
+  n: number;
+}
+
+export function MethodologyTab({ seed = null }: { seed?: MethodologySeed | null }) {
   const [question, setQuestion] = useState("");
+  // A new seed replaces the question (state adjusted during render, not in an effect).
+  const [seenSeed, setSeenSeed] = useState<MethodologySeed | null>(null);
+  if (seed !== seenSeed) {
+    setSeenSeed(seed);
+    if (seed) setQuestion(seed.text);
+  }
+  const questionRef = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    if (!seed) return;
+    // The panel becomes visible in the same update: focus once it is shown, ready for Ctrl+Enter.
+    const id = requestAnimationFrame(() => questionRef.current?.focus());
+    return () => cancelAnimationFrame(id);
+  }, [seed]);
   const [datasetId, setDatasetId] = useState("");
   const [datasets, setDatasets] = useState<DatasetInfo[] | null>(null);
   const [datasetsError, setDatasetsError] = useState(false);
@@ -360,16 +381,29 @@ export function MethodologyTab() {
           <label className="field">
             {t.question}
             <textarea
+              ref={questionRef}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={submitOnModEnter}
               placeholder={t.questionPlaceholder}
               rows={3}
               minLength={10}
               maxLength={1000}
               required
+              aria-describedby="method-question-hint"
               data-testid="method-question"
             />
           </label>
+          <InputAids
+            hintId="method-question-hint"
+            examples={t.examples}
+            disabled={running}
+            onPick={(text) => {
+              setQuestion(text);
+              questionRef.current?.focus();
+            }}
+            testId="method-examples"
+          />
           <label className="field">
             {t.dataset}
             <select value={datasetId} onChange={(e) => setDatasetId(e.target.value)} disabled={running} data-testid="method-dataset">

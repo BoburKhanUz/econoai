@@ -20,22 +20,13 @@ import {
   type SavedWork,
 } from "@/lib/api";
 import { deepApi, type DeepRunSummary } from "@/lib/deepResearch";
+import { EMPTY_REPORT, loadReport, saveReport, type SavedReport } from "@/lib/reportStore";
 import { streamReview, type ReviewEvent } from "@/lib/reviewStream";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.reports;
-const STORAGE_KEY = "econoai.report.v1";
 /** /reports?research=<run id> (from the deep research tab) adds that run as a section. */
 const RUN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-type Saved = {
-  title: string;
-  author: string;
-  style: CitationStyle;
-  sections: ReportSection[];
-  includeSoftware: boolean;
-  selected: string[];
-};
 
 type ReviewState = {
   running: boolean;
@@ -62,15 +53,6 @@ const EMPTY_REVIEW: ReviewState = {
   workIds: [],
   topic: "",
 };
-
-function loadSaved(): Saved | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Saved) : null;
-  } catch {
-    return null;
-  }
-}
 
 function Formatted({ segments }: { segments: [string, boolean][] }) {
   return (
@@ -109,7 +91,7 @@ export function ReportsApp() {
 
   // Restore the builder from localStorage once, then keep it saved.
   useEffect(() => {
-    const s = loadSaved();
+    const s = loadReport();
     let restoredSections: ReportSection[] = s && Array.isArray(s.sections) ? s.sections : [];
     if (s) {
       setTitle(s.title ?? "");
@@ -124,8 +106,7 @@ export function ReportsApp() {
         if (!restoredSections.some((x) => x.kind === "research" && x.run_id === researchId)) {
           restoredSections = [...restoredSections, { kind: "research", run_id: researchId, heading: "" }];
           // Persist now: the param is removed below, so a re-run of this effect must find the section stored.
-          const base: Saved = s ?? { title: "", author: "", style: "apa", sections: [], includeSoftware: true, selected: [] };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...base, sections: restoredSections }));
+          saveReport({ ...(s ?? EMPTY_REPORT), sections: restoredSections });
         }
         setBuilderNote(t.researchAdded);
       }
@@ -136,8 +117,8 @@ export function ReportsApp() {
   }, []);
   useEffect(() => {
     if (!restored) return;
-    const s: Saved = { title, author, style, sections, includeSoftware, selected };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+    const s: SavedReport = { title, author, style, sections, includeSoftware, selected };
+    saveReport(s);
   }, [restored, title, author, style, sections, includeSoftware, selected]);
 
   useEffect(() => {

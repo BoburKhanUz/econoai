@@ -117,7 +117,7 @@ export function WorldBankImport({ onCreated }: { onCreated: (d: DatasetInfo) => 
         void submit();
       }}
     >
-      <h3>{t.wbTitle}</h3>
+      {/* The title is the <summary> of the collapsible block around this form (AnalysisApp). */}
       <p className="muted small">{t.wbIntro}</p>
       <fieldset className="checks">
         <legend>{t.wbIndicators}</legend>

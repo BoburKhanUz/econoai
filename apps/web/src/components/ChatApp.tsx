@@ -85,6 +85,7 @@ export function ChatApp() {
   const lastSend = useRef<LastSend | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -348,7 +349,16 @@ export function ChatApp() {
                 <ul className="examples" aria-label={t.examplesLabel}>
                   {t.examples.map((ex) => (
                     <li key={ex}>
-                      <button type="button" className="example" onClick={() => setInput(ex)}>
+                      <button
+                        type="button"
+                        className="example"
+                        onClick={() => {
+                          // Fills the composer only; sending stays the user's click or Enter.
+                          setInput(ex);
+                          composerRef.current?.focus();
+                        }}
+                        data-testid="chat-example"
+                      >
                         <IconSparkle size={15} />
                         <span>{ex}</span>
                       </button>
@@ -419,6 +429,7 @@ export function ChatApp() {
             }}
           >
             <textarea
+              ref={composerRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
