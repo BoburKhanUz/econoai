@@ -273,9 +273,8 @@ def test_mid_stream_failure_saves_partial_answer(app_factory, users):
     assert answer["status"] == "partial" and answer["content"] == "uzun"
 
 
-def test_llm_status_endpoint_reports_configuration(app_factory):
-    c = TestClient(app_factory())
-    body = c.get("/api/system/llm").json()
+def test_llm_status_endpoint_reports_configuration(app_factory, users):
+    body = logged_in(app_factory()).get("/api/system/llm").json()
     assert body["routing"] == "local_first" and body["cloud_enabled"] is False
     assert {p["name"]: p["status"] for p in body["providers"]} == {
         "ollama": "not_configured",
@@ -284,16 +283,15 @@ def test_llm_status_endpoint_reports_configuration(app_factory):
     }
 
 
-def test_llm_status_uses_live_health_for_configured_providers(app_factory):
+def test_llm_status_is_refused_without_login(app_factory):
     rt = LLMRuntime(
         settings=Settings(_env_file=None, llm_ollama_model="ollama-model"),
         providers={"ollama": FakeProvider("ollama", "local")},
         book=ProviderHealthBook(60, 30),
     )
-    body = TestClient(app_factory(rt)).get("/api/system/llm").json()
-    ollama = next(p for p in body["providers"] if p["name"] == "ollama")
-    # anonymous (public home page): the state only, no model name or error detail
-    assert ollama == {"name": "ollama", "locality": "local", "model": None, "status": "ok", "detail": None}
+    # anonymous: nothing at all (QA-1); provider and model names are for signed-in users only
+    r = TestClient(app_factory(rt)).get("/api/system/llm")
+    assert r.status_code == 401 and r.json()["detail"] == "Tizimga kiring."
 
 
 def test_llm_status_shows_model_and_detail_to_signed_in_users(app_factory, users):

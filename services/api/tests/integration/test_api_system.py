@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from app.auth.service import create_user
 from app.jobs import queue
 from app.main import create_app
 from app.worker import run_once
@@ -11,9 +12,21 @@ from app.worker import run_once
 pytestmark = pytest.mark.integration
 
 
+PW = "system-test-parol-1"
+
+
+@pytest.fixture
+def anon(session):
+    return TestClient(create_app())
+
+
 @pytest.fixture
 def client(session):
-    return TestClient(create_app())
+    """worker-check and jobs/{id} need a login (QA-1)."""
+    create_user(session, "sys@uni.uz", PW)
+    c = TestClient(create_app())
+    assert c.post("/api/auth/login", json={"email": "sys@uni.uz", "password": PW}).status_code == 200
+    return c
 
 
 def test_status_reports_real_database_and_pgvector(client):
@@ -44,11 +57,29 @@ def test_unknown_job_returns_404_in_uzbek(client):
     assert r.status_code == 404 and r.json()["detail"] == "Vazifa topilmadi"
 
 
-def test_job_endpoint_does_not_expose_user_jobs_without_login(client, session):
-    """Before: any job's result and error (document parsing, deep research) was readable anonymously."""
+def test_job_endpoint_does_not_expose_user_jobs(client, anon, session):
+    """Before: any job's result and error (document parsing, deep research) was readable anonymously.
+    Now anonymous callers get 401 and signed-in users still see ping jobs only (jobs have no owner column;
+    a user's own jobs are read through the owner-checked documents / research endpoints)."""
     jid = queue.enqueue(session, "parse_document", {"document_id": "00000000-0000-0000-0000-000000000000"})
+    r = anon.get(f"/api/jobs/{jid}")
+    assert r.status_code == 401 and r.json()["detail"] == "Tizimga kiring."
     r = client.get(f"/api/jobs/{jid}")
     assert r.status_code == 404 and r.json()["detail"] == "Vazifa topilmadi"
+
+
+def test_anonymous_cannot_queue_or_read_worker_checks(anon, client, session):
+    r = anon.post("/api/system/worker-check")
+    assert r.status_code == 401 and r.json()["detail"] == "Tizimga kiring."
+    assert session.execute(text("SELECT count(*) FROM jobs")).scalar() == 0
+    jid = client.post("/api/system/worker-check").json()["job_id"]
+    assert anon.get(f"/api/jobs/{jid}").status_code == 401
+    assert client.get(f"/api/jobs/{jid}").status_code == 200
+
+
+def test_public_status_hides_connectors_until_login(anon, client):
+    assert "connectors" not in anon.get("/api/system/status").json()
+    assert "scopus" in client.get("/api/system/status").json()["connectors"]
 
 
 def test_worker_check_reuses_a_waiting_check_instead_of_filling_the_queue(client, session):
