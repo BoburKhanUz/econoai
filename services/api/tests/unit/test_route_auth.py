@@ -12,11 +12,9 @@ PUBLIC = {
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/register"),
     ("POST", "/api/auth/logout"),
-    # home page status panel (shown before login): no user data
+    # home page status panel and smoke test (before login): component states only, no user data.
+    # worker-check, jobs/{id} and system/llm need a login since QA-1.
     ("GET", "/api/system/status"),
-    ("GET", "/api/system/llm"),
-    ("POST", "/api/system/worker-check"),
-    ("GET", "/api/jobs/{job_id}"),  # diagnostic 'ping' jobs only
 }
 
 
