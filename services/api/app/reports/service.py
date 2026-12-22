@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.analysis.charts import NoChart, has_chart, render_chart
 from app.analysis.runs import RunError, get_owned_run
 from app.analysis.types import AnalysisResult
+from app.datasets.declared_source import SIAT_PUBLISHER, SIAT_TITLE, SIAT_URL
 from app.datasets.service import load_frame
 from app.db.models import AnalysisRun, Dataset
 from app.references import review as review_mod
@@ -92,6 +93,27 @@ def worldbank_reference(retrieved: list[str]) -> Reference:
     )
 
 
+def is_siat(ds: Dataset) -> bool:
+    """A dataset whose file declared SIAT (CC BY 4.0) as its source (app/datasets/declared_source.py)."""
+    return (ds.provenance or {}).get("source") == "siat"
+
+
+def siat_reference(retrieved: list[str]) -> Reference:
+    """SIAT portal as a data set. Year/accessed come from the file's retrieval date; without one: n.d."""
+    latest = max(retrieved) if retrieved else None
+    return Reference(
+        type="dataset",
+        title=SIAT_TITLE,
+        organization=SIAT_PUBLISHER,
+        year=int(latest[:4]) if latest else None,
+        publisher=SIAT_PUBLISHER,
+        place="Toshkent",
+        medium="Data set",
+        url=SIAT_URL,
+        accessed=latest[:10] if latest else None,
+    )
+
+
 def _chart_name(tool: str, params: dict[str, Any]) -> str:
     if tool == "ols":
         return L.CHART_NAMES["ols_scatter" if len(params.get("x", [])) == 1 else "coefficients"]
@@ -163,7 +185,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
         if isinstance(s, ResearchSection):
             research[i] = _load_research(db, user_id, s)
 
-    # Reference list: chosen works + reviewed / researched works + data source + software actually used.
+    # Reference list: chosen works + reviewed / researched works + data sources (World Bank, SIAT) + software.
     refs: list[Reference] = [library.reference_of(r) for r in saved]
     refs += [src.reference for sources in reviews.values() for src in sources]
     refs += [src.reference for _, sources in research.values() for src in sources]
@@ -175,6 +197,12 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     wb_ref = worldbank_reference([x for x in wb_dates if x]) if wb_dates else None
     if wb_ref:
         refs.append(wb_ref)
+    siat_dates = [
+        str((d.provenance or {}).get("retrieved_at", ""))[:10] for d in datasets.values() if is_siat(d)
+    ]
+    siat_ref = siat_reference([x for x in siat_dates if x]) if siat_dates else None
+    if siat_ref:
+        refs.append(siat_ref)
     tools = {r.tool for r in runs.values()}
     if spec.include_software and tools & STATSMODELS_TOOLS:
         refs.append(STATSMODELS)
@@ -185,6 +213,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     formatted: list[Formatted] = [format_reference(r, spec.style) for r in refs]
     number_of = {_ref_key(r): i for i, r in enumerate(refs, start=1)}
     wb_cite = _in_text(wb_ref, number_of[_ref_key(wb_ref)], spec.style) if wb_ref else None
+    siat_cite = _in_text(siat_ref, number_of[_ref_key(siat_ref)], spec.style) if siat_ref else None
 
     blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock] = []
     for i, s in enumerate(spec.sections):
@@ -232,7 +261,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
                 chart_name=_chart_name(run.tool, run.params) if chart else None,
                 interpretation=run.interpretation if s.include_interpretation else None,
                 interpretation_meta=run.interpretation_meta,
-                citation=wb_cite if ds.source == "worldbank" else None,
+                citation=wb_cite if ds.source == "worldbank" else siat_cite if is_siat(ds) else None,
             )
         )
     data = ReportData(

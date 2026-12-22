@@ -34,10 +34,10 @@ Arxitektura: `docs/architecture/mvp-architecture.md`, qarorlar: `docs/decisions/
 | Endpoint | Vazifa |
 |---|---|
 | `GET /api/health` | API jarayoni tirikligi (DB ga tegmaydi) |
-| `GET /api/system/status` | DB, pgvector, worker holati — faqat haqiqiy tekshiruvlar |
-| `GET /api/system/llm` | har bir LLM adapteri: `not_configured · disabled · ok · unreachable · unauthorized · model_missing · error` |
-| `POST /api/system/worker-check` | diagnostik `ping` vazifasini navbatga qo‘yadi |
-| `GET /api/jobs/{id}` | vazifa holati |
+| `GET /api/system/status` | DB, pgvector, worker holati — faqat haqiqiy tekshiruvlar. Ochiq (bosh sahifa, smoke test); `connectors` faqat tizimga kirganlarga |
+| `GET /api/system/llm` | har bir LLM adapteri: `not_configured · disabled · ok · unreachable · unauthorized · model_missing · error` (tizimga kirish kerak) |
+| `POST /api/system/worker-check` | diagnostik `ping` vazifasini navbatga qo‘yadi; kutilayotgan tekshiruv qayta ishlatiladi (tizimga kirish kerak) |
+| `GET /api/jobs/{id}` | faqat diagnostik `ping` vazifasining holati (tizimga kirish kerak). `jobs` jadvalida egasi ustuni yo‘q: istalgan foydalanuvchi istalgan `ping` ni o‘qiy oladi; hujjat va chuqur tadqiqot vazifalari faqat egasi tekshiriladigan endpointlar orqali |
 | `GET /api/auth/config` | ro‘yxatdan o‘tish ochiqmi |
 | `POST /api/auth/register` · `login` · `logout`, `GET /api/auth/me` | autentifikatsiya (httpOnly cookie) |
 | `GET/POST /api/chat/conversations`, `GET/PATCH/DELETE /api/chat/conversations/{id}` | suhbatlar (faqat egasiga) |

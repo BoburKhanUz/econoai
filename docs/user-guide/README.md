@@ -22,7 +22,8 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi:
    `docker compose exec api python -m app.cli create-user --email ...`
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
-3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi, worker va til modellarining holatini ko‘rsatadi.
+3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi va worker holatini ko‘rsatadi. Til modellari holati
+   va **worker tekshiruvi** tugmasi faqat tizimga kirgandan keyin ko‘rinadi.
 
 **Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
 ☰ tugmasi bilan ochiladi):
@@ -81,6 +82,12 @@ sozlamasiga qarab o‘zi yoqiladi.
 1. **CSV/XLSX yuklash** orqali fayl yuklang (birinchi varaq o‘qiladi) yoki **World Bank ko‘rsatkichlari**
    bo‘limidan ko‘rsatkich oling. Dastur ustun turlarini aniqlaydi va o‘nlik vergullarni to‘g‘ri o‘qiydi.
    Tozalash hisobotini ham ko‘rsatadi.
+   - *SIAT ma’lumotlari:* XLSX faylda **«Manba»** varag‘i bo‘lsa va unda «Manba» qatorida SIAT portali
+     (`siat.stat.uz`), «Litsenziya» qatorida **CC BY 4.0** yozilgan bo‘lsa, dastur manbani yozib oladi.
+     Tozalash hisobotining birinchi qatorida «Manba: … SIAT portali …» chiqadi. `demo/data/` dagi namoyish
+     fayllari shunday tuzilgan. Manba faqat shu aniq yozuvdan olinadi, ustun nomlaridan taxmin qilinmaydi.
+     «Manba» varag‘i yo‘q fayl oddiy «foydalanuvchi yuklagan fayl» bo‘lib qoladi. Bu imkoniyatdan oldin
+     yuklangan fayllar uchun SIAT manbasini ko‘rsatish kerak bo‘lsa, faylni qayta yuklang.
 2. **Vosita** ro‘yxatidan birini tanlang:
    - tavsifiy statistika;
    - korrelyatsiya;
@@ -149,8 +156,15 @@ sozlamasiga qarab o‘zi yoqiladi.
   - ma’lumot manbasi va «namuna» ogohlantirishi (agar namuna bo‘lsa);
   - tanlangan uslubdagi «Foydalanilgan adabiyotlar» ro‘yxati.
 
-  Ishlatilgan dasturiy ta’minot (statsmodels, linearmodels) va World Bank ma’lumotlari ro‘yxatga avtomatik
-  qo‘shiladi. Fayl Word va LibreOffice da ochiladi.
+  Ishlatilgan dasturiy ta’minot (statsmodels, linearmodels), World Bank va SIAT ma’lumotlari ro‘yxatga
+  avtomatik qo‘shiladi. Fayl Word va LibreOffice da ochiladi.
+  SIAT ma’lumotlari CC BY 4.0 litsenziyasida, shuning uchun hisobotda manba to‘liq ko‘rsatiladi:
+  - muallif va nom: «O‘zbekiston Respublikasi Statistika agentligi, SIAT portali»;
+  - havola: <https://siat.stat.uz>;
+  - litsenziya: CC BY 4.0, havolasi bilan;
+  - fayldagi ko‘rsatkich kodlari va olingan sana;
+  - «O‘zgartirishlar» qatori: fayl tozalangan va CSV ga o‘tkazilgan, kerak bo‘lsa uzun formatga o‘tkazilgan.
+    Fayl tayyorlovchisining izohi ham shu qatorga qo‘shiladi.
 
 ## 6. Tadqiqot yordamchisi (`Tadqiqot yordamchisi`)
 

@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import __version__
-from app.auth.deps import OptionalUser
+from app.auth.deps import CurrentUser, OptionalUser
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.jobs import queue
@@ -22,7 +22,11 @@ ConnectorsDep = Annotated[dict, Depends(get_connectors)]
 
 
 @router.get("/api/system/status")
-def system_status(session: SessionDep, connectors: ConnectorsDep) -> dict[str, Any]:
+def system_status(session: SessionDep, connectors: ConnectorsDep, user: OptionalUser) -> dict[str, Any]:
+    """Public: the home page status panel and scripts/smoke_test.py read it before any login.
+
+    Without a login only the component states are shown; which connectors have a key (Scopus) is for
+    signed-in users only."""
     settings = get_settings()
     out: dict[str, Any] = {"version": __version__, "env": settings.app_env}
     try:
@@ -46,9 +50,10 @@ def system_status(session: SessionDep, connectors: ConnectorsDep) -> dict[str, A
     except SQLAlchemyError as e:
         session.rollback()
         out["database"] = {"status": "error", "detail": type(e).__name__}
-    out["connectors"] = {
-        name: ("configured" if c.configured() else "not_configured") for name, c in connectors.items()
-    }
+    if user is not None:
+        out["connectors"] = {
+            name: ("configured" if c.configured() else "not_configured") for name, c in connectors.items()
+        }
     return out
 
 
@@ -56,11 +61,12 @@ WORKER_CHECK = "worker-check"
 
 
 @router.post("/api/system/worker-check", status_code=202)
-def worker_check(session: SessionDep) -> dict[str, int]:
+def worker_check(session: SessionDep, user: CurrentUser) -> dict[str, int]:
     """Enqueue a diagnostic 'ping' job; poll GET /api/jobs/{id} to see the worker process it.
 
-    Public (the home page shows it before login), so a check that is still waiting is reused:
-    repeated clicks or scripted calls cannot fill the queue in front of real jobs."""
+    Signed-in users only (QA-1): anonymous callers through the public web proxy could add jobs.
+    A check that is still waiting is reused (shared by all users), so repeated clicks or scripted
+    calls cannot fill the queue in front of real jobs."""
     pending = session.execute(
         text(
             "SELECT id FROM jobs WHERE type = 'ping' AND status IN ('queued', 'running') "
@@ -74,9 +80,13 @@ def worker_check(session: SessionDep) -> dict[str, int]:
 
 
 @router.get("/api/jobs/{job_id}")
-def get_job(job_id: int, session: SessionDep) -> dict[str, Any]:
-    """Status of a diagnostic job only. Other jobs (document parsing, deep research) belong to a user:
-    their state is read through the owner-checked endpoints, never here without login."""
+def get_job(job_id: int, session: SessionDep, user: CurrentUser) -> dict[str, Any]:
+    """Status of a diagnostic 'ping' job only; signed-in users only (QA-1).
+
+    The jobs table has no owner column and a waiting worker-check is shared by all users, so any
+    signed-in user may read any ping job (its result is only `{"pong": true}`). Other jobs (document
+    parsing, deep research) belong to a user: their state is read through the owner-checked endpoints
+    (documents, research/deep), never here."""
     row = (
         session.execute(
             text(
@@ -94,18 +104,13 @@ def get_job(job_id: int, session: SessionDep) -> dict[str, Any]:
 
 
 @router.get("/api/system/llm")
-async def llm_status(runtime: RuntimeDep, user: OptionalUser) -> dict[str, Any]:
+async def llm_status(runtime: RuntimeDep, user: CurrentUser) -> dict[str, Any]:
     """Per-adapter state.
 
     not_configured | disabled | ok | unreachable | unauthorized | model_missing | error
 
-    Public (home page). Without a login only the state is shown: model names and error details
-    (an upstream error text can echo part of a key or an internal address) need a signed-in user.
+    Signed-in users only (QA-1): provider names, model names, the cloud switch and error details
+    (an upstream error text can echo part of a key or an internal address) are not for anonymous
+    visitors. The home page shows this panel after login.
     """
-    out = await runtime.status()
-    if user is None:
-        out["providers"] = [
-            {k: p[k] for k in ("name", "locality", "status")} | {"model": None, "detail": None}
-            for p in out["providers"]
-        ]
-    return out
+    return await runtime.status()
