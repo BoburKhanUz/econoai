@@ -44,12 +44,15 @@ CASES = [
     ("ols", {"y": "y", "x": ["x", "z"]}, False),
     ("panel", {"y": "y", "x": ["x", "z"], "entity": "hudud", "time": "yil", "model": "compare"}, False),
     ("forecast", {"value": "y", "time": "yil", "horizon": 3}, True),
+    ("forecast", {"value": "y", "time": "yil", "horizon": 3, "method": "arima"}, True),  # d_selection (B-04)
     ("unit_root", {"columns": ["x", "y"], "time": "yil"}, True),
     ("granger", {"y": "y", "x": "x", "time": "yil", "max_lag": 1}, True),
 ]
 
 
-@pytest.mark.parametrize(("tool", "params", "one_series"), CASES, ids=[c[0] for c in CASES])
+@pytest.mark.parametrize(
+    ("tool", "params", "one_series"), CASES, ids=[c[0] + "-" + c[1].get("method", "") for c in CASES]
+)
 def test_result_keys_have_report_labels(panel, tool, params, one_series):
     result = run_tool(tool, series(panel) if one_series else panel, params)
     missing_tables = [t.name for t in result.tables if t.name not in L.TABLES]

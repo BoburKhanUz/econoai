@@ -117,6 +117,12 @@ METHODS: dict[str, Method] = {
                     "International Journal of Forecasting, 18(3), 439–454.",
                     "10.1016/S0169-2070(01)00110-8",
                 ),
+                MethodRef(  # ARIMA d is chosen with ADF and KPSS (B-04)
+                    "Kwiatkowski, D., Phillips, P. C. B., Schmidt, P., & Shin, Y. (1992). Testing the null "
+                    "hypothesis of stationarity against the alternative of a unit root. Journal of "
+                    "Econometrics, 54(1–3), 159–178.",
+                    "10.1016/0304-4076(92)90104-Y",
+                ),
             ),
         ),
         Method(
