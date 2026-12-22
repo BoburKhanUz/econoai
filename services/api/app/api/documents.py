@@ -5,6 +5,7 @@ from typing import Annotated, Any
 from urllib.parse import unquote
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -68,8 +69,17 @@ async def upload(
                 DocumentError(413, f"Fayl juda katta (ko‘pi bilan {get_settings().upload_max_mb} MB).")
             )
     try:
-        doc = service.store_upload(
-            db, user.id, bytes(data), unquote(filename), title=unquote(title), confidential=confidential
+        # Content check (DOCX zip listing), SHA-256, file write and DB commits are blocking: off the event
+        # loop, so SSE streams and health checks are not frozen while a large file is stored (F-04).
+        # The session is used by one thread at a time: this request awaits the call.
+        doc = await run_in_threadpool(
+            service.store_upload,
+            db,
+            user.id,
+            bytes(data),
+            unquote(filename),
+            title=unquote(title),
+            confidential=confidential,
         )
     except DocumentError as e:
         return _err(e)
