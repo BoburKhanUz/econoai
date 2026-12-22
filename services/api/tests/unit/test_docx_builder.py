@@ -145,3 +145,69 @@ def test_libreoffice_opens_report(tmp_path, style):
     assert "Sinov hisoboti" in text
     assert "1-rasm. Prognoz va ishonch oralig‘i" in text
     assert "Foydalanilgan adabiyotlar" in text
+
+
+SIAT_PROV = {
+    "source": "siat",
+    "declared_in": "Manba",
+    "publisher": "O‘zbekiston Respublikasi Statistika agentligi",
+    "title": "SIAT portali",
+    "url": "https://siat.stat.uz",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "retrieved_at": "2026-12-19",
+    "indicators": {"9.99.99.0001": "Sinov ko‘rsatkichi"},
+    "pages": ["https://siat.stat.uz/data/1/"],
+    "prepared_note": "sinov — hisoblangan ustun qo‘shilgan",
+    "long_format": False,
+    "is_sample": False,
+}
+
+
+def siat_report(prov: dict) -> ReportData:
+    data = sample_report()
+    block = data.blocks[1]
+    block.provenance = prov
+    block.dataset_filename = "hududlar.xlsx"
+    block.citation = "(O‘zbekiston Respublikasi Statistika agentligi, 2026)"
+    return data
+
+
+def test_siat_source_is_attributed_with_licence_and_changes():
+    """R-5 / CC BY 4.0: creator, title, URL, licence with link, retrieval date and the changes made."""
+    doc = Document(io.BytesIO(build_docx(siat_report(SIAT_PROV))))
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert (
+        "Ma’lumot manbai: «Namuna qator», 20 qator. O‘zbekiston Respublikasi Statistika agentligi, "
+        "SIAT portali (https://siat.stat.uz); litsenziya: CC BY 4.0 "
+        "(https://creativecommons.org/licenses/by/4.0/) "
+        "(O‘zbekiston Respublikasi Statistika agentligi, 2026)."
+    ) in text
+    assert "Manba yuklangan fayldagi «Manba» varag‘ida ko‘rsatilgan (fayl: hududlar.xlsx)" in text
+    assert "Ko‘rsatkichlar: 9.99.99.0001 — Sinov ko‘rsatkichi" in text
+    assert "Ko‘rsatkich sahifalari: https://siat.stat.uz/data/1/" in text
+    assert "Olingan sana: 2026-12-19" in text
+    changes = next(p.text for p in doc.paragraphs if p.text.startswith("O‘zgartirishlar:"))
+    assert "tozalagan" in changes and "CSV" in changes and "uzun format" not in changes
+    assert changes.endswith("Fayl tayyorlovchisi izohi: «sinov — hisoblangan ustun qo‘shilgan».")
+    assert "Foydalanuvchi yuklagan fayl" not in text and "NAMUNA" not in text
+
+
+def test_siat_long_format_is_listed_as_a_change_and_minimal_provenance_renders():
+    prov = {
+        k: v
+        for k, v in SIAT_PROV.items()
+        if k not in ("indicators", "pages", "retrieved_at", "prepared_note")
+    }
+    doc = Document(io.BytesIO(build_docx(siat_report({**prov, "long_format": True}))))
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert "litsenziya: CC BY 4.0" in text and "Olingan sana" not in text
+    assert "yillar ustunlardan uzun formatga (obyekt × yil) o‘tkazilgan." in text
+
+
+def test_upload_without_provenance_still_renders_as_before():
+    data = sample_report()
+    data.blocks[1].provenance = None
+    text = "\n".join(p.text for p in Document(io.BytesIO(build_docx(data))).paragraphs)
+    assert "Foydalanuvchi yuklagan fayl: qator.csv." in text
+    assert "SIAT" not in text and "O‘zgartirishlar" not in text

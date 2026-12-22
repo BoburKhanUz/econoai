@@ -113,9 +113,10 @@ uning raqamlari tekshiriladi.
    - titul sahifa;
    - raqamlangan jadvallar (koeffitsiyentlar, Hausman, prognoz);
    - prognoz grafigi;
-   - ma’lumot manbasi;
+   - ma’lumot manbasi: SIAT portali (<https://siat.stat.uz>), CC BY 4.0 litsenziyasi havolasi bilan,
+     ko‘rsatkich kodlari va «O‘zgartirishlar» qatori;
    - AI sharhi va uning tekshiruv natijasi;
-   - «Foydalanilgan adabiyotlar»: saqlangan maqolalar, linearmodels va statsmodels.
+   - «Foydalanilgan adabiyotlar»: saqlangan maqolalar, SIAT portali, linearmodels va statsmodels.
 
 **Ko‘rsatiladigan nuqta:** natijalar to‘g‘ridan-to‘g‘ri ilmiy hisobot formatiga o‘tadi va bibliografiya APA
 yoki GOST uslubida tayyor bo‘ladi.

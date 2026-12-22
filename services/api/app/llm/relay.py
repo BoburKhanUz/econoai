@@ -1,4 +1,5 @@
-"""Routed LLM stream with SSE keep-alive pings, shared by the streaming endpoints."""
+"""Routed LLM stream with SSE keep-alive pings, shared by the streaming endpoints, and pings while a
+non-streaming step inside an SSE stream runs."""
 
 import asyncio
 from collections.abc import AsyncIterator
@@ -46,3 +47,13 @@ async def relay(
             yield item
     finally:
         task.cancel()
+
+
+async def pings_while(task: asyncio.Future[Any], keepalive: float = KEEPALIVE_SECONDS) -> AsyncIterator[str]:
+    """Yields SSE_PING every `keepalive` seconds until `task` is done, so a long non-streaming step inside an
+    SSE response (e.g. an LLM call whose whole answer is needed) does not leave the connection silent for
+    proxies. The caller reads `task.result()` afterwards and cancels the task if the stream closes early."""
+    while not task.done():
+        done, _ = await asyncio.wait({task}, timeout=keepalive)
+        if not done:
+            yield SSE_PING

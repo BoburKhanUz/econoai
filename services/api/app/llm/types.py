@@ -7,7 +7,11 @@ from typing import Literal, Protocol
 Role = Literal["system", "user", "assistant"]
 Locality = Literal["local", "cloud"]
 HealthStatus = Literal["ok", "unreachable", "unauthorized", "model_missing", "error"]
-ErrorKind = Literal["unreachable", "unauthorized", "rate_limited", "model_missing", "bad_request", "upstream"]
+# "timeout": the server was reached (or the request was accepted) but sent nothing for the read timeout —
+# on a single-request local server that usually means it is busy with another request, not that it is down.
+ErrorKind = Literal[
+    "unreachable", "timeout", "unauthorized", "rate_limited", "model_missing", "bad_request", "upstream"
+]
 
 
 @dataclass(frozen=True)

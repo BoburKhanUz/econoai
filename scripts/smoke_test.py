@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """End-to-end smoke test of the running Docker Compose stack, through the web proxy (stdlib only).
 
-Stage 0: web page, /api/health via proxy, database, pgvector, worker heartbeat, ping job.
-Stage 1: auth (login, httpOnly cookie, CSRF, logout), SSE chat through the proxy, PostgreSQL history,
-privacy routing (sensitive data -> local only).
+Stage 0: web page, /api/health via proxy, database, pgvector, worker heartbeat, ping job (after login).
+Stage 1: auth (login, httpOnly cookie, CSRF, logout; worker-check, jobs and LLM status refuse anonymous
+callers), LLM status, SSE chat through the proxy, PostgreSQL history, privacy routing (sensitive data -> local only).
 Stage 2: search sources (Scopus not_configured without a key), PDF upload through the proxy, Docling parse
 in the worker, cited Q&A over the document (sources carry section and page), document deletion.
 Stage 3: dataset upload, OLS and forecast, SVG chart, AI interpretation with number check.
@@ -38,7 +38,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="http://localhost:3000")
 ap.add_argument("--timeout", type=int, default=90)
 ap.add_argument("--expect-llm", action="store_true")
-ap.add_argument("--parse-timeout", type=int, default=600, help="first parse downloads Docling models")
+ap.add_argument("--parse-timeout", type=int, default=600, help="Docling parse in the worker (CPU)")
 args = ap.parse_args()
 
 jar = http.cookiejar.CookieJar()
@@ -170,35 +170,16 @@ wait_for("database ok", component_ok("database"))
 wait_for("pgvector ok", component_ok("pgvector"))
 wait_for("worker heartbeat ok", component_ok("worker"))
 
-_, created = get("/api/system/worker-check", "POST")
-job_id = created["job_id"]
-
-
-def job_done():
-    _, job = get(f"/api/jobs/{job_id}")
-    return job["status"] == "succeeded" and job["result"]["pong"] is True, job["status"]
-
-
-wait_for(f"ping job #{job_id} processed by worker", job_done)
-
-# --- stage 1: LLM status --------------------------------------------------------------------------
-
-_, llm = get("/api/system/llm")
-ollama = next(p for p in llm["providers"] if p["name"] == "ollama")
-print(f"INFO  LLM routing={llm['routing']} cloud_enabled={llm['cloud_enabled']} ollama={ollama['status']}")
-if args.expect_llm:
-    wait_for(
-        "local model reachable and pulled (ollama ok)",
-        lambda: (lambda o: (o["status"] == "ok", o))(
-            next(p for p in get("/api/system/llm")[1]["providers"] if p["name"] == "ollama")
-        ),
-    )
-check("cloud APIs are off by default", llm["cloud_enabled"] is False, llm)
+_, body = get("/api/system/status")
+check("anonymous /api/system/status shows component states only (no connectors)", "connectors" not in body, body)
 
 # --- stage 1: auth --------------------------------------------------------------------------------
 
 status, body, _ = call("/api/auth/me")
 check("unauthenticated /api/auth/me -> 401 (Uzbek)", status == 401 and body["detail"] == "Tizimga kiring.", body)
+for path, method in (("/api/system/worker-check", "POST"), ("/api/jobs/1", "GET"), ("/api/system/llm", "GET")):
+    status, body, _ = call(path, method)
+    check(f"unauthenticated {method} {path} -> 401 (Uzbek)", status == 401 and body["detail"] == "Tizimga kiring.", body)
 
 r = compose_cli("create-user", "--email", EMAIL, "--name", "Smoke Test", "--password-stdin", stdin=PASSWORD + "\n")
 check("CLI create-user in the api container", r.returncode == 0, r.stderr.strip())
@@ -219,6 +200,34 @@ check("login via web proxy", status == 200 and body["email"] == EMAIL, body)
 check("session cookie is HttpOnly + SameSite=Lax", "HttpOnly" in set_cookie and "SameSite=lax" in set_cookie, set_cookie)
 status, body, _ = call("/api/auth/me")
 check("/api/auth/me with cookie", status == 200 and body["email"] == EMAIL, body)
+
+# --- stage 0 (signed in): worker ping job ---------------------------------------------------------
+# worker-check and /api/jobs/{id} need a session (QA-1), so they run after login.
+
+_, created = get("/api/system/worker-check", "POST")
+job_id = created["job_id"]
+
+
+def job_done():
+    _, job = get(f"/api/jobs/{job_id}")
+    return job["status"] == "succeeded" and job["result"]["pong"] is True, job["status"]
+
+
+wait_for(f"ping job #{job_id} processed by worker", job_done)
+
+# --- stage 1: LLM status (signed in) --------------------------------------------------------------
+
+_, llm = get("/api/system/llm")
+ollama = next(p for p in llm["providers"] if p["name"] == "ollama")
+print(f"INFO  LLM routing={llm['routing']} cloud_enabled={llm['cloud_enabled']} ollama={ollama['status']}")
+if args.expect_llm:
+    wait_for(
+        "local model reachable and pulled (ollama ok)",
+        lambda: (lambda o: (o["status"] == "ok", o))(
+            next(p for p in get("/api/system/llm")[1]["providers"] if p["name"] == "ollama")
+        ),
+    )
+check("cloud APIs are off by default", llm["cloud_enabled"] is False, llm)
 
 # --- stage 1: chat --------------------------------------------------------------------------------
 

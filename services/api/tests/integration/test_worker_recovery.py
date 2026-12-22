@@ -190,3 +190,71 @@ def test_run_once_sets_and_clears_the_current_job_for_the_heartbeat(session, mon
     jid = queue.enqueue(session, "probe")
     run_once(session, "w1", hb)
     assert seen == [jid] and hb.current_job is None
+
+
+def _due_now(session, job_id):
+    session.execute(text("UPDATE jobs SET run_after = now() WHERE id = :i"), {"i": job_id})
+    session.commit()
+
+
+def _flaky_parse(monkeypatch, outcomes):
+    """parse_pdf that raises or returns the next outcome; also no embedding model (no network in tests)."""
+    from app.documents import parser
+    from app.documents import service as doc_service
+    from app.documents.chunker import Block
+
+    def parse(path, ocr=False):
+        out = outcomes.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return parser.ParsedDocument(pages=1, blocks=[Block("text", out, 1)])
+
+    monkeypatch.setattr(parser, "parse_pdf", parse)
+    monkeypatch.setattr(doc_service, "embedder_from_settings", lambda settings: None)
+
+
+def test_transient_parse_error_keeps_document_queued_while_an_attempt_is_left(session, monkeypatch):
+    """A refused model download must not show the document as failed before the retry has run."""
+    doc = _document(session, "queued")
+    _flaky_parse(monkeypatch, [RuntimeError("429 Too Many Requests"), "Matn: YaIM o‘sishi va investitsiya."])
+    jid = queue.enqueue(session, "parse_document", {"document_id": str(doc.id)}, max_attempts=2)
+
+    assert run_once(session, "w1") is True
+    session.expire_all()
+    got = session.get(Document, doc.id)
+    assert row(session, jid).status == "queued"
+    assert got.status == "queued" and "429" in got.error  # not "failed": the queue retries it
+
+    _due_now(session, jid)
+    assert run_once(session, "w1") is True
+    session.expire_all()
+    got = session.get(Document, doc.id)
+    assert row(session, jid).status == "succeeded"
+    assert got.status == "ready" and got.error is None and got.chunks == 1
+
+
+def test_transient_parse_error_on_the_last_attempt_fails_with_its_own_reason(session, monkeypatch):
+    doc = _document(session, "queued")
+    _flaky_parse(monkeypatch, [RuntimeError("429 Too Many Requests"), RuntimeError("429 again")])
+    jid = queue.enqueue(session, "parse_document", {"document_id": str(doc.id)}, max_attempts=2)
+
+    run_once(session, "w1")
+    _due_now(session, jid)
+    run_once(session, "w1")
+    session.expire_all()
+    got = session.get(Document, doc.id)
+    assert row(session, jid).status == "failed"
+    # the failed hook keeps the last attempt's reason instead of the generic "worker stopped" text
+    assert got.status == "failed" and "429 again" in got.error and got.error != handlers.DOCUMENT_STOPPED
+
+
+def test_document_error_fails_at_once_with_the_uzbek_reason(session, monkeypatch):
+    """No text in the file: retrying cannot help, so the user sees the reason straight away."""
+    doc = _document(session, "queued")
+    _flaky_parse(monkeypatch, ["", ""])  # empty text -> DocumentError (422)
+    queue.enqueue(session, "parse_document", {"document_id": str(doc.id)}, max_attempts=2)
+
+    run_once(session, "w1")
+    session.expire_all()
+    got = session.get(Document, doc.id)
+    assert got.status == "failed" and "matn topilmadi" in got.error

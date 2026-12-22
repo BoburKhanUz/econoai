@@ -18,8 +18,10 @@ from tests.contract.ts_types import client_paths
 pytestmark = pytest.mark.integration
 PW = "contract-test-parol-1"
 
-# Endpoints that answer without a session (reviewed 2026-12-20, overnight QA). The system/jobs endpoints are
-# public today; see docs/audit/overnight/qa.md («Boshqa jamoalar uchun topilmalar») for the risk note.
+# Endpoints that answer without a session (reviewed 2026-12-20, overnight QA; narrowed by QA-1, finding F1 in
+# docs/audit/overnight/qa.md). /api/system/status stays public for the home page status panel and the smoke
+# test's pre-login checks; it shows component states only (connectors need a login).
+# worker-check, jobs/{job_id} and system/llm need a session.
 PUBLIC = {
     ("GET", "/api/health"),
     ("GET", "/api/auth/config"),
@@ -27,9 +29,6 @@ PUBLIC = {
     ("POST", "/api/auth/login"),
     ("POST", "/api/auth/logout"),
     ("GET", "/api/system/status"),
-    ("POST", "/api/system/worker-check"),
-    ("GET", "/api/jobs/{job_id}"),
-    ("GET", "/api/system/llm"),
 }
 
 
@@ -96,6 +95,45 @@ def test_public_list_matches_the_schema(session):
     for method, path in sorted(PUBLIC):
         r = call(anon, method, concrete(path, ops[(method, path)]))
         assert r.status_code != 401, (method, path, r.text)
+
+
+SYSTEM_PRIVATE = [
+    ("POST", "/api/system/worker-check"),
+    ("GET", "/api/jobs/1"),
+    ("GET", "/api/system/llm"),
+]
+
+
+@pytest.mark.parametrize(("method", "url"), SYSTEM_PRIVATE, ids=[f"{m} {u}" for m, u in SYSTEM_PRIVATE])
+def test_system_endpoints_refuse_anonymous_callers(session, method, url):
+    """QA-1 / F1: through the public web proxy an anonymous caller could queue jobs, read job results and see
+    the LLM provider set-up."""
+    r = TestClient(create_app()).request(method, url)
+    assert r.status_code == 401 and r.json()["detail"] == "Tizimga kiring."
+
+
+def test_anonymous_worker_check_queues_nothing(session):
+    from sqlalchemy import text
+
+    assert TestClient(create_app()).post("/api/system/worker-check").status_code == 401
+    assert session.execute(text("SELECT count(*) FROM jobs")).scalar() == 0
+
+
+def test_system_endpoints_work_for_a_signed_in_user(users):
+    c = login("talaba@uni.uz")
+    r = c.post("/api/system/worker-check")
+    assert r.status_code == 202, r.text
+    job = c.get(f"/api/jobs/{r.json()['job_id']}")
+    assert job.status_code == 200 and job.json()["type"] == "ping"
+    llm = c.get("/api/system/llm")
+    assert llm.status_code == 200 and llm.json()["providers"]
+    assert "connectors" in c.get("/api/system/status").json()
+
+
+def test_public_system_status_shows_component_states_only(session):
+    body = TestClient(create_app()).get("/api/system/status").json()
+    assert {"database", "pgvector", "worker"} <= set(body)
+    assert "connectors" not in body  # which sources have a key (Scopus) is for signed-in users
 
 
 def test_invalid_session_cookie_is_rejected(session):

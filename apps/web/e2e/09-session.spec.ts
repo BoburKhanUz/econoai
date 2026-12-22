@@ -34,7 +34,7 @@ test("seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o�
   // The next protected request gets 401 before any external source is queried, and the page goes to the login form.
   await page.getByTestId("search-input").fill("inflation");
   await page.getByTestId("search-submit").click();
-  await expect(page).toHaveURL(/\/login\?next=%2Fsearch$/);
+  await expect(page).toHaveURL(/\/login\?next=%2Fsearch&expired=1$/);
   await expect(page.getByTestId("session-expired")).toHaveText(uz.auth.sessionExpired);
 
   await login();

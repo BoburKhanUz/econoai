@@ -28,7 +28,17 @@ export type AskEvent =
     }
   | { type: "start"; provider: string; model: string; locality: "local" | "cloud"; skipped: { provider: string; kind: string }[] }
   | { type: "delta"; text: string }
-  | { type: "done"; cited: number[]; uncited?: boolean; no_sources: boolean; latency_ms: number }
+  | {
+      type: "done";
+      cited: number[];
+      uncited?: boolean;
+      no_sources: boolean;
+      latency_ms: number;
+      /** Markers pointing to excerpts that were not given ("[7]" with 5 sources); absent when nothing was retrieved. */
+      invalid_markers?: string[];
+      /** Numbers checked against the retrieved excerpts and the question (rule 10); absent when nothing was retrieved. */
+      numbers?: { checked: number; verified: string[]; unverified: string[] };
+    }
   | { type: "error"; code: string; message: string };
 
 export async function streamAsk(
@@ -48,17 +58,17 @@ export async function streamAsk(
   await readSse<AskEvent>(res.body, onEvent, signal);
 }
 
-/** Split an answer into text and [n] citation markers (only n that exist among the sources). */
-export function splitCitations(text: string, nSources: number): (string | number)[] {
-  const out: (string | number)[] = [];
-  let last = 0;
-  for (const m of text.matchAll(/\[(\d{1,2})\]/g)) {
-    const n = Number(m[1]);
-    if (n < 1 || n > nSources) continue;
-    if (m.index > last) out.push(text.slice(last, m.index));
-    out.push(n);
-    last = m.index + m[0].length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
+/** Deterministic check of a finished answer (`app/documents/qa.py` `answer_check`), as the answer card shows it. */
+export interface AskCheck {
+  invalidMarkers: string[];
+  unverified: string[];
+}
+
+/** The check carried by a `done` event, or null when the server sent none (no excerpts were retrieved). */
+export function askCheck(e: Extract<AskEvent, { type: "done" }>): AskCheck | null {
+  if (!e.invalid_markers && !e.numbers) return null;
+  return {
+    invalidMarkers: e.invalid_markers ?? [],
+    unverified: e.numbers?.unverified ?? [],
+  };
 }

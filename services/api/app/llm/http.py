@@ -20,9 +20,9 @@ from app.llm.types import LLMError, Locality, error_kind_for_status
 
 log = logging.getLogger(__name__)
 
-# Contract (relied on by app/research/streaming.py): a read timeout is LLMError(kind="unreachable",
+# Contract (relied on by app/research/streaming.py): a read timeout is LLMError(kind="timeout",
 # detail=READ_TIMEOUT_DETAIL) whether no first data came within `first_token` (httpx.ReadTimeout) or a
-# stream that had started stalled for longer than `read`.
+# stream that had started stalled for longer than `read`. Connect/pool timeouts stay "unreachable".
 READ_TIMEOUT_DETAIL = "ReadTimeout"
 
 
@@ -75,7 +75,9 @@ class HttpProvider:
             yield
         except LLMError:
             raise
-        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.ReadTimeout, httpx.PoolTimeout) as e:
+        except httpx.ReadTimeout as e:
+            raise LLMError(self.name, "timeout", READ_TIMEOUT_DETAIL) from e
+        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout) as e:
             raise LLMError(self.name, "unreachable", type(e).__name__) from e
         except httpx.HTTPError as e:
             raise LLMError(self.name, "upstream", type(e).__name__) from e
@@ -94,7 +96,7 @@ class HttpProvider:
                 return
             except TimeoutError as e:
                 log.warning("%s: stream stalled, no data for %.0f s", self.name, stall)
-                raise LLMError(self.name, "unreachable", READ_TIMEOUT_DETAIL) from e
+                raise LLMError(self.name, "timeout", READ_TIMEOUT_DETAIL) from e
             stall = self._timeouts.read
             yield line
 

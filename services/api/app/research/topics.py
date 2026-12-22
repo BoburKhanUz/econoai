@@ -1,6 +1,7 @@
 """Topic assistant (A1): research directions and topic proposals grounded in OpenAlex.
 
-Pipeline (one SSE stream, events `stage`, `query`, `meta`, `start`, `delta`, `done` / `error`):
+Pipeline (one SSE stream, events `stage`, `query`, `meta`, `start`, `delta`, `done` / `error`; while the
+model works, a `: ping` comment every 15 s keeps proxies from closing the connection):
 1. English search text: given by the user, or extracted from the Uzbek area by the query builder (the LLM
    returns concepts as JSON, the code assembles the query, ADR-012 style).
 2. OpenAlex publication counts per year (`group_by=publication_year`) — real numbers, cached, with provenance.
@@ -29,6 +30,7 @@ from app.connectors.cache import STALE_OK_KINDS, cache_key, get_payload, put_pay
 from app.connectors.openalex import SELECT
 from app.connectors.types import ConnectorError, Provenance, Work
 from app.llm.complete import complete
+from app.llm.relay import KEEPALIVE_SECONDS, pings_while
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
 from app.llm.types import LLMError, Message
@@ -334,6 +336,7 @@ async def stream_topics(
     session_factory: Callable[[], Session] | None,
     ttl_hours: float,
     current_year: int | None = None,
+    keepalive: float = KEEPALIVE_SECONDS,
 ) -> AsyncIterator[str]:
     started = time.monotonic()
     year = current_year or datetime.now(UTC).year
@@ -349,11 +352,19 @@ async def stream_topics(
         ctx.search_text = filter_text(body.search_text)
     else:
         yield sse_event("stage", {"stage": "query"})
+        # The keyword step needs the model's whole answer before anything can be sent; on a slow CPU model
+        # that is minutes of silence, so keep-alive pings go out meanwhile (R-4). If the client goes away,
+        # the task is cancelled, which closes the model request.
+        task = asyncio.create_task(build_search_text(runtime, ctx.area))
         try:
-            built, query_llm = await build_search_text(runtime, ctx.area)
+            async for ping in pings_while(task, keepalive):
+                yield ping
+            built, query_llm = task.result()
         except TopicsError as e:
             yield error_event(e.code, e.message)
             return
+        finally:
+            task.cancel()
         ctx.search_text = filter_text(built.search_text)
         scopus_query = built.scopus_query
         if built.years_from and not body.year_from:

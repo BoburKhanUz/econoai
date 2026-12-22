@@ -12,15 +12,19 @@ const t = uz.auth;
 
 const noSubscribe = () => () => {};
 const readNext = () => new URLSearchParams(window.location.search).get("next");
+const readExpired = () => new URLSearchParams(window.location.search).get("expired") === "1";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState<boolean | null>(null);
-  // /login?next=/analysis: set by src/lib/api.ts when a session ends while a page is open.
+  // /login?next=/analysis: a protected page opened without a session (useRequireUser in AppNav.tsx);
+  // &expired=1: the session ended while the page was open (src/lib/api.ts). Both come back after logging in.
   const nextParam = useSyncExternalStore(noSubscribe, readNext, () => null);
+  const expiredParam = useSyncExternalStore(noSubscribe, readExpired, () => false);
   const next = mode === "login" ? nextParam : null;
+  const expired = mode === "login" && expiredParam;
 
   useEffect(() => {
     let ignore = false;
@@ -71,9 +75,14 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         </header>
         <section className="card" aria-labelledby="auth-title">
           <h2 id="auth-title">{mode === "login" ? t.loginTitle : t.registerTitle}</h2>
-          {next && !error && (
+          {expired && !error && (
             <p className="warning" role="status" data-testid="session-expired">
               {t.sessionExpired}
+            </p>
+          )}
+          {next && !expired && !error && (
+            <p className="muted" role="status" data-testid="login-required">
+              {t.loginRequired}
             </p>
           )}
           {closed ? (

@@ -107,19 +107,21 @@ def test_auth_and_system_shapes(app):
     states = literal_union(API, "ComponentState")
     assert {status[k]["status"] for k in ("database", "pgvector", "worker")} <= states
 
-    llm = anon.get("/api/system/llm").json()
-    check(llm, "LlmStatus")
-    assert {p["status"] for p in llm["providers"]} <= literal_union(API, "ProviderState")
-
-    job_id = anon.post("/api/system/worker-check").json()["job_id"]
-    assert isinstance(job_id, int)
-    check(anon.get(f"/api/jobs/{job_id}").json(), "JobInfo")
-
     c = TestClient(app)
     r = c.post("/api/auth/login", json={"email": "shape@uni.uz", "password": PW})
     check(r.json(), "User")
     assert set(r.json()) == set(interface(API, "User")), "login returns exactly the User fields (no secrets)"
     check(c.get("/api/auth/me").json(), "User")
+    check(c.get("/api/system/status").json(), "SystemStatus")
+
+    # signed-in only since QA-1
+    llm = c.get("/api/system/llm").json()
+    check(llm, "LlmStatus")
+    assert {p["status"] for p in llm["providers"]} <= literal_union(API, "ProviderState")
+
+    job_id = c.post("/api/system/worker-check").json()["job_id"]
+    assert isinstance(job_id, int)
+    check(c.get(f"/api/jobs/{job_id}").json(), "JobInfo")
     assert c.post("/api/auth/logout").status_code == 204
 
 

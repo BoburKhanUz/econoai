@@ -3,15 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { CitedText, type CitedTextLabels } from "@/components/research/CitedText";
 import { AiMark, Caret, CheckChip, ModelBadge, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconDocument, IconLock, IconSparkle, IconUpload } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DocumentInfo } from "@/lib/api";
-import { splitCitations, streamAsk, type AskEvent, type AskSource } from "@/lib/askStream";
+import { askCheck, streamAsk, type AskCheck, type AskEvent, type AskSource } from "@/lib/askStream";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.documents;
+const citeLabels: CitedTextLabels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
 const POLL_MS = 3000;
 /** A document still queued after this long means the worker is probably not taking jobs. */
 const QUEUED_LONG_MS = 2 * 60 * 1000;
@@ -30,6 +32,8 @@ type Answer = {
   cited: number[];
   done: boolean;
   uncited: boolean;
+  /** Server-side check of the finished answer (invented [n] markers, numbers not in the excerpts); null until done. */
+  check: AskCheck | null;
   localOnly: boolean;
   retrieval: string | null;
   notes: string[];
@@ -41,7 +45,9 @@ type Answer = {
 let answerSeq = 0;
 
 function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => void; retryDisabled: boolean }) {
-  const parts = splitCitations(a.text, a.sources.length);
+  // Source anchors are per answer, so [n] in an older answer does not jump to a newer answer's list.
+  const prefix = `a${a.id}-src-`;
+  const check = a.done ? a.check : null;
   return (
     <article className="answer ai-card" data-testid="answer" aria-busy={!a.done}>
       <p className="answer-q">
@@ -49,19 +55,11 @@ function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => v
         <span>{a.question}</span>
       </p>
       <div className="msg-body">
-        {a.text
-          ? parts.map((p, i) =>
-              typeof p === "number" ? (
-                <a key={i} href={`#src-${p}`} className="cite" data-testid="cite">
-                  <span className="sr-only">[</span>
-                  {p}
-                  <span className="sr-only">]</span>
-                </a>
-              ) : (
-                <span key={i}>{p}</span>
-              ),
-            )
-          : !a.done && !a.error && <StreamingDots label={t.thinking} />}
+        {a.text ? (
+          <CitedText text={a.text} nSources={a.sources.length} prefix={prefix} unverified={check?.unverified ?? []} labels={citeLabels} />
+        ) : (
+          !a.done && !a.error && <StreamingDots label={t.thinking} />
+        )}
         {a.text && !a.done && <Caret />}
       </div>
       {a.error && <RetryError failure={a.error} onRetry={onRetry} disabled={retryDisabled} testId="answer-error" />}
@@ -74,17 +72,36 @@ function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => v
         ))}
       </div>
       {a.localOnly && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
-      {a.done && a.uncited && a.sources.length > 0 && (
-        <CheckChip kind="warn" role="status">
-          {t.uncited}
-        </CheckChip>
+      {a.done && a.sources.length > 0 && (a.uncited || check) && (
+        <div className="review-check" data-testid="answer-check" aria-label={uz.ai.checks} role="group">
+          {a.uncited && (
+            <CheckChip kind="warn" role="status">
+              {t.uncited}
+            </CheckChip>
+          )}
+          {check && check.invalidMarkers.length > 0 && (
+            <CheckChip kind="warn" role="alert" testId="answer-invalid-markers">
+              {t.checkInvalid(check.invalidMarkers.join(", "))}
+            </CheckChip>
+          )}
+          {check && check.unverified.length > 0 && (
+            <CheckChip kind="unverified" role="alert" testId="answer-unverified">
+              {t.checkNumbers(check.unverified.join(", "))}
+            </CheckChip>
+          )}
+          {check && !a.uncited && !check.invalidMarkers.length && !check.unverified.length && (
+            <CheckChip kind="ok" testId="answer-check-ok">
+              {t.checkOk}
+            </CheckChip>
+          )}
+        </div>
       )}
       {a.sources.length > 0 && (
         <details open className="sources">
           <summary>{t.sources}</summary>
           <ol>
             {a.sources.map((s) => (
-              <li key={s.n} id={`src-${s.n}`} className={a.cited.includes(s.n) ? "cited" : undefined} data-testid="source">
+              <li key={s.n} id={`${prefix}${s.n}`} className={a.cited.includes(s.n) ? "cited" : undefined} data-testid="source">
                 <strong>
                   [{s.n}] {s.document_title}
                 </strong>
@@ -197,7 +214,7 @@ export function DocumentsApp() {
     setAsking(true);
     const id = replaceId ?? ++answerSeq;
     const blank: Answer = {
-      id, question: q, documentIds, text: "", sources: [], cited: [], done: false, uncited: false, localOnly: false,
+      id, question: q, documentIds, text: "", sources: [], cited: [], done: false, uncited: false, check: null, localOnly: false,
       retrieval: null, notes: [], provider: null, locality: null, error: null,
     };
     setAnswers((prev) => (replaceId === null ? [blank, ...prev] : prev.map((a) => (a.id === id ? blank : a))));
@@ -211,7 +228,7 @@ export function DocumentsApp() {
             patch((a) => ({ ...a, sources: e.sources, localOnly: !!e.local_only, retrieval: e.retrieval, notes: e.notes }));
           else if (e.type === "start") patch((a) => ({ ...a, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
           else if (e.type === "delta") patch((a) => ({ ...a, text: a.text + e.text }));
-          else if (e.type === "done") patch((a) => ({ ...a, done: true, cited: e.cited, uncited: !!e.uncited }));
+          else if (e.type === "done") patch((a) => ({ ...a, done: true, cited: e.cited, uncited: !!e.uncited, check: askCheck(e) }));
           else if (e.type === "error") patch((a) => ({ ...a, done: true, error: failureFromEvent(e.message, !!a.text) }));
         },
         controller.signal,

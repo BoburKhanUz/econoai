@@ -75,7 +75,7 @@ async def test_gap_mid_stream_longer_than_read_timeout_is_an_error():
     stream = SlowStream([(0, line("Sa")), (0.5, line("lom", done=True))])
     with pytest.raises(LLMError) as e:
         await collect(ollama(stream, read=0.1))
-    assert (e.value.kind, e.value.detail) == ("unreachable", "ReadTimeout")  # research relies on this
+    assert (e.value.kind, e.value.detail) == ("timeout", "ReadTimeout")  # research relies on the kind
     assert stream.closed.is_set()  # the connection is closed, so the server stops generating
 
 
@@ -95,7 +95,33 @@ async def test_openai_sse_stream_uses_the_same_stall_limit():
     )
     with pytest.raises(LLMError) as e:
         await collect(provider)
-    assert e.value.detail == "ReadTimeout"
+    assert (e.value.kind, e.value.detail) == ("timeout", "ReadTimeout")
+
+
+def raising(exc_type):
+    def handler(request):
+        raise exc_type("simulated", request=request)
+
+    return httpx.MockTransport(handler)
+
+
+@pytest.mark.parametrize(
+    ("exc_type", "kind"),
+    [
+        (httpx.ReadTimeout, "timeout"),  # no first data within first_token: reached but busy
+        (httpx.ConnectTimeout, "unreachable"),
+        (httpx.ConnectError, "unreachable"),
+        (httpx.PoolTimeout, "unreachable"),
+    ],
+)
+async def test_httpx_errors_map_to_kinds(exc_type, kind):
+    provider = OllamaProvider(
+        base_url="http://fake", model="test-model", max_context_tokens=4096, transport=raising(exc_type)
+    )
+    with pytest.raises(LLMError) as e:
+        await collect(provider)
+    assert e.value.kind == kind
+    assert e.value.detail == ("ReadTimeout" if kind == "timeout" else exc_type.__name__)
 
 
 async def test_cancelling_the_caller_closes_the_model_connection():

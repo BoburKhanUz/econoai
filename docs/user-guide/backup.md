@@ -23,7 +23,8 @@ python3 scripts/backup.py create
 ```
 
 Zaxira `backups/econoai-YYYYMMDD-HHMMSS/` papkasiga yoziladi. Boshqa joyga yozish uchun `--out D:/zaxira`.
-Internetsiz namoyish uchun Docling modellarini ham saqlash kerak bo‘lsa, `--with-models` qo‘shing (sinov stekida `hf-cache` ≈ 506 MB).
+Docling modellari worker image ichida (`/opt/docling-models`), shuning uchun internetsiz namoyish uchun ularni zaxiralash shart emas.
+`--with-models` faqat eski stekdagi `hf-cache` (≈ 506 MB) uchun qoldirilgan.
 
 ```bash
 python3 scripts/backup.py verify backups/econoai-20270116-180000

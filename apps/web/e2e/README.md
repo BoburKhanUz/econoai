@@ -26,7 +26,7 @@ tadqiqotni o‘chiradi.
 ## Testlar
 | Fayl | Nima tekshiriladi | LLM |
 |---|---|---|
-| `01-auth` | kirish formasi, noto‘g‘ri parol (o‘zbekcha xato), chiqish va sessiya bekor qilinishi | yo‘q |
+| `01-auth` | kirish formasi, noto‘g‘ri parol (o‘zbekcha xato), chiqish va sessiya bekor qilinishi; kirmagan foydalanuvchi har bir himoyalangan sahifadan `/login?next=...` ga («avval kiring»), kirgach o‘sha sahifa (`/research#chuqur` — hash bilan) ochiladi; tashqi `next` e’tiborsiz (FE-5) | yo‘q |
 | `02-navigation` | yon panel guruhlari (Umumiy / A / B), har bir sahifa xatosiz; 390px da gorizontal siljish yo‘q; mobil menyu | yo‘q |
 | `03-analysis` | `demo/data/hududlar_panel_2010_2025.xlsx` yuklash, panel model (FE/RE/Hausman), «Hisoblangan natija» | yo‘q |
 | `04-methodology` | usullar katalogi: 8 ta usul, har biri DOI havolasi bilan; metodologiya oqimi (SSE): jarayon belgisi, natija kartalari yoki o‘zbekcha xato (faqat tuzilma, sifat emas) | yo‘q / ha |
@@ -34,8 +34,11 @@ tadqiqotni o‘chiradi.
 | `06-chat-llm` | SSE chat: oqim, AI kartasi, «Lokal» belgisi, tugash (faqat tuzilma, sifat emas) | ha |
 | `07-deep-research` | chuqur tadqiqot navbatga qo‘yiladi, holat belgisi, o‘chirish (to‘liq bajarilishi kutilmaydi) | yo‘q* |
 | `08-admin` | oddiy foydalanuvchiga «Boshqaruv» menyusi yo‘q va `/admin` rad etiladi; administrator foydalanuvchini faolsizlantiradi (seansi tugaydi, kira olmaydi), qayta faollashtiradi va rolini almashtiradi | yo‘q |
-| `09-session` | seans tugaganda himoyalangan so‘rov `/login?next=...` ga yo‘naltiradi, «Seans tugagan» xabari, qayta kirgach o‘sha sahifaga qaytish (tashqi manbaga so‘rov ketmaydi) | yo‘q |
+| `09-session` | seans tugaganda himoyalangan so‘rov `/login?next=...&expired=1` ga yo‘naltiradi, «Seans tugagan» xabari, qayta kirgach o‘sha sahifaga qaytish (tashqi manbaga so‘rov ketmaydi) | yo‘q |
 | `10-long-format` | SIAT ko‘rinishidagi keng XLSX (yillar ustunlarda; test ichida yaratiladi): katakchasiz — keng jadval, «Uzun formatga o‘tkazish» bilan — `Hudud`/`Yil`/`Qiymat`, qatorlar soni va ko‘rinish (D-03) | yo‘q |
+| `11-documents-qa-llm` | PDF yuklash (Docling, worker), hujjat bo‘yicha savol: javob kartasi, manbalar, tekshiruv natijasi (R-6: soxta [n] belgilari matnda va ogohlantirishda bir xil; faqat tuzilma, sifat emas). Faqat `E2E_EXPECT_LLM=1` da | ha |
+| `12-documents` | noto‘g‘ri fayllar (matn, eski `.doc`, bo‘sh) o‘zbekcha rad etiladi; test ichida yaratilgan DOCX yuklanadi, worker tahlili «Tayyor» (yoki «Xato» sababi bilan — test yiqiladi), parchalar soni API bilan bir xil, «Maxfiy» belgisi, o‘chirish (QA-4) | yo‘q |
+| `13-reports` | kutubxona (ikki haqiqiy nashr, API orqali saqlanadi): APA va GOST matni server formatlagani bilan bir xil; DOI shakli (noto‘g‘ri DOI — o‘zbekcha xato, bor DOI — «kutubxonada bor»); hisobot quruvchisi qayta yuklashda saqlanadi; DOCX yuklab olinadi (fayl nomi, `PK` zip, sarlavha, bo‘lim matni, adabiyotlar ro‘yxati va DOI lar); manbani o‘chirish (QA-4) | yo‘q |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 

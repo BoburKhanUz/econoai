@@ -8,13 +8,14 @@ import json
 import pytest
 
 from app.api.research import ClientGone, cancel_on_disconnect
+from app.chat import prompts as chat_prompts
 from app.core.config import Settings
 from app.llm.router import ProviderHealthBook
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, LLMError, Message
 from app.research import methodology, topics
 from app.research.deep.graph import DeepResearchError, Deps, run_deep_research
-from app.research.streaming import TextSink, stream_text
+from app.research.streaming import TextSink, is_read_timeout, stream_text
 from tests.fakes import FakeProvider
 
 
@@ -29,7 +30,7 @@ class TimeoutProvider(FakeProvider):
         self.calls.append(messages)
         for i in range(self.after or 0):
             yield ChatChunk(text=f"so‘z{i} ")
-        raise LLMError(self.name, "unreachable", "ReadTimeout")
+        raise LLMError(self.name, "timeout", "ReadTimeout")
 
 
 class HangingProvider(FakeProvider):
@@ -83,6 +84,44 @@ def test_stream_read_timeout_mid_answer_is_explained():
     events = asyncio.run(collect(gen))
     assert [e["event"] for e in events] == ["start", "delta", "delta", "error"]
     assert events[-1]["code"] == "llm_timeout" and "90 soniya davomida" in events[-1]["message"]
+
+
+def test_read_timeout_is_recognised_by_kind_not_by_detail_text():
+    """R-3: research reads LLMError.kind; the detail text is diagnostic only."""
+    assert is_read_timeout(LLMError("ollama", "timeout", ""))
+    assert not is_read_timeout(LLMError("ollama", "unreachable", "ReadTimeout"))
+    assert not is_read_timeout(LLMError("ollama", "unreachable", "ConnectTimeout"))
+
+
+def test_read_timeout_messages_are_unchanged():
+    """R-3 moved detection from detail to kind; the Uzbek texts are exactly as before."""
+    before = asyncio.run(
+        collect(
+            stream_text(runtime(TimeoutProvider(), 120), [Message("user", "x")], TextSink(), sensitive=False)
+        )
+    )
+    assert before[-1]["message"] == (
+        "Javob: til modeli 120 soniya ichida javob bermadi. Model band (boshqa so‘rovni bajaryapti) "
+        "yoki juda sekin ishlayapti. Birozdan keyin qayta urinib ko‘ring."
+    )
+    mid = asyncio.run(
+        collect(
+            stream_text(
+                runtime(TimeoutProvider(after=1), 90), [Message("user", "x")], TextSink(), sensitive=False
+            )
+        )
+    )
+    assert mid[-1]["message"] == "Javob uzilib qoldi: til modeli 90 soniya davomida yangi matn yubormadi."
+    # chat, document Q&A and analysis show the kind's Uzbek name: a timeout reads as before ("unreachable")
+    for kinds in ([("ollama", "timeout")], [("ollama", "timeout"), ("openai", "unreachable")]):
+        old = [(name, "unreachable") for name, _ in kinds]
+        assert chat_prompts.no_provider_message(False, kinds) == chat_prompts.no_provider_message(False, old)
+    assert chat_prompts.no_provider_message(False, [("ollama", "timeout")])[1] == (
+        "Til modeli javob bera olmadi (ollama: ulanib bo‘lmadi). Keyinroq qayta urinib ko‘ring."
+    )
+    assert chat_prompts.interrupted_message("ollama", "timeout") == (
+        "Javob uzilib qoldi (ollama: ulanib bo‘lmadi). Qisman javob saqlandi."
+    )
 
 
 def test_other_provider_failures_keep_their_message():

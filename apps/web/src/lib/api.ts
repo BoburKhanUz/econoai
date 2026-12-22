@@ -393,9 +393,42 @@ export class ApiError extends Error {
   }
 }
 
-/** Same-origin path to return to after logging in again; anything else falls back to /chat. */
+const AFTER_LOGIN = "/chat";
+// Placeholder origin for parsing `next`; .invalid never resolves (RFC 2606).
+const NEXT_BASE = "http://next.invalid";
+
+/**
+ * Same-origin path to open after logging in (`/login?next=...`); anything else falls back to /chat.
+ * Guards against open redirects: only a relative path with a single leading "/" is accepted. Backslashes and
+ * control characters are refused outright because URL parsers turn "/\\host" and "/<TAB>/host" into "//host".
+ */
 export function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/chat";
+  if (!next || next.length > 2048 || !next.startsWith("/") || next.startsWith("//")) return AFTER_LOGIN;
+  if (/[\\\u0000-\u001f\u007f]/.test(next)) return AFTER_LOGIN;
+  let url: URL;
+  try {
+    url = new URL(next, NEXT_BASE);
+  } catch {
+    return AFTER_LOGIN;
+  }
+  if (url.origin !== NEXT_BASE) return AFTER_LOGIN;
+  if (url.pathname === "/login" || url.pathname === "/register") return AFTER_LOGIN;
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * Login form URL that returns to `next` afterwards. `expired`: the session ended while a page was open
+ * (the form says «Seans tugagan»); otherwise a protected page was opened without a session («avval kiring»).
+ */
+export function loginUrl(next: string, expired = false): string {
+  const target = safeNext(next);
+  if (target === AFTER_LOGIN && next !== AFTER_LOGIN) return expired ? "/login?expired=1" : "/login";
+  return `/login?next=${encodeURIComponent(target)}${expired ? "&expired=1" : ""}`;
+}
+
+/** Path, query and hash of the open page (browser only). */
+export function currentPath(): string {
+  return `${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
 
 /**
@@ -414,10 +447,8 @@ function onUnauthorized(res: Response) {
   if (path.startsWith("/api/auth/")) return;
   const here = window.location.pathname;
   if (here === "/login" || here === "/register") return;
-  const next = `${here}${window.location.search}${window.location.hash}`;
   // A full navigation on purpose: this runs outside React (any fetch helper), and it drops all page state.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`/login?next=${encodeURIComponent(next)}`);
+  window.location.assign(loginUrl(currentPath(), true));
 }
 
 /**

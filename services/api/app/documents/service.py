@@ -205,8 +205,15 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
         db.rollback()
         doc = db.get(Document, document_id)
         if doc is not None:
-            doc.status = "failed"
-            doc.error = e.detail if isinstance(e, DocumentError) else f"{type(e).__name__}: {str(e)[:300]}"
+            if isinstance(e, DocumentError):
+                # The file itself is the problem (no text, unreadable): a retry would fail the same way.
+                doc.status, doc.error = "failed", e.detail
+            else:
+                # Possibly transient (a model download refused, out of memory): the job queue retries it.
+                # Back to "queued" so the user does not see "failed" while an attempt is still left; the
+                # reason is kept, and the job's failed hook (jobs/handlers.py) marks the document failed
+                # with this reason once the attempts are used up.
+                doc.status, doc.error = "queued", f"{type(e).__name__}: {str(e)[:300]}"
             db.commit()
         raise
 
