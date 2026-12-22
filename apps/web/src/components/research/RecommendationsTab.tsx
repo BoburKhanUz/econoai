@@ -8,6 +8,7 @@ import { CitedText } from "@/components/research/CitedText";
 import { RewriteNote } from "@/components/research/RewriteNote";
 import { AiMark, Caret, CheckChip, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
+import { InputAids } from "@/components/ui/ExampleChips";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type Locality, type ReviewCheck, type SavedWork } from "@/lib/api";
@@ -17,7 +18,9 @@ import {
   type RecommendationsEvent,
   type RewriteInfo,
 } from "@/lib/researchStream";
+import { newestRun } from "@/lib/newestRun";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
+import { submitOnModEnter } from "@/lib/submitShortcut";
 
 const t = uz.research.recommendations;
 const MAX_WORKS = 10;
@@ -85,7 +88,10 @@ export function RecommendationsTab() {
   useEffect(() => {
     Promise.all([api.allRuns(), api.library("apa")])
       .then(([r, lib]) => {
-        setRuns(r.filter((x) => x.result !== null));
+        const done = r.filter((x) => x.result !== null);
+        setRuns(done);
+        // UX-1: the newest run is preselected (usually the one just computed); the user can pick another.
+        setRunId((cur) => cur ?? newestRun(done)?.id ?? null);
         setWorks(lib.items);
       })
       .catch((e) => setLoadError(e instanceof ApiError ? e.message : uz.research.loadError));
@@ -186,9 +192,12 @@ export function RecommendationsTab() {
               placeholder={t.questionPlaceholder}
               rows={2}
               maxLength={1000}
+              onKeyDown={submitOnModEnter}
+              aria-describedby="rec-question-hint"
               data-testid="rec-question"
             />
           </label>
+          <InputAids hintId="rec-question-hint" />
           <fieldset className="field">
             <legend>{t.works(picked.length, MAX_WORKS)}</legend>
             {works.length === 0 ? (

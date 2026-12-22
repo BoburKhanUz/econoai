@@ -1691,13 +1691,6 @@ p.doc-queued-long {
 .worker-result {
   margin: 12px 0 0;
 }
-.site-footer {
-  color: var(--text-3);
-  font-size: var(--fs-xs);
-  text-align: center;
-  padding-top: 8px;
-}
-
 /* Auth */
 .auth-page {
   min-height: 100dvh;
@@ -2251,16 +2244,20 @@ button.example .icon {
 }
 
 /* Analysis */
-.wb-form {
+/* UX-1: the World Bank import is collapsible (closed once the user has a dataset) */
+.wb-details {
   border-top: 1px solid var(--border);
   margin-top: 18px;
-  padding-top: 16px;
+  padding-top: 12px;
+}
+.wb-details > summary {
+  font-weight: 600;
+  font-size: var(--fs-md);
+}
+.wb-form {
+  margin-top: 10px;
   display: grid;
   gap: 10px;
-}
-.wb-form h3 {
-  margin: 0;
-  font-size: var(--fs-md);
 }
 .wb-form > p {
   margin: 0;
@@ -3123,4 +3120,70 @@ li.cited .src-n {
 }
 .data-table td .badge + .badge {
   margin-left: 0.3rem;
+}
+
+/* UX-1: example chips under multi-line inputs (click fills the input) and the Ctrl+Enter hint */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+button.chip {
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: none;
+  max-width: 100%;
+}
+button.chip:hover:not(:disabled) {
+  background: var(--brand-soft);
+  border-color: var(--brand-border);
+  color: var(--text);
+}
+button.chip .icon {
+  color: var(--brand-text);
+  flex: none;
+}
+.kbd-hint {
+  display: block;
+  margin-top: 4px;
+}
+.add-report {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.topic-next {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.topic-next ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.topic-next li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tool-form > .input-aids {
+  margin-top: -8px;
+}
+.composer + .input-aids {
+  margin-top: 4px;
 }

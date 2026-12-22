@@ -7,12 +7,17 @@ import { formatValue, RunCard, type LiveInterpretation } from "@/components/anal
 import { ToolForm } from "@/components/analysis/ToolForm";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { AiMark, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { InputAids } from "@/components/ui/ExampleChips";
 import { IconLock, IconSparkle } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type DatasetInfo } from "@/lib/api";
+import { analysisExamples } from "@/lib/analysisExamples";
 import { streamAnalysisAsk, streamInterpret, type AnalysisEvent } from "@/lib/analysisStream";
+import { clearLastDataset, getLastDataset, pickInitialDataset, setLastDataset } from "@/lib/lastDataset";
+import { scrollIntoViewGently } from "@/lib/scroll";
 import { failureFromError, failureFromEvent, failureText, type StreamFailure } from "@/lib/streamFailure";
+import { submitOnModEnter } from "@/lib/submitShortcut";
 
 const t = uz.analysis;
 
@@ -229,7 +234,11 @@ export function AnalysisApp() {
   const [question, setQuestion] = useState("");
   const [ask, setAsk] = useState<AskState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [listLoaded, setListLoaded] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const askRef = useRef<HTMLTextAreaElement | null>(null);
+  /** Set once the user opens or creates a dataset: the automatic reopen on page load must not override it. */
+  const userPicked = useRef(false);
 
   const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : t.loadError);
 
@@ -241,17 +250,34 @@ export function AnalysisApp() {
     }
   }, []);
 
+  // UX-1: without a ?dataset= link, reopen the dataset this browser opened last (or the only one there is).
   useEffect(() => {
     if (!user) return;
     let ignore = false;
+    const linked = new URLSearchParams(window.location.search).get("dataset");
     api
       .datasets()
-      .then((d) => !ignore && setDatasets(d))
+      .then(async (d) => {
+        if (ignore) return;
+        setDatasets(d);
+        setListLoaded(true);
+        const pick = linked ? null : pickInitialDataset(d.map((x) => x.id), getLastDataset());
+        if (!pick || userPicked.current) return;
+        const [ds, rs] = await Promise.all([api.dataset(pick), api.runs(pick)]);
+        if (ignore || userPicked.current) return;
+        setCurrent(ds);
+        setRuns(rs);
+      })
       .catch((e) => !ignore && fail(e));
     return () => {
       ignore = true;
     };
   }, [user]);
+
+  const currentId = current?.id ?? null;
+  useEffect(() => {
+    if (currentId) setLastDataset(currentId);
+  }, [currentId]);
 
   // Deep link from other pages (e.g. a hypothesis test on /research): /analysis?dataset=<id>#run-<n>.
   const [focusRun, setFocusRun] = useState<number | null>(null);
@@ -281,7 +307,20 @@ export function AnalysisApp() {
     }
   }, [focusRun, runs]);
 
+  // UX-1: a new run (manual tool or AI assistant) is scrolled into view, so its result is seen at once.
+  const [newRun, setNewRun] = useState<number | null>(null);
+  useEffect(() => {
+    if (newRun === null || !runs.some((r) => r.id === newRun)) return;
+    scrollIntoViewGently(document.getElementById(`run-${newRun}`));
+  }, [newRun, runs]);
+
+  function addRun(run: AnalysisRun) {
+    setRuns((rs) => [run, ...rs.filter((r) => r.id !== run.id)]);
+    setNewRun(run.id);
+  }
+
   async function open(id: string) {
+    userPicked.current = true;
     setError(null);
     setAsk(null);
     setLive({});
@@ -295,6 +334,7 @@ export function AnalysisApp() {
   }
 
   async function created(ds: DatasetInfo) {
+    userPicked.current = true;
     await reloadList();
     setCurrent(ds);
     setRuns([]);
@@ -317,6 +357,7 @@ export function AnalysisApp() {
     if (!window.confirm(t.confirmDelete)) return;
     try {
       await api.deleteDataset(ds.id);
+      clearLastDataset(ds.id);
       if (current?.id === ds.id) {
         setCurrent(null);
         setRuns([]);
@@ -391,7 +432,7 @@ export function AnalysisApp() {
           else if (e.type === "plan") setAsk((a) => a && { ...a, plan: e });
           else if (e.type === "result") {
             runId = e.run.id;
-            setRuns((rs) => [e.run, ...rs]);
+            addRun(e.run);
             setLive((m) => ({ ...m, [e.run.id]: blankLive }));
           } else if (runId !== null) onInterpretEvent(runId, e);
           else if (e.type === "error") setAsk((a) => a && { ...a, error: failureFromEvent(e.message, false) });
@@ -413,6 +454,8 @@ export function AnalysisApp() {
   }
 
   if (!user) return <PageState failed={failed} />;
+
+  const examples = current ? analysisExamples(current.columns) : [];
 
   return (
     <>
@@ -474,7 +517,11 @@ export function AnalysisApp() {
               ))}
             </ul>
           )}
-          <WorldBankImport onCreated={(d) => void created(d)} />
+          {/* UX-1: the import form is long; it starts open only for a user without any dataset. */}
+          <details className="wb-details" open={listLoaded && datasets.length === 0} data-testid="wb-details">
+            <summary>{t.wbTitle}</summary>
+            <WorldBankImport onCreated={(d) => void created(d)} />
+          </details>
         </section>
 
         {current && (
@@ -495,10 +542,13 @@ export function AnalysisApp() {
                 }}
               >
                 <textarea
+                  ref={askRef}
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={submitOnModEnter}
                   placeholder={t.askPlaceholder}
                   aria-label={t.askTitle}
+                  aria-describedby="analysis-ask-hint"
                   rows={2}
                   maxLength={2000}
                   data-testid="analysis-ask-input"
@@ -514,6 +564,16 @@ export function AnalysisApp() {
                   </button>
                 )}
               </form>
+              <InputAids
+                hintId="analysis-ask-hint"
+                examples={examples}
+                disabled={busy}
+                onPick={(text) => {
+                  setQuestion(text);
+                  askRef.current?.focus();
+                }}
+                testId="analysis-examples"
+              />
               {ask && (
                 <div className="ask-state" data-testid="ask-state">
                   <p className="msg-who">«{ask.question}»</p>
@@ -551,7 +611,7 @@ export function AnalysisApp() {
             <section className="card">
               <h2>{t.manualTitle}</h2>
               <p className="muted small">{t.manualIntro}</p>
-              <ToolForm key={current.id} dataset={current} onRun={(r) => setRuns((rs) => [r, ...rs])} />
+              <ToolForm key={current.id} dataset={current} onRun={addRun} />
             </section>
 
             <section className="card">

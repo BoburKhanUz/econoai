@@ -5,12 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { CitedText, type CitedTextLabels } from "@/components/research/CitedText";
 import { AiMark, Caret, CheckChip, ModelBadge, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { InputAids } from "@/components/ui/ExampleChips";
 import { IconDocument, IconLock, IconSparkle, IconUpload } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DocumentInfo } from "@/lib/api";
 import { askCheck, streamAsk, type AskCheck, type AskEvent, type AskSource } from "@/lib/askStream";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
+import { submitOnModEnter } from "@/lib/submitShortcut";
 
 const t = uz.documents;
 const citeLabels: CitedTextLabels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
@@ -132,6 +134,7 @@ export function DocumentsApp() {
   const [asking, setAsking] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const askRef = useRef<HTMLTextAreaElement | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -368,10 +371,13 @@ export function DocumentsApp() {
                 </select>
               </label>
               <textarea
+                ref={askRef}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={submitOnModEnter}
                 placeholder={t.askPlaceholder}
                 aria-label={t.askTitle}
+                aria-describedby="doc-ask-hint"
                 rows={2}
                 maxLength={4000}
                 data-testid="ask-input"
@@ -387,6 +393,18 @@ export function DocumentsApp() {
                 </button>
               )}
             </form>
+          )}
+          {ready.length > 0 && (
+            <InputAids
+              hintId="doc-ask-hint"
+              examples={t.examples}
+              disabled={asking}
+              onPick={(text) => {
+                setQuestion(text);
+                askRef.current?.focus();
+              }}
+              testId="doc-examples"
+            />
           )}
           <p className="muted small">
             {t.disclaimer} {t.notPersisted}
