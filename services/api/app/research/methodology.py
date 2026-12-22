@@ -26,6 +26,7 @@ from app.analysis.numbers import check_numbers
 from app.analysis.panel import HAUSMAN_ALPHA
 from app.analysis.types import AnalysisResult
 from app.chat.sse import sse_event
+from app.datasets.column_labels import column_labels, columns_for_prompt
 from app.datasets.service import get_owned
 from app.db.models import Dataset
 from app.llm.privacy import detect_sensitive
@@ -59,7 +60,8 @@ Qoidalar:
 2. Raqam, natija yoki manba o‘ylab topmang — gipoteza kutilayotgan yo‘nalishni aytadi, natijani emas.
 3. {columns_rule}"""
 
-WITH_DATASET = """Ma’lumotlar to‘plami: «{title}», {rows} qator. Ustunlar (nom: tur):
+WITH_DATASET = """Ma’lumotlar to‘plami: «{title}», {rows} qator.
+Ustunlar (nom: tur — ma’nosi, agar manbada berilgan bo‘lsa):
 {columns}"""
 NO_DATASET = "Ma’lumotlar to‘plami berilmagan."
 COLUMNS_RULE = (
@@ -127,7 +129,7 @@ def resolve_hypothesis(h: HypothesisSpec, ds: Dataset) -> tuple[dict[str, Any], 
 
 def plan_messages(question: str, ds: Dataset | None) -> list[Message]:
     if ds is not None:
-        cols = "\n".join(f"- {c['name']}: {c['type']}" for c in ds.columns)
+        cols = columns_for_prompt(ds, missing=False)
         dataset, rule = WITH_DATASET.format(title=ds.title, rows=ds.rows, columns=cols), COLUMNS_RULE
     else:
         dataset, rule = NO_DATASET, NO_COLUMNS_RULE
@@ -255,6 +257,7 @@ def _finish(
         + [h["statement"] for h in body["hypotheses"]]
     )
     contexts = [question, *(c["name"] for c in (ds.columns if ds is not None else []))]
+    contexts += list(column_labels(ds).values()) if ds is not None else []
     body.update(
         check=check_numbers(text, [], contexts).as_dict(),
         dataset={"id": str(ds.id), "title": ds.title} if ds is not None else None,

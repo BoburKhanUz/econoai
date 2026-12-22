@@ -34,6 +34,7 @@ from app.analysis.tools import TOOLS
 from app.analysis.types import AnalysisResult, result_numbers
 from app.chat import prompts as chat_prompts
 from app.chat.sse import sse_event
+from app.datasets.column_labels import column_labels, columns_for_prompt, labels_for_prompt, used_columns
 from app.datasets.service import get_owned, load_frame
 from app.db.models import AnalysisRun, Dataset
 from app.db.session import get_sessionmaker
@@ -57,7 +58,8 @@ BITTASINI tanlab, parametrlarini belgilaysiz. Hisob-kitobni o‘zingiz qilmaysiz
 Vositalar:
 {tools}
 
-Ma’lumotlar to‘plami: «{title}», {rows} qator. Ustunlar (nom: tur, bo‘sh qiymatlar soni):
+Ma’lumotlar to‘plami: «{title}», {rows} qator. Ustunlar (nom: tur, bo‘sh qiymatlar soni — ma’nosi, agar
+manbada berilgan bo‘lsa):
 {columns}
 {structure}
 Nomi ln_ yoki log_ bilan boshlanadigan ustun allaqachon logarifmlangan: unga log_y=true qo‘ymang.
@@ -137,7 +139,7 @@ def tool_signatures() -> str:
 
 
 def plan_messages(ds: Dataset, question: str, structure: Structure | None = None) -> list[Message]:
-    cols = "\n".join(f"- {c['name']}: {c['type']}, {c.get('missing', 0)}" for c in ds.columns)
+    cols = columns_for_prompt(ds, missing=True)
     hint = describe_uz(structure) if structure else ""
     system = PLAN_PROMPT.format(
         tools=tool_signatures(), title=ds.title, rows=ds.rows, columns=cols, structure=hint
@@ -329,10 +331,17 @@ def result_for_prompt(tool: str, params: dict[str, Any], r: AnalysisResult) -> s
 
 
 def interpret_messages(
-    question: str | None, tool: str, params: dict[str, Any], r: AnalysisResult
+    question: str | None,
+    tool: str,
+    params: dict[str, Any],
+    r: AnalysisResult,
+    labels: dict[str, str] | None = None,
 ) -> list[Message]:
     q = question or f"{TOOL_LABELS_UZ.get(tool, tool)} natijasini sharhlang."
     user = f"Savol: {q}\n\nHisoblangan natija (JSON):\n{result_for_prompt(tool, params, r)}"
+    meaning = labels_for_prompt(labels or {}, used_columns(params))
+    if meaning:
+        user += f"\n\n{meaning}"
     return [Message("system", INTERPRET_PROMPT), Message("user", user)]
 
 
@@ -341,6 +350,7 @@ def context_texts(question: str | None, params: dict[str, Any], r: AnalysisResul
     texts = [question or "", json.dumps(params, ensure_ascii=False), *r.notes]
     texts += [str(v) for v in r.summary.values() if isinstance(v, str)]
     texts += [c["name"] for c in ds.columns]
+    texts += list(column_labels(ds).values())  # indicator names/units shown to the LLM (source metadata)
     texts += [str(row[0]) for t in r.tables for row in t.rows if row and isinstance(row[0], str)]
     texts += [str(x) for s in r.series for x in s.x]  # period labels (history_tail years) shown to the LLM
     return texts
@@ -483,7 +493,7 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
         conversation_local_only=p.local_only,
         sensitive_detected=p.sensitive,
     )
-    messages = interpret_messages(p.question, run["tool"], run["params"], r)
+    messages = interpret_messages(p.question, run["tool"], run["params"], r, column_labels(ds))
     text: list[str] = []
     provider = None
     async for item in _relay(plan, messages, runtime):
