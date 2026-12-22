@@ -1,10 +1,16 @@
-"""Univariate forecasting (statsmodels): ARIMA (small AIC grid), ETS, naive baseline, holdout comparison.
+"""Univariate forecasting (statsmodels): ARIMA, ETS, naive baseline, holdout comparison.
+
+ARIMA (B-04): the differencing order d (0 or 1) is chosen by unit root tests — ADF (H0: unit root) and KPSS
+(H0: stationary) — and AIC then compares only (p, q) candidates with that d. AIC values of models with
+different d are not comparable (the likelihood is of a different series), so the old joint grid over d was
+methodologically weak.
 
 Spike 03 finding: a fitted model is not always better than naive, so the naive baseline is always reported.
 """
 
 import itertools
 import warnings
+from dataclasses import dataclass, field
 from typing import Literal
 
 import numpy as np
@@ -12,12 +18,16 @@ import pandas as pd
 from pydantic import BaseModel, Field
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.exponential_smoothing.ets import ETSModel
+from statsmodels.tsa.stattools import adfuller, kpss
 
 from app.analysis.diagnostics import diagnostics_table, ljung_box, p_text
 from app.analysis.frame import numeric_frame, require_columns
+from app.analysis.timeseries import ADF_MIN_OBS, ALPHA, aic_max_lag
 from app.analysis.types import AnalysisError, AnalysisResult, Series, Table, clean_float
 
 MIN_OBS = 8
+D_TEST_MIN_OBS = ADF_MIN_OBS  # below this the unit root tests are not run and d = 1 (conservative)
+D_COLUMNS = ["test", "statistic", "p_value", "lags", "crit_5", "conclusion"]
 
 
 class ForecastParams(BaseModel):
@@ -84,11 +94,78 @@ def _labels(t: list) -> list:
     ]
 
 
+@dataclass(frozen=True)
+class DChoice:
+    """Differencing order of ARIMA and why it was chosen (shown to the user)."""
+
+    d: int
+    rule: str
+    rows: list[list] = field(default_factory=list)  # "d_selection" table; empty when the tests were not run
+    kpss_p: float | None = None
+
+
+def d_rule(adf_p: float, kpss_p: float, alpha: float = ALPHA) -> tuple[int, str]:
+    """d from the ADF and KPSS p-values (both with a constant, like the d = 0 model).
+
+    d = 0 only when both tests point to stationarity (ADF rejects a unit root and KPSS does not reject
+    stationarity). Otherwise d = 1, also when the tests disagree: not differencing a unit-root series gives a
+    forecast that reverts to the mean with a falsely narrow interval, while differencing a stationary series
+    costs only some efficiency (an MA term can absorb it), so the conservative choice is d = 1.
+    """
+    adf_stationary, kpss_stationary = adf_p < alpha, kpss_p >= alpha
+    if adf_stationary and kpss_stationary:
+        return 0, "ADF va KPSS: qator statsionar → d = 0"
+    if not adf_stationary and not kpss_stationary:
+        return 1, "ADF va KPSS: qator nostatsionar (birlik ildiz) → d = 1"
+    if adf_stationary:
+        return 1, "testlar zid (ADF: statsionar, KPSS: nostatsionar) → ehtiyotkor tanlov d = 1"
+    return 1, "testlar aniq xulosa bermadi (ikkalasi ham H0 ni rad etmadi) → ehtiyotkor tanlov d = 1"
+
+
+def choose_d(y: np.ndarray) -> DChoice:
+    """ADF (H0: unit root) and KPSS (H0: stationary) on the levels, then `d_rule`. Computed by statsmodels."""
+    n = len(y)
+    if n < D_TEST_MIN_OBS:
+        return DChoice(1, f"qator birlik ildiz testlari uchun qisqa ({n} < {D_TEST_MIN_OBS}) → d = 1")
+    if np.ptp(y) == 0:
+        return DChoice(1, "o‘zgarmas qator — birlik ildiz testlarini hisoblab bo‘lmadi → d = 1")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")  # KPSS InterpolationWarning: p is bounded to [0.01, 0.1]
+            adf = adfuller(y, maxlag=aic_max_lag(n), regression="c", autolag="AIC", result_object=True)
+            k_stat, k_p, k_lags, k_crit = kpss(y, regression="c", nlags="auto")
+    except (ValueError, np.linalg.LinAlgError):
+        return DChoice(1, "birlik ildiz testlarini hisoblab bo‘lmadi → d = 1")
+    d, rule = d_rule(float(adf.pvalue), float(k_p))
+    rows = [
+        [
+            "ADF (H0: birlik ildiz)",
+            clean_float(adf.statistic),
+            clean_float(adf.pvalue),
+            int(adf.lags),
+            clean_float(adf.critical_values["5%"]),
+            "statsionar" if adf.pvalue < ALPHA else "birlik ildiz rad etilmadi",
+        ],
+        [
+            "KPSS (H0: statsionar)",
+            clean_float(k_stat),
+            clean_float(k_p),
+            int(k_lags),
+            clean_float(k_crit["5%"]),
+            "nostatsionar" if k_p < ALPHA else "statsionarlik rad etilmadi",
+        ],
+    ]
+    return DChoice(d, rule, rows, float(k_p))
+
+
 def _fit_arima(y: np.ndarray):
+    """(result, DChoice): d from the unit root tests, then the lowest AIC among (p, q) with that d."""
+    choice = choose_d(y)
+    d = choice.d
     best = None
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        for p_, d, q in itertools.product(range(3), range(2), range(3)):
+        for p_, q in itertools.product(range(3), range(3)):
             if p_ + q > 3:
                 continue
             try:
@@ -99,7 +176,7 @@ def _fit_arima(y: np.ndarray):
                 best = res
     if best is None:
         raise AnalysisError("ARIMA modelini baholab bo‘lmadi.")
-    return best
+    return best, choice
 
 
 def _fit_ets(y: np.ndarray):
@@ -125,7 +202,8 @@ def naive_sigma(y: np.ndarray) -> float:
 
 
 def _predict(kind: str, y: np.ndarray, h: int, alpha: float):
-    """(mean, lower, upper, description, aic, residuals, ARMA parameter count) for h steps after y."""
+    """(mean, lower, upper, description, aic, residuals, ARMA parameter count, DChoice or None) for h steps
+    after y; the DChoice is only for ARIMA."""
     if kind == "naive":
         sigma = naive_sigma(y)
         from scipy import stats
@@ -141,9 +219,10 @@ def _predict(kind: str, y: np.ndarray, h: int, alpha: float):
             None,
             np.diff(y),
             0,
+            None,
         )
     if kind == "arima":
-        res = _fit_arima(y)
+        res, choice = _fit_arima(y)
         fc = res.get_forecast(h)
         ci = fc.conf_int(alpha=alpha)
         p_, _, q = res.model.order
@@ -156,6 +235,7 @@ def _predict(kind: str, y: np.ndarray, h: int, alpha: float):
             float(res.aic),
             resid,
             p_ + q,
+            choice,
         )
     res = _fit_ets(y)
     n = len(y)
@@ -169,6 +249,7 @@ def _predict(kind: str, y: np.ndarray, h: int, alpha: float):
         float(res.aic),
         np.asarray(res.resid),
         0,
+        None,
     )
 
 
@@ -207,7 +288,7 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
         chosen = min(mae, key=mae.get)
     else:
         chosen = p.method
-    mean, lower, upper, desc, aic, resid, arma_df = _predict(chosen, y, p.horizon, alpha)
+    mean, lower, upper, desc, aic, resid, arma_df, d_choice = _predict(chosen, y, p.horizon, alpha)
     labels = future_labels(t, p.horizon)
     rows = [
         [lab, clean_float(m), clean_float(lo), clean_float(hi)]
@@ -243,6 +324,24 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
         )
     if n < 20:
         notes.append(f"Qator qisqa ({n} kuzatuv); prognoz noaniqligi yuqori.")
+    summary_d: dict = {}
+    d_tables: list[Table] = []
+    if d_choice is not None:
+        summary_d = {"arima_d": d_choice.d, "d_rule": d_choice.rule}
+        notes.append(
+            "ARIMA farqlash tartibi d birlik ildiz testlari bilan tanlandi: ADF (H0: birlik ildiz) va KPSS "
+            f"(H0: statsionar), ikkalasi ham konstanta bilan, α = {ALPHA}. d = 0 faqat ikkala test ham "
+            "statsionarlikni ko‘rsatsa tanlanadi; testlar zid bo‘lsa ham d = 1 (birlik ildizli qatorni "
+            "farqlamaslik prognozni o‘rtachaga qaytaradi va ishonch oralig‘ini noto‘g‘ri toraytiradi). "
+            "AIC faqat shu d dagi (p, q) modellar orasida solishtirildi."
+        )
+        if d_choice.rows:
+            d_tables = [Table(name="d_selection", columns=D_COLUMNS, rows=d_choice.rows)]
+        if d_choice.kpss_p is not None and not 0.01 < d_choice.kpss_p < 0.1:
+            notes.append(
+                "KPSS p-qiymati statsmodels jadvalidan olinadi va 0.01–0.1 oralig‘i bilan chegaralangan: "
+                "0.01 «0.01 yoki undan kichik», 0.1 «0.1 yoki undan katta» degani."
+            )
     return AnalysisResult(
         tool="forecast",
         summary={
@@ -255,10 +354,12 @@ def forecast(df: pd.DataFrame, p: ForecastParams) -> AnalysisResult:
             "better_than_naive": better,
             "aic": clean_float(aic),
             "confidence": p.confidence,
+            **summary_d,
         },
         tables=[
             Table(name="forecast", columns=["period", "forecast", "lower", "upper"], rows=rows),
             comparison,
+            *d_tables,
             *([diag] if diag is not None else []),
         ],
         series=[
