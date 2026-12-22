@@ -173,6 +173,10 @@ export const uz = {
     },
     systemTitle: "Tizim holati",
     systemIntro: "Backend, ma’lumotlar bazasi, fon vazifalari va til modellarining joriy holati.",
+    systemIntroAnon: "Backend, ma’lumotlar bazasi va fon vazifalarining joriy holati.",
+    systemMoreTitle: "Batafsil holat",
+    systemMoreText:
+      "Til modeli (LLM) holati va fon vazifalari tekshiruvi tizimga kirgan foydalanuvchilarga ko‘rsatiladi.",
   },
   auth: {
     loginTitle: "Tizimga kirish",
@@ -448,6 +452,10 @@ export const uz = {
     planNoTool: "AI mos vosita topmadi",
     requestUrls: (n: number) => `API so‘rovlari (${n}) — natijani qayta olish uchun`,
     indicatorNames: "Ko‘rsatkichlar",
+    /** R-5: SIAT data declared in the workbook's «Manba» sheet (publisher, licence and URLs are fixed by the API). */
+    siatDeclaredIn: (sheet: string) => `faylning «${sheet}» varag‘iga ko‘ra`,
+    siatPages: (n: number) => `SIAT ko‘rsatkich sahifalari (${n})`,
+    siatNote: "Tayyorlagan",
     /** Forecast interval columns: the level comes from the stored result (summary.confidence). */
     boundWithLevel: (name: string, level: number) => `${name} (${Math.round(level * 100)}%)`,
     corrected: "ustun nomi tuzatildi",

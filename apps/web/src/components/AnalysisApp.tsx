@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { UploadDataset, WorldBankImport } from "@/components/analysis/DataSources";
 import { formatValue, RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
@@ -38,10 +38,82 @@ type WbProvenance = {
   indicators?: Record<string, string>;
 };
 
+/** Provenance of an uploaded workbook that declares SIAT (CC BY 4.0) in a «Manba» sheet (R-5, datasets/declared_source.py). */
+type SiatProvenance = {
+  source: "siat";
+  declared_in?: string;
+  publisher?: string;
+  title?: string;
+  url?: string;
+  license?: string;
+  license_url?: string;
+  retrieved_at?: string;
+  indicators?: Record<string, string>;
+  pages?: string[];
+  prepared_note?: string;
+};
+
+function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer noopener">
+      {children}
+    </a>
+  );
+}
+
+function Indicators({ items }: { items: Record<string, string> | undefined }) {
+  const list = Object.entries(items ?? {});
+  if (list.length === 0) return null;
+  return (
+    <p className="muted small">
+      {t.indicatorNames}:{" "}
+      {list.map(([code, name], i) => (
+        <span key={code}>
+          {i > 0 && "; "}
+          <code>{code}</code>
+          {name ? ` — ${name}` : ""}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function SiatSource({ p }: { p: SiatProvenance }) {
+  const pages = p.pages ?? [];
+  return (
+    <div data-testid="provenance" data-source="siat">
+      <p className="muted small">
+        {t.provenance}: {p.publisher}, {p.url ? <ExternalLink href={p.url}>{p.title}</ExternalLink> : p.title}
+        {p.retrieved_at ? ` · ${t.retrieved} ${p.retrieved_at.slice(0, 10)}` : ""} · {t.license}{" "}
+        {p.license_url ? <ExternalLink href={p.license_url}>{p.license}</ExternalLink> : p.license}
+        {p.declared_in ? ` · ${t.siatDeclaredIn(p.declared_in)}` : ""}
+      </p>
+      <Indicators items={p.indicators} />
+      {p.prepared_note && (
+        <p className="muted small">
+          {t.siatNote}: {p.prepared_note}
+        </p>
+      )}
+      {pages.length > 0 && (
+        <details className="small">
+          <summary>{t.siatPages(pages.length)}</summary>
+          <ul className="notes request-urls">
+            {pages.map((u) => (
+              <li key={u}>
+                <ExternalLink href={u}>{u}</ExternalLink>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function Provenance({ ds }: { ds: DatasetInfo }) {
+  if (ds.provenance?.source === "siat") return <SiatSource p={ds.provenance as SiatProvenance} />;
   const p = ds.provenance as WbProvenance | null;
   if (!p || ds.source !== "worldbank") return null;
-  const indicators = Object.entries(p.indicators ?? {});
   const urls = p.request_urls ?? [];
   return (
     <div data-testid="provenance">
@@ -50,26 +122,14 @@ function Provenance({ ds }: { ds: DatasetInfo }) {
         {p.license}
         {p.cached ? ` · ${t.cached}` : ""}
       </p>
-      {indicators.length > 0 && (
-        <p className="muted small">
-          {t.indicatorNames}:{" "}
-          {indicators.map(([code, name], i) => (
-            <span key={code}>
-              {i > 0 && "; "}
-              <code>{code}</code> — {name}
-            </span>
-          ))}
-        </p>
-      )}
+      <Indicators items={p.indicators} />
       {urls.length > 0 && (
         <details className="small">
           <summary>{t.requestUrls(urls.length)}</summary>
           <ul className="notes request-urls">
             {urls.map((u) => (
               <li key={u}>
-                <a href={u} target="_blank" rel="noreferrer noopener">
-                  {u}
-                </a>
+                <ExternalLink href={u}>{u}</ExternalLink>
               </li>
             ))}
           </ul>
