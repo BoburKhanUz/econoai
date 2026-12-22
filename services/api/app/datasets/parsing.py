@@ -29,6 +29,9 @@ _DOT_DEC = re.compile(r"^[+-]?(\d+\.\d{1,2}|\d+\.\d{4,}|0\.\d+)$")
 DELIMITERS = (";", "\t", ",", "|")
 SNIFF_CHARS = 65536
 _YEAR_HEADER = re.compile(r"^(1[89]|20)\d{2}$")
+MAX_HEADER_ROWS = 3
+HEADER_SEP = " / "
+_HEADER_BODY_SAMPLE = 1000  # body rows used to judge whether a column holds numbers
 # Trailing footnotes in statistical tables (SIAT, stat.uz, ministries): "Izoh: ...", "Manba: ...", "*) ..."
 _NOTE_PREFIX = re.compile(
     r"^\s*(izoh|manba|eslatma|изоҳ|манба|эслатма|примечани|источник|note|source|[*¹²³]|\d\))",
@@ -59,6 +62,9 @@ class Parsed:
     report: list[str] = field(default_factory=list)
     sheets: list[str] = field(default_factory=list)
     sheet: str | None = None
+    # Multi-row headers (D-04): column name -> header parts top to bottom, e.g. ("YaIM, mlrd so‘m", "2023").
+    # Only for columns whose name is exactly the joined parts; empty for single-row headers.
+    header_parts: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def _decode(data: bytes) -> tuple[str, str]:
@@ -303,6 +309,146 @@ def _strip_titles_and_notes(raw: pd.DataFrame, report: list[str]) -> pd.DataFram
     return raw.iloc[lead:tail]
 
 
+def _yearlike(v: object) -> bool:
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int | np.integer):
+        return bool(_YEAR_HEADER.match(str(int(v))))
+    if isinstance(v, float | np.floating):
+        return float(v).is_integer() and bool(_YEAR_HEADER.match(str(int(v))))
+    return isinstance(v, str) and bool(_YEAR_HEADER.match(v.strip()))
+
+
+def _header_label(v: object) -> str:
+    if isinstance(v, float | np.floating) and float(v).is_integer():
+        return str(int(v))  # 2023.0 from an Excel cell is the year 2023
+    return _SPACES.sub(" ", str(v)).strip()
+
+
+def _fill_header(rows: list[list]) -> tuple[list[list[str | None]], bool]:
+    """Labels per header level with merged cells filled to the right; and whether any cell was filled.
+
+    A merged cell is read as its top-left value with blanks to its right. A blank cell at level L takes the
+    label of its left neighbour when both columns have a label below level L (so the label is a group over
+    sub-columns, not a column such as «Hudud» spanning the header vertically) and, below the top level,
+    when both sit under the same group of level L-1.
+    """
+    height, width = len(rows), len(rows[0])
+    filled = [[not _empty(v) for v in r] for r in rows]
+    labels = [
+        [_header_label(v) if f else None for v, f in zip(r, fr, strict=True)]
+        for r, fr in zip(rows, filled, strict=True)
+    ]
+    origin = [[j if filled[lv][j] else None for j in range(width)] for lv in range(height)]
+    inherited = False
+    for lv in range(height - 1):
+        for j in range(1, width):
+            if filled[lv][j] or origin[lv][j - 1] is None:
+                continue
+            below = [any(filled[k][c] for k in range(lv + 1, height)) for c in (j - 1, j)]
+            if not all(below) or (lv and origin[lv - 1][j] != origin[lv - 1][j - 1]):
+                continue
+            labels[lv][j], origin[lv][j] = labels[lv][j - 1], origin[lv][j - 1]
+            inherited = True
+    return labels, inherited
+
+
+def _body_kind(values: pd.Series) -> str:
+    """'empty', 'year', 'numeric' or 'text' for a sample of a column's body cells."""
+    cells = [v for v in values if not _empty(v)]
+    if not cells:
+        return "empty"
+    nums = [v for v in cells if _numberlike(v)]
+    if len(nums) < NUMERIC_SHARE * len(cells):
+        return "text"
+    return "year" if all(_yearlike(v) for v in nums) else "numeric"
+
+
+def _norm(v: object) -> str:
+    return _header_label(v).casefold()
+
+
+def _multirow_header(raw: pd.DataFrame, height: int) -> list[tuple[str, ...]] | None:
+    """Header parts per column when the first `height` rows form one header, else None.
+
+    Conservative: a row is taken as a header row only when it cannot be a data row. Every filled cell of the
+    lower header rows is text or a year; none is a value seen in the body of its column; at least one sits
+    above a column of numbers; and the layout has the shape of merged header cells (a group label spanning
+    sub-columns, or a column label spanning the rows vertically while all lower cells label number columns).
+    """
+    rows = [list(raw.iloc[i]) for i in range(height)]
+    sample = raw.iloc[height : height + _HEADER_BODY_SAMPLE]
+    width = len(rows[0])
+    filled = [[not _empty(v) for v in r] for r in rows]
+    leaf = height - 1
+    if sum(filled[leaf]) < 2:
+        return None
+    for lv in range(1, height):
+        cells = [v for v, f in zip(rows[lv], filled[lv], strict=True) if f]
+        if not cells or any(_numberlike(v) and not _yearlike(v) for v in cells):
+            return None
+    kinds = [_body_kind(sample.iloc[:, j]) for j in range(width)]
+    body_text: dict[int, set[str]] = {}
+    for lv in range(1, height):
+        for j, v in enumerate(rows[lv]):
+            if not filled[lv][j]:
+                continue
+            if kinds[j] == "year" and _numberlike(v):
+                return None  # «2020» above a column of years is the first data row
+            if kinds[j] == "text":
+                if j not in body_text:
+                    body_text[j] = {_norm(b) for b in raw.iloc[height:, j] if not _empty(b)}
+                if _norm(v) in body_text[j]:
+                    return None  # the cell repeats a body value: it is data
+    labels, horizontal = _fill_header(rows)
+
+    def labels_number_column(j: int) -> bool:
+        v = rows[leaf][j]
+        return kinds[j] in ("numeric", "year") and (not _numberlike(v) or kinds[j] == "numeric")
+
+    leaf_cols = [j for j in range(width) if filled[leaf][j]]
+    if not any(labels_number_column(j) for j in leaf_cols):
+        return None
+    strong = all(labels_number_column(j) for j in leaf_cols)
+    vertical = any(any(filled[lv][j] for lv in range(leaf)) and not filled[leaf][j] for j in range(width))
+    standalone = any(
+        filled[leaf][j] and all(labels[lv][j] is None for lv in range(leaf)) for j in range(width)
+    )
+    if not ((horizontal and (vertical or standalone or strong)) or (vertical and strong)):
+        return None
+    parts: list[tuple[str, ...]] = []
+    for j in range(width):
+        seen: list[str] = []
+        for lv in range(height):
+            lab = labels[lv][j]
+            if lab and lab.casefold() not in (s.casefold() for s in seen):
+                seen.append(lab)
+        parts.append(tuple(seen))
+    return parts
+
+
+def _header_rows(raw: pd.DataFrame) -> tuple[int, list[tuple[str, ...]] | None]:
+    """(number of header rows, header parts per column or None for a single-row header)."""
+    if raw.shape[1] < 2:
+        return 1, None
+    for height in range(MAX_HEADER_ROWS, 1, -1):
+        if len(raw) > height:
+            parts = _multirow_header(raw, height)
+            if parts is not None:
+                return height, parts
+    return 1, None
+
+
+def _column_year(name: str, header_parts: dict[str, tuple[str, ...]]) -> tuple[str | None, int] | None:
+    """(group label or None, year) for a year column: «2023», or «YaIM / 2023» from a multi-row header."""
+    if _YEAR_HEADER.match(name):
+        return None, int(name)
+    parts = header_parts.get(name)
+    if parts and len(parts) > 1 and _YEAR_HEADER.match(parts[-1]):
+        return HEADER_SEP.join(parts[:-1]), int(parts[-1])
+    return None
+
+
 def parse_table(data: bytes, filename: str, sheet: str | None = None) -> Parsed:
     if not data:
         raise DatasetParseError("Fayl bo‘sh.")
@@ -326,8 +472,31 @@ def parse_table(data: bytes, filename: str, sheet: str | None = None) -> Parsed:
     if raw.empty:
         raise DatasetParseError("Faylda ma’lumot topilmadi.")
     raw = _strip_titles_and_notes(raw, report)
-    names, originals = _clean_names(list(raw.iloc[0]))
-    body = raw.iloc[1:].reset_index(drop=True)
+    height, parts = _header_rows(raw)
+    top = [j for j, v in enumerate(raw.iloc[0]) if not _empty(v)]
+    if parts is not None and len(top) == 1 and not _empty(raw.iloc[height - 1, top[0]]):
+        # One label over the whole table above a row of years (the title trimmer keeps it, because a row
+        # of years can be data): it is the table title, not a group of columns. A single label with nothing
+        # below it («Hudud» spanning the header rows) is a column name and stays.
+        title = str(raw.iloc[0, top[0]])[:200]
+        report.append(f"Jadval sarlavhasi deb 1 ta yuqori qator o‘tkazib yuborildi: «{title}».")
+        raw = raw.iloc[1:]
+        height, parts = _header_rows(raw)
+    header_parts: dict[str, tuple[str, ...]] = {}
+    if parts is None:
+        names, originals = _clean_names(list(raw.iloc[0]))
+    else:
+        names, originals = _clean_names([HEADER_SEP.join(p) or None for p in parts])
+        header_parts = {n: p for n, p in zip(names, parts, strict=True) if p and n == HEADER_SEP.join(p)}
+        combined = [n for n, p in zip(names, parts, strict=True) if len(p) > 1] or names
+        report.append(
+            f"Sarlavha {height} qatordan iborat: ustun nomlari «yuqori{HEADER_SEP}quyi» ko‘rinishida "
+            "birlashtirildi (birlashtirilgan katakning nomi ostidagi barcha ustunlarga berildi): "
+            + ", ".join(f"«{n}»" for n in combined[:6])
+            + (f" va yana {len(combined) - 6} ta" if len(combined) > 6 else "")
+            + "."
+        )
+    body = raw.iloc[height:].reset_index(drop=True)
     body.columns = names
     empty_cols = [
         c
@@ -380,18 +549,22 @@ def parse_table(data: bytes, filename: str, sheet: str | None = None) -> Parsed:
         report.append(
             f"{dups} ta qator boshqa qatorning aynan takrori (olib tashlanmadi — manba faylni tekshiring)."
         )
-    years = [c for c in frame.columns if _YEAR_HEADER.match(str(c))]
+    years = [y for c in frame.columns if (y := _column_year(str(c), header_parts))]
     if len(years) >= 3:
+        span = f"{years[0][1]}–{years[-1][1]}"
         report.append(
-            f"Jadval keng formatda: yillar ustunlarda ({years[0]}–{years[-1]}, {len(years)} ta). Vaqt qatori "
+            f"Jadval keng formatda: yillar ustunlarda ({span}, {len(years)} ta). Vaqt qatori "
             "va panel tahlili uchun uzun format kerak (har qatorda: obyekt, yil, qiymat)."
         )
     report.insert(0, f"{len(frame)} ta qator, {len(frame.columns)} ta ustun o‘qildi.")
-    return Parsed(frame=frame, columns=infos, report=report, sheets=sheets, sheet=sheet_name)
+    header_parts = {n: p for n, p in header_parts.items() if n in frame.columns}
+    return Parsed(
+        frame=frame, columns=infos, report=report, sheets=sheets, sheet=sheet_name, header_parts=header_parts
+    )
 
 
 def year_columns(parsed: Parsed) -> list[str]:
-    return [c.name for c in parsed.columns if _YEAR_HEADER.match(c.name)]
+    return [c.name for c in parsed.columns if _column_year(c.name, parsed.header_parts)]
 
 
 def to_long(parsed: Parsed) -> Parsed:
@@ -399,6 +572,9 @@ def to_long(parsed: Parsed) -> Parsed:
 
     Opt-in only (the user asks for it at upload). Values are moved, never changed: missing cells stay
     missing and are counted. Non-year columns (code, region name, unit, ...) are repeated on every row.
+    Year columns from a multi-row header («YaIM / 2023», «YaIM / 2024») count as years; with one group
+    label the values go to «Qiymat» (the label is kept as its note), with several labels («YaIM / 2023»,
+    «Aholi / 2023») each label becomes its own value column.
     """
     years = year_columns(parsed)
     if len(years) < 2:
@@ -413,6 +589,16 @@ def to_long(parsed: Parsed) -> Parsed:
         )
     ids = [c.name for c in parsed.columns if c.name not in years]
     year_col = "Yil" if "Yil" not in ids else "Yil_2"
+    of: dict[str, tuple[str | None, int]] = {}
+    groups: dict[str | None, list[str]] = {}
+    for n in years:
+        year = _column_year(n, parsed.header_parts)
+        assert year is not None  # year_columns() kept only these
+        of[n] = year
+        groups.setdefault(of[n][0], []).append(n)
+    if len(groups) > 1:
+        return _to_long_groups(parsed, ids, year_col, groups, of)
+    (label,) = groups
     value_col = "Qiymat" if "Qiymat" not in ids else "Qiymat_2"
     if len(parsed.frame) * len(years) > MAX_ROWS:
         raise DatasetParseError(
@@ -420,23 +606,109 @@ def to_long(parsed: Parsed) -> Parsed:
         )
     wide = parsed.frame.reset_index(drop=True).assign(_row=lambda f: range(len(f)))
     long = wide.melt(id_vars=[*ids, "_row"], value_vars=years, var_name=year_col, value_name=value_col)
-    long[year_col] = long[year_col].astype("int64")
+    long[year_col] = long[year_col].map(lambda n: of[n][1]).astype("int64")
     long[value_col] = long[value_col].astype("float64")
     long = long.sort_values(["_row", year_col], kind="stable").drop(columns="_row").reset_index(drop=True)
     missing = int(long[value_col].isna().sum())
     is_int = bool(long[value_col].dropna().map(float.is_integer).all())
     cols = [info[n] for n in ids] + [
-        ColumnInfo(year_col, year_col, "integer", 0, note=f"asl yil ustunlari: {years[0]}–{years[-1]}"),
-        ColumnInfo(value_col, value_col, "integer" if is_int else "numeric", missing),
+        ColumnInfo(
+            year_col,
+            year_col,
+            "integer",
+            0,
+            note=f"asl yil ustunlari: «{years[0]}»–«{years[-1]}»"
+            if label
+            else f"asl yil ustunlari: {years[0]}–{years[-1]}",
+        ),
+        ColumnInfo(
+            value_col,
+            label or value_col,
+            "integer" if is_int else "numeric",
+            missing,
+            note=f"sarlavha: «{label}»" if label else None,
+        ),
     ]
     if is_int and not missing:
         long[value_col] = long[value_col].astype("int64")
     report = [f"{len(long)} ta qator, {len(long.columns)} ta ustun (uzun format)."]
     report += [r for r in parsed.report[1:] if "keng formatda" not in r]
     report.append(
-        f"Keng jadval uzun formatga o‘tkazildi: {len(years)} ta yil ustuni ({years[0]}–{years[-1]}) → "
-        f"«{year_col}» va «{value_col}»; qiymatlar o‘zgartirilmadi"
+        f"Keng jadval uzun formatga o‘tkazildi: {len(years)} ta yil ustuni "
+        f"({of[years[0]][1]}–{of[years[-1]][1]}) → «{year_col}» va «{value_col}»"
+        + (f" (umumiy sarlavha «{label}»)" if label else "")
+        + "; qiymatlar o‘zgartirilmadi"
         + (f", {missing} ta bo‘sh katak bo‘sh qoldi" if missing else "")
+        + "."
+    )
+    return Parsed(frame=long, columns=cols, report=report, sheets=parsed.sheets, sheet=parsed.sheet)
+
+
+def _to_long_groups(
+    parsed: Parsed,
+    ids: list[str],
+    year_col: str,
+    groups: dict[str | None, list[str]],
+    of: dict[str, tuple[str | None, int]],
+) -> Parsed:
+    """Several indicators over the same years («YaIM / 2023», «Aholi / 2023») -> one value column each."""
+    all_years = sorted({y for _, y in of.values()})
+    n_long = len(parsed.frame) * len(all_years)
+    if n_long > MAX_ROWS:
+        raise DatasetParseError(f"Uzun formatda qatorlar juda ko‘p ({n_long}). Ko‘pi bilan {MAX_ROWS} ta.")
+    used = {*ids, year_col}
+    value_cols: dict[str | None, str] = {}
+    for label in groups:
+        base = label or "Qiymat"
+        name, k = base, 2
+        while name in used:
+            name = f"{base}_{k}"
+            k += 1
+        used.add(name)
+        value_cols[label] = name
+    wide = parsed.frame.reset_index(drop=True).assign(_row=lambda f: range(len(f)))
+    long: pd.DataFrame | None = None
+    for label, names in groups.items():
+        part = (
+            wide[["_row", *names]]
+            .rename(columns={n: of[n][1] for n in names})
+            .melt(id_vars="_row", var_name=year_col, value_name=value_cols[label])
+        )
+        long = part if long is None else long.merge(part, on=["_row", year_col], how="outer")
+    assert long is not None  # groups is never empty
+    long = wide[[*ids, "_row"]].merge(long, on="_row", how="inner")
+    long[year_col] = long[year_col].astype("int64")
+    long = long.sort_values(["_row", year_col], kind="stable").drop(columns="_row").reset_index(drop=True)
+    info = {c.name: c for c in parsed.columns}
+    years = [n for names in groups.values() for n in names]
+    cols = [info[n] for n in ids] + [
+        ColumnInfo(
+            year_col,
+            year_col,
+            "integer",
+            0,
+            note=f"asl yil ustunlari: {len(years)} ta ({all_years[0]}–{all_years[-1]})",
+        ),
+    ]
+    missing_total = 0
+    for label, names in groups.items():
+        vc = value_cols[label]
+        long[vc] = long[vc].astype("float64")
+        missing = int(long[vc].isna().sum())
+        missing_total += missing
+        is_int = bool(long[vc].dropna().map(float.is_integer).all())
+        if is_int and not missing:
+            long[vc] = long[vc].astype("int64")
+        note = f"asl ustunlar: «{names[0]}»" + (f"–«{names[-1]}»" if len(names) > 1 else "")
+        cols.append(ColumnInfo(vc, label or vc, "integer" if is_int else "numeric", missing, note=note))
+    report = [f"{len(long)} ta qator, {len(long.columns)} ta ustun (uzun format)."]
+    report += [r for r in parsed.report[1:] if "keng formatda" not in r]
+    report.append(
+        f"Keng jadval uzun formatga o‘tkazildi: {len(years)} ta yil ustuni "
+        f"({all_years[0]}–{all_years[-1]}) → «{year_col}» va {len(groups)} ta qiymat ustuni ("
+        + ", ".join(f"«{v}»" for v in value_cols.values())
+        + "); qiymatlar o‘zgartirilmadi"
+        + (f", {missing_total} ta bo‘sh katak bo‘sh qoldi" if missing_total else "")
         + "."
     )
     return Parsed(frame=long, columns=cols, report=report, sheets=parsed.sheets, sheet=parsed.sheet)
