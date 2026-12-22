@@ -15,11 +15,6 @@ from app.llm.router import NoProviderAvailable, Started, plan_route
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, GenerationParams, LLMError, LLMProvider, Message
 
-# app/llm/http.py maps httpx.ReadTimeout to LLMError(kind="unreachable", detail="ReadTimeout"): the server
-# was reached but sent nothing for llm_read_timeout_seconds — on a single-request local server (Ollama on
-# CPU) that usually means it is still busy with another request, not that it is down.
-READ_TIMEOUT_DETAIL = "ReadTimeout"
-
 log = logging.getLogger(__name__)
 
 
@@ -52,7 +47,10 @@ def error_event(code: str, message: str) -> str:
 
 
 def is_read_timeout(e: LLMError) -> bool:
-    return e.detail == READ_TIMEOUT_DETAIL
+    """app/llm/http.py reports a read timeout as kind "timeout": the server was reached but sent nothing for
+    the read timeout — on a single-request local server (Ollama on CPU) that usually means it is still busy
+    with another request, not that it is down."""
+    return e.kind == "timeout"
 
 
 def timeout_message(seconds: float, what: str = "Javob") -> str:

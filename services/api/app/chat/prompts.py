@@ -15,6 +15,9 @@ Qoidalar:
 
 ERROR_KIND_UZ = {
     "unreachable": "ulanib bo‘lmadi",
+    # Same text as before the "timeout" kind existed (R-3: user-visible messages unchanged). The research
+    # assistants show their own, more precise llm_timeout message (app/research/streaming.py).
+    "timeout": "ulanib bo‘lmadi",
     "unauthorized": "API kaliti noto‘g‘ri yoki ruxsat yo‘q",
     "rate_limited": "so‘rovlar limiti tugadi yoki xizmat band",
     "model_missing": "model topilmadi",
