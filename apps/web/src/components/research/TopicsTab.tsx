@@ -9,6 +9,7 @@ import { RewriteNote } from "@/components/research/RewriteNote";
 import { TrendChart } from "@/components/research/TrendChart";
 import { workKey } from "@/components/SearchApp";
 import { AiMark, Caret, ComputedLabel, ModelBadge, ModelLine, StreamingDots } from "@/components/ui/ai";
+import { InputAids } from "@/components/ui/ExampleChips";
 import { IconCheck, IconSparkle } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
@@ -21,6 +22,8 @@ import {
   type TopicsEvent,
 } from "@/lib/researchStream";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
+import { submitOnModEnter } from "@/lib/submitShortcut";
+import { topicTitles } from "@/lib/topicTitles";
 
 const t = uz.research.topics;
 const STAGES: TopicStage[] = ["query", "trend", "works", "write"];
@@ -249,8 +252,37 @@ function SourceItem({
   );
 }
 
-export function TopicsTab() {
+/** UX-1: the «## n. Mavzu» topics of a finished proposal, each handed to the methodology tab with one click. */
+function NextStep({ titles, onUse }: { titles: string[]; onUse: (title: string) => void }) {
+  return (
+    <div className="topic-next" data-testid="topic-next">
+      <h3 className="subhead">{t.nextTitle}</h3>
+      <p className="muted small">{t.nextIntro}</p>
+      <ul>
+        {titles.map((title) => (
+          <li key={title}>
+            <span>{title}</span>
+            <button
+              type="button"
+              className="secondary small-button"
+              onClick={() => onUse(title)}
+              aria-label={t.toMethodologyLabel(title)}
+              data-testid="topic-to-methodology"
+            >
+              {t.toMethodology}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function TopicsTab({ onUseTopic }: { onUseTopic?: (title: string) => void }) {
   const [area, setArea] = useState("");
+  const areaRef = useRef<HTMLTextAreaElement | null>(null);
+  /** Area of the last run (offered to the methodology tab when the text has no «## n.» topic headings). */
+  const [ranArea, setRanArea] = useState("");
   const [yearFrom, setYearFrom] = useState("");
   const [keywords, setKeywords] = useState("");
   const [s, setS] = useState<TopicsState>(EMPTY);
@@ -283,6 +315,7 @@ export function TopicsTab() {
         };
     if (!body) return;
     lastBody.current = body;
+    setRanArea(body.area);
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
@@ -317,6 +350,9 @@ export function TopicsTab() {
   }
 
   const started = s.running || s.seen.length > 0 || s.error || s.query;
+  // Topics from the final (checked) text only; without parsable headings the area itself is offered.
+  const titles = s.finished && s.text ? topicTitles(s.text) : [];
+  const nextTitles = titles.length > 0 ? titles : s.finished && s.text && ranArea ? [ranArea] : [];
   const cited = new Set(s.check?.cited ?? []);
   const labels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
 
@@ -335,16 +371,29 @@ export function TopicsTab() {
           <label className="field">
             {t.area}
             <textarea
+              ref={areaRef}
               value={area}
               onChange={(e) => setArea(e.target.value)}
+              onKeyDown={submitOnModEnter}
               placeholder={t.areaPlaceholder}
               rows={2}
               minLength={3}
               maxLength={500}
               required
+              aria-describedby="topic-area-hint"
               data-testid="topic-area"
             />
           </label>
+          <InputAids
+            hintId="topic-area-hint"
+            examples={t.examples}
+            disabled={s.running}
+            onPick={(text) => {
+              setArea(text);
+              areaRef.current?.focus();
+            }}
+            testId="topic-examples"
+          />
           <div className="row form-row">
             <label className="field narrow">
               {t.yearFrom}
@@ -457,6 +506,7 @@ export function TopicsTab() {
           <RewriteNote info={s.rewrite} />
           {s.check && <CheckSummary check={s.check} texts={t} />}
           <p className="muted small">{t.aiDisclaimer}</p>
+          {onUseTopic && nextTitles.length > 0 && !s.running && <NextStep titles={nextTitles} onUse={onUseTopic} />}
         </section>
       )}
 
