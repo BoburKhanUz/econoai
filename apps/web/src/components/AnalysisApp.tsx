@@ -13,6 +13,7 @@ import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type DatasetInfo } from "@/lib/api";
 import { analysisExamples } from "@/lib/analysisExamples";
+import { columnLabels } from "@/lib/columnLabels";
 import { streamAnalysisAsk, streamInterpret, type AnalysisEvent } from "@/lib/analysisStream";
 import { clearLastDataset, getLastDataset, pickInitialDataset, setLastDataset } from "@/lib/lastDataset";
 import { useRememberedOpen } from "@/lib/rememberedOpen";
@@ -472,6 +473,7 @@ export function AnalysisApp() {
   if (!user) return <PageState failed={failed} />;
 
   const examples = current ? analysisExamples(current.columns) : [];
+  const labels = columnLabels(current);
 
   return (
     <>
@@ -646,7 +648,7 @@ export function AnalysisApp() {
               ) : (
                 <div className="runs">
                   {runs.map((r) => (
-                    <RunCard key={r.id} run={r} live={live[r.id]} busy={busy} focused={r.id === focusRun} onInterpret={(run) => void interpret(run)} onDelete={(run) => void removeRun(run)} />
+                    <RunCard key={r.id} run={r} labels={labels} live={live[r.id]} busy={busy} focused={r.id === focusRun} onInterpret={(run) => void interpret(run)} onDelete={(run) => void removeRun(run)} />
                   ))}
                 </div>
               )}

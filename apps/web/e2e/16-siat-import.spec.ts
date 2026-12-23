@@ -121,6 +121,23 @@ test("SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84
     `https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_${POPULATION}.json`,
   );
   await expect(detail.getByTestId("preview")).toContainText("Hudud");
+
+  // The column is `siat_246`: pickers and the run card show its meaning from the stored SIAT metadata.
+  const column = `siat_${POPULATION}`;
+  const meta = (await (await page.request.get(`/api/datasets/${fresh!.id}`)).json()) as {
+    provenance: { indicator_meta: Record<string, { column: string; name: string }> };
+  };
+  const name = meta.provenance.indicator_meta[String(POPULATION)].name;
+  expect(meta.provenance.indicator_meta[String(POPULATION)].column).toBe(column);
+  await page.getByTestId("tool-select").selectOption("forecast");
+  await expect(page.getByTestId("value-select").locator(`option[value="${column}"]`)).toContainText(`${name}`);
+  await expect(page.getByTestId("value-select").locator(`option[value="${column}"]`)).toContainText(`(${column})`);
+  await page.getByTestId("tool-select").selectOption("describe");
+  await page.locator(".tool-form .check", { hasText: `(${column})` }).getByRole("checkbox").check();
+  await page.getByTestId("run-tool").click();
+  const legend = page.getByTestId("run").first().getByTestId("column-meaning");
+  await expect(legend).toContainText(column);
+  await expect(legend).toContainText(name);
 });
 
 test("SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi", async ({

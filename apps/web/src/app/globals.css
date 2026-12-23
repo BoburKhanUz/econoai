@@ -1407,6 +1407,27 @@ mark.unverified {
   font-family: var(--font-mono);
   font-size: 11.5px;
 }
+/* What the run's columns mean (SIAT `siat_<id>`): name and unit from the source metadata. */
+.col-legend {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+.col-legend div {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.col-legend dt {
+  font-family: var(--font-mono);
+  color: var(--text-3);
+  flex: none;
+}
+.col-legend dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 .summary {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));

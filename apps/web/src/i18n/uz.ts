@@ -611,6 +611,8 @@ export const uz = {
       `Diqqat: sharhdagi quyidagi raqamlar hisob natijasida yo‘q — ularga ishonmang: ${nums}`,
     verified: (n: number) => `Sharhdagi ${n} ta raqamning barchasi hisob natijasi bilan tasdiqlandi.`,
     aiDisclaimer: "AI sharhi xato bo‘lishi mumkin; raqamlarni yuqoridagi jadvaldan tekshiring.",
+    /** Legend under a run's parameters: what the `siat_<id>` columns are (from the source metadata). */
+    columnMeaning: "Ustunlar ma’nosi (manba metama’lumotidan)",
     deleteRun: "O‘chirish",
     addToReport: "Hisobotga qo‘shish",
     addedToReport: "Hisobotga qo‘shildi",
