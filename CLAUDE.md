@@ -80,6 +80,9 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Zaxira (P1): `python3 scripts/backup.py create|verify|restore --yes|drill --yes` (`docs/user-guide/backup.md`);
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
 - Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da
+- SIAT (stat.uz, ADR-019): `app/datasources/siat.py` + `siat_service.py` (katalog, import, kesh + stale-if-error),
+  `/api/datasets/siat*`; web — `DataSources.tsx` SIAT bloki. Faqat portalning JSON API si (HTML scraping yo‘q),
+  CC BY 4.0 provenance; `siat_<id>` ma’nosi promptlarga `app/datasets/column_labels.py` orqali (web: `lib/columnLabels.ts`)
 - Namoyishga tayyorgarlik (6-bosqich): `python3 scripts/bench_llm.py` (GPU/tezlik), `python3 scripts/warm_cache.py`
   (oflayn namoyish uchun kesh; API jonli so‘rov bajarilmasa oxirgi haqiqiy javobni beradi); `docs/user-guide/namoyish-kuni.md`
 - Tadqiqot yordamchilari (5-bosqich): `services/api/app/research/` (mavzu, metodologiya, gipoteza, tavsiyalar);

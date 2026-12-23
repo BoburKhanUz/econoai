@@ -1,7 +1,7 @@
 # Namoyish senariylari (MVP, 2027-01-17)
 
 To‘rtta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
-1–3-senariylar qabul sinovidan o‘tgan; **4-senariy (5-bosqich) hali qabul sinovidan o‘tmagan** (pastga qarang).
+1–4-senariylar qabul sinovidan (3 marta ketma-ket) o‘tgan — CPU da, GPU noutbukda hali sinalmagan (pastga qarang).
 Ma’lumotlar haqiqiy: SIAT (Statistika agentligi, CC BY 4.0). O‘quv PDF lari namoyish uchun yozilgan va shunday
 belgilangan (qarang: [demo/README.md](../../demo/README.md)).
 
@@ -95,6 +95,22 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
    Natija: 2026–2028 yillar prognozi, 95% ishonch oralig‘i bilan grafik va model tanlovi izohi.
    Qator qisqa (16 kuzatuv), shuning uchun noaniqlik yuqori va bu natijada yozilgan.
 
+5. **Ixtiyoriy — jonli SIAT importi** (internet kerak; oflayn holat uchun [namoyish-kuni.md](namoyish-kuni.md),
+   4-qadamdagi «SIAT» bandi). «Ma’lumot tahlili» → **SIAT ko‘rsatkichlari (stat.uz)**:
+   - qidiruvga `yalpi hududiy mahsulot` yozing va «Yalpi ichki (hududiy) mahsulot hajmi (yillik)» ni belgilang (SIAT 1299, birinchi natija);
+   - `investitsiyalar` ni qidiring va «Asosiy kapitalga investitsiyalar hajmi (yillik)» ni belgilang (SIAT 1326, birinchi natija);
+   - **Yillar va hududlar**: 2015–2024, barcha hududlar (14 ta, respublika jami olinmaydi);
+   - **Import qilish** tugmasini bosing. Natija: `Hudud, Yil, siat_1299, siat_1326` jadvali, manba va
+     CC BY 4.0 litsenziyasi bilan. Ustun tanlash ro‘yxatlarida ko‘rsatkich nomi va birligi ko‘rinadi.
+
+   So‘ng **AI tahlil yordamchisi** ga yozing: «Asosiy kapitalga investitsiyalar hududlarda yalpi hududiy
+   mahsulotga qanday ta’sir qiladi? Regressiya bilan baholang.» Real model o‘lchovida (API orqali, CPU)
+   reja 8/8 marta to‘g‘ri bo‘ldi (panel, y = YaIM, x = investitsiya) va sharh hisoblangan yo‘nalishni yozdi
+   (`docs/audit/logs/2026-12-22-siat-column-labels-probe/README.md`).
+
+   > **Diqqat:** savolni teskari yo‘nalishda («YaIM investitsiyaga qanday ta’sir qiladi?») bersangiz, model
+   > baribir y = YaIM deb rejalashtiradi (0/8). Rejadagi y va x ni ko‘rsating yoki vositani qo‘lda tanlang.
+
 **Ko‘rsatiladigan nuqta:** raqamlarni dastur hisoblaydi (linearmodels/statsmodels); AI faqat sharhlaydi va
 uning raqamlari tekshiriladi.
 
@@ -123,11 +139,12 @@ yoki GOST uslubida tayyor bo‘ladi.
 
 ## 4-senariy. Tadqiqot yordamchisi (5-bosqich)
 
-> **Holat:** `scripts/demo_scenarios.py --expect-llm --render --deep` lokal `gemma4:e4b` (CPU) bilan compose stekida
-> 2 marta o‘tgan (2605 s va 3763 s; ikkinchisida 1 ogohlantirish — chuqur tadqiqotning «Kirish» qismi tekshiruvdan
-> o‘tmagan deb belgilangan). Qabul mezoni (3 marta ketma-ket) uchun hali yetarli emas. Chuqur tadqiqot CPU da
-> 26–46 daqiqa oladi — namoyishda uni oldindan ishga tushirib qo‘ying. Web tablar haqiqiy server bilan brauzerda
-> sinalmagan.
+> **Holat:** `scripts/demo_scenarios.py --repeat 3 --expect-llm --deep` lokal `gemma4:e4b` (CPU) bilan compose
+> stekida 2026-12-22 da 3/3 marta ogohlantirishsiz o‘tdi (`04916f1`; 4695 s, 2562 s, 3756 s). Keyingi bir martalik
+> sinovlar ham o‘tdi (`2c2650d` — 2780 s; `fde5572` — 2283 s, 66 PASS / 0 FAIL / 0 WARN). Chuqur tadqiqot CPU da
+> 26–46 daqiqa oladi — namoyishda uni oldindan ishga tushirib qo‘ying. Brauzerda: Playwright `04-methodology`
+> (haqiqiy model bilan oqim natija yoki o‘zbekcha xato bilan tugaydi) va `07-deep-research` (navbatga qo‘yish, ro‘yxat, o‘chirish — natija kutilmaydi) haqiqiy
+> stekda o‘tadi. GPU noutbukda sinalmagan.
 
 **Mavzu:** «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish». Ma’lumotlar — 2-senariydagi hududlar
 paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
@@ -203,5 +220,5 @@ dasturdan yoki OpenAlex dan, har bir da’vo manbaga yoki [R] ga bog‘langan, t
 |---|---|
 | DOCX Word/LibreOffice da to‘g‘ri ochiladi | LibreOffice da tekshirildi (`--render`, PDF ga aylantirish). Microsoft Word da **sinalmagan** |
 | 1–3-senariylar boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
-| 4-senariy (Tadqiqot yordamchisi) | 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan). 3 marta ketma-ket hali bajarilmagan. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
+| 4-senariy (Tadqiqot yordamchisi) | ✅ 2026-12-22: `--repeat 3 --expect-llm --deep`, `04916f1` — 3/3 o‘tdi (4695 s, 2562 s, 3756 s), ogohlantirishsiz (`docs/audit/logs/2026-12-22-regress-demo-x3-deep-04916f1.log`). Oldingi holat — 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan); o‘sha paytda 3 marta ketma-ket bajarilmagan edi. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
 | Kichik model (`qwen2.5:0.5b`) bilan | ❌ hujjat javoblarida [n] iqtibos bermaydi — namoyish uchun yaramaydi (faqat CI texnik sinovi uchun) |

@@ -21,6 +21,14 @@ kesh muddati sun’iy ravishda o‘tkazildi. Keshlangan ikkala qidiruv, Crossref
 keshlanmagan so‘rov va DOI aniq xato bilan qaytdi (`docs/audit/logs/2026-12-20-offline-check.log`).
 Noutbukda Wi‑Fi o‘chirilgan holatda **sinalmagan**.
 
+**SIAT importi** (O‘zbekiston rasmiy statistikasi, «Ma’lumot tahlili» sahifasi) ham shu keshdan foydalanadi:
+katalog va har bir ko‘rsatkich fayli 24 soat saqlanadi, portal javob bermasa oxirgi haqiqiy nusxa beriladi
+(«saqlangan nusxa» ogohlantirishi bilan). Bu qidiruv uchun test bilan tekshirilgan
+(`test_search_uses_cache_and_serves_stale_when_portal_is_down`); import ham xuddi shu mexanizmdan o‘tadi, lekin
+**oflayn import sinalmagan** va `warm_cache.py` SIAT ni keshlamaydi. Shuning uchun namoyishda SIAT importini
+ko‘rsatmoqchi bo‘lsangiz, 1 kun oldin aynan o‘sha ko‘rsatkichlarni internet bilan bir marta import qiling
+(quyida 4-qadamdagi «SIAT» bandi).
+
 ## 1 kun oldin (internet bilan)
 
 1. `git pull`, so‘ng `docker compose up -d --build --wait`.
@@ -30,6 +38,10 @@ Noutbukda Wi‑Fi o‘chirilgan holatda **sinalmagan**.
 4. `python3 scripts/warm_cache.py` — quyidagi so‘rovlar keshga yoziladi. Har bir qatorda `OK` bo‘lishi kerak.
    Mavzu trendi so‘rovi joriy yilni o‘z ichiga oladi, shuning uchun keshni namoyish yilida (2027-yil
    yanvarida) to‘ldiring — 2026-yilda yozilgan kesh 2027-yilda boshqa so‘rov hisoblanadi.
+   - **SIAT:** importni ko‘rsatish rejalashtirilgan bo‘lsa, istalgan akkaunt bilan (masalan, 5-qadamdagi) «Ma’lumot tahlili» → «SIAT ko‘rsatkichlari (stat.uz)»
+     blokida namoyishda ishlatiladigan ko‘rsatkichlarni qidiring, belgilang va **Import qilish** ni bosing
+     (masalan, «yalpi hududiy mahsulot» va «investitsiyalar»). Bu katalog va ko‘rsatkich fayllarini keshga
+     yozadi (kesh umumiy, akkauntga bog‘liq emas). Namoyishda xuddi shu ko‘rsatkichlar tanlanadi.
 5. Namoyish akkauntini yarating (`docker compose exec api python -m app.cli create-user --email ...`) va
    shu akkaunt bilan **chuqur tadqiqotni oldindan ishga tushiring**:
    «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?». Natija saqlanadi va
@@ -64,7 +76,7 @@ Boshqa so‘rovlarni ham oldindan keshlash: `python3 scripts/warm_cache.py --ext
 |---|---|
 | Kirish, chat (lokal model) | Keshda yo‘q yangi qidiruv iboralari |
 | Ma’lumot tahlili: `demo/data` fayllari, panel/OLS/prognoz, grafiklar, AI sharhi | Keshlanmagan DOI ni kutubxonaga qo‘shish |
-| PDF yuklash va savol-javob (Docling modellari oldindan yuklangan bo‘lsa) | Keshlanmagan World Bank indikatorlari |
+| PDF yuklash va savol-javob (Docling modellari oldindan yuklangan bo‘lsa) | Keshlanmagan World Bank va SIAT ko‘rsatkichlari (SIAT keshdan importi ham sinalmagan) |
 | Kutubxona, adabiyotlar sharhi, DOCX hisobot | Yangi chuqur tadqiqot |
 | Metodologiya, gipoteza testi, tavsiyalar | Bulutli LLM (default o‘chiq) |
 | Keshlangan qidiruv, mavzu trendlari, oldindan bajarilgan chuqur tadqiqot | Scopus (kalitsiz doim `sozlanmagan`) |
