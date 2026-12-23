@@ -41,6 +41,10 @@
    - `synthesize` — kirish va xulosa (ular ham manbaga ishora qilishi shart).
    - `check` — har bir qism `check_review` bilan tekshiriladi va qism uchun berilmagan manbaga ishora ham xato hisoblanadi.
      Raqamlar savol, kichik savollar va manbalar metama’lumoti/annotatsiyasi bilan solishtiriladi.
+     Faqat iqtibos belgilaridan iborat qator («[1]\n[2]…», model o‘zicha tuzgan ro‘yxat) hech narsani iqtibos
+     qilmaydi: `clean_text` uni olib tashlaydi, `check_review` esa uni hisobga olmaydi (`citation_only_lines`).
+     Sabab — haqiqiy model natijasi: bunday qator matnda ishlatilmagan manbani «keltirilgan» qilib ko‘rsatgan
+     (`docs/audit/logs/2026-12-23-deep-citation-only-lines/`).
    - `revise` — faqat tekshiruvdan o‘tmagan qismlar aniq kamchiliklar ro‘yxati bilan qayta yoziladi, eng ko‘pi 2 marta.
      Qayta yozilgan matnda kamchilik ko‘paysa, oldingi variant qoladi.
    - `assemble` — natija JSON. Tekshiruvdan o‘tmagan qism `ok: false` bilan qoladi: «tasdiqlangan» deb ko‘rsatilmaydi.
