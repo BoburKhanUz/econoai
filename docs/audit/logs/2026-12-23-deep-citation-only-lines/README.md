@@ -20,4 +20,6 @@ baribir yozdi. `check_review` bu belgilarni iqtibos deb hisobladi: matnda bir ma
 
 Cheklov: yangi haqiqiy yurishda model yalang‘och qator **yozmadi** (DOCX’da 0 ta), ya’ni bu yurish tuzatish yo‘lini
 ishga tushirmadi. Tuzatish haqiqiy model natijasida replay orqali va unit/integratsiya testlari bilan tekshirildi.
-Bu xatti-tasodifiy; uning qanchalik tez-tez uchrashi o‘lchanmagan.
+Model bu xatoni har safar emas, tasodifan qiladi; qanchalik tez-tez uchrashi o‘lchanmagan.
+
+Replay: `cd services/api && PYTHONPATH=. uv run python ../../docs/audit/logs/2026-12-23-deep-citation-only-lines/replay.py <run.json>` (`research_runs.result`).
