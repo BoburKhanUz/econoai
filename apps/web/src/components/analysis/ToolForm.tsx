@@ -145,7 +145,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
     }
   }
 
-  const xOptions = numeric.filter((c) => c !== y);
+  const xOptions = measures.filter((c) => c !== y);
   return (
     <form
       className="tool-form"
