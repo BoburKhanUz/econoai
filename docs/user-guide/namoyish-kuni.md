@@ -19,7 +19,9 @@ API shu so‘rovning **oxirgi haqiqiy javobini** qaytaradi — kesh muddati o‘
 Tekshirilgan: 2026-12-20 da API konteyneri tashqi tarmoqsiz (ishlamaydigan proksi orqali) ishga tushirildi va
 kesh muddati sun’iy ravishda o‘tkazildi. Keshlangan ikkala qidiruv, Crossref DOI va mavzu trendi natija berdi;
 keshlanmagan so‘rov va DOI aniq xato bilan qaytdi (`docs/audit/logs/2026-12-20-offline-check.log`).
-Noutbukda Wi‑Fi o‘chirilgan holatda **sinalmagan**.
+2026-12-23 da RTX 3060 noutbukda Wi‑Fi o‘chiq holatda (`curl` → `OFFLINE`) 1–4-senariylar (`--deep` siz)
+o‘tdi: 50 s, ogohlantirishsiz. Kesh o‘sha kuni to‘ldirilgan edi, ya’ni manbalar muddati o‘tmagan keshdan
+berildi; muddati o‘tgan kesh + Wi‑Fi o‘chiq holati noutbukda sinalmagan (`docs/audit/logs/2026-12-23-rtx3060/README.md`).
 
 **SIAT importi** (O‘zbekiston rasmiy statistikasi, «Ma’lumot tahlili» sahifasi) ham shu keshdan foydalanadi:
 katalog va har bir ko‘rsatkich fayli 24 soat saqlanadi, portal javob bermasa oxirgi haqiqiy nusxa beriladi
@@ -30,12 +32,15 @@ investitsiyalar) keshlaydi; boshqa ko‘rsatkichlar uchun `--siat 1299 1326 <id>
 Tekshirilgan: 2026-12-23 da API konteyneri tashqi tarmoqsiz ishga tushirildi va SIAT kesh muddati sun’iy
 o‘tkazildi. Qidiruv, 1299/1326 kartalari va ularning importi (2015–2024, 140 qator) keshdan natija berdi;
 keshda yo‘q ko‘rsatkich (2401) aniq xato bilan qaytdi (`docs/audit/logs/2026-12-23-siat-offline/README.md`).
-Web sahifadagi ogohlantirish oflayn holatda brauzerda ko‘rilmagan; noutbukda Wi‑Fi o‘chiq holatda **sinalmagan**.
+Web sahifadagi ogohlantirish oflayn holatda brauzerda ko‘rilmagan. Noutbukdagi oflayn sinovda SIAT importi
+alohida bajarilmagan (namoyish ssenariylari SIAT ni `demo/` dagi fayllardan oladi).
 
 ## 1 kun oldin (internet bilan)
 
 1. `git pull`, so‘ng `docker compose up -d --build --wait`.
-2. `python3 scripts/bench_llm.py` — model GPU da va tezligi yetarli ekanini tekshiring.
+2. `python3 scripts/bench_llm.py` — model GPU da va tezligi yetarli ekanini tekshiring (2026-12-23 dagi
+   natija: `100% GPU`, 79–95 tok/s — `docs/user-guide/namoyish-noutbuk.md`, 3-bo‘lim). Portlar o‘zgartirilgan
+   bo‘lsa, keyingi skriptlarga `--base http://localhost:<WEB_PORT>` bering.
 3. `python3 scripts/smoke_test.py --expect-llm` — butun stek. Bu Docling modellarini ham yuklab oladi
    (birinchi PDF tahlili internet talab qiladi; keyingilari oflayn ishlaydi).
 4. `python3 scripts/warm_cache.py` — quyidagi so‘rovlar keshga yoziladi. Har bir qatorda `OK` bo‘lishi kerak.

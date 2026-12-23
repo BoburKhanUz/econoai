@@ -1,7 +1,7 @@
 # ADR-010: Lokal LLM va embedding modeli tanlovi (Spike 5 natijasi)
 
 **Holat:** Taklif. Tasdiqlash uchun ikki shart bor:
-- foydalanuvchi RTX 3060 da GPU tezligini tekshiradi;
+- foydalanuvchi RTX 3060 da GPU tezligini tekshiradi — *bajarildi 2026-12-23:* `100% GPU`, 79–95 tok/s (`docs/audit/logs/2026-12-23-rtx3060/README.md`);
 - ekspert ballarni tasdiqlaydi.
 
 **Kontekst:** ADR-002 va ADR-009 model nomini kodga emas, `.env` ga qo‘ydi va tanlovni Spike 5 ga qoldirdi.
@@ -45,7 +45,9 @@ Embedding: `bge-m3` (MIT) recall@1 = 1.00. `qwen3-embedding:0.6b` 0.67, `embeddi
 - Yangi dependency yo‘q. Kodda o‘zgarish faqat `LLM_OLLAMA_THINK` sozlamasi (testlangan).
 - **Ochiq xavflar (sinalmagan):**
   - `gemma4:e4b` 6 GB VRAM ga to‘liq sig‘masligi mumkin. Tekshirish: `ollama ps` → `PROCESSOR` ustuni.
+    *2026-12-23:* RTX 3060 Laptop da `num_ctx` 8192 bilan `100% GPU` — sig‘di (embedding modeli yoqilmagan holda).
     Sig‘masa, quyidagilardan biri: `LLM_OLLAMA_MAX_CONTEXT` ni kamaytirish, `qwen3.5:4b` ga o‘tish yoki bulutli modeldan foydalanish (maxfiy bo‘lmagan so‘rovlar uchun).
   - CPU da birinchi tokengacha vaqt uzun tarixda `LLM_READ_TIMEOUT_SECONDS=120` dan oshishi mumkin. GPU da o‘lchanadi.
+    *2026-12-23:* GPU da sovuq start 6.45 s, 700 tokenli javob 8.12 s; default muddatlar bilan ssenariylar o‘tdi.
 - Bulutli API bilan sifat solishtiruvi qilinmagan. U to‘lovli kalit talab qiladi va foydalanuvchi qaroriga bog‘liq.
   Shu sababli ADR-009 dagi `LLM_CLOUD_ENABLED=false` default o‘zgarmaydi.

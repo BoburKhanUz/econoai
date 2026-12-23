@@ -3,9 +3,10 @@
 Bu hujjat 2027-01-17 namoyishi uchun noutbukni tayyorlash tartibini beradi. Stek lokal ishga tushadi
 (`docker compose up`); Ollama esa noutbukning o‘zida (konteynersiz) GPU bilan ishlaydi.
 
-> **Holat:** quyidagi qadamlar va `scripts/bench_llm.py` faqat GPU siz muhitda (CPU) sinalgan.
-> RTX 3060 dagi tezlik va GPU ulushi **sinalmagan** — ular siz skriptni noutbukda ishga tushirgandan
-> keyin ma’lum bo‘ladi. Natijani `docs/audit/logs/` ga saqlang.
+> **Holat (2026-12-23):** qadamlar RTX 3060 Laptop (6 GB) noutbukda bajarildi: model `100% GPU` da,
+> 79–95 tok/s, `smoke_test` va `demo_scenarios --deep --render` o‘tdi, Wi‑Fi o‘chiq holatda ham
+> ssenariylar o‘tdi. Natija va cheklovlar — 3-bo‘lim oxirida va
+> `docs/audit/logs/2026-12-23-rtx3060/README.md`. Sozlashda uchragan muammolar — 6-bo‘lim.
 
 ## 1. Talablar
 
@@ -31,6 +32,12 @@ LLM_OLLAMA_MAX_CONTEXT=8192
 LLM_OLLAMA_THINK=off
 ```
 
+`POSTGRES_PASSWORD` ham bo‘sh qolmasligi kerak (masalan `openssl rand -hex 16` bilan yarating), aks holda
+`docker compose up` «POSTGRES_PASSWORD is missing a value» deydi. Noutbukda 8000 yoki 3000-port boshqa
+dastur bilan band bo‘lsa, `.env` da `API_PORT` / `WEB_PORT` ni o‘zgartiring (masalan 8010 va 3010) va
+barcha skriptlarga `--base http://localhost:3010` bering (`bench_llm.py` dan tashqari — u Ollama ga
+to‘g‘ridan-to‘g‘ri ulanadi).
+
 Linux da Ollama faqat `127.0.0.1` ni tinglaydi, konteynerlar esa unga `host.docker.internal` orqali
 murojaat qiladi. Shuning uchun Ollama xizmatiga `OLLAMA_HOST=0.0.0.0:11434` beriladi
 (`sudo systemctl edit ollama` → `[Service]` ostida `Environment="OLLAMA_HOST=0.0.0.0:11434"`), so‘ng
@@ -47,9 +54,9 @@ murojaat qiladi. Shuning uchun Ollama xizmatiga `OLLAMA_HOST=0.0.0.0:11434` beri
 > ```
 >
 > (Docker tarmoqlari odatda `172.16.0.0/12` ichida; `docker network inspect econoai_default` bilan
-> tekshiring.) Bu buyruqlar loyiha muhitida **sinalmagan** — noutbukda boshqa kompyuterdan
-> `curl http://<noutbuk-IP>:11434/api/version` javob bermasligini, `python3 scripts/smoke_test.py
-> --expect-llm` esa o‘tishini tekshiring.
+> tekshiring.) 2026-12-23 da noutbukda `allow` qoidasi sinaldi: usiz smoke `ollama=unreachable
+> (ConnectTimeout)` berdi, qo‘shilgach konteynerdan Ollama versiyasi olindi va smoke o‘tdi. `deny` qoidasi va boshqa kompyuterdan
+> `curl http://<noutbuk-IP>:11434/api/version` javob bermasligi **sinalmagan**.
 
 ### Bir vaqtda bitta so‘rov va kutish muddatlari
 
@@ -70,8 +77,9 @@ Ilova tomonida (`.env`) ikki muddat bor:
 API ga ulanish javobdan oldin uzilsa (masalan web proxy so‘rovni 300 s dan keyin uzsa), API model
 so‘rovini ham bekor qiladi va Ollama o‘sha generatsiyani to‘xtatadi. Brauzer sahifani yopganda web proxy
 API ga ulanishni hozircha uzmaydi — bu frontend backlogida (2026-12-20 dagi CPU regressiyasida bu yo‘q edi:
-tashlab ketilgan so‘rov keyingisini 120 s dan ortiq ushlab turib, xatoga olib kelgan). GPU noutbukda bu
-muddatlarning yetarliligi **sinalmagan** — 3-bo‘limdagi benchmark va ssenariylar bilan tekshiring.
+tashlab ketilgan so‘rov keyingisini 120 s dan ortiq ushlab turib, xatoga olib kelgan). RTX 3060 da
+sovuq start 6.45 s, eng uzun (700 token) javob 8.12 s bo‘ldi — default muddatlar bilan barcha ssenariylar
+o‘tdi (2026-12-23).
 
 Model nomi faqat `.env` da turadi (ADR-002, ADR-009) — boshqa modelga o‘tish uchun kodni o‘zgartirish
 shart emas.
@@ -137,12 +145,29 @@ Model qisman GPU da bo‘lsa (masalan `ollama ps` da `35%/65% CPU/GPU`) — 4-bo
 Natija loglarini (`docs/audit/logs/SANA-rtx3060-*`) commit qiling: shundan keyingina GPU tezligi
 «sinalgan» deb hisoblanadi.
 
+### RTX 3060 natijasi (2026-12-23, `c8758df`)
+
+| Tekshiruv | Natija |
+|---|---|
+| GPU | NVIDIA GeForce RTX 3060 Laptop GPU, 6144 MiB, drayver 550.163.01 |
+| Model to‘liq GPU da | bench «100% — to‘liq GPU da», `ollama ps` → `100% GPU` |
+| Generatsiya tezligi | 78.9 (qisqa), 95.2 (sharh), 86.9 (bo‘lim) tok/s — «tez» |
+| Sovuq start | yuklash 5.74 s, birinchi javob 6.45 s |
+| nvidia-smi | 4706/6144 MiB band, generatsiyada GPU 89% |
+| `smoke_test.py --expect-llm` | ALL PASSED (81 PASS) |
+| `demo_scenarios.py --expect-llm --render --deep` | 1/1 o‘tdi, 137 s (chuqur tadqiqot 80 s); 1 WARN — tekshiruvchining soxta signali, model xatosi emas |
+| Wi‑Fi o‘chiq, `demo_scenarios.py --expect-llm` | 1/1 o‘tdi, 50 s, ogohlantirishsiz (kesh o‘sha kuni to‘ldirilgan) |
+
+`ollama ps` dagi `SIZE` (418 MB) va skriptdagi «Xotira: 0.42 GB» bu Ollama versiyasida haqiqiy VRAM ni
+ko‘rsatmaydi; band xotirani `nvidia-smi` dan o‘qing. Loglar va sinalmaganlar ro‘yxati:
+`docs/audit/logs/2026-12-23-rtx3060/README.md`.
+
 ### GPU siz muhitdagi o‘lchov (faqat solishtirish uchun, GPU benchmarki emas)
 
 Ishlab chiqish konteynerida (4 yadroli CPU, GPU yo‘q, `nvidia-smi` topilmadi) skript ikki o‘lchovda
 2.2–3.7 tok/s ko‘rsatdi; Ollama `/api/ps` bu muhitda ma’nosiz GPU ulushini (15%) qaytardi — shuning uchun
 skript `nvidia-smi` bilan alohida tekshiradi. Shu muhitda bitta chuqur tadqiqot 1543 s (≈ 26 daqiqa)
-davom etgan (`docs/audit/2026-12-19-stage5-verification.md`). RTX 3060 dagi natija hali **sinalmagan**.
+davom etgan (`docs/audit/2026-12-19-stage5-verification.md`). RTX 3060 natijasi yuqorida.
 
 ## 4. Model GPU ga to‘liq sig‘masa-sig‘masa
 
@@ -164,7 +189,27 @@ Ollama modellarni almashtirib yuklashi mumkin (birinchi so‘rov sekinlashadi).
 
 Ollama modelni 5 daqiqa ishlatilmasa xotiradan chiqaradi; qayta yuklash sovuq start vaqtini oladi.
 
-- Namoyish oldidan Ollama xizmatiga `OLLAMA_KEEP_ALIVE=2h` bering (yoki `-1` — doimiy).
+- Namoyish oldidan Ollama xizmatiga `OLLAMA_KEEP_ALIVE=2h` bering (yoki `-1` — doimiy). Xizmatda avvaldan
+  sozlama fayli bo‘lishi mumkin — `systemctl cat ollama` bilan qaysi qiymat ustun ekanini tekshiring
+  (6-bo‘lim). Tekshiruv: so‘rovdan keyin `ollama ps` dagi `UNTIL` «2 hours from now».
+- Modelni `ollama run` bilan isitmang: u Ollama xizmatidagi `OLLAMA_CONTEXT_LENGTH` bilan yuklaydi, EconoAI
+  esa `num_ctx` ni `.env` dagi `LLM_OLLAMA_MAX_CONTEXT` bilan yuboradi; farq bo‘lsa, birinchi so‘rov
+  modelni qayta yuklashi mumkin (sinalmagan).
 - Boshlashdan 5 daqiqa oldin: `python3 scripts/bench_llm.py --warm --runs 1` — model yuklanadi va
   tezlik yana bir bor tekshiriladi.
 - So‘ng `python3 scripts/smoke_test.py --expect-llm` — butun stek va model javobi tekshiriladi.
+
+## 6. Noutbukda uchragan muammolar (2026-12-23)
+
+| Belgi | Sabab | Yechim |
+|---|---|---|
+| `POSTGRES_PASSWORD is missing a value`; `bench_llm.py`: «Model nomi yo‘q» | `.env` to‘ldirilmagan | 2-bo‘lim: `POSTGRES_PASSWORD` va `LLM_OLLAMA_MODEL` |
+| `Bind for 0.0.0.0:8000 failed: port is already allocated`; `docker compose ps` da `web` yo‘q | port boshqa dastur bilan band | `.env` da `API_PORT` / `WEB_PORT`, skriptlarga `--base` (2-bo‘lim) |
+| smoke: `ollama=unreachable` (`ConnectTimeout`), lekin hostda `ss -ltn` → `*:11434` | `ufw` Docker tarmog‘idan kelgan ulanishni yopgan | `sudo ufw allow from 172.16.0.0/12 to any port 11434 proto tcp`; tekshiruv: `docker compose exec api python -c "import urllib.request;print(urllib.request.urlopen('http://host.docker.internal:11434/api/version',timeout=5).read())"` |
+| smoke: `ollama=model_missing` | model Ollama xizmatining papkasida yo‘q | `ollama pull gemma4:e4b`, `ollama list` |
+| `ollama pull` darhol `Error: EOF` (manifest bosqichida), internet esa bor | oldingi yuklash paytida disk to‘lgan (`journalctl -u ollama` da `no space left on device`); chala fayl holat qismlari 0 bayt bo‘lib qolgan | `df -h /` bilan joyni tekshiring (model 6.6 GB + image’lar); `sudo systemctl stop ollama`, `sudo ls -la /usr/share/ollama/.ollama/models/blobs/ \| grep partial` dagi shu blobning `-partial*` fayllarini o‘chiring, `start`, qayta `pull` |
+| `pull` uzilib qoladi (DNS xatosi, `i/o timeout`, `connection reset`) | beqaror internet | `until ollama pull gemma4:e4b; do sleep 20; done` — chala qismdan davom etadi |
+| `ollama ps` → `UNTIL 29 minutes from now` | `/etc/systemd/system/ollama.service.d/override.conf` da avvaldan `OLLAMA_KEEP_ALIVE=30m` | `sudo sed -i 's/^Environment="OLLAMA_KEEP_ALIVE=.*/Environment="OLLAMA_KEEP_ALIVE=2h"/' /etc/systemd/system/ollama.service.d/override.conf`, `sudo systemctl daemon-reload && sudo systemctl restart ollama` |
+
+Worker image birinchi qurilishda Docling modellarini ham yuklaydi (noutbukda butun qurilish 551 s); internet sekin bo‘lsa,
+image’larni namoyishdan bir necha kun oldin quring.

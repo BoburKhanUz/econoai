@@ -1,0 +1,26 @@
+$ python3 scripts/bench_llm.py --runs 3 --out docs/audit/logs/2026-12-23-rtx3060-bench.json
+Ollama 0.40.22 · model gemma4:e4b · num_ctx 8192 · think off
+Sovuq start: model yuklash 5.74 s, birinchi javob 6.45 s
+Xotira: 0.42 GB, shundan GPU da 0.42 GB (100%) — to‘liq GPU da
+nvidia-smi: NVIDIA GeForce RTX 3060 Laptop GPU, band 4696/6144 MB (model yuklangan holatda), drayver 550.163.01
+  qisqa: generatsiya 78.9 tok/s, prompt 1309.22 tok/s, 89 token javob 1.16 s (mediana, 3/3 urinish)
+  sharh: generatsiya 95.18 tok/s, prompt 3307.08 tok/s, 200 token javob 2.19 s (mediana, 3/3 urinish)
+  bolim: generatsiya 86.87 tok/s, prompt 2460.3 tok/s, 700 token javob 8.12 s (mediana, 3/3 urinish)
+Baho: eng sekin generatsiya 78.9 tok/s — tez — namoyish uchun yetarli
+
+$ ollama ps
+NAME          ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               
+gemma4:e4b    dc35e8d9c606    418 MB    100% GPU     8192       llamacpp    29 minutes from now    
+
+$ nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
+memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+4706 MiB, 6144 MiB, 89 %
+
+$ nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv   # a few seconds later, idle
+memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+4706 MiB, 6144 MiB, 0 %
+
+# after OLLAMA_KEEP_ALIVE=2h in the service override (see README):
+$ ollama run gemma4:e4b "salom" >/dev/null && ollama ps
+NAME          ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL            
+gemma4:e4b    dc35e8d9c606    443 MB    100% GPU     32768      llamacpp    2 hours from now    
