@@ -163,5 +163,7 @@ test("SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik
   await expect(page.getByTestId("siat-details")).not.toHaveAttribute("open", "");
   await page.getByTestId("siat-details").locator("summary").first().click();
   await expect(page.getByTestId("siat-details")).toHaveAttribute("open", "");
-  expect(await page.evaluate((k) => localStorage.getItem(k), SIAT_OPEN_KEY)).toBe("1");
+  // The browser fires <details> "toggle" as a separate task after `open` changes, so the remembered value is
+  // written a moment after the attribute: poll instead of reading once (CI saw "0" on a single read).
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SIAT_OPEN_KEY)).toBe("1");
 });

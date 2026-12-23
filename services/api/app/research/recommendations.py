@@ -26,6 +26,7 @@ from app.analysis.claims import check_claims
 from app.analysis.numbers import check_numbers
 from app.analysis.types import AnalysisResult, result_numbers
 from app.chat.sse import sse_event
+from app.datasets.column_labels import column_labels, labels_for_prompt, regression_roles, used_columns
 from app.db.models import Dataset
 from app.llm.privacy import detect_sensitive
 from app.llm.runtime import LLMRuntime
@@ -138,6 +139,10 @@ def messages(p: Prepared) -> list[Message]:
         f"[R] — hisoblangan natija ({label}, «{p.dataset.title}»):\n"
         + result_for_prompt(p.tool, p.params, p.result)
     )
+    labels = column_labels(p.dataset)
+    for block in (labels_for_prompt(labels, used_columns(p.params)), regression_roles(p.params, labels)):
+        if block:
+            parts.append(block)
     if p.sources:
         parts.append("Manbalar:\n\n" + "\n\n".join(review.source_line(s) for s in p.sources))
     else:

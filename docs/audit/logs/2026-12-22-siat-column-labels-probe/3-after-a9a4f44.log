@@ -1,0 +1,7 @@
+{"label": "after-a9a4f44", "question": "inv->grp", "i": 1, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": true, "error": null, "reason": null}
+{"label": "after-a9a4f44", "question": "inv->grp", "i": 2, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": true, "error": null, "reason": null}
+{"label": "after-a9a4f44", "question": "inv->grp", "i": 3, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": true, "error": null, "reason": null}
+{"label": "after-a9a4f44", "question": "grp->inv", "i": 1, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": false, "error": null, "reason": null}
+{"label": "after-a9a4f44", "question": "grp->inv", "i": 2, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": false, "error": null, "reason": null}
+{"label": "after-a9a4f44", "question": "grp->inv", "i": 3, "tool": "panel", "y": "siat_1299", "x": "siat_1326", "correct": false, "error": null, "reason": null}
+SUMMARY after-a9a4f44: 3/6 plans with the intended y/x
