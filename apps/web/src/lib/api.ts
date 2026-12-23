@@ -302,6 +302,10 @@ export interface AnalysisRun {
     model: string | null;
     locality: "local" | "cloud" | null;
     check: NumberCheck;
+    /** N-3: absent in interpretations stored before the automatic rewrite */
+    rewrites?: number;
+    rewrite_kept?: boolean | null;
+    rewrite_error?: string | null;
   } | null;
   has_chart: boolean;
   created_at: string;

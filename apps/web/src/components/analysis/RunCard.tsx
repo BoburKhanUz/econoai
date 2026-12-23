@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ClaimWarnings } from "@/components/ClaimWarnings";
+import { RewriteNote } from "@/components/research/RewriteNote";
 import { AiMark, Caret, CheckChip, ComputedLabel, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
@@ -22,6 +23,15 @@ export interface LiveInterpretation {
   locality: "local" | "cloud" | null;
   error: string | null;
   streaming: boolean;
+  /** N-3: the draft failed the check and is being rewritten once */
+  rewriting: boolean;
+  rewrite: RewriteState | null;
+}
+
+export interface RewriteState {
+  rewrites: number;
+  rewrite_kept: boolean | null;
+  rewrite_error: string | null;
 }
 
 export function formatValue(v: unknown): string {
@@ -185,6 +195,11 @@ export function RunCard({
   const check = live ? live.check : (meta?.check ?? null);
   const provider = live ? live.provider : meta && meta.provider ? `${meta.provider} · ${meta.model}` : null;
   const locality = live ? live.locality : (meta?.locality ?? null);
+  const rewrite: RewriteState | null = live
+    ? live.rewrite
+    : meta?.rewrites
+      ? { rewrites: meta.rewrites, rewrite_kept: meta.rewrite_kept ?? null, rewrite_error: meta.rewrite_error ?? null }
+      : null;
   const summary = r ? Object.entries(r.summary).filter(([, v]) => v !== null && v !== undefined) : [];
   const meanings = usedColumns(run.params).filter((c) => labels[c]);
 
@@ -268,7 +283,7 @@ export function RunCard({
           </header>
           <div className="msg-body">
             {text && <Highlighted text={text} unverified={check?.unverified ?? []} />}
-            {live?.streaming && (text ? <Caret /> : <StreamingDots label={t.working} />)}
+            {live?.streaming && (text ? <Caret /> : <StreamingDots label={live.rewriting ? uz.research.rewriting : t.working} />)}
           </div>
           {live?.error && (
             <p className="error" role="alert">
@@ -281,6 +296,7 @@ export function RunCard({
             </CheckChip>
           )}
           <ClaimWarnings claims={check?.claims} />
+          {!live?.streaming && <RewriteNote info={rewrite} />}
           {check && check.unverified.length === 0 && check.checked > 0 && (
             <CheckChip kind="ok" testId="verified">
               {t.verified(check.checked)}
