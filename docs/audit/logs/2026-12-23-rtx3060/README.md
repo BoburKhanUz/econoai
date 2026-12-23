@@ -24,6 +24,7 @@ Sinovni foydalanuvchi o‘z noutbukida bajargan. Loglar uning terminal chiqishid
 | 3 | `warm_cache.py` | **cache warmed** — qidiruv ×2, Crossref, mavzular, SIAT katalogi (3277), SIAT 1299 va 1326 | `3-warm-cache-c8758df.log` |
 | 4 | `demo_scenarios.py --expect-llm --render --deep` | **1/1 passed, 137 s** — 66 PASS, 1 WARN, 0 FAIL; chuqur tadqiqot 80 s (3 savol, 15 manba, 1 tahrir raundi) | `4-demo-deep-render-c8758df.log` |
 | 5 | Wi‑Fi o‘chiq (`curl` → `OFFLINE`), `demo_scenarios.py --expect-llm` | **1/1 passed, 50 s** — 55 PASS, 0 WARN, 0 FAIL | `5-demo-offline-c8758df.log` |
+| 6 | `31b79e6` da (PR #62, #63 dan keyin, stek qayta qurilgan): `demo_scenarios.py --repeat 3 --expect-llm --render --deep` | **3/3 passed** (142 s, 127 s, 158 s) — 198 PASS, 2 WARN, 0 FAIL | `6-demo-x3-31b79e6.log` |
 
 Solishtirish uchun (GPU siz ishlab chiqish konteyneri, xuddi shu model): `--deep` bilan demo
 2283–4695 s (`../2026-12-23-deep-citation-only-lines/2-demo-deep-fde5572.log`,
@@ -51,6 +52,17 @@ Solishtirish uchun (GPU siz ishlab chiqish konteyneri, xuddi shu model): `--deep
 5. Hujjat savoliga javobda model LaTeX yozgan (`$M \cdot V = P \cdot Y$`). Skript xom oqimni chiqaradi; web
    LaTeX ni tozalaydi (R-6).
 
+6. **`--repeat 3` dagi 2 ta WARN — ikkalasi ham to‘g‘ri topilgan (soxta signal emas):**
+   - 1-takror, AI sharhi: «Mehnat ulushi … koeffitsienti 0.034 bo‘lib, bu ham ijobiy ta'sirni ko‘rsatadi» —
+     hisoblangan p = 0.4204, ehtiyot so‘zisiz ta’sir da’vosi. Bu model xatosi; tahlil sharhida avtomatik qayta
+     yozish yo‘q, shuning uchun foydalanuvchiga ogohlantirish bilan ko‘rsatiladi.
+   - 1-takror, chuqur tadqiqot «Xulosa»: oxirgi paragrafda iqtibos yo‘q, 2 tahrir raundidan keyin ham —
+     bo‘lim «tekshiruvdan o‘tmagan» deb belgilangan.
+   - 2- va 3-takrorda bittadan sub-savol uchun annotatsiyali manba topilmagan va bo‘lim yozilmagan (ochiq
+     ogohlantirish bilan) — kutilgan xatti-harakat.
+   - PR #63 (inkor) tuzatishi: 3 takrordagi 13 ta tekshirilgan sharh jumlasida soxta ziddiyat yo‘q, lekin
+     4-logdagi jumla turi qayta uchramadi — tuzatish real model bilan alohida tasdiqlanmagan.
+
 ## Sozlashda uchragan muammolar (namoyish-noutbuk.md ga qo‘shildi)
 
 | Belgi | Sabab | Yechim |
@@ -72,5 +84,5 @@ Solishtirish uchun (GPU siz ishlab chiqish konteyneri, xuddi shu model): `--deep
 - Web sahifadagi «keshdan» ogohlantirishi brauzerda oflayn ko‘rilmagan; Playwright noutbukda ishga tushirilmagan.
 - `ufw` dagi `deny 11434/tcp` va sukutdagi siyosat tekshirilmagan; boshqa kompyuterdan 11434 ga ulanib
   bo‘lmasligi sinalmagan.
-- `--repeat 3` (ketma-ket uch marta) GPU da bajarilmagan — har bir buyruq bir martadan.
+- `--repeat 3` faqat 6-logda (`31b79e6`); oflayn holat bir marta.
 - P0-3 (DOCX ni MS Word da ochish) — bu sinovga kirmaydi.

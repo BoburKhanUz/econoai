@@ -376,7 +376,7 @@ U faqat 2026-12-20 dan keyin `develop` ga qo‘shilgan ishlarni va ularning dali
 
 | Band | Holat 2026-12-23 |
 |---|---|
-| P0-1 RTX 3060 noutbukda sinov | **Bajarildi (2026-12-23, keyinroq), bir martadan:** `100% GPU`, 79–95 tok/s; smoke ALL PASSED; demo `--deep --render` 137 s; Wi‑Fi o‘chiq demo 50 s. `--repeat 3` va Playwright GPU da bajarilmagan (`logs/2026-12-23-rtx3060/README.md`) |
+| P0-1 RTX 3060 noutbukda sinov | **Bajarildi (2026-12-23, keyinroq):** `100% GPU`, 79–95 tok/s; smoke ALL PASSED; demo `--deep --render` 137 s; `--repeat 3 --deep --render` 3/3 (`31b79e6`); Wi‑Fi o‘chiq demo 50 s. Playwright GPU da bajarilmagan (`logs/2026-12-23-rtx3060/README.md`) |
 | P0-2 AI vosita tanlashi | Bajarilgan (yuqorida) |
 | P0-3 DOCX ni MS Word da ochish | **Bajarilmagan.** Faqat LibreOffice (`--render`) |
 | P0-4 `develop` → `main`, reliz tegi | Rejaga ko‘ra 10–14 yanvar, foydalanuvchi ruxsati bilan |
@@ -426,6 +426,7 @@ Bu sanalardan keyin `demo_scenarios.py --deep` `d3ca22c` da qayta bajarilmagan (
 | `warm_cache.py` | cache warmed (SIAT katalogi, 1299, 1326 bilan) | `3-warm-cache-c8758df.log` |
 | `demo_scenarios.py --expect-llm --render --deep` | 1/1 o‘tdi, 137 s; 66 PASS / 0 FAIL / 1 WARN | `4-demo-deep-render-c8758df.log` |
 | Wi‑Fi o‘chiq: `demo_scenarios.py --expect-llm` | 1/1 o‘tdi, 50 s; 55 PASS / 0 FAIL / 0 WARN | `5-demo-offline-c8758df.log` |
+| `31b79e6`: `demo_scenarios.py --repeat 3 --expect-llm --render --deep` | 3/3 o‘tdi (142, 127, 158 s); 198 PASS / 0 FAIL / 2 WARN (ikkalasi to‘g‘ri topilgan: sharhda ahamiyatsiz koeffitsient «ijobiy ta’sir» deb yozilgan; chuqur tadqiqot xulosasida iqtibossiz paragraf) | `6-demo-x3-31b79e6.log` |
 
 WARN — `claims.py` ning soxta signali: «…ahamiyatli ta'sirini 5% dalilida ko‘rsatishga yetarli emas» dagi inkor
 «ahamiyatli» dan 6 so‘z keyin, tekshiruvchi esa 4 so‘zgacha qaraydi (jumla bilan qayta o‘ynatib tasdiqlangan;

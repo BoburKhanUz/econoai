@@ -157,6 +157,7 @@ Natija loglarini (`docs/audit/logs/SANA-rtx3060-*`) commit qiling: shundan keyin
 | `smoke_test.py --expect-llm` | ALL PASSED (81 PASS) |
 | `demo_scenarios.py --expect-llm --render --deep` | 1/1 o‘tdi, 137 s (chuqur tadqiqot 80 s); 1 WARN — tekshiruvchining soxta signali, model xatosi emas |
 | Wi‑Fi o‘chiq, `demo_scenarios.py --expect-llm` | 1/1 o‘tdi, 50 s, ogohlantirishsiz (kesh o‘sha kuni to‘ldirilgan) |
+| `31b79e6`: `demo_scenarios.py --repeat 3 --expect-llm --render --deep` | 3/3 o‘tdi (142, 127, 158 s); 2 WARN — model xatolari, tekshiruvchi to‘g‘ri belgilagan |
 
 `ollama ps` dagi `SIZE` (418 MB) va skriptdagi «Xotira: 0.42 GB» bu Ollama versiyasida haqiqiy VRAM ni
 ko‘rsatmaydi; band xotirani `nvidia-smi` dan o‘qing. Loglar va sinalmaganlar ro‘yxati:
