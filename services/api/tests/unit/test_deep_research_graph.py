@@ -516,3 +516,15 @@ def test_author_year_citation_of_a_given_source_is_accepted():
     assert wrong["invalid_markers"] == ["(Rahimov, 2017)"] and wrong["ok"] is False
     year = check_part("Karimov (2011) ko‘rsatadi [1].", [1], 2, ["2011"], srcs)  # right author, other year
     assert year["invalid_markers"] == ["Karimov (2011)"]
+
+
+def test_citation_only_lines_are_dropped_and_do_not_count():
+    # Real-model output (2026-12-22, run f6ee588d): a part ended with a bare "[1]…[5]" list, so source [5],
+    # which the prose never used, looked cited.
+    raw = "Investitsiya o‘sishni tezlashtiradi [1]. FDI oqib kirgan [4].\n\n[1]\n[2]\n[4]\n[5]"
+    check = check_part(raw, [1, 2, 4, 5], 5, [])
+    assert check["cited"] == [1, 4] and check["uncited_sources"] == [2, 5]
+    assert check["citation_only_lines"] == ["[1]", "[2]", "[4]", "[5]"]
+    assert clean_text(raw, "Kirish") == "Investitsiya o‘sishni tezlashtiradi [1]. FDI oqib kirgan [4]."
+    mid = "Birinchi xatboshi [1].\n\n[2]\n[3]\n\nIkkinchi xatboshi [2]."
+    assert clean_text(mid, "Kirish") == "Birinchi xatboshi [1].\n\nIkkinchi xatboshi [2]."

@@ -33,7 +33,7 @@ from app.llm.complete import Completion, complete
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
 from app.llm.types import LLMError, Message
-from app.references.review import MARKER, Source
+from app.references.review import MARKER, Source, is_citation_only
 from app.research.deep import prompts as P
 from app.research.deep.checks import check_part, context_texts, to_sources
 from app.research.streaming import read_timeout_of, timeout_message
@@ -197,7 +197,8 @@ def _is_title(line: str, heading: str) -> bool:
 
 def clean_text(text: str, heading: str = "") -> str:
     """Strip code fences, a repeated title line and stray Markdown (lone '*' or '---', escapes, *italic*),
-    anchorless footnote marks (¹ ²) and an inline label that repeats the heading ("**Xulosa:** …")."""
+    anchorless footnote marks (¹ ²), an inline label that repeats the heading ("**Xulosa:** …") and lines
+    that are only citation markers ("[1]\n[2]…", a makeshift reference list the prompt forbids: rule 6)."""
     t = _ESCAPED.sub(r"\1", text.strip())
     t = _ITALIC.sub(r"\1", t)
     t = _STAR_BULLET.sub(r"\1- ", _STAR_NUMBER.sub(r"\1", t))
@@ -205,12 +206,16 @@ def clean_text(text: str, heading: str = "") -> str:
     if heading:
         t = _LEAD_LABEL.sub(lambda m: m.group(1) if _norm(m.group(2)) == _norm(heading) else m.group(0), t)
     m = re.fullmatch(r"```[a-zA-Z]*\s*(.*?)\s*```", t, re.DOTALL)
-    lines = [ln for ln in (m.group(1) if m else t).split("\n") if not _NOISE_LINE.match(ln)]
+    lines = [
+        ln
+        for ln in (m.group(1) if m else t).split("\n")
+        if not _NOISE_LINE.match(ln) and not is_citation_only(ln)
+    ]
     while lines and not lines[0].strip():
         lines.pop(0)
     if len(lines) > 1 and _is_title(lines[0], heading):
         lines.pop(0)
-    return "\n".join(lines).strip()
+    return re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", "\n".join(lines)).strip()
 
 
 def is_truncated(c: Completion, max_tokens: int) -> bool:
