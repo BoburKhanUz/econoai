@@ -1,8 +1,8 @@
 # Namoyish senariylari (MVP, 2027-01-17)
 
 To‘rtta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
-1–4-senariylar qabul sinovidan (3 marta ketma-ket) o‘tgan — CPU da. RTX 3060 noutbukda bir martadan o‘tdi:
-`--deep --render` 137 s, Wi‑Fi o‘chiq holatda (`--deep` siz) 50 s (pastga qarang).
+1–4-senariylar qabul sinovidan (3 marta ketma-ket) o‘tgan — CPU da va RTX 3060 noutbukda (`--deep --render`,
+3/3: 142, 127, 158 s). Wi‑Fi o‘chiq holatda (`--deep` siz) bir marta o‘tdi, 50 s (pastga qarang).
 Ma’lumotlar haqiqiy: SIAT (Statistika agentligi, CC BY 4.0). O‘quv PDF lari namoyish uchun yozilgan va shunday
 belgilangan (qarang: [demo/README.md](../../demo/README.md)).
 
@@ -147,7 +147,7 @@ yoki GOST uslubida tayyor bo‘ladi.
 > (haqiqiy model bilan oqim natija yoki o‘zbekcha xato bilan tugaydi) va `07-deep-research` (navbatga qo‘yish, ro‘yxat, o‘chirish — natija kutilmaydi) haqiqiy
 > stekda o‘tadi. RTX 3060 noutbukda (2026-12-23, `c8758df`) `--expect-llm --render --deep` 1/1 marta o‘tdi —
 > 137 s, shundan chuqur tadqiqot 80 s; 1 WARN — ziddiyat tekshiruvchisining soxta signali (`docs/audit/logs/2026-12-23-rtx3060/README.md`).
-> GPU da 3 marta ketma-ket bajarilmagan.
+> `31b79e6` da GPU da 3 marta ketma-ket ham o‘tdi (142, 127, 158 s; 2 WARN — model xatolari, tekshiruvchi to‘g‘ri belgilagan).
 
 **Mavzu:** «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish». Ma’lumotlar — 2-senariydagi hududlar
 paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
@@ -224,5 +224,5 @@ dasturdan yoki OpenAlex dan, har bir da’vo manbaga yoki [R] ga bog‘langan, t
 | DOCX Word/LibreOffice da to‘g‘ri ochiladi | LibreOffice da tekshirildi (`--render`, PDF ga aylantirish). Microsoft Word da **sinalmagan** |
 | 1–3-senariylar boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
 | 4-senariy (Tadqiqot yordamchisi) | ✅ 2026-12-22: `--repeat 3 --expect-llm --deep`, `04916f1` — 3/3 o‘tdi (4695 s, 2562 s, 3756 s), ogohlantirishsiz (`docs/audit/logs/2026-12-22-regress-demo-x3-deep-04916f1.log`). Oldingi holat — 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan); o‘sha paytda 3 marta ketma-ket bajarilmagan edi. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
-| RTX 3060 noutbuk (GPU) | ✅ 2026-12-23, `c8758df`: `--expect-llm --render --deep` — 1/1 o‘tdi (137 s, 66 PASS, 1 WARN — tekshiruvchining soxta signali); Wi‑Fi o‘chiq, `--expect-llm` — 1/1 o‘tdi (50 s, ogohlantirishsiz). `--repeat 3` GPU da bajarilmagan (`docs/audit/logs/2026-12-23-rtx3060/README.md`) |
+| RTX 3060 noutbuk (GPU) | ✅ 2026-12-23, `c8758df`: `--expect-llm --render --deep` — 1/1 o‘tdi (137 s, 66 PASS, 1 WARN — tekshiruvchining soxta signali); Wi‑Fi o‘chiq, `--expect-llm` — 1/1 o‘tdi (50 s, ogohlantirishsiz). `31b79e6`: `--repeat 3 --expect-llm --render --deep` — 3/3 o‘tdi (142, 127, 158 s; 2 WARN, ikkalasi to‘g‘ri topilgan) (`docs/audit/logs/2026-12-23-rtx3060/README.md`) |
 | Kichik model (`qwen2.5:0.5b`) bilan | ❌ hujjat javoblarida [n] iqtibos bermaydi — namoyish uchun yaramaydi (faqat CI texnik sinovi uchun) |
