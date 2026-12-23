@@ -50,12 +50,14 @@ test.describe("administrator", () => {
       await expect(own.getByRole("button")).toHaveCount(0);
 
       const row = page.getByTestId(`admin-row-${member.email}`);
+      // «Faol» is also a substring of «Faolsizlantirilgan» and of the «Faollashtirish» button: read the status badge.
+      const status = row.getByRole("cell").nth(2).locator(".badge").first();
       await expect(row).toContainText(t.roles.user);
-      await expect(row).toContainText(t.active);
+      await expect(status).toHaveText(t.active);
 
       page.once("dialog", (d) => void d.accept());
       await row.getByRole("button", { name: t.deactivate }).click();
-      await expect(row).toContainText(t.inactive);
+      await expect(status).toHaveText(t.inactive);
       await expect(row.getByRole("cell").nth(3)).toHaveText("0");
       // Deactivation ends the member's session at once and blocks a new login.
       expect((await api.get("/api/auth/me")).status()).toBe(401);
@@ -64,7 +66,7 @@ test.describe("administrator", () => {
       expect((await denied.json()).detail).toBe(BACKEND.wrongPassword);
 
       await row.getByRole("button", { name: t.activate }).click();
-      await expect(row).toContainText(t.active);
+      await expect(status).toHaveText(t.active);
       expect((await api.post("/api/auth/login", { data: member })).status()).toBe(200);
 
       await row.getByRole("button", { name: t.makeAdmin }).click();
