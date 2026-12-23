@@ -6,8 +6,10 @@ The LLM never produces a number of its own (rule 10):
 2. The numbers come from `runs.execute` (statsmodels/linearmodels), stored as an AnalysisRun.
 3. The LLM explains the stored result. Every number in its text is checked against the result
    (`numbers.check_numbers`), and its sentences about test verdicts and coefficient significance are compared
-   with the result (`claims.check_claims`); unverified numbers and contradictions are reported to the user and
-   stored with the run.
+   with the result (`claims.check_claims`). If the check finds a problem, the concrete list is sent back to
+   the model once (N-3, `app.research.rewrite`: `rewrite` event, then the new text); the rewrite is kept only
+   when it has no more problems than the draft. The final text and its check are what the user sees and what
+   is stored; problems that remain are reported, never hidden.
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes every call local-only.
 Tools stay usable without any LLM (manual /api/analysis/runs).
 """
@@ -50,6 +52,7 @@ from app.llm.relay import relay
 from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, LLMError, Message
+from app.research.rewrite import problem_count, problems, rewrite_messages, strip_preamble
 
 log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
@@ -540,10 +543,46 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
             yield _error("internal", "Ichki xatolik yuz berdi.")
             return
     answer = "".join(text)
-    numbers = check_numbers(answer, result_numbers(r), context_texts(p.question, run["params"], r, ds))
-    # The number check fields stay at the top level (stored runs and clients read them there); the claim check
-    # (N-2: test verdicts, H0 wording, coefficient significance) is added under "claims".
-    check = {**numbers.as_dict(), "claims": check_claims(answer, r).as_dict()}
+    contexts = context_texts(p.question, run["params"], r, ds)
+
+    def check_of(t: str) -> dict[str, Any]:
+        # The number check fields stay at the top level (stored runs and clients read them there); the claim
+        # check (N-2: test verdicts, H0 wording, coefficient significance) is added under "claims".
+        numbers = check_numbers(t, result_numbers(r), contexts)
+        return {**numbers.as_dict(), "claims": check_claims(t, r).as_dict()}
+
+    check = check_of(answer)
+    rw: dict[str, Any] = {"rewrites": 0, "rewrite_kept": None, "rewrite_error": None, "first_check": None}
+    if _problems_of(check):
+        found = problems(_as_review_check(check), 0)
+        rw.update(rewrites=1, first_check=check)
+        yield sse_event("rewrite", {"problems": found})
+        again: list[str] = []
+        failed: str | None = None
+        async for item in _relay(plan, rewrite_messages(messages, answer, found), runtime):
+            if isinstance(item, str):
+                yield item
+            elif isinstance(item, ChatChunk):
+                if item.text:
+                    again.append(item.text)
+                    yield sse_event("delta", {"text": item.text})
+            elif isinstance(item, NoProviderAvailable | LLMError | BaseException):
+                # The rewrite failed: the draft stays (sent again in `done`); no error event for the client.
+                failed = (
+                    f"{item.provider}: {chat_prompts.ERROR_KIND_UZ.get(item.kind, item.kind)}"
+                    if isinstance(item, LLMError)
+                    else "til modeli javob bermadi"
+                )
+                if not isinstance(item, NoProviderAvailable | LLMError):
+                    log.exception("analysis.assistant: unexpected rewrite error", exc_info=item)
+                break
+        new_text = strip_preamble("".join(again)) if failed is None else ""
+        new_check = check_of(new_text) if new_text.strip() else None
+        if new_check is not None and _problems_of(new_check) <= _problems_of(check):
+            answer, check = new_text, new_check
+            rw["rewrite_kept"] = True
+        else:
+            rw.update(rewrite_kept=False, rewrite_error=failed)
     meta = {
         "provider": provider.name if provider else None,
         "model": provider.model if provider else None,
@@ -551,10 +590,23 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
         "route_reason": plan.reason,
         "local_only": plan.local_only,
         "check": check,
+        **rw,
         "latency_ms": int((time.monotonic() - started) * 1000),
     }
     await _with_db(_save_interpretation, run["id"], answer, meta)
-    yield sse_event("done", {"run_id": run["id"], "check": check, "latency_ms": meta["latency_ms"]})
+    yield sse_event(
+        "done",
+        {"run_id": run["id"], "text": answer, "check": check, **rw, "latency_ms": meta["latency_ms"]},
+    )
+
+
+def _as_review_check(check: dict[str, Any]) -> dict[str, Any]:
+    """The interpretation check in the shape `app.research.rewrite` reads (numbers under "numbers")."""
+    return {"numbers": {"unverified": check.get("unverified") or []}, "claims": check.get("claims")}
+
+
+def _problems_of(check: dict[str, Any]) -> int:
+    return problem_count(_as_review_check(check))
 
 
 async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
