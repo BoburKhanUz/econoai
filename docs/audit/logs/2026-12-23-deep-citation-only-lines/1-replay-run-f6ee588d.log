@@ -1,0 +1,24 @@
+== Kirish
+   stored check: cited=[1, 3] uncited=[2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+   new check:    cited=[1, 3] uncited=[2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] citation_only_lines=[] ok=True
+   clean_text removed 0 line(s); bare lines left: 0
+== Kapitalga investitsiyalarning umumiy iqtisodiy o'sish dinami
+   stored check: cited=[1, 2, 3, 4, 5] uncited=[]
+   new check:    cited=[1, 2, 3, 4] uncited=[5] citation_only_lines=['[1]', '[2]', '[3]', '[4]', '[5]'] ok=True
+   clean_text removed 6 line(s); bare lines left: 0
+== Tadbirkorlik harakati va sektorlararo investitsiyalar iqtiso
+   stored check: cited=[6, 7, 8, 9, 10] uncited=[]
+   new check:    cited=[6, 7, 8, 9, 10] uncited=[] citation_only_lines=[] ok=True
+   clean_text removed 0 line(s); bare lines left: 0
+== Hukumat siyosati va infratuzilma investitsiyalari o'sish tez
+   stored check: cited=[11, 12, 13, 14, 15] uncited=[]
+   new check:    cited=[11, 12, 13, 14, 15] uncited=[] citation_only_lines=[] ok=True
+   clean_text removed 0 line(s); bare lines left: 0
+== Regionlarga yo'naltirilgan investitsiyalar o'zbekistonning h
+   stored check: cited=[16, 17, 18, 19, 20] uncited=[]
+   new check:    cited=[16, 17, 18, 19, 20] uncited=[] citation_only_lines=[] ok=True
+   clean_text removed 0 line(s); bare lines left: 0
+== Xulosa
+   stored check: cited=[1, 2, 4, 6, 7, 8, 9, 12, 14, 15, 16, 17, 18, 19] uncited=[3, 5, 10, 11, 13, 20]
+   new check:    cited=[1, 2, 4, 6, 7, 8, 9, 12, 14, 15, 16, 17, 18, 19] uncited=[3, 5, 10, 11, 13, 20] citation_only_lines=[] ok=True
+   clean_text removed 0 line(s); bare lines left: 0

@@ -181,8 +181,11 @@ def check(text: str, p: Prepared) -> dict[str, Any]:
         nums = review.expand_marker(m.group(1))
         if any(not 1 <= k <= n for k in nums):
             invalid.append(m.group(0))
-        cited.update(k for k in nums if 1 <= k <= n)
-    uses_result = bool(RESULT_MARKER.search(text))
+    # A line of bare markers ("[1]", "[R]") cites nothing: only markers inside prose count (rule 11).
+    prose = review.without_citation_only_lines(text, RESULT_MARKER)
+    for m in review.MARKER.finditer(prose):
+        cited.update(k for k in review.expand_marker(m.group(1)) if 1 <= k <= n)
+    uses_result = bool(RESULT_MARKER.search(prose))
     uncited = [
         u[:80] + ("…" if len(u) > 80 else "")
         for u in units(text)
@@ -207,6 +210,7 @@ def check(text: str, p: Prepared) -> dict[str, Any]:
         "uncited_sources": [k for k in range(1, n + 1) if k not in cited],
         "invalid_markers": list(dict.fromkeys(invalid)),
         "paragraphs_without_citation": uncited,
+        "citation_only_lines": review.citation_only_lines(text, RESULT_MARKER),
         "numbers": numbers.as_dict(),
         "claims": claims.as_dict(),
         "no_citations": not cited and not uses_result,

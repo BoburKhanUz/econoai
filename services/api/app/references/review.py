@@ -218,11 +218,37 @@ def author_year_citations(text: str, sources: list["Source"]) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+_LETTER = re.compile(r"[^\W\d_]")
+
+
+def is_citation_only(line: str, extra: re.Pattern[str] | None = None) -> bool:
+    """A line that is nothing but citation markers ("[1]", "[2, 3].", "- [4]"): it cites no statement.
+
+    Models sometimes end a part with such lines as a makeshift reference list; counting them as citations
+    would make a source the prose never used look cited (rule 11)."""
+    stripped = MARKER.sub(" ", line)
+    if extra is not None:
+        stripped = extra.sub(" ", stripped)
+    return stripped != line and not _LETTER.search(stripped)
+
+
+def citation_only_lines(text: str, extra: re.Pattern[str] | None = None) -> list[str]:
+    return [ln.strip() for ln in text.split("\n") if is_citation_only(ln, extra)]
+
+
+def without_citation_only_lines(text: str, extra: re.Pattern[str] | None = None) -> str:
+    """The text whose markers count as citations: lines that are only markers are left out."""
+    return "\n".join(ln for ln in text.split("\n") if not is_citation_only(ln, extra))
+
+
 def check_review(
     text: str, n_sources: int, contexts: list[str], sources: list["Source"] | None = None
 ) -> dict[str, Any]:
     """Citation/number check. With `sources`, author-year citations that match none of them ("(Smith, 2019)"
-    for a work that is not in the list) are reported as invalid markers too."""
+    for a work that is not in the list) are reported as invalid markers too.
+
+    Every marker must point to a given source, but only markers inside prose count as citing it: a line that
+    is nothing but markers is reported in `citation_only_lines` and cites nothing."""
     cited: set[int] = set()
     invalid: list[str] = []
     for m in MARKER.finditer(text):
@@ -230,7 +256,8 @@ def check_review(
         bad = [n for n in nums if not 1 <= n <= n_sources]
         if bad:
             invalid.append(m.group(0))
-        cited.update(n for n in nums if 1 <= n <= n_sources)
+    for m in MARKER.finditer(without_citation_only_lines(text)):
+        cited.update(n for n in expand_marker(m.group(1)) if 1 <= n <= n_sources)
     if sources is not None:
         invalid += author_year_citations(text, sources)
     uncited_paragraphs = [
@@ -243,6 +270,7 @@ def check_review(
         "uncited_sources": [n for n in range(1, n_sources + 1) if n not in cited],
         "invalid_markers": list(dict.fromkeys(invalid)),
         "paragraphs_without_citation": uncited_paragraphs,
+        "citation_only_lines": citation_only_lines(text),
         "numbers": numbers.as_dict(),
         # A review that cites none of its sources cannot be traced back to them, however short it is.
         "no_citations": not cited,
