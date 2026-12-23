@@ -1,0 +1,18 @@
+$ ollama --version
+ollama version is 0.40.22
+$ python3 scripts/bench_llm.py
+Ollama 0.40.22 · model gemma4:e4b · num_ctx 8192 · think off
+Sovuq start: model yuklash 6.45 s, birinchi javob 7.05 s
+Xotira: 0.42 GB, shundan GPU da 0.42 GB (100%) — to‘liq GPU da
+nvidia-smi: NVIDIA GeForce RTX 3060 Laptop GPU, band 4696/6144 MB (model yuklangan holatda), drayver 550.163.01
+  qisqa: generatsiya 73.62 tok/s, prompt 1049.78 tok/s, 95 token javob 1.35 s (mediana, 3/3 urinish)
+  sharh: generatsiya 96.1 tok/s, prompt 3306.99 tok/s, 203 token javob 2.05 s (mediana, 3/3 urinish)
+  bolim: generatsiya 86.31 tok/s, prompt 2527.49 tok/s, 700 token javob 8.17 s (mediana, 3/3 urinish)
+Baho: eng sekin generatsiya 73.62 tok/s — tez — namoyish uchun yetarli
+
+# Quyidagisi xulosa, terminal chiqishi emas (foydalanuvchi oldinroq yuborgan natijalardan):
+# - ollama ps: gemma4:e4b, 100% GPU, context 8192
+# - nvidia-smi: 4702/6144 MiB, GPU dan faqat Ollama (llama-server) foydalangan
+# - AC adapter: online = 1 (zaryadkada)
+# - journalctl -u ollama: run davomida model bir marta yuklangan (17:28), 43/43 qatlam GPU da;
+#   speculative decoding uchun qo'shimcha draft model ham 5/5 qatlam GPU da; qayta yuklash yo'q
