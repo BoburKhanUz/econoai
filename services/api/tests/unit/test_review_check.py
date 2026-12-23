@@ -6,9 +6,11 @@ from app.references.review import (
     Source,
     author_year_citations,
     check_review,
+    citation_only_lines,
     citation_units,
     context_texts,
     expand_marker,
+    is_citation_only,
 )
 from app.references.styles import apa_in_text
 from app.reports.service import _ref_key, convert_markers
@@ -155,3 +157,36 @@ def test_check_review_reports_invented_author_year_citation_as_invalid():
     assert c["ok"] is False
     # Without the sources (old callers) the author-year check is skipped.
     assert check_review(text, 2, context_texts(p))["invalid_markers"] == []
+
+
+LONG = "Pul o‘tkazmalari iste’mol barqarorligini oshiradi va bu ta’sir ko‘plab mamlakatlarda kuzatilgan"
+
+
+def test_citation_only_lines_cite_nothing():
+    # Real-model output (deep research, 2026-12-22): a part ended with "[1]\n[2]\n…" as a makeshift reference
+    # list, which made a source the prose never used look cited.
+    text = f"{LONG} [1].\n\n[1]\n[2]\n[3]"
+    c = check_review(text, 3, [LONG])
+    assert c["cited"] == [1]
+    assert c["uncited_sources"] == [2, 3]
+    assert c["citation_only_lines"] == ["[1]", "[2]", "[3]"]
+    assert c["ok"]  # the prose itself is cited; the bare lines are reported, not a failure
+
+
+def test_markers_on_bare_lines_still_must_be_valid():
+    c = check_review(f"{LONG} [1].\n[7]", 3, [LONG])
+    assert c["invalid_markers"] == ["[7]"]
+    assert not c["ok"]
+
+
+def test_only_bare_marker_lines_is_no_citation():
+    c = check_review("[1]\n[2, 3].", 3, [])
+    assert c["cited"] == [] and c["no_citations"] and not c["ok"]
+
+
+def test_is_citation_only():
+    for line in ["[1]", "  [2, 3].", "- [4]", "1. [5]", "[1][2]", "[3–5];"]:
+        assert is_citation_only(line), line
+    for line in ["", "2019", "Matn [1].", "[1] Smith", "Manbalar:", "---"]:
+        assert not is_citation_only(line), line
+    assert citation_only_lines("Matn [1].\n[2]") == ["[2]"]

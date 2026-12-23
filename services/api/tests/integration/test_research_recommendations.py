@@ -167,3 +167,22 @@ def test_recommendation_contradicting_coefficient_significance_is_rewritten(env)
     assert done["first_check"]["claims"]["contradictions"][0]["subject"] == "x"
     assert done["check"]["ok"] is True and done["check"]["claims"]["contradictions"] == []
     assert done["text"] == fixed and done["rewrite_kept"] is True
+
+
+def test_bare_marker_lines_do_not_count_as_citations(env):  # noqa: F811
+    c0 = client()
+    ds = dataset(c0)
+    run = ols_run(c0, ds)
+    text = (
+        "## Tavsiyalar\n1. x ni oshirishga qaratilgan choralarni kuchaytirish tavsiya etiladi, "
+        "chunki bog‘liqlik ijobiy [R].\n"
+        "2. Pul o‘tkazmalari 87 ta mamlakatda iste’mol beqarorligini kamaytirgani sababli "
+        "ularni rag‘batlantirish [1].\n\n[1]\n[2]\n[R]"
+    )
+    c = client(FakeProvider("ollama", "local", text=text))
+    ids = save(c)
+    status, events = recommend(c, run_id=run["id"], work_ids=ids, question="x ni qanday oshirish mumkin?")
+    assert status == 200, events
+    check = events[-1][1]["check"]
+    assert check["cited"] == [1] and check["uncited_sources"] == [2], check
+    assert check["citation_only_lines"] == ["[1]", "[2]", "[R]"]
