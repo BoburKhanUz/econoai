@@ -35,13 +35,17 @@ H0_WINDOW = 90
 INVERTED = "H0 teskari ifodalangan (muqobil gipoteza H0 deb yozilgan)"
 
 _INSIGNIFICANT = re.compile(
-    r"ahamiyatsiz|ahamiyatli\s+emas|ahamiyatga\s+ega\s+emas|ahamiyatli\s+bo'lmagan|tasdiqlanmadi"
+    r"ahamiyatsiz|ahamiyatli\s+emas|ahamiyatga\s+ega\s+emas|ahamiyatli\s+bo'lmagan|tasdiqlanma(?:di|gan)"
     r"|ishonchli\s+emas|p\s*(?:≥|>=|>)\s*0[.,]05"
 )
-# «muhim/katta ahamiyatga ega» means "is important", not statistical significance (seen in the final run).
+# «muhim/katta ahamiyatga ega» means "is important", not statistical significance (seen in the final run);
+# so does «nazariy va amaliy ahamiyatga ega» (RTX 3060 run at 08b7da5, recommendations: «… 5% darajada
+# ahamiyati tasdiqlanmagan (p = 0.0738517), shuning uchun … chora-tadbirlari nazariy va amaliy ahamiyatga ega
+# bo'lishi kerak»).
+_NOT_STATISTICAL = r"(?<!muhim )(?<!katta )(?<!amaliy )(?<!nazariy )"
 _SIGNIFICANT = re.compile(
-    r"(?<![a-z'])(?<!muhim )(?<!katta )ahamiyatli(?!\s+(?:emas|bo'lmagan))"
-    r"|(?<!muhim )(?<!katta )ahamiyatga\s+ega(?!\s+emas)"
+    r"(?<![a-z'])" + _NOT_STATISTICAL + r"ahamiyatli(?!\s+(?:emas|bo'lmagan))"
+    r"|" + _NOT_STATISTICAL + r"ahamiyatga\s+ega(?!\s+emas)"
 )
 # A significance word negated by what follows it within a few words (N-2/N-5 after-run, real model):
 # «… 5% darajada ahamiyatli hisoblanmaydi», «… qat'iy ahamiyatga ega dalil keltirish qiyin»,
