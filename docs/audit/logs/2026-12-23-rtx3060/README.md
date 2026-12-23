@@ -1,0 +1,76 @@
+# P0-1: RTX 3060 noutbukda sinov (2026-12-23)
+
+Sinovni foydalanuvchi o‘z noutbukida bajargan. Loglar uning terminal chiqishidan aynan ko‘chirilgan
+(faqat shell prompti olib tashlangan, buyruq `$` bilan ko‘rsatilgan). Benchmark JSON fayli
+(`--out ...bench.json`) noutbukda qolgan va bu yerga qo‘shilmagan.
+
+## Muhit
+
+| | |
+|---|---|
+| Kod | `develop` = `c8758df` (PR #61 merge). Toza `git clone -b develop`; `warm_cache` dagi SIAT qatorlari PR #61 kodini tasdiqlaydi, o‘shandan beri `develop` o‘zgarmagan |
+| GPU | NVIDIA GeForce RTX 3060 Laptop GPU, 6144 MiB, drayver 550.163.01 (CUDA 12.4) |
+| OS | Linux, Docker Engine (compose classic builder) |
+| Ollama | 0.40.22, hostda tizim xizmati (konteynersiz) |
+| Model | `gemma4:e4b`, `num_ctx` 8192, `think off` |
+| Portlar | noutbukda 8000 va 3000 band edi: `.env` da `API_PORT=8010`, `WEB_PORT=3010`; skriptlar `--base http://localhost:3010` bilan |
+
+## Natijalar
+
+| # | Buyruq | Natija | Log |
+|---|---|---|---|
+| 1 | `smoke_test.py --expect-llm` | **ALL PASSED** — 81 PASS, 0 FAIL | `1-smoke-c8758df.log` |
+| 2 | `bench_llm.py --runs 3` + `ollama ps` + `nvidia-smi` | **100% GPU**; generatsiya 78.9 / 95.2 / 86.9 tok/s (qisqa / sharh / bo‘lim, 3/3 urinish medianasi); sovuq start 5.74 s yuklash, 6.45 s birinchi javob; band VRAM 4706/6144 MiB, generatsiya paytida GPU 89% | `2-bench-c8758df.log` |
+| 3 | `warm_cache.py` | **cache warmed** — qidiruv ×2, Crossref, mavzular, SIAT katalogi (3277), SIAT 1299 va 1326 | `3-warm-cache-c8758df.log` |
+| 4 | `demo_scenarios.py --expect-llm --render --deep` | **1/1 passed, 137 s** — 66 PASS, 1 WARN, 0 FAIL; chuqur tadqiqot 80 s (3 savol, 15 manba, 1 tahrir raundi) | `4-demo-deep-render-c8758df.log` |
+| 5 | Wi‑Fi o‘chiq (`curl` → `OFFLINE`), `demo_scenarios.py --expect-llm` | **1/1 passed, 50 s** — 55 PASS, 0 WARN, 0 FAIL | `5-demo-offline-c8758df.log` |
+
+Solishtirish uchun (GPU siz ishlab chiqish konteyneri, xuddi shu model): `--deep` bilan demo
+2283–4695 s (`../2026-12-23-deep-citation-only-lines/2-demo-deep-fde5572.log`,
+`../2026-12-22-regress-demo-x3-deep-04916f1.log`), benchmark 2.2–3.7 tok/s (`../2026-12-20-bench-cpu-no-gpu.log`).
+
+## Topilganlar
+
+1. **WARN (4-log) — tekshiruvchining soxta signali, model xatosi emas.** Model: «…Mehnat ulushining YHMga
+   aniq ahamiyatli ta'sirini 5% dalilida ko‘rsatishga yetarli emas» — bu to‘g‘ri (p = 0.42, ahamiyatsiz).
+   `app/analysis/claims.py` dagi `_NEGATED_AFTER` inkorni «ahamiyatli» dan keyin ko‘pi bilan 4 so‘z ichida
+   qidiradi; bu jumlada «emas» 6-so‘z, «5%» tokeni ham qidiruvni to‘xtatadi. Jumla bilan qayta o‘ynatildi:
+   `negated=False`. Alohida PR da tuzatiladi. 5-logda model boshqacha yozgan, WARN yo‘q.
+2. **`ollama ps` va skriptdagi model hajmi (418–443 MB, «0.42 GB») haqiqiy VRAM emas.** Model diskda 6.6 GB;
+   `nvidia-smi` 4706 MiB band ko‘rsatadi (unga ekran va boshqa dasturlar ham kiradi). GPU ulushi (`100% GPU`)
+   va tezlik bunga bog‘liq emas.
+3. **Noutbukdagi Ollama xizmatida avvaldan `override.conf` bor edi** (`OLLAMA_KEEP_ALIVE=30m`,
+   `OLLAMA_CONTEXT_LENGTH=32768`). `KEEP_ALIVE` 2h ga o‘zgartirildi (`ollama ps` → «2 hours from now»).
+   `CONTEXT_LENGTH` EconoAI ga ta’sir qilmaydi: ilova har so‘rovda `num_ctx` (8192) yuboradi
+   (`app/llm/ollama.py`; bench va `ollama ps` da 8192). `ollama run` esa modelni 32768 kontekst bilan
+   yuklaydi — shuning uchun modelni `ollama run` bilan emas, `warm_cache.py` / `bench_llm.py --warm` bilan
+   isitish kerak (aks holda keyingi EconoAI so‘rovi modelni qayta yuklashi mumkin; bu **sinalmagan**).
+4. **Oflayn rejimda tavsiyalarning birinchi varianti tekshiruvdan o‘tmagan** (`contradictions=1`), avtomatik
+   bitta qayta yozish (N-3) bilan tuzalgan. Birinchi variant matni logda yo‘q — sababi (model yoki 1-banddagi
+   tekshiruvchi xatosi) aniqlanmagan.
+5. Hujjat savoliga javobda model LaTeX yozgan (`$M \cdot V = P \cdot Y$`). Skript xom oqimni chiqaradi; web
+   LaTeX ni tozalaydi (R-6).
+
+## Sozlashda uchragan muammolar (namoyish-noutbuk.md ga qo‘shildi)
+
+| Belgi | Sabab | Yechim |
+|---|---|---|
+| `POSTGRES_PASSWORD is missing a value`, bench: «Model nomi yo‘q» | `.env` to‘ldirilmagan | `POSTGRES_PASSWORD` (`openssl rand -hex 16`) va `LLM_OLLAMA_MODEL` |
+| `Bind for 0.0.0.0:8000 failed: port is already allocated`; web konteyneri yo‘q | noutbukda boshqa servislar 8000 va 3000 da | `API_PORT`, `WEB_PORT` ni `.env` da o‘zgartirish, skriptlarga `--base` |
+| smoke: `ollama=unreachable` (`ConnectTimeout`) | `ufw` faol, Docker tarmog‘idan 11434 yopiq | `ufw allow from 172.16.0.0/12 to any port 11434 proto tcp` |
+| `ollama pull`: `Error: EOF` darhol, manifestda | avvalgi yuklash paytida disk to‘lgan (`no space left on device`), chala fayllarning holat qismlari 0 bayt | joy bo‘shatish; `systemctl stop ollama`, shu blobning `-partial*` fayllarini o‘chirish, qayta `pull` |
+| `pull` uzilib qoladi (DNS, `i/o timeout`, `connection reset`) | beqaror internet | `until ollama pull gemma4:e4b; do sleep 20; done` |
+| `UNTIL 29 minutes from now` | xizmatdagi eski `OLLAMA_KEEP_ALIVE=30m` | `override.conf` dagi qatorni 2h ga, `daemon-reload`, `restart` |
+
+## Sinalmaganlar
+
+- **Oflayn — faqat yangi kesh bilan.** Kesh shu kuni (24 soatlik muddat ichida) to‘ldirilgan, shuning uchun
+  manbalar tarmoqqa murojaat qilmasdan keshdan berilgan (`sources` da `ok`). Kesh muddati o‘tgan + tarmoq
+  yo‘q holati (stale) noutbukda emas, faqat bulut stekida sinalgan (`../2026-12-23-siat-offline/README.md`).
+  Oflayn `--deep` va `--render` bajarilmagan. Model qidiruv matnini keshdagidan boshqacha tuzsa, oflayn
+  qidiruv javob bermaydi — bu holat sinalmagan.
+- Web sahifadagi «keshdan» ogohlantirishi brauzerda oflayn ko‘rilmagan; Playwright noutbukda ishga tushirilmagan.
+- `ufw` dagi `deny 11434/tcp` va sukutdagi siyosat tekshirilmagan; boshqa kompyuterdan 11434 ga ulanib
+  bo‘lmasligi sinalmagan.
+- `--repeat 3` (ketma-ket uch marta) GPU da bajarilmagan — har bir buyruq bir martadan.
+- P0-3 (DOCX ni MS Word da ochish) — bu sinovga kirmaydi.

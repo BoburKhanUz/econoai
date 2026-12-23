@@ -25,7 +25,7 @@ professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanv
 > - **chuqur tadqiqot** (LangGraph, fon vazifasi, ADR-016): savol → kichik savollar → ilmiy qidiruv → bo‘limlar →
 >   tekshiruv va ≤2 marta qayta yozish → DOCX bo‘limi. Server qismi lokal `gemma4:e4b` (CPU) bilan 2 marta boshidan
 >   oxirigacha ishlagan (26–46 daqiqa); «Chuqur tadqiqot» web tabi faqat mock bilan sinalgan.
-> **Model `.env` da beriladi.** Spike 5 (CPU) taklifi: `LLM_OLLAMA_MODEL=gemma4:e4b`, embedding `bge-m3` (ADR-010). RTX 3060 dagi tezlik hali tekshirilmagan.
+> **Model `.env` da beriladi.** Spike 5 (CPU) taklifi: `LLM_OLLAMA_MODEL=gemma4:e4b`, embedding `bge-m3` (ADR-010). RTX 3060 Laptop da: `100% GPU`, 79–95 tok/s (2026-12-23, `docs/user-guide/namoyish-noutbuk.md`).
 
 ## Tez boshlash (lokal, Docker)
 Kerak: Docker + Docker Compose.

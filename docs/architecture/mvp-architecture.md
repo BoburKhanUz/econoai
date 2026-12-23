@@ -6,12 +6,14 @@
 > Bu hujjat MVP (2027-01-17 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
 >
 > **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
-> RTX 3060 dagi tezlik va bulutli API bilan solishtirish **hali o‘lchanmagan**.
+> RTX 3060 noutbukda 2026-12-23 da o‘lchandi: `100% GPU`, 79–95 tok/s (`docs/user-guide/namoyish-noutbuk.md`).
+> Bulutli API bilan solishtirish **hali o‘lchanmagan**.
 
 ## 0. Joriy holat (6-bosqich yakunlangan, `develop`, 2026-12-20)
 
 Sinov natijalari: `docs/audit/2026-12-20-stage6-acceptance.md` (loglar `docs/audit/logs/`). Hamma haqiqiy model
-sinovlari **faqat CPU** da (`gemma4:e4b`); RTX 3060 noutbukda hali sinalmagan.
+sinovlari CPU da (`gemma4:e4b`); 2026-12-23 da RTX 3060 noutbukda smoke, benchmark va namoyish ssenariylari
+(`--deep --render`, oflayn) bir martadan o‘tdi (`docs/audit/logs/2026-12-23-rtx3060/README.md`).
 
 | Qism | Holat |
 |---|---|
@@ -25,7 +27,7 @@ sinovlari **faqat CPU** da (`gemma4:e4b`); RTX 3060 noutbukda hali sinalmagan.
 | O‘zbekcha SSE chat, tarix PostgreSQL da, web UI | ✅ amalga oshirilgan |
 | Compose profili `ollama` (CPU) | ✅ amalga oshirilgan (CI da kichik model bilan) |
 | Compose profillari `search`, `server` (Caddy) | ⏳ rejalashtirilgan, hali yo‘q |
-| Model tanlovi | 🟡 Spike 5 (CPU): taklif `gemma4:e4b` + `bge-m3` (ADR-010); GPU tekshiruvi kutilmoqda (`scripts/bench_llm.py` tayyor, noutbukda bajarilmagan); model `.env` da beriladi |
+| Model tanlovi | 🟡 Spike 5 (CPU): taklif `gemma4:e4b` + `bge-m3` (ADR-010); RTX 3060 da `100% GPU`, 79–95 tok/s (2026-12-23); ekspert ball tasdig‘i kutilmoqda; model `.env` da beriladi |
 | Connectorlar: OpenAlex, Crossref, arXiv (kalitsiz), Postgres kesh, DOI bo‘yicha birlashtirish (ADR-011) | ✅ amalga oshirilgan (real API testlari: `pytest -m live`) |
 | Semantic Scholar | 🟡 kod bor, kalit bilan sinalmagan (kalitsiz 429) |
 | Scopus | 🟡 faqat holat (`not_configured`); qidiruv kalit va obuna tasdiqlangach |
@@ -217,7 +219,8 @@ privacy:
 
 ### 4.6 Lokal cheklov (RTX 3060, 6 GB VRAM)
 Taxminan 4–9B modellar (4-bit kvantlash). Spike 5 (30 ta o‘zbekcha savol, CPU da) natijasi: `gemma4:e4b` > `qwen3.5:9b` > `qwen3.5:4b` (ADR-010).
-`gemma4:e4b` (6.58 GB) 6 GB VRAM ga to‘liq sig‘ishi **tekshirilmagan**. Tashqi modellar bilan solishtirish — kalit olingach; keyin `tasks` xaritasi to‘ldiriladi.
+`gemma4:e4b` RTX 3060 Laptop (6 GB) da `num_ctx` 8192 bilan to‘liq GPU da ishladi: `ollama ps` → `100% GPU`,
+`nvidia-smi` → 4706/6144 MiB band (2026-12-23). Embedding modeli (`EMBEDDING_MODEL`) yoqilgan holda sinalmagan. Tashqi modellar bilan solishtirish — kalit olingach; keyin `tasks` xaritasi to‘ldiriladi.
 
 ---
 
@@ -414,7 +417,7 @@ Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
 
 | # | Savol | Holat |
 |---|---|---|
-| 1 | Lokal model tanlovi va o‘zbekcha sifat | 🟡 CPU da sinaldi: `gemma4:e4b` eng yaxshi (dastlabki ball 4.17/5, ekspert tasdig‘i kerak); GPU tezligi va bulut solishtiruvi yo‘q (ADR-010) |
+| 1 | Lokal model tanlovi va o‘zbekcha sifat | 🟡 CPU da sinaldi: `gemma4:e4b` eng yaxshi (dastlabki ball 4.17/5, ekspert tasdig‘i kerak); RTX 3060 da 79–95 tok/s, `100% GPU` (2026-12-23); bulut solishtiruvi yo‘q (ADR-010) |
 | 2 | Embedding modeli (uz/ru/en) | ✅ `bge-m3` (recall@1 = 1.0, kichik to‘plam; ADR-010) |
 | 3 | Docling — uz/kirill va skan PDF | ✅ raqamli PDF yaxshi; ⚠️ skan o‘zbekcha zaif; Tesseract — sizda |
 | 4 | PaperQA2 va o‘z RAG | ⏳ LLM kerak — 05 dan keyin |

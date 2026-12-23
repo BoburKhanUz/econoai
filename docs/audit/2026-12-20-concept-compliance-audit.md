@@ -376,7 +376,7 @@ U faqat 2026-12-20 dan keyin `develop` ga qo‘shilgan ishlarni va ularning dali
 
 | Band | Holat 2026-12-23 |
 |---|---|
-| P0-1 RTX 3060 noutbukda sinov | **Bajarilmagan.** Barcha real LLM natijalari hali ham CPU (`gemma4:e4b`) da |
+| P0-1 RTX 3060 noutbukda sinov | **Bajarildi (2026-12-23, keyinroq), bir martadan:** `100% GPU`, 79–95 tok/s; smoke ALL PASSED; demo `--deep --render` 137 s; Wi‑Fi o‘chiq demo 50 s. `--repeat 3` va Playwright GPU da bajarilmagan (`logs/2026-12-23-rtx3060/README.md`) |
 | P0-2 AI vosita tanlashi | Bajarilgan (yuqorida) |
 | P0-3 DOCX ni MS Word da ochish | **Bajarilmagan.** Faqat LibreOffice (`--render`) |
 | P0-4 `develop` → `main`, reliz tegi | Rejaga ko‘ra 10–14 yanvar, foydalanuvchi ruxsati bilan |
@@ -417,10 +417,24 @@ PR #58 (faqat web): to‘liq Playwright 33 passed / 1 skipped lokal stekda. PR #
 qayta bajarilgan. Ikkala PR da CI yashil.
 Bu sanalardan keyin `demo_scenarios.py --deep` `d3ca22c` da qayta bajarilmagan (backend kodi `fde5572` bilan bir xil).
 
-**Hali ochiq (namoyishgacha):** P0-1, P0-3, P0-4, P0-5.
+**RTX 3060 noutbuk (GPU, `gemma4:e4b`, `c8758df`; foydalanuvchi bajargan, loglar terminaldan ko‘chirilgan):**
+
+| Tekshiruv | Natija | Log (`logs/2026-12-23-rtx3060/`) |
+|---|---|---|
+| `smoke_test.py --expect-llm` | ALL PASSED (81 PASS) | `1-smoke-c8758df.log` |
+| `bench_llm.py --runs 3` | `100% GPU`; 78.9 / 95.2 / 86.9 tok/s; sovuq start 6.45 s; 4706/6144 MiB | `2-bench-c8758df.log` |
+| `warm_cache.py` | cache warmed (SIAT katalogi, 1299, 1326 bilan) | `3-warm-cache-c8758df.log` |
+| `demo_scenarios.py --expect-llm --render --deep` | 1/1 o‘tdi, 137 s; 66 PASS / 0 FAIL / 1 WARN | `4-demo-deep-render-c8758df.log` |
+| Wi‑Fi o‘chiq: `demo_scenarios.py --expect-llm` | 1/1 o‘tdi, 50 s; 55 PASS / 0 FAIL / 0 WARN | `5-demo-offline-c8758df.log` |
+
+WARN — `claims.py` ning soxta signali: «…ahamiyatli ta'sirini 5% dalilida ko‘rsatishga yetarli emas» dagi inkor
+«ahamiyatli» dan 6 so‘z keyin, tekshiruvchi esa 4 so‘zgacha qaraydi (jumla bilan qayta o‘ynatib tasdiqlangan;
+tuzatish alohida PR). Oflayn sinovda kesh o‘sha kuni to‘ldirilgan — muddati o‘tgan kesh noutbukda sinalmagan.
+
+**Hali ochiq (namoyishgacha):** P0-3, P0-4, P0-5 (P0-1 — 2026-12-23 da bajarildi, yuqorida).
 *Yangilanish 2026-12-23 (keyinroq):* `warm_cache.py` SIAT katalogini va namoyish ko‘rsatkichlarini keshlaydi;
 SIAT qidiruvi va importi API tashqi tarmoqsiz holatda keshdan ishladi (`logs/2026-12-23-siat-offline/README.md`).
-Noutbukda Wi‑Fi o‘chiq holatda sinalmagan.
+Noutbukda Wi‑Fi o‘chiq holatda namoyish ssenariylari (`--deep` siz) o‘tdi; SIAT importi u yerda alohida sinalmagan.
 
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 
