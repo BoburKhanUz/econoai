@@ -1,0 +1,28 @@
+{
+ "draft": "Panel model (Fixed Effects) asosida tahlil qilindi, chunki Hausman testi (p = 3.50e-24) H0 ni rad etadi. Bu model investitsiyalar va Mehnat ulushi ta'sirini aniqlash uchun tanlangan. Investitsiya (ln_Investitsiya) ning koeffitsienti 0.116 bo'lib, u 5% darajada ahamiyatli emas. Mehnat ulushi (Mehnat_ulushi) ning koeffitsienti 0.034 bo'lib, u ham 5% darajada ahamiyatli emas. Bu natijalar shuni ko'rsatadiki, ushbu tadqiqot natijalariga ko'ra, investitsiyalardagi va mehnat ulushidagi o'zgarishlar hududlarning YHMiga statistik jihatdan sezilarli ta'sir ko'rsatmaydi. Eslatma: Klasterlar (obyektlar) soni 14 deb juda kam, shuning uchun hisoblangan p-qiymatlar taxminiy bo'lishi mumkin.\n\nMehnat ulushi (Mehnat_ulushi) ning koeffitsienti 0.034 bo'lib, bu ham ijobiy ta'sirni ko'rsatadi.",
+ "first_check": {
+  "checked": 7,
+  "verified": [
+   "3.50e-24",
+   "0.116",
+   "5",
+   "0.034",
+   "14"
+  ],
+  "unverified": [],
+  "claims": {
+   "checked": 6,
+   "contradictions": [
+    {
+     "subject": "Mehnat_ulushi",
+     "claim": "ta’sir aniqlangan deb yozilgan",
+     "computed": "p = 0.4204 ≥ 0.05: 5% darajada ahamiyatsiz",
+     "sentence": "Mehnat ulushi (Mehnat_ulushi) ning koeffitsienti 0.034 bo'lib, bu ham ijobiy ta'sirni ko'rsatadi."
+    }
+   ]
+  }
+ },
+ "problems": [
+  "Bu gap hisob natijasiga zid: «Mehnat ulushi (Mehnat_ulushi) ning koeffitsienti 0.034 bo'lib, bu ham ijobiy ta'sirni ko'rsatadi.». Unda «Mehnat_ulushi» haqida «ta’sir aniqlangan deb yozilgan» deyilgan, hisob natijasida esa: p = 0.4204 ≥ 0.05: 5% darajada ahamiyatsiz. Gapni hisob natijasiga mos qilib tuzating."
+ ]
+}
