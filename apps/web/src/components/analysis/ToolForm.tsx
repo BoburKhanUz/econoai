@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type DatasetInfo, type ToolName } from "@/lib/api";
+import { columnLabels, columnOption } from "@/lib/columnLabels";
 
 const t = uz.analysis;
 const f = t.fields;
@@ -14,12 +15,14 @@ function Checks({
   options,
   value,
   onChange,
+  labels,
   testid,
 }: {
   label: string;
   options: string[];
   value: string[];
   onChange: (v: string[]) => void;
+  labels?: Record<string, string>;
   testid?: string;
 }) {
   return (
@@ -32,7 +35,7 @@ function Checks({
             checked={value.includes(o)}
             onChange={(e) => onChange(e.target.checked ? [...value, o] : value.filter((x) => x !== o))}
           />
-          {o}
+          {labels?.[o] ?? o}
         </label>
       ))}
     </fieldset>
@@ -75,6 +78,9 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const all = dataset.columns.map((c) => c.name);
   const numeric = dataset.columns.filter((c) => c.type === "integer" || c.type === "numeric").map((c) => c.name);
   const timeLike = dataset.columns.filter((c) => c.type !== "text" && c.type !== "numeric").map((c) => c.name);
+  // SIAT columns are `siat_<id>`: pickers show the indicator name from the source metadata next to it.
+  const meanings = columnLabels(dataset);
+  const col = Object.fromEntries(all.map((c) => [c, columnOption(c, meanings)]));
   const guessTime = timeLike.find((c) => /yil|year|sana|date|davr|period/i.test(c)) ?? "";
 
   const [tool, setTool] = useState<ToolName>("describe");
@@ -148,17 +154,17 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
     >
       <Select label={t.tool} value={tool} options={TOOLS} labels={t.tools} onChange={(v) => setTool(v as ToolName)} testid="tool-select" />
 
-      {tool === "describe" && <Checks label={f.columns} options={all} value={columns} onChange={setColumns} />}
+      {tool === "describe" && <Checks label={f.columns} options={all} value={columns} labels={col} onChange={setColumns} />}
       {tool === "correlation" && (
         <>
-          <Checks label={f.corrColumns} options={numeric} value={columns} onChange={setColumns} />
+          <Checks label={f.corrColumns} options={numeric} value={columns} labels={col} onChange={setColumns} />
           <Select label={f.method} value={method} options={["pearson", "spearman"]} labels={t.options} onChange={setMethod} />
         </>
       )}
       {(tool === "ols" || tool === "panel") && (
         <>
-          <Select label={f.y} value={y} options={numeric} onChange={setY} testid="y-select" />
-          <Checks label={f.x} options={xOptions} value={x.filter((c) => c !== y)} onChange={setX} testid="x-checks" />
+          <Select label={f.y} value={y} options={numeric} labels={col} onChange={setY} testid="y-select" />
+          <Checks label={f.x} options={xOptions} value={x.filter((c) => c !== y)} labels={col} onChange={setX} testid="x-checks" />
         </>
       )}
       {tool === "ols" && (
@@ -172,8 +178,8 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
       )}
       {tool === "panel" && (
         <>
-          <Select label={f.entity} value={entity} options={all} onChange={setEntity} allowNone />
-          <Select label={f.time} value={time} options={all} onChange={setTime} allowNone />
+          <Select label={f.entity} value={entity} options={all} labels={col} onChange={setEntity} allowNone />
+          <Select label={f.time} value={time} options={all} labels={col} onChange={setTime} allowNone />
           <Select label={f.model} value={model} options={["compare", "fe", "re", "pooled"]} labels={t.options} onChange={setModel} />
           <label className="check">
             <input type="checkbox" checked={timeEffects} onChange={(e) => setTimeEffects(e.target.checked)} />
@@ -183,8 +189,8 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
       )}
       {tool === "forecast" && (
         <>
-          <Select label={f.value} value={y} options={numeric} onChange={setY} testid="value-select" />
-          <Select label={f.timeOptional} value={time} options={timeLike} onChange={setTime} allowNone testid="time-select" />
+          <Select label={f.value} value={y} options={numeric} labels={col} onChange={setY} testid="value-select" />
+          <Select label={f.timeOptional} value={time} options={timeLike} labels={col} onChange={setTime} allowNone testid="time-select" />
           <label className="field">
             {f.horizon}
             <input type="number" min={1} max={36} value={horizon} onChange={(e) => setHorizon(Number(e.target.value))} />
@@ -195,8 +201,8 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
       )}
       {tool === "unit_root" && (
         <>
-          <Checks label={f.adfColumns} options={numeric.filter((c) => c !== time)} value={columns} onChange={setColumns} testid="adf-checks" />
-          <Select label={f.timeOptional} value={time} options={timeLike} onChange={setTime} allowNone />
+          <Checks label={f.adfColumns} options={numeric.filter((c) => c !== time)} value={columns} labels={col} onChange={setColumns} testid="adf-checks" />
+          <Select label={f.timeOptional} value={time} options={timeLike} labels={col} onChange={setTime} allowNone />
           <Select label={f.trend} value={trend} options={["c", "ct"]} labels={t.options} onChange={setTrend} />
           <Select
             label={f.adfLag}
@@ -213,9 +219,9 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
       )}
       {tool === "granger" && (
         <>
-          <Select label={f.grangerY} value={y} options={numeric} onChange={setY} testid="granger-y" />
-          <Select label={f.grangerX} value={grangerX} options={numeric.filter((c) => c !== y)} onChange={setGrangerX} testid="granger-x" />
-          <Select label={f.timeOptional} value={time} options={timeLike} onChange={setTime} allowNone />
+          <Select label={f.grangerY} value={y} options={numeric} labels={col} onChange={setY} testid="granger-y" />
+          <Select label={f.grangerX} value={grangerX} options={numeric.filter((c) => c !== y)} labels={col} onChange={setGrangerX} testid="granger-x" />
+          <Select label={f.timeOptional} value={time} options={timeLike} labels={col} onChange={setTime} allowNone />
           <label className="field">
             {f.grangerLag}
             <input type="number" min={1} max={8} value={grangerLag} onChange={(e) => setGrangerLag(Number(e.target.value))} />

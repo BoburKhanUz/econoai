@@ -8,6 +8,7 @@ import { AiMark, Caret, CheckChip, ComputedLabel, ModelBadge, StreamingDots } fr
 import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
+import { usedColumns } from "@/lib/columnLabels";
 import { plainMath } from "@/lib/plainMath";
 import { addRunToReport, reportHasRun } from "@/lib/reportStore";
 
@@ -166,8 +167,11 @@ export function RunCard({
   onDelete,
   busy,
   focused = false,
+  labels = {},
 }: {
   run: AnalysisRun;
+  /** Meaning of the dataset's columns (`columnLabels`): shown for the columns this run used. */
+  labels?: Record<string, string>;
   /** Opened through a link (e.g. from a hypothesis test): outlined. */
   focused?: boolean;
   live?: LiveInterpretation;
@@ -182,6 +186,7 @@ export function RunCard({
   const provider = live ? live.provider : meta && meta.provider ? `${meta.provider} · ${meta.model}` : null;
   const locality = live ? live.locality : (meta?.locality ?? null);
   const summary = r ? Object.entries(r.summary).filter(([, v]) => v !== null && v !== undefined) : [];
+  const meanings = usedColumns(run.params).filter((c) => labels[c]);
 
   return (
     <article className={focused ? "run run-focused" : "run"} id={`run-${run.id}`} data-testid="run">
@@ -192,6 +197,16 @@ export function RunCard({
           </p>
           {run.question && <div className="msg-who">«{run.question}»</div>}
           <div className="muted small">{paramsSummary(run.params)}</div>
+          {meanings.length > 0 && (
+            <dl className="col-legend small" aria-label={t.columnMeaning} title={t.columnMeaning} data-testid="column-meaning">
+              {meanings.map((c) => (
+                <div key={c}>
+                  <dt>{c}</dt>
+                  <dd>{labels[c]}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
         <div className="chat-actions">
           <button
