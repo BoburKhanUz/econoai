@@ -44,8 +44,16 @@ _SIGNIFICANT = re.compile(
     r"|(?<!muhim )(?<!katta )ahamiyatga\s+ega(?!\s+emas)"
 )
 # A significance word negated by what follows it within a few words (N-2/N-5 after-run, real model):
-# «… 5% darajada ahamiyatli hisoblanmaydi», «… qat'iy ahamiyatga ega dalil keltirish qiyin».
-_NEGATED_AFTER = re.compile(r"\W*(?:[\w']+\s+){0,4}?(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di)\b)")
+# «… 5% darajada ahamiyatli hisoblanmaydi», «… qat'iy ahamiyatga ega dalil keltirish qiyin»,
+# «… ahamiyatli ta'sirini 5% dalilida ko'rsatishga yetarli emas» (RTX 3060 run, 2026-12-23: the negation is
+# the 6th word and «5%» is not a word). The words may carry digits and signs but the search stops at a
+# clause boundary (punctuation or a contrasting conjunction), so «ahamiyatli, ammo ta'siri katta emas» and
+# «ahamiyatli va bu tasodif emas» stay claims.
+# A word is any non-space run («5%», «(p», «0,42)») not ending in clause punctuation.
+_CLAUSE_WORD = r"(?!(?:ammo|lekin|biroq|va|esa|bo'lib)\b)\S*[^\s,;:]"
+_NEGATED_AFTER = re.compile(
+    r"[^\w,;:]*(?:" + _CLAUSE_WORD + r"\s+){0,6}?(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di)\b)"
+)
 # Panel results name several models; a sentence about a model other than the chosen one («pooled modelda
 # … ahamiyatga ega (p = 3.41e-07)») is not about the chosen model's coefficient.
 _MODELS = {

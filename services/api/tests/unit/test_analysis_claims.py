@@ -313,6 +313,31 @@ def test_significance_word_negated_after_it_is_not_a_claim(text):
     assert found(text, panel(inv_fe_p=0.0738517)) == []
 
 
+def test_negation_several_words_after_the_significance_word_is_not_a_claim():
+    # RTX 3060 laptop demo 2026-12-23 (real model, panel run): flagged as «Mehnat_ulushi: ahamiyatli» before
+    # the fix; «emas» is the 6th word after «ahamiyatli» and «5%» stopped the old word pattern
+    text = (
+        "Bu tadqiqot Investitsiyalar va Mehnat ulushining YHMga aniq ahamiyatli ta'sirini 5% dalilida "
+        "ko'rsatishga yetarli emas."
+    )
+    assert found(text, panel(inv_fe_p=0.0738517)) == []
+    with_p = "Mehnat ulushi koeffitsienti ahamiyatli (p = 0,42) emas."
+    assert found(with_p, panel(inv_fe_p=0.0738517)) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # the negation belongs to another clause: the significance claim stands
+        "Mehnat ulushi koeffitsienti 5% darajada ahamiyatli, ammo uning ta'siri katta emas.",
+        "Mehnat ulushi koeffitsienti ahamiyatli bo'lib, ta'siri esa katta emas.",
+        "Mehnat ulushi koeffitsienti ahamiyatli va bu tasodif emas.",
+    ],
+)
+def test_negation_in_the_next_clause_does_not_cancel_the_claim(text):
+    assert found(text, panel(inv_fe_p=0.0738517)) == [("Mehnat_ulushi", "ahamiyatli")]
+
+
 def test_significance_claims_still_found_next_to_unrelated_words():
     # baseline recommendations #6 (real model): a true contradiction that must stay flagged
     text = (
