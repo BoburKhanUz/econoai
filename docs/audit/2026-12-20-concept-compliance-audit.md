@@ -110,7 +110,7 @@ yashirilmasligi kerak.
 |---|---|---|---|---|
 | 1 | Makro va mikro muammolarni aniqlash va tahlil qilish | **PARTIAL** | Umumiy vositalar (`tools.py`) va World Bank (`app/datasources/worldbank.py`, `POST /api/datasets/worldbank`, `test_import_creates_dataset_with_provenance_then_uses_cache`, live `test_uzbekistan_inflation_real_values`). Mikro darajada faqat foydalanuvchi yuklagan ma’lumot. «Muammoni aniqlash» uchun alohida vosita yo‘q | — |
 | 2 | Inflyatsiya, ishsizlik, o‘sish, daromad dinamikasi | **PARTIAL** | WDI ko‘rsatkichini import qilib (live test: O‘zbekiston inflyatsiyasi), `describe`/`forecast` bilan tahlil qilish mumkin. Bu mavzular uchun tayyor ssenariy yoki panel yo‘q. Namoyishda faqat YHM va investitsiya | — |
-| 3 | Hudud va tarmoqlarni baholash | **PARTIAL** | Hududlar: SIAT namoyish paneli (14 hudud × 16 yil, `demo/data/`, ADR-015), `panel` vositasi, demo 2-ssenariy. SIAT jonli connector yo‘q. Tarmoq kesimidagi namoyish ma’lumoti yo‘q | — |
+| 3 | Hudud va tarmoqlarni baholash | **PARTIAL** | Hududlar: SIAT namoyish paneli (14 hudud × 16 yil, `demo/data/`, ADR-015), `panel` vositasi, demo 2-ssenariy. SIAT jonli connector yo‘q. *Yangilanish 2026-12-23:* SIAT jonli connectori qo‘shildi (ADR-019, 15.1). Tarmoq kesimidagi namoyish ma’lumoti yo‘q | — |
 | 4 | Investitsiya, ishlab chiqarish, eksport-import, mehnat bozori | **PARTIAL** | Investitsiya — real ma’lumot bilan (demo). Qolganlari WDI yoki yuklangan fayl bilan tahlil qilinishi mumkin, lekin sinalmagan | — |
 | 5 | Ko‘rsatkichlar orasidagi bog‘liqlik | **IMPLEMENTED** | `correlation`, `ols` → `test_correlation_detects_linear_relation`, `test_ols_matches_nist_longley` | [LLM kerak emas] |
 | 6 | Statistik va ekonometrik modellar | **PARTIAL** | OLS va panel FE/RE + Hausman (golden testlar). VAR, kointegratsiya, birlik ildiz, DiD yo‘q (3.1.1) | [LLM kerak emas] |
@@ -310,7 +310,7 @@ chunki almashtirishlar ADR qarorlari.
 
 1. **Foydalanuvchi sinovi yo‘q** (konsepsiya 5-bosqichi). AI matnlarining o‘zbekcha sifati ekspert tomonidan baholanmagan.
 2. **GPU da sinalmagan.** Barcha real LLM natijalari CPU va bitta modelga (`gemma4:e4b`) tegishli. Chuqur tadqiqot CPU da ~23–24 daqiqa.
-3. **Ochiq ma’lumot faqat World Bank.** IMF, UN, OECD va jonli O‘zbekiston statistikasi yo‘q.
+3. **Ochiq ma’lumot faqat World Bank.** IMF, UN, OECD va jonli O‘zbekiston statistikasi yo‘q. *Yangilanish 2026-12-23:* SIAT connectori qo‘shildi (15.1).
 4. **Sabab-oqibat tahlili va ssenariy modellashtirish yo‘q** (3.2-8, 3.2-9).
 5. **Rollar va ruxsatlarni boshqarish yo‘q.** Rol saqlanadi, lekin hech qayerda tekshirilmaydi.
 6. **Zaxira nusxa (backup) yo‘q.**
@@ -356,6 +356,9 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
    *Bajarildi 2026-12-20:* `unit_root` va `granger` vositalari, web forma, e2e test. Haqiqiy model bilan AI
    rejalashtirish va sharh: PASS 9 · WARN 0 · FAIL 0 (`docs/audit/2026-12-20-p1-adf-granger.md`).
 5. Bitta qo‘shimcha ochiq manba (IMF yoki OECD SDMX API), foydalanish shartlarini tekshirgan holda.
+   *O‘rniga 2026-12-22–23 (foydalanuvchi tasdig‘i bilan):* O‘zbekiston rasmiy statistikasi — SIAT connectori
+   (ADR-019; PR #54 backend, #55 web, #56 va #58 ustun ma’nolari). IMF va OECD ulanmagan; namoyishdan keyinga
+   qoldirish taklif qilingan. 15.1 ga qarang.
 
 **P2 — namoyishdan keyin:**
 1. 10–30 foydalanuvchi bilan pilot sinov va ekspert bahosi (konsepsiya 5-bosqichi).
@@ -363,6 +366,59 @@ Har qanday yangi funksiya alohida tasdiq, test va (kerak bo‘lsa) ADR bilan qil
 3. ML prognoz (scikit-learn; yangi ADR).
 4. `Storage` interfeysi va S3; server deploy profili (ADR-007).
 5. Scopus (institutsional ruxsat bilan), Semantic Scholar kaliti, bulut modellari, skan PDF uchun OCR.
+
+### 15.1. Holat yangilanishi (2026-12-23, `develop` = `d3ca22c`)
+
+Bu bo‘lim yuqoridagi baholarni qayta hisoblamaydi (13-bo‘limdagi foizlar 2026-12-20 holatidagi audit natijasi).
+U faqat 2026-12-20 dan keyin `develop` ga qo‘shilgan ishlarni va ularning dalilini sanaydi.
+
+**P0 holati:**
+
+| Band | Holat 2026-12-23 |
+|---|---|
+| P0-1 RTX 3060 noutbukda sinov | **Bajarilmagan.** Barcha real LLM natijalari hali ham CPU (`gemma4:e4b`) da |
+| P0-2 AI vosita tanlashi | Bajarilgan (yuqorida) |
+| P0-3 DOCX ni MS Word da ochish | **Bajarilmagan.** Faqat LibreOffice (`--render`) |
+| P0-4 `develop` → `main`, reliz tegi | Rejaga ko‘ra 10–14 yanvar, foydalanuvchi ruxsati bilan |
+| P0-5 To‘liq repetitsiya | Rejaga ko‘ra 15–16 yanvar |
+
+**2026-12-20 dan keyin qo‘shilgan, 14-bo‘limdagi kamchiliklarga tegishli ishlar:**
+
+| 14-bo‘lim bandi | Nima o‘zgardi | Dalil |
+|---|---|---|
+| 3. Ochiq ma’lumot faqat World Bank | **Qisman yopildi.** SIAT connectori: 3277 ko‘rsatkichli katalog qidiruvi, hudud × yil importi, Postgres kesh + stale-if-error, CC BY 4.0 provenance va DOCX atributsiyasi (ADR-019). Web: «Ma’lumot tahlili» sahifasidagi SIAT bloki (qidirish → belgilash → import). AI promptlari `siat_<id>` ustunlarining ma’nosini (agentlik metama’lumoti) oladi, web ustun tanlovida va natija kartasida ko‘rsatkich nomini ko‘rsatadi. IMF, UN, OECD yo‘q | PR #54, #55, #56, #58; `tests/integration/test_siat_import.py`, live `tests/live/test_siat_live.py`; Playwright `16-siat-import`; real model o‘lchovi `logs/2026-12-22-siat-column-labels-probe/README.md` |
+| 5. Rollar tekshirilmaydi | Yopildi (P1-2, yuqorida) | `test_admin.py`, Playwright `08-admin` |
+| 6. Backup yo‘q | Yopildi (P1-1, yuqorida) | `scripts/backup_check.py` CI e2e da |
+| 7. DOCX hujjat tahlili yo‘q | DOCX yopildi (P1-3); skan PDF uchun OCR hali o‘chiq | `2026-12-20-p1-docx-upload.md` |
+| 8. Ekonometrika doirasi tor | Qisman: ADF va Granger (P1-4), ARIMA `d` ADF/KPSS bilan tanlanadi (PR #51). VAR/IRF, kointegratsiya, DiD, ML prognoz yo‘q | `2026-12-20-p1-adf-granger.md`, PR #51 testlari |
+
+**Real model bilan topilgan va tuzatilgan sifat xatolari (2026-12-22–23):**
+- SIAT savolida AI reja y va x ni almashtirgan, sharh teskari regressiyani «investitsiya YaIMni oshiradi» deb
+  yozgan. Ustun ma’nolari va hisoblangan y/x yo‘nalishi promptga berilgach: odatiy savol rejasi 8/8 to‘g‘ri,
+  sharh 4/4 hisoblangan yo‘nalishga mos. **Cheklov:** teskari yo‘nalishdagi savolni model baribir «YaIM = y» deb
+  rejalashtiradi (0/8) — foydalanuvchi rejadagi y/x ni tekshirishi kerak (PR #56, probe README).
+- Chuqur tadqiqot: faqat iqtibos belgilaridan iborat qatorlar («[5]») iqtibos hisoblangan. Endi ular iqtibos
+  hisoblanmaydi va matndan olib tashlanadi; adabiyotlar sharhi va tavsiyalar tekshiruvida ham (PR #57). Tuzatish
+  real run `f6ee588d` chiqishini qayta o‘ynatish va testlar bilan tekshirilgan; yangi real runda model bunday
+  qator yozmagan (`logs/2026-12-23-deep-citation-only-lines/README.md`).
+- Web: prognoz/regressiya formasida y sukut bo‘yicha `Yil` emas, birinchi ko‘rsatkich (PR #59).
+
+**Regressiya (haqiqiy stek, CPU, `gemma4:e4b`):**
+
+| Sana va kod | Tekshiruv | Natija | Log |
+|---|---|---|---|
+| 2026-12-22, `04916f1` | `demo_scenarios.py --repeat 3 --expect-llm --deep` | 3/3 o‘tdi (4695 s, 2562 s, 3756 s), ogohlantirishsiz | `logs/2026-12-22-regress-demo-x3-deep-04916f1.log` |
+| 2026-12-22, `2c2650d` | `demo_scenarios.py --expect-llm --deep` | 1/1 o‘tdi (2780 s), ogohlantirishsiz | `logs/2026-12-22-regress-2c2650d-demo-deep.log` |
+| 2026-12-22, `2c2650d` | Playwright (to‘liq) | 33 passed, 1 skipped | `logs/2026-12-22-regress-2c2650d-playwright.log` |
+| 2026-12-23, `fde5572` (PR #57) | `demo_scenarios.py --expect-llm --deep --render` | 1/1 o‘tdi (2283 s), 66 PASS / 0 FAIL / 0 WARN | `logs/2026-12-23-deep-citation-only-lines/2-demo-deep-fde5572.log` |
+
+PR #58 (faqat web): to‘liq Playwright 33 passed / 1 skipped lokal stekda. PR #59: to‘liq Playwright
+33 passed / 1 skipped `5500fd0` da; oxirgi commit `e9a13f7` dan keyin faqat `03`, `15`, `16` spec’lari (11/11)
+qayta bajarilgan. Ikkala PR da CI yashil.
+Bu sanalardan keyin `demo_scenarios.py --deep` `d3ca22c` da qayta bajarilmagan (backend kodi `fde5572` bilan bir xil).
+
+**Hali ochiq (namoyishgacha):** P0-1, P0-3, P0-4, P0-5; SIAT importining oflayn ishlashi sinalmagan va
+`warm_cache.py` SIAT ni qamramaydi (`docs/user-guide/namoyish-kuni.md`).
 
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 
