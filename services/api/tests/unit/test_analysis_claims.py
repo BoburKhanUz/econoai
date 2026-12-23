@@ -370,3 +370,29 @@ def test_importance_is_not_statistical_significance():
     assert found("Investitsiya koeffitsienti statistik ahamiyatga ega.", panel(inv_fe_p=0.0738517)) == [
         ("ln_Investitsiya", "ahamiyatli")
     ]
+
+
+def test_significance_not_confirmed_and_practical_importance_are_not_a_claim():
+    """RTX 3060 run at 08b7da5 (recommendations, 3rd repetition): the coefficient is correctly called not
+    significant («ahamiyati tasdiqlanmagan»); «amaliy ahamiyatga ega» later in the sentence means
+    "is important"."""
+    r = panel(inv_fe_p=0.0738517)
+    text = (
+        "Investitsiyalar koeffitsiyenti musbat, ammo 5% darajada ahamiyati tasdiqlanmagan "
+        "(p = 0.0738517) [R], shuning uchun investitsiya muhitini yaxshilashga qaratilgan siyosat "
+        "chora-tadbirlari nazariy va amaliy ahamiyatga ega bo‘lishi kerak."
+    )
+    assert found(text, r) == []
+    # each half on its own
+    assert found("Investitsiyalar koeffitsiyenti 5% darajada ahamiyati tasdiqlanmagan.", r) == []
+    assert found("Investitsiyalar koeffitsiyenti amaliy jihatdan emas, nazariy ahamiyatga ega.", r) == []
+
+
+def test_significance_claim_after_practical_wording_is_still_caught():
+    text = "Investitsiyalar koeffitsiyenti 5% darajada statistik ahamiyatli va amaliy ahamiyatga ega."
+    assert found(text, panel(inv_fe_p=0.0738517)) == [("ln_Investitsiya", "ahamiyatli")]
+
+
+def test_not_confirmed_for_a_significant_coefficient_is_a_contradiction():
+    text = "Investitsiyalar koeffitsiyentining ahamiyati tasdiqlanmagan."
+    assert found(text, panel(inv_fe_p=0.001)) == [("ln_Investitsiya", "ahamiyatsiz")]
