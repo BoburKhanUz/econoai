@@ -25,6 +25,8 @@ Sinovni foydalanuvchi o‘z noutbukida bajargan. Loglar uning terminal chiqishid
 | 4 | `demo_scenarios.py --expect-llm --render --deep` | **1/1 passed, 137 s** — 66 PASS, 1 WARN, 0 FAIL; chuqur tadqiqot 80 s (3 savol, 15 manba, 1 tahrir raundi) | `4-demo-deep-render-c8758df.log` |
 | 5 | Wi‑Fi o‘chiq (`curl` → `OFFLINE`), `demo_scenarios.py --expect-llm` | **1/1 passed, 50 s** — 55 PASS, 0 WARN, 0 FAIL | `5-demo-offline-c8758df.log` |
 | 6 | `31b79e6` da (PR #62, #63 dan keyin, stek qayta qurilgan): `demo_scenarios.py --repeat 3 --expect-llm --render --deep` | **3/3 passed** (142 s, 127 s, 158 s) — 198 PASS, 2 WARN, 0 FAIL | `6-demo-x3-31b79e6.log` |
+| 7 | `08b7da5` da (PR #64, #65 dan keyin, stek qayta qurilgan): `demo_scenarios.py --repeat 3 --expect-llm --render --deep` | **3/3 passed** (663 s, 772 s, 332 s) — 198 PASS, 2 WARN, 0 FAIL | `7-demo-x3-08b7da5.log` |
+| 8 | 7-rundan keyin: `ollama --version`, `bench_llm.py` | 0.40.22; 73.6 / 96.1 / 86.3 tok/s, 100% GPU — 2-logdagi bilan bir xil | `8-bench-after-x3-08b7da5.log` |
 
 Solishtirish uchun (GPU siz ishlab chiqish konteyneri, xuddi shu model): `--deep` bilan demo
 2283–4695 s (`../2026-12-23-deep-citation-only-lines/2-demo-deep-fde5572.log`,
@@ -63,6 +65,22 @@ Solishtirish uchun (GPU siz ishlab chiqish konteyneri, xuddi shu model): `--deep
    - PR #63 (inkor) tuzatishi: 3 takrordagi 13 ta tekshirilgan sharh jumlasida soxta ziddiyat yo‘q, lekin
      4-logdagi jumla turi qayta uchramadi — tuzatish real model bilan alohida tasdiqlanmagan.
 
+7. **7-run (`08b7da5`) — 3/3 o‘tdi, lekin 4–5 baravar sekin; sababi aniqlanmadi.**
+   - Model qadamlari sekinlashgan: metodologiya 23–26 s (6-runda 4 s); chuqur tadqiqotning yozish bosqichi
+     1–2-takrorda 211 s va 180 s (6-runda 10–30 s), 3-takrorda yana ~20 s.
+   - Ollama journali: model run boshida bir marta yuklangan, 43/43 qatlam GPU da, qayta yuklash yo‘q.
+     Run’dan keyin `bench_llm.py` 2-logdagi tezlikni ko‘rsatdi (8-log). Noutbuk zaryadkaga ulangan.
+   - Demak sekinlik run vaqtidagi vaqtinchalik holat (ehtimol GPU harorati/quvvat chegarasi yoki boshqa
+     yuklama) — bu **tekshirilmagan taxmin**: run paytida GPU chastotasi va harorati yozib olinmagan.
+   - WARN 1 (2-takror, chuqur tadqiqot): bitta bo‘limda iqtibossiz xatboshi, 2 tahrirdan keyin ham —
+     to‘g‘ri belgilangan.
+   - WARN 2 (3-takror, tavsiyalar): **tekshiruvchining soxta signali** — «… ahamiyati tasdiqlanmagan
+     (p = 0.0738517) … nazariy va amaliy ahamiyatga ega bo‘lishi kerak» jumlasi to‘g‘ri. PR #66 da tuzatildi
+     (real model bilan qayta sinalmagan).
+   - Sharhni qayta yozish (PR #65): uchala sharhda ziddiyat chiqmadi, shuning uchun ishga tushmadi —
+     **GPU da sinalmagan**. Tavsiyalardagi qayta yozish 3/3 takrorda ishladi (birinchi matnda 1 ta
+     ziddiyat, qayta yozilgan matn olindi).
+
 ## Sozlashda uchragan muammolar (namoyish-noutbuk.md ga qo‘shildi)
 
 | Belgi | Sabab | Yechim |
@@ -84,5 +102,6 @@ Solishtirish uchun (GPU siz ishlab chiqish konteyneri, xuddi shu model): `--deep
 - Web sahifadagi «keshdan» ogohlantirishi brauzerda oflayn ko‘rilmagan; Playwright noutbukda ishga tushirilmagan.
 - `ufw` dagi `deny 11434/tcp` va sukutdagi siyosat tekshirilmagan; boshqa kompyuterdan 11434 ga ulanib
   bo‘lmasligi sinalmagan.
-- `--repeat 3` faqat 6-logda (`31b79e6`); oflayn holat bir marta.
+- `--repeat 3` 6- va 7-logda (`31b79e6`, `08b7da5`); oflayn holat bir marta.
+- 7-rundagi sekinlik sababi (run paytida GPU chastotasi/harorati yozilmagan).
 - P0-3 (DOCX ni MS Word da ochish) — bu sinovga kirmaydi.
