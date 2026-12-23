@@ -5,6 +5,7 @@ import { useState } from "react";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type DatasetInfo, type ToolName } from "@/lib/api";
 import { columnLabels, columnOption } from "@/lib/columnLabels";
+import { guessTimeColumn, measureColumns } from "@/lib/toolDefaults";
 
 const t = uz.analysis;
 const f = t.fields;
@@ -81,12 +82,13 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   // SIAT columns are `siat_<id>`: pickers show the indicator name from the source metadata next to it.
   const meanings = columnLabels(dataset);
   const col = Object.fromEntries(all.map((c) => [c, columnOption(c, meanings)]));
-  const guessTime = timeLike.find((c) => /yil|year|sana|date|davr|period/i.test(c)) ?? "";
+  const guessTime = guessTimeColumn(timeLike);
+  const measures = measureColumns(numeric, guessTime);
 
   const [tool, setTool] = useState<ToolName>("describe");
   const [columns, setColumns] = useState<string[]>([]);
   const [method, setMethod] = useState("pearson");
-  const [y, setY] = useState(numeric[0] ?? "");
+  const [y, setY] = useState(measures[0] ?? "");
   const [x, setX] = useState<string[]>([]);
   const [robust, setRobust] = useState("HC1");
   const [logY, setLogY] = useState(false);
@@ -100,7 +102,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const [trend, setTrend] = useState("c");
   const [adfLag, setAdfLag] = useState("");
   const [differences, setDifferences] = useState(true);
-  const [grangerX, setGrangerX] = useState(numeric[1] ?? "");
+  const [grangerX, setGrangerX] = useState(measures[1] ?? "");
   const [grangerLag, setGrangerLag] = useState(2);
   const [grangerDiff, setGrangerDiff] = useState(false);
   const [running, setRunning] = useState(false);
@@ -143,7 +145,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
     }
   }
 
-  const xOptions = numeric.filter((c) => c !== y);
+  const xOptions = measures.filter((c) => c !== y);
   return (
     <form
       className="tool-form"
