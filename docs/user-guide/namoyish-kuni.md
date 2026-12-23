@@ -23,11 +23,14 @@ Noutbukda Wi‑Fi o‘chirilgan holatda **sinalmagan**.
 
 **SIAT importi** (O‘zbekiston rasmiy statistikasi, «Ma’lumot tahlili» sahifasi) ham shu keshdan foydalanadi:
 katalog va har bir ko‘rsatkich fayli 24 soat saqlanadi, portal javob bermasa oxirgi haqiqiy nusxa beriladi
-(«saqlangan nusxa» ogohlantirishi bilan). Bu qidiruv uchun test bilan tekshirilgan
-(`test_search_uses_cache_and_serves_stale_when_portal_is_down`); import ham xuddi shu mexanizmdan o‘tadi, lekin
-**oflayn import sinalmagan** va `warm_cache.py` SIAT ni keshlamaydi. Shuning uchun namoyishda SIAT importini
-ko‘rsatmoqchi bo‘lsangiz, 1 kun oldin aynan o‘sha ko‘rsatkichlarni internet bilan bir marta import qiling
-(quyida 4-qadamdagi «SIAT» bandi).
+(«Diqqat: SIAT hozir javob bermadi — oxirgi saqlangan nusxa ishlatildi …» ogohlantirishi bilan).
+`warm_cache.py` SIAT katalogini va namoyish ko‘rsatkichlarini (1299 — hududiy YaIM, 1326 — asosiy kapitalga
+investitsiyalar) keshlaydi; boshqa ko‘rsatkichlar uchun `--siat 1299 1326 <id> ...`.
+
+Tekshirilgan: 2026-12-23 da API konteyneri tashqi tarmoqsiz ishga tushirildi va SIAT kesh muddati sun’iy
+o‘tkazildi. Qidiruv, 1299/1326 kartalari va ularning importi (2015–2024, 140 qator) keshdan natija berdi;
+keshda yo‘q ko‘rsatkich (2401) aniq xato bilan qaytdi (`docs/audit/logs/2026-12-23-siat-offline/README.md`).
+Web sahifadagi ogohlantirish oflayn holatda brauzerda ko‘rilmagan; noutbukda Wi‑Fi o‘chiq holatda **sinalmagan**.
 
 ## 1 kun oldin (internet bilan)
 
@@ -38,10 +41,9 @@ ko‘rsatmoqchi bo‘lsangiz, 1 kun oldin aynan o‘sha ko‘rsatkichlarni inter
 4. `python3 scripts/warm_cache.py` — quyidagi so‘rovlar keshga yoziladi. Har bir qatorda `OK` bo‘lishi kerak.
    Mavzu trendi so‘rovi joriy yilni o‘z ichiga oladi, shuning uchun keshni namoyish yilida (2027-yil
    yanvarida) to‘ldiring — 2026-yilda yozilgan kesh 2027-yilda boshqa so‘rov hisoblanadi.
-   - **SIAT:** importni ko‘rsatish rejalashtirilgan bo‘lsa, istalgan akkaunt bilan (masalan, 5-qadamdagi) «Ma’lumot tahlili» → «SIAT ko‘rsatkichlari (stat.uz)»
-     blokida namoyishda ishlatiladigan ko‘rsatkichlarni qidiring, belgilang va **Import qilish** ni bosing
-     (masalan, «yalpi hududiy mahsulot» va «investitsiyalar»). Bu katalog va ko‘rsatkich fayllarini keshga
-     yozadi (kesh umumiy, akkauntga bog‘liq emas). Namoyishda xuddi shu ko‘rsatkichlar tanlanadi.
+   - **SIAT:** natijada `siat catalogue`, `siat 1299` va `siat 1326` qatorlari ham `OK` bo‘lishi kerak.
+     Namoyishda boshqa SIAT ko‘rsatkichi ishlatilsa, uni qo‘shing: `python3 scripts/warm_cache.py --siat 1299 1326 <id>`.
+     Kesh umumiy (akkauntga bog‘liq emas). Oflayn holatda faqat keshlangan ko‘rsatkichlar import qilinadi.
 5. Namoyish akkauntini yarating (`docker compose exec api python -m app.cli create-user --email ...`) va
    shu akkaunt bilan **chuqur tadqiqotni oldindan ishga tushiring**:
    «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?». Natija saqlanadi va
@@ -76,10 +78,10 @@ Boshqa so‘rovlarni ham oldindan keshlash: `python3 scripts/warm_cache.py --ext
 |---|---|
 | Kirish, chat (lokal model) | Keshda yo‘q yangi qidiruv iboralari |
 | Ma’lumot tahlili: `demo/data` fayllari, panel/OLS/prognoz, grafiklar, AI sharhi | Keshlanmagan DOI ni kutubxonaga qo‘shish |
-| PDF yuklash va savol-javob (Docling modellari oldindan yuklangan bo‘lsa) | Keshlanmagan World Bank va SIAT ko‘rsatkichlari (SIAT keshdan importi ham sinalmagan) |
+| PDF yuklash va savol-javob (Docling modellari oldindan yuklangan bo‘lsa) | Keshlanmagan World Bank va SIAT ko‘rsatkichlari |
 | Kutubxona, adabiyotlar sharhi, DOCX hisobot | Yangi chuqur tadqiqot |
 | Metodologiya, gipoteza testi, tavsiyalar | Bulutli LLM (default o‘chiq) |
-| Keshlangan qidiruv, mavzu trendlari, oldindan bajarilgan chuqur tadqiqot | Scopus (kalitsiz doim `sozlanmagan`) |
+| Keshlangan qidiruv, mavzu trendlari, keshlangan SIAT ko‘rsatkichlari importi, oldindan bajarilgan chuqur tadqiqot | Scopus (kalitsiz doim `sozlanmagan`) |
 
 ## Namoyishdan 10 daqiqa oldin
 

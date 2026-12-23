@@ -1,0 +1,15 @@
+OK    search 'money supply inflation': 28 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=ok/kesh, scopus=not_configured)
+OK    crossref: 10/10 DOI cached
+OK    search 'regional investment economic growth Uzbekistan': 20 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=ok/kesh, scopus=not_configured)
+        10.5281/zenodo.6772169: crossref: bad_request
+        10.5281/zenodo.23097232: crossref: bad_request
+        10.5281/zenodo.23339263: crossref: bad_request
+        10.5281/zenodo.24826924: crossref: bad_request
+        10.5281/zenodo.24597406: crossref: bad_request
+OK    crossref: 5/10 DOI cached, 5 not registered at Crossref (search metadata is used)
+OK    topics 'regional investment economic growth Uzbekistan': stages ['trend', 'works', 'write']
+OK    siat catalogue: 3277 indicators, retrieved 2026-12-23T05:04:18.316542+00:00
+OK    siat 1299 'Yalpi ichki (hududiy) mahsulot hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-23T05:04:19.491921+00:00
+OK    siat 1326 'Asosiy kapitalga investitsiyalar hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-23T05:04:21.150078+00:00
+OK    temporary user and its library removed (cache kept)
+RESULT: cache warmed
