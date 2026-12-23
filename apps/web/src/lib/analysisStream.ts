@@ -22,7 +22,20 @@ export type AnalysisEvent =
   | { type: "result"; run: AnalysisRun }
   | { type: "start"; provider: string; model: string; locality: "local" | "cloud" }
   | { type: "delta"; text: string }
-  | { type: "done"; run_id: number; check: NumberCheck; latency_ms: number }
+  /** N-3: the draft failed the program's check; it is rewritten once (new text follows as `delta`) */
+  | { type: "rewrite"; problems: string[] }
+  | {
+      type: "done";
+      run_id: number;
+      /** the text that was checked and stored (after a kept rewrite, the rewritten text) */
+      text?: string;
+      check: NumberCheck;
+      first_check?: NumberCheck | null;
+      rewrites?: number;
+      rewrite_kept?: boolean | null;
+      rewrite_error?: string | null;
+      latency_ms: number;
+    }
   | { type: "error"; code: string; message: string };
 
 /** POST a JSON body and dispatch the SSE events of the response (shared by the AI streaming endpoints). */

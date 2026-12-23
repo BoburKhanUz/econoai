@@ -457,6 +457,9 @@ if args.expect_llm:
     print(f"INFO  number check: {chk['checked']} numbers, unverified={chk['unverified']} (tiny CI model; quality not judged)")
     check("interpretation: done carries the claim check (N-2)",
           isinstance(chk.get("claims", {}).get("contradictions"), list), sorted(chk))
+    done = events[-1][1]
+    check("interpretation: done carries the checked text and the rewrite count (N-3)",
+          isinstance(done.get("text"), str) and done.get("rewrites") in (0, 1), {k: done.get(k) for k in ("rewrites", "rewrite_kept")})
 else:
     ok = kinds[-1] == "done" or (kinds[-1] == "error" and events[-1][1]["code"] in ("no_provider", "providers_failed"))
     check("interpretation, or an Uzbek no-model message (result still stored)", ok, events[-1][:2])

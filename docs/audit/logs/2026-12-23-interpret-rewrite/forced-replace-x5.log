@@ -1,0 +1,6 @@
+draft problems: 1 ["Bu gap hisob natijasiga zid: «Mehnat ulushi (Mehnat_ulushi) ning koeffitsienti 0.034 bo'lib, bu ham ijobiy ta'sirni ko'rsatadi.». Unda «Mehnat_ulushi» haqida «ta’sir aniqlangan deb yozilgan» deyilgan, hisob natijasida esa: p = 0.4204 ≥ 0.05: 5% darajada ahamiyatsiz. Gapni hisob natijasiga mos qilib tuzating."]
+1: 50.0 s problems 1 -> 0 kept=True contra=[] unverified=[] err=None
+2: 54.0 s problems 1 -> 0 kept=True contra=[] unverified=[] err=None
+3: 44.8 s problems 1 -> 0 kept=True contra=[] unverified=[] err=None
+4: 51.3 s problems 1 -> 0 kept=True contra=[] unverified=[] err=None
+5: 50.7 s problems 1 -> 0 kept=True contra=[] unverified=[] err=None

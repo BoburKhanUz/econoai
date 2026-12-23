@@ -167,6 +167,10 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
      zid gaplar»** bloki chiqadi: gap, unda nima deyilgani va hisobda nima chiqqani. Bu tekshiruv kalit so‘zlar
      bo‘yicha ishlaydi, shuning uchun ayrim xatolarni o‘tkazib yuborishi yoki to‘g‘ri gapni belgilab qo‘yishi
      mumkin. Ogohlantirish chiqsa, gapni jadval bilan solishtiring.
+   - Sharh tekshiruvdan o‘tmasa (natijada yo‘q raqam yoki hisobga zid gap), AI uni topilgan kamchiliklar
+     ro‘yxati bilan **bir marta** avtomatik qayta yozadi. Bu holat sharh ostida yozib qo‘yiladi. Qayta yozilgan
+     matnda kamchilik ko‘proq bo‘lsa yoki qayta yozish bajarilmasa, birinchi matn qoladi. Tekshiruv mezoni
+     o‘zgarmaydi: kamchilik qolsa, u ko‘rsatiladi.
    - Dastur AI rejasidagi ma’lum xatolarni o‘zi tuzatadi va reja ostida **reja tuzatildi** belgisi bilan
      ko‘rsatadi:
      - logarifm ustunidan (`ln_`, `log_`) yana logarifm olinmaydi;

@@ -84,8 +84,9 @@ def by_kind(events):
 
 
 def result_json(messages) -> dict:
-    """What the interpreting LLM was given: the computed result (JSON after the marker)."""
-    user = messages[-1].content
+    """What the interpreting LLM was given: the computed result (JSON after the marker). In a rewrite request
+    (N-3) the result is in the first user message, followed by the draft and the list of problems."""
+    user = next(m.content for m in messages if m.role == "user" and "Hisoblangan natija (JSON):" in m.content)
     # the JSON is followed by optional blocks (regression direction, column meanings)
     return json.JSONDecoder().raw_decode(user.split("Hisoblangan natija (JSON):\n", 1)[1])[0]
 
@@ -115,7 +116,9 @@ def test_plan_compute_interpret_and_flag_invented_number(env):
     status, events = ask(c, dataset_id=ds, question="x y ga qanday ta’sir qiladi?")
     assert status == 200
     ev = by_kind(events)
-    assert [k for k, _ in events if k != "delta"] == ["meta", "plan", "result", "start", "done"]
+    # The invented number fails the check, so one rewrite is requested (N-3); this fake repeats the same text.
+    assert [k for k, _ in events if k != "delta"] == ["meta", "plan", "result", "start", "rewrite", "done"]
+    assert any("42.7" in x for x in ev["rewrite"][0]["problems"])
     assert (
         ev["plan"][0]["tool"] == "ols" and ev["plan"][0]["source"] == "llm" and ev["plan"][0]["attempts"] == 1
     )
@@ -251,6 +254,7 @@ def test_interpret_existing_run(env):
         events = parse_sse(r.text)
     done = by_kind(events)["done"][0]
     assert done["check"]["unverified"] == [] and done["run_id"] == run["id"]
+    assert done["rewrites"] == 0 and "rewrite" not in by_kind(events)  # a text that passes is not rewritten
     stored = c.get(f"/api/analysis/runs/{run['id']}").json()
     assert stored["interpretation"].startswith("Prognoz modeli:") and stored["origin"] == "manual"
 
@@ -354,3 +358,86 @@ def test_interpretation_contradicting_the_result_is_reported(env):
     assert [(f["subject"], f["claim"]) for f in claims["contradictions"]] == [("x", "ahamiyatsiz")]
     stored = c.get(f"/api/analysis/runs/{run['id']}").json()
     assert stored["interpretation_meta"]["check"]["claims"] == claims
+
+
+def ols_run(c):
+    ds = dataset(c)
+    body = {"dataset_id": ds, "tool": "ols", "params": {"y": "y", "x": ["x"]}}
+    return c.post("/api/analysis/runs", json=body).json()
+
+
+def interpret_events(c, run):
+    with c.stream("POST", f"/api/analysis/runs/{run['id']}/interpret", json={}) as r:
+        r.read()
+        return parse_sse(r.text)
+
+
+WRONG = "x koeffitsiyenti statistik jihatdan ahamiyatsiz, shuning uchun x ning y ga ta’siri yo‘q."
+RIGHT = "x koeffitsiyenti 5% darajada statistik ahamiyatli: x oshsa, y ham oshadi."
+
+
+def draft_then(rewrite):
+    """Fake LLM: the draft contradicts the result; the rewrite request (N-3) is answered by `rewrite`."""
+
+    def respond(messages):
+        return rewrite if "Dastur tekshiruvi" in messages[-1].content else WRONG
+
+    return respond
+
+
+def test_contradicting_interpretation_is_rewritten_once(env):
+    """N-3 for the interpretation: the concrete contradiction is sent back once; the corrected text is kept,
+    shown (`done.text`) and stored, and the first check stays available."""
+    llm = FakeProvider("ollama", "local", respond=draft_then(RIGHT))
+    c = client(llm)
+    run = ols_run(c)
+    events = interpret_events(c, run)
+    ev = by_kind(events)
+    assert [k for k, _ in events if k != "delta"] == ["meta", "start", "rewrite", "done"]
+    assert len(llm.calls) == 2
+    problem = ev["rewrite"][0]["problems"][0]
+    assert WRONG.split(",")[0] in problem and "«x»" in problem and "ahamiyatsiz" in problem
+    sent = llm.calls[1]
+    assert [m.role for m in sent] == ["system", "user", "assistant", "user"] and sent[2].content == WRONG
+    done = ev["done"][0]
+    assert done["text"] == RIGHT and done["rewrites"] == 1 and done["rewrite_kept"] is True
+    assert done["check"]["claims"]["contradictions"] == [] and done["rewrite_error"] is None
+    assert [f["claim"] for f in done["first_check"]["claims"]["contradictions"]] == ["ahamiyatsiz"]
+    stored = c.get(f"/api/analysis/runs/{run['id']}").json()
+    assert stored["interpretation"] == RIGHT
+    meta = stored["interpretation_meta"]
+    assert meta["check"] == done["check"] and meta["rewrites"] == 1 and meta["rewrite_kept"] is True
+    assert meta["first_check"] == done["first_check"]
+
+
+def test_rewrite_with_more_problems_keeps_the_draft(env):
+    worse = WRONG + " Elastiklik 42.7 ga teng."
+    c = client(FakeProvider("ollama", "local", respond=draft_then(worse)))
+    run = ols_run(c)
+    done = by_kind(interpret_events(c, run))["done"][0]
+    assert done["text"] == WRONG and done["rewrite_kept"] is False and done["rewrite_error"] is None
+    assert len(done["check"]["claims"]["contradictions"]) == 1  # the draft's problem is still reported
+    assert c.get(f"/api/analysis/runs/{run['id']}").json()["interpretation"] == WRONG
+
+
+def test_failed_rewrite_keeps_the_draft_without_an_error_event(env):
+    llm = FakeProvider("ollama", "local", respond=draft_then(RIGHT), fail_after=None)
+    calls = {"n": 0}
+    original = llm.stream_chat
+
+    async def second_call_fails(messages, params):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            llm.fail_after = 3
+        async for chunk in original(messages, params):
+            yield chunk
+
+    llm.stream_chat = second_call_fails
+    c = client(llm)
+    run = ols_run(c)
+    events = interpret_events(c, run)
+    ev = by_kind(events)
+    assert "error" not in ev
+    done = ev["done"][0]
+    assert done["text"] == WRONG and done["rewrite_kept"] is False and done["rewrite_error"]
+    assert c.get(f"/api/analysis/runs/{run['id']}").json()["interpretation"] == WRONG

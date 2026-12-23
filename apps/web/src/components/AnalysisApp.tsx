@@ -36,7 +36,16 @@ type AskState = {
 /** Remembers only that the user closed (or reopened) the SIAT block; open by default. */
 const SIAT_OPEN_KEY = "econoai.analysis.siatOpen";
 
-const blankLive: LiveInterpretation = { text: "", check: null, provider: null, locality: null, error: null, streaming: true };
+const blankLive: LiveInterpretation = {
+  text: "",
+  check: null,
+  provider: null,
+  locality: null,
+  error: null,
+  streaming: true,
+  rewriting: false,
+  rewrite: null,
+};
 
 type WbProvenance = {
   source?: string;
@@ -401,7 +410,19 @@ export function AnalysisApp() {
   function onInterpretEvent(runId: number, e: AnalysisEvent) {
     if (e.type === "start") patchLive(runId, (l) => ({ ...l, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
     else if (e.type === "delta") patchLive(runId, (l) => ({ ...l, text: l.text + e.text }));
-    else if (e.type === "done") patchLive(runId, (l) => ({ ...l, check: e.check, streaming: false }));
+    // N-3: the draft failed the check; the rewritten text replaces it (done.text is the text that was checked).
+    else if (e.type === "rewrite") patchLive(runId, (l) => ({ ...l, text: "", rewriting: true }));
+    else if (e.type === "done")
+      patchLive(runId, (l) => ({
+        ...l,
+        text: e.text ?? l.text,
+        check: e.check,
+        streaming: false,
+        rewriting: false,
+        rewrite: e.rewrites
+          ? { rewrites: e.rewrites, rewrite_kept: e.rewrite_kept ?? null, rewrite_error: e.rewrite_error ?? null }
+          : null,
+      }));
     // The run card shows a plain message; its own «Qayta sharhlash» button resends the same interpretation request.
     else if (e.type === "error")
       patchLive(runId, (l) => ({ ...l, error: failureText(failureFromEvent(e.message, !!l.text)), streaming: false }));
