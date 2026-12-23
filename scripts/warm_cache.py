@@ -7,7 +7,9 @@ demo will use:
   - academic search (all configured sources) for the fixed English queries, 10 results, no year filter;
   - Crossref metadata for the DOIs of those results (saved to the temporary user's library, then removed);
   - OpenAlex trend and works for the topic assistant (the stream is closed before the model writes,
-    so no LLM time is spent).
+    so no LLM time is spent);
+  - SIAT (stat.uz, ADR-019): the indicator catalogue and the data files of the demo indicators, through
+    the indicator card endpoint, which reads the same cache entry as the import. No dataset is created.
 Everything cached is a real API response with provenance (source, retrieved_at); nothing is generated.
 When the network is down later, the API serves these rows even after their TTL (stale-if-error,
 up to 30 days), marked "keshdan".
@@ -17,6 +19,7 @@ cannot be cached in advance. Run deep research the day before under the demo acc
 and type the fixed queries below into the search box (docs/user-guide/namoyish-kuni.md).
 
 Usage: python3 scripts/warm_cache.py [--base http://localhost:3000] [--extra "another query" ...]
+                                    [--siat 1299 1326 ...]
 """
 
 import argparse
@@ -28,6 +31,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -40,12 +44,23 @@ TOPICS = [
         "regional investment economic growth Uzbekistan",
     )
 ]
+# Scenario 2, optional live SIAT step (docs/user-guide/namoyish-senariylari.md): regional GRP and fixed
+# capital investment. The catalogue is cached by the search; each data file by its indicator card.
+SIAT_SEARCH = "yalpi hududiy mahsulot"
+SIAT_IDS = [1299, 1326]
 LIMIT = 10  # the search page's default
 DOIS_PER_QUERY = 10
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="http://localhost:3000")
 ap.add_argument("--extra", nargs="*", default=[], help="more English search texts to cache")
+ap.add_argument(
+    "--siat",
+    nargs="*",
+    type=int,
+    default=SIAT_IDS,
+    help="SIAT indicator ids to cache (siat.stat.uz/data/<id>/); default: the demo's; none: skip SIAT",
+)
 args = ap.parse_args()
 
 
@@ -106,6 +121,38 @@ def compose_cli(*cli_args, stdin=""):
         timeout=120,
         cwd=ROOT,
     )
+
+
+def warm_siat(c: Client, ids: list[int]) -> int:
+    """Catalogue + one data file per id; OK only for a live answer (a stale copy is not a fresh cache)."""
+    problems = 0
+    q = urllib.parse.quote(SIAT_SEARCH)
+    status, res = c.call(f"/api/datasets/siat/indicators?q={q}&limit=5")
+    if status != 200:
+        print(f"FAIL  siat catalogue: HTTP {status} {res}")
+        return 1
+    cat = res["catalog"]
+    fresh = not cat["stale"]
+    print(
+        f"{'OK  ' if fresh else 'WARN'}  siat catalogue: {cat['count']} indicators, "
+        f"retrieved {cat['retrieved_at']}" + ("" if fresh else " (stale copy: portal did not answer)")
+    )
+    problems += 0 if fresh else 1
+    for i in ids:
+        status, d = c.call(f"/api/datasets/siat/indicators/{i}")
+        if status != 200:
+            detail = d.get("detail") if isinstance(d, dict) else d
+            print(f"FAIL  siat {i}: HTTP {status} {detail}")
+            problems += 1
+            continue
+        fresh = not d["stale"]
+        print(
+            f"{'OK  ' if fresh else 'WARN'}  siat {i} {d['name']!r}: {d['periods']} periods "
+            f"({d['first_period']}–{d['last_period']}), {len(d['items'])} items, "
+            f"retrieved {d['retrieved_at']}" + ("" if fresh else " (stale copy: portal did not answer)")
+        )
+        problems += 0 if fresh else 1
+    return problems
 
 
 def main() -> int:
@@ -170,6 +217,8 @@ def main() -> int:
                 + (f" error {errors}" if errors else "")
             )
             problems += 0 if ok else 1
+        if args.siat:
+            problems += warm_siat(c, args.siat)
     finally:
         for item_id in saved:
             c.call(f"/api/library/{item_id}", "DELETE")

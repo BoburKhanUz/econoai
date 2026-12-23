@@ -417,8 +417,10 @@ PR #58 (faqat web): to‘liq Playwright 33 passed / 1 skipped lokal stekda. PR #
 qayta bajarilgan. Ikkala PR da CI yashil.
 Bu sanalardan keyin `demo_scenarios.py --deep` `d3ca22c` da qayta bajarilmagan (backend kodi `fde5572` bilan bir xil).
 
-**Hali ochiq (namoyishgacha):** P0-1, P0-3, P0-4, P0-5; SIAT importining oflayn ishlashi sinalmagan va
-`warm_cache.py` SIAT ni qamramaydi (`docs/user-guide/namoyish-kuni.md`).
+**Hali ochiq (namoyishgacha):** P0-1, P0-3, P0-4, P0-5.
+*Yangilanish 2026-12-23 (keyinroq):* `warm_cache.py` SIAT katalogini va namoyish ko‘rsatkichlarini keshlaydi;
+SIAT qidiruvi va importi API tashqi tarmoqsiz holatda keshdan ishladi (`logs/2026-12-23-siat-offline/README.md`).
+Noutbukda Wi‑Fi o‘chiq holatda sinalmagan.
 
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 

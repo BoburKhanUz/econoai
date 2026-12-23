@@ -95,8 +95,8 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
    Natija: 2026–2028 yillar prognozi, 95% ishonch oralig‘i bilan grafik va model tanlovi izohi.
    Qator qisqa (16 kuzatuv), shuning uchun noaniqlik yuqori va bu natijada yozilgan.
 
-5. **Ixtiyoriy — jonli SIAT importi** (internet kerak; oflayn holat uchun [namoyish-kuni.md](namoyish-kuni.md),
-   4-qadamdagi «SIAT» bandi). «Ma’lumot tahlili» → **SIAT ko‘rsatkichlari (stat.uz)**:
+5. **Ixtiyoriy — SIAT importi** (internet bilan jonli; oflayn — `warm_cache.py` keshlagan bo‘lsa, oxirgi saqlangan
+   nusxadan: [namoyish-kuni.md](namoyish-kuni.md), 4-qadam). «Ma’lumot tahlili» → **SIAT ko‘rsatkichlari (stat.uz)**:
    - qidiruvga `yalpi hududiy mahsulot` yozing va «Yalpi ichki (hududiy) mahsulot hajmi (yillik)» ni belgilang (SIAT 1299, birinchi natija);
    - `investitsiyalar` ni qidiring va «Asosiy kapitalga investitsiyalar hajmi (yillik)» ni belgilang (SIAT 1326, birinchi natija);
    - **Yillar va hududlar**: 2015–2024, barcha hududlar (14 ta, respublika jami olinmaydi);

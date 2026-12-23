@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      HTTP_PROXY: http://127.0.0.1:9
+      HTTPS_PROXY: http://127.0.0.1:9
+      http_proxy: http://127.0.0.1:9
+      https_proxy: http://127.0.0.1:9
+      NO_PROXY: postgres,host.docker.internal,worker,web,localhost,127.0.0.1
+      no_proxy: postgres,host.docker.internal,worker,web,localhost,127.0.0.1

@@ -84,7 +84,7 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
   `/api/datasets/siat*`; web — `DataSources.tsx` SIAT bloki. Faqat portalning JSON API si (HTML scraping yo‘q),
   CC BY 4.0 provenance; `siat_<id>` ma’nosi promptlarga `app/datasets/column_labels.py` orqali (web: `lib/columnLabels.ts`)
 - Namoyishga tayyorgarlik (6-bosqich): `python3 scripts/bench_llm.py` (GPU/tezlik), `python3 scripts/warm_cache.py`
-  (oflayn namoyish uchun kesh; API jonli so‘rov bajarilmasa oxirgi haqiqiy javobni beradi); `docs/user-guide/namoyish-kuni.md`
+  (oflayn namoyish uchun kesh, SIAT `--siat <id>...` bilan; API jonli so‘rov bajarilmasa oxirgi haqiqiy javobni beradi); `docs/user-guide/namoyish-kuni.md`
 - Tadqiqot yordamchilari (5-bosqich): `services/api/app/research/` (mavzu, metodologiya, gipoteza, tavsiyalar);
   LangGraph faqat `app/research/deep/` da (ADR-016); namoyish: `python3 scripts/demo_scenarios.py --expect-llm --deep`
 
