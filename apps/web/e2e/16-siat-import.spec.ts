@@ -130,6 +130,8 @@ test("SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84
   const name = meta.provenance.indicator_meta[String(POPULATION)].name;
   expect(meta.provenance.indicator_meta[String(POPULATION)].column).toBe(column);
   await page.getByTestId("tool-select").selectOption("forecast");
+  // The year column is numeric too, but it is never the default measure.
+  await expect(page.getByTestId("value-select")).toHaveValue(column);
   await expect(page.getByTestId("value-select").locator(`option[value="${column}"]`)).toContainText(`${name}`);
   await expect(page.getByTestId("value-select").locator(`option[value="${column}"]`)).toContainText(`(${column})`);
   await page.getByTestId("tool-select").selectOption("describe");
