@@ -203,16 +203,22 @@ def parse_availability(payload: Any) -> set[str]:
     return out
 
 
+def _stem(word: str) -> str:
+    """English plural -> singular, only for matching ("prices" finds "Consumer price index")."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
 def search_catalog(
     entries: list[CatalogEntry], query: str, available: set[str] | None = None, limit: int = 20
 ) -> tuple[int, list[CatalogEntry]]:
-    """(total matches, first `limit`). Every word must occur in the code, name or description.
-    Ranking: exact code, then indicators with data for the chosen country, then matches in the name before
-    matches only in the description, then shorter names, then codelist order."""
+    """(total matches, first `limit`). Every word (plural "s" ignored) must occur in the code, name or
+    description. Ranking: exact code, then indicators with data for the chosen country, then matches in the
+    name before matches only in the description, then the earlier the words occur in the name ("gdp" puts
+    "Gross domestic product (GDP), ..." before "..., Percent of GDP"), then shorter names, then list order."""
     q = fold(query)
     if not q:
         return 0, []
-    words = q.split(" ")
+    words = [_stem(w) for w in q.split(" ")]
     scored = []
     for i, e in enumerate(entries):
         code, name, desc = fold(e.code), fold(e.name), fold(e.description)
@@ -221,8 +227,9 @@ def search_catalog(
         exact = 0 if q in (code, code.replace("_", " ")) else 1
         avail = 0 if available is None or e.code in available else 1
         in_name = 0 if all(w in code or w in name for w in words) else 1
-        scored.append((exact, avail, in_name, len(e.name), i, e))
-    scored.sort(key=lambda s: s[:5])
+        pos = max((name.find(w) for w in words), default=0) if not in_name else len(name)
+        scored.append((exact, avail, in_name, pos, len(e.name), i, e))
+    scored.sort(key=lambda s: s[:6])
     return len(scored), [s[-1] for s in scored[:limit]]
 
 

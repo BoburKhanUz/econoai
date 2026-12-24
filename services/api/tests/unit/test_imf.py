@@ -73,6 +73,9 @@ def test_search_ranks_exact_code_and_available_first(indicators):
     assert total >= 1 and hits[-1].code == "POILBRE"  # matches but has no Uzbekistan data: ranked last
     total, hits = search_catalog(indicators, "unemployment rate")
     assert [h.code for h in hits] == ["LUR"]
+    # plural "s" is ignored and names where the words come first rank higher
+    assert [h.code for h in search_catalog(indicators, "consumer prices")[1]] == ["PCPIPCH"]
+    assert search_catalog(indicators, "gdp", available)[1][0].code == "NGDPD"
     assert search_catalog(indicators, "  ") == (0, [])
 
 
