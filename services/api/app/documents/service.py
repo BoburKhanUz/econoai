@@ -63,6 +63,7 @@ def document_out(d: Document) -> dict[str, Any]:
         "error": d.error,
         "pages": d.pages,
         "chunks": d.chunks,
+        "ocr_pages": d.ocr_pages,
         "confidential": d.confidential,
         "confidential_reason": d.confidential_reason,
         "embedding_model": d.embedding_model,
@@ -155,16 +156,36 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
     doc.status, doc.error = "parsing", None
     db.commit()
     try:
+        from app.documents.parser import OcrUnavailable
+
         if parse is None:
             from app.documents.parser import parse_pdf
 
             parse = parse_pdf
-        parsed = parse(Path(doc.storage_path), ocr=settings.docs_ocr_enabled)
+        try:
+            parsed = parse(Path(doc.storage_path), ocr=settings.docs_ocr_enabled)
+        except OcrUnavailable as e:
+            # A configuration problem of this installation (engine or language file missing): a retry of the
+            # same job fails the same way, so the document is marked failed with the reason.
+            raise DocumentError(
+                422, f"Skanerlangan hujjat: matnni tanib bo‘lmadi — {e} (administrator: ADR-020)."
+            ) from e
+        ocr_pages = len(getattr(parsed, "ocr_pages", None) or [])
         chunks = chunk_blocks(parsed.blocks, settings.docs_chunk_chars, settings.docs_chunk_overlap_chars)
         if not chunks:
-            raise DocumentError(
-                422, "Hujjatdan matn topilmadi (skanerlangan bo‘lishi mumkin; OCR o‘chirilgan — ADR-011)."
-            )
+            if ocr_pages:
+                reason = (
+                    "Hujjatdan matn topilmadi: skanerlangan sahifalar OCR orqali ham o‘qilmadi "
+                    "(tasvir sifati past bo‘lishi mumkin)."
+                )
+            elif not settings.docs_ocr_enabled:
+                reason = (
+                    "Hujjatdan matn topilmadi (skanerlangan bo‘lishi mumkin; "
+                    "OCR o‘chirilgan — DOCS_OCR_ENABLED, ADR-020)."
+                )
+            else:
+                reason = "Hujjatdan matn topilmadi."
+            raise DocumentError(422, reason)
         full_text = "\n".join(c.content for c in chunks)
         findings = detect_sensitive(full_text)
         if embedder is None:
@@ -193,14 +214,19 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
                     "e": to_pgvector(vectors[i]) if vectors else None,
                 },
             )
-        doc.pages, doc.chunks = parsed.pages, len(chunks)
+        doc.pages, doc.chunks, doc.ocr_pages = parsed.pages, len(chunks), ocr_pages
         doc.embedding_model = embedder.model if embedder is not None else None
         doc.privacy_flags = [f.kind for f in findings]
         if findings and not doc.confidential:
             doc.confidential, doc.confidential_reason = True, "sensitive_data"
         doc.status, doc.parsed_at = "ready", datetime.now(UTC)
         db.commit()
-        return {"pages": doc.pages, "chunks": doc.chunks, "embedded": vectors is not None}
+        return {
+            "pages": doc.pages,
+            "chunks": doc.chunks,
+            "ocr_pages": ocr_pages,
+            "embedded": vectors is not None,
+        }
     except Exception as e:
         db.rollback()
         doc = db.get(Document, document_id)

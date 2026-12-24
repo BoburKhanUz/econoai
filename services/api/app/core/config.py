@@ -97,7 +97,20 @@ class Settings(BaseSettings):
     # --- Documents (stage 2, ADR-011) ---
     storage_dir: str = Field(default="./data", description="uploaded files live under <storage_dir>/uploads")
     upload_max_mb: int = 50
-    docs_ocr_enabled: bool = Field(default=False, description="OCR for scanned pages (beta, slow; ADR-011)")
+    # OCR (ADR-020): only PDFs with pages that have no usable text layer but an image (scans) are OCR'd;
+    # ordinary PDFs and DOCX are converted without OCR, at the same speed as before.
+    docs_ocr_enabled: bool = Field(default=True, description="OCR for scanned PDF pages (ADR-020)")
+    docs_ocr_engine: Literal["tesseract", "rapidocr"] = "tesseract"
+    docs_ocr_langs: str = Field(
+        default="uzb,uzb_cyrl,rus,eng",
+        description="comma-separated OCR languages: Tesseract traineddata names; RapidOCR uses only "
+        "the first (worker image: iso:uz); empty = engine default",
+    )
+    docs_ocr_min_chars: int = Field(
+        default=20,
+        ge=0,
+        description="a PDF page with fewer text-layer characters (and an image) counts as scanned",
+    )
     docs_chunk_chars: int = 1500
     docs_chunk_overlap_chars: int = 200
     docs_retrieval_k: int = 6

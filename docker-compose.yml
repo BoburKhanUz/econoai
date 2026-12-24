@@ -42,7 +42,11 @@ x-app-env: &app-env
   SCOPUS_INSTTOKEN: ${SCOPUS_INSTTOKEN:-}
   # Documents (ADR-011): uploads live in the shared `appdata` volume; parsing runs in the worker.
   UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-50}
-  DOCS_OCR_ENABLED: ${DOCS_OCR_ENABLED:-false}
+  # OCR for scanned PDF pages only (ADR-020); Tesseract and its language files are in the worker image.
+  DOCS_OCR_ENABLED: ${DOCS_OCR_ENABLED:-true}
+  DOCS_OCR_ENGINE: ${DOCS_OCR_ENGINE:-tesseract}
+  DOCS_OCR_LANGS: ${DOCS_OCR_LANGS:-uzb,uzb_cyrl,rus,eng}
+  DOCS_OCR_MIN_CHARS: ${DOCS_OCR_MIN_CHARS:-20}
   DOCS_RETRIEVAL_K: ${DOCS_RETRIEVAL_K:-6}
   # Embeddings only through the local Ollama (empty = full-text search only). Recommended: bge-m3 (ADR-010).
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
