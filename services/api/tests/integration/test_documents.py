@@ -155,7 +155,7 @@ def test_process_document_stores_chunks_embeddings_and_fts(env):
     d = upload(c).json()
     emb = FakeEmbedder()
     res = service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(BLOCKS), embedder=emb)
-    assert res == {"pages": 2, "chunks": 3, "embedded": True}
+    assert res == {"pages": 2, "chunks": 3, "ocr_pages": 0, "embedded": True}
     got = c.get(f"/api/documents/{d['id']}").json()
     assert got["status"] == "ready" and got["chunks"] == 3 and got["embedding_model"] == "fake-embed"
     with env["db"].bind.connect() as conn:
@@ -211,6 +211,63 @@ def test_empty_parse_fails_with_uzbek_reason(env):
     assert got["status"] == "failed" and "matn topilmadi" in got["error"]
 
 
+def test_ocr_pages_are_stored_and_returned(env):
+    """ADR-020: the API says how many pages were read by OCR (the UI shows a warning for those documents)."""
+    c = login("d1@uni.uz")
+    plain, scanned = upload(c).json(), upload(c).json()
+    assert plain["ocr_pages"] is None  # not parsed yet
+
+    def ocr_parse(path, ocr=False):
+        assert ocr is True  # OCR is on by default; the parser decides per document whether it is needed
+        return ParsedDocument(pages=2, blocks=BLOCKS, ocr_pages=[1, 2])
+
+    service.process_document(env["db"], uuid.UUID(plain["id"]), parse=fake_parse(BLOCKS), embedder=None)
+    res = service.process_document(env["db"], uuid.UUID(scanned["id"]), parse=ocr_parse, embedder=None)
+    assert res["ocr_pages"] == 2
+    assert c.get(f"/api/documents/{plain['id']}").json()["ocr_pages"] == 0
+    got = c.get(f"/api/documents/{scanned['id']}").json()
+    assert got["status"] == "ready" and got["ocr_pages"] == 2 and got["pages"] == 2
+
+
+def test_ocr_engine_missing_fails_with_reason_without_retry(env):
+    from app.documents.parser import OcrUnavailable
+
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+
+    def no_engine(path, ocr=False):
+        raise OcrUnavailable("OCR vositasi ishga tushmadi (tesseract; tillar: uzb)")
+
+    with pytest.raises(service.DocumentError):
+        service.process_document(env["db"], uuid.UUID(d["id"]), parse=no_engine, embedder=None)
+    got = c.get(f"/api/documents/{d['id']}").json()
+    # DocumentError = the job is not retried; the reason names the engine for the administrator
+    assert got["status"] == "failed" and "tesseract" in got["error"] and "ADR-020" in got["error"]
+
+
+def test_empty_ocr_result_and_ocr_off_have_their_own_reasons(env, monkeypatch):
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+
+    def nothing_read(path, ocr=False):
+        return ParsedDocument(pages=1, blocks=[], ocr_pages=[1])
+
+    with pytest.raises(service.DocumentError):
+        service.process_document(env["db"], uuid.UUID(d["id"]), parse=nothing_read, embedder=None)
+    err = c.get(f"/api/documents/{d['id']}").json()["error"]
+    assert "matn topilmadi" in err and "OCR orqali ham" in err
+
+    monkeypatch.setenv("DOCS_OCR_ENABLED", "false")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    d2 = upload(c).json()
+    with pytest.raises(service.DocumentError):
+        service.process_document(env["db"], uuid.UUID(d2["id"]), parse=fake_parse([], 1), embedder=None)
+    err = c.get(f"/api/documents/{d2['id']}").json()["error"]
+    assert "matn topilmadi" in err and "OCR o‘chirilgan" in err
+
+
 def test_patch_and_delete(env):
     c = login("d1@uni.uz")
     d = upload(c).json()
@@ -224,6 +281,12 @@ def test_patch_and_delete(env):
 def test_documents_migration_downgrade_and_upgrade(migrated_db, alembic_cfg):
     from alembic import command
 
+    command.downgrade(alembic_cfg, "0010")  # 0011: documents.ocr_pages (ADR-020)
+    with migrated_db.connect() as conn:
+        cols = conn.execute(
+            text("SELECT column_name FROM information_schema.columns WHERE table_name = 'documents'")
+        ).scalars()
+        assert "ocr_pages" not in set(cols)
     command.downgrade(alembic_cfg, "0004")
     with migrated_db.connect() as conn:
         assert conn.execute(text("SELECT to_regclass('documents')")).scalar() is None

@@ -316,12 +316,18 @@ export function DocumentsApp() {
                         formatSize(d.size_bytes),
                         !!d.pages && t.pages(d.pages),
                         d.chunks !== null && t.chunks(d.chunks),
+                        !!d.ocr_pages && t.ocrPages(d.ocr_pages),
                         d.status === "ready" && !d.embedding_model && t.noEmbeddings,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
                     </div>
                     {d.error && <div className="error small">{d.error}</div>}
+                    {d.status === "ready" && !!d.ocr_pages && (
+                      <p className="warning small doc-ocr" role="note" data-testid="doc-ocr">
+                        {t.ocrUsed(d.ocr_pages)}
+                      </p>
+                    )}
                     {d.status === "queued" && checkedAt !== null && checkedAt - Date.parse(d.created_at) > QUEUED_LONG_MS && (
                       <p className="warning doc-queued-long" role="status" data-testid="doc-queued-long">
                         {t.queuedLong}

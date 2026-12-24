@@ -178,6 +178,8 @@ class Document(Base):
     error: Mapped[str | None] = mapped_column(Text)
     pages: Mapped[int | None] = mapped_column(Integer)
     chunks: Mapped[int | None] = mapped_column(Integer)
+    # Pages whose text was read by OCR (scanned, no text layer; ADR-020). 0 = none; NULL = not parsed yet.
+    ocr_pages: Mapped[int | None] = mapped_column(Integer)
     # Confidential documents are only ever answered by local models (set by the user or by detection).
     confidential: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     confidential_reason: Mapped[str | None] = mapped_column(String(32))  # user | sensitive_data

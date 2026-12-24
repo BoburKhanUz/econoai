@@ -114,7 +114,11 @@ Natijada har bir ish faqat **bitta** manbadan olinadi (maydonlar aralashtirilmay
   qisqa, tinish belgisisiz qator sarlavha deb olinadi (`promote_headings`).
 - Qidiruv: Postgres FTS + (bo‘lsa) pgvector, RRF bilan. Embedding faqat lokal Ollama orqali (`EMBEDDING_MODEL`).
 - Maxfiy ma’lumot topilgan yoki belgilangan hujjat bo‘yicha javob faqat lokal modelda.
-- OCR o‘chiq (`DOCS_OCR_ENABLED=false`): skan PDF «matn topilmadi» xatosi bilan tugaydi.
+- OCR (ADR-020, `DOCS_OCR_ENABLED=true`): avval har bir PDF sahifaning matn qatlami tekshiriladi (pypdfium2,
+  sahifasiga ~1 ms). Matnli PDF avvalgidek OCR siz o‘qiladi; matn qatlami yo‘q, lekin rasmi bor sahifa (skan)
+  bo‘lsa, PDF Tesseract OCR bilan o‘qiladi (`uzb,uzb_cyrl,rus,eng`). `documents.ocr_pages` — OCR o‘qigan
+  betlar soni. Lokal sinov: `apt-get install tesseract-ocr tesseract-ocr-uzb tesseract-ocr-uzb-cyrl
+  tesseract-ocr-rus`, so‘ng `uv run pytest -q -m docling`. `false` bo‘lsa skan PDF «matn topilmadi» bilan tugaydi.
 - Cheklov: worker bitta oqimda ishlaydi; juda katta PDF (CPU da 10 daqiqadan uzoq) tahlili paytida
   worker heartbeat yangilanmaydi va boshqa vazifalar kutadi.
 

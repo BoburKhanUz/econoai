@@ -147,6 +147,8 @@ export interface DocumentInfo {
   error: string | null;
   pages: number | null;
   chunks: number | null;
+  /** Pages whose text was read by OCR (scanned, ADR-020); 0 = none, null = not parsed yet. */
+  ocr_pages: number | null;
   confidential: boolean;
   confidential_reason: "user" | "sensitive_data" | null;
   embedding_model: string | null;

@@ -31,6 +31,7 @@ Shartlar:
    - Torch (BSD/Apache) va torchvision PyTorch CPU indeksidan **juftlab** pinlanadi (2.14 / 0.29). PyPI dagi torchvision 0.29 torch 2.16 bilan ishlamadi (`torchvision::nms` xatosi).
    - Asosiy API image yengil qoladi.
 6. **OCR default o‘chiq** (`DOCS_OCR_ENABLED=false`): skan PDF matnsiz chiqadi va bu holda hujjat `failed` («matn topilmadi») bo‘ladi.
+   - **2026-12-24: ADR-020 bilan almashtirildi** — OCR yoqilgan, lekin faqat matn qatlami yo‘q sahifalar uchun (Tesseract).
 7. **Yuklash:** xom body (`application/pdf`) bilan qabul qilinadi, `python-multipart` dependency qo‘shilmaydi.
    - Hajm cheklovi oqim davomida tekshiriladi; `%PDF-` imzosi tekshiriladi.
    - Fayl `STORAGE_DIR/uploads/<uuid>.pdf` ga saqlanadi; tahlil Postgres navbatidagi `parse_document` ishi orqali bajariladi (ADR-004).
