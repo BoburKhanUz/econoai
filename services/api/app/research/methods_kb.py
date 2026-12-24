@@ -144,9 +144,11 @@ METHODS: dict[str, Method] = {
         Method(
             "cointegration",
             "Kointegratsiya va xatoni tuzatish modeli (Engle–Granger, Johansen)",
-            "Nostatsionar ko‘rsatkichlar orasida uzoq muddatli muvozanat bog‘liqligini tekshirish.",
+            "Nostatsionar ko‘rsatkichlar orasida uzoq muddatli muvozanat bog‘liqligini tekshirish. EconoAI "
+            "Johansen testini (trace va max-eigenvalue, kritik qiymatlar, rang) hisoblaydi; Engle–Granger "
+            "testi va xatoni tuzatish modeli (VECM) hozircha yo‘q.",
             "Bir xil tartibda integrallashgan (odatda I(1)) bir nechta vaqt qatori.",
-            None,
+            "cointegration",
             (
                 MethodRef(
                     "Engle, R. F., & Granger, C. W. J. (1987). Co-integration and error correction: "
@@ -165,7 +167,8 @@ METHODS: dict[str, Method] = {
             "VAR modeli va Granger sababiyat testi",
             "Bir nechta makro ko‘rsatkichning o‘zaro dinamik ta’sirini va qaysi biri boshqasini "
             "oldindan bashorat qilishini o‘rganish. EconoAI ikki qator orasidagi Granger F testini "
-            "(ikkala yo‘nalishda) hisoblaydi; to‘liq VAR va impuls-javob funksiyalari hozircha yo‘q.",
+            "(ikkala yo‘nalishda), 2–6 qatorli VAR modelini (lag tanlash, barqarorlik) va "
+            "ortogonallashtirilgan impuls javoblarini (IRF) hisoblaydi.",
             "Statsionar (yoki farqlangan) ikki vaqt qatori, yetarlicha uzun.",
             "granger",
             (

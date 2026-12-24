@@ -55,7 +55,18 @@ def test_requires_login(env):
 
 def test_tools_list_exposes_param_schemas(env):
     tools = {t["name"]: t for t in login().get("/api/analysis/tools").json()}
-    assert set(tools) == {"describe", "correlation", "ols", "panel", "forecast", "unit_root", "granger"}
+    assert set(tools) == {
+        "describe",
+        "correlation",
+        "ols",
+        "panel",
+        "forecast",
+        "unit_root",
+        "granger",
+        "var",
+        "irf",
+        "cointegration",
+    }
     assert "max_lag" in tools["granger"]["params_schema"]["properties"]
     assert "horizon" in tools["forecast"]["params_schema"]["properties"]
 

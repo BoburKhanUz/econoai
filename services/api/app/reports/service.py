@@ -49,8 +49,9 @@ STATSMODELS = Reference(
 )
 
 
-# Analysis tools computed with statsmodels (regression, ARIMA/ETS, ADF, Granger) and with linearmodels.
-STATSMODELS_TOOLS = frozenset({"ols", "forecast", "unit_root", "granger"})
+# Analysis tools computed with statsmodels (regression, ARIMA/ETS, ADF, Granger, VAR/IRF, Johansen) and with
+# linearmodels.
+STATSMODELS_TOOLS = frozenset({"ols", "forecast", "unit_root", "granger", "var", "irf", "cointegration"})
 
 
 class ReportError(Exception):
