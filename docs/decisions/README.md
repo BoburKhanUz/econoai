@@ -24,3 +24,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [017](ADR-017-playwright-browser-e2e.md) | Brauzer e2e testlari: Playwright, haqiqiy stek, so‘rovlarni soxtalashtirmasdan | Qabul qilingan |
 | [018](ADR-018-rescan-detector-confidential-flags.md) | Detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (D-01), ADR-009 ga istisno | Qabul qilingan |
 | [019](ADR-019-siat-connector.md) | SIAT connectori: katalog qidiruvi, ko‘rsatkich importi, kesh, CC BY 4.0 provenance (backend) | Qabul qilingan |
+| [021](ADR-021-imf-weo-connector.md) | IMF World Economic Outlook connectori: SDMX API, haqiqiy ma’lumot va prognoz ajratilishi, kesh, IMF atributsiyasi (B modul) | Qabul qilingan |

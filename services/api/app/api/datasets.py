@@ -45,6 +45,21 @@ class SiatIn(BaseModel):
     title: str = Field(default="", max_length=300)
 
 
+class ImfIn(BaseModel):
+    indicators: list[str] = Field(
+        min_length=1, max_length=5, description="IMF WEO indicator codes, e.g. NGDP_RPCH, PCPIPCH"
+    )
+    countries: list[str] = Field(
+        default_factory=lambda: ["UZB"], min_length=1, max_length=30, description="ISO3 codes, e.g. UZB"
+    )
+    year_from: int | None = Field(default=None, ge=1980, le=2100, description="empty = first available")
+    year_to: int | None = Field(default=None, ge=1980, le=2100, description="empty = last available")
+    include_projections: bool = Field(
+        default=False, description="keep IMF staff projections (years after the last actual year)"
+    )
+    title: str = Field(default="", max_length=300)
+
+
 class DatasetPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
     confidential: bool | None = None
@@ -145,6 +160,61 @@ async def import_siat(body: SiatIn, user: CurrentUser, db: SessionDep) -> Any:
     try:
         ds = await run_import(
             db, user.id, body.indicators, regions, body.year_from, body.year_to, title=body.title
+        )
+    except DatasetError as e:
+        return _err(e)
+    return {**service.dataset_out(ds), "preview": service.preview(ds)}
+
+
+@router.get("/imf/indicators")
+async def imf_indicators(
+    user: CurrentUser,
+    q: Annotated[str, Query(min_length=1, max_length=200, description="code or name words (English)")],
+    country: Annotated[str, Query(min_length=3, max_length=3, description="ISO3, availability mark")] = "UZB",
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> Any:
+    """Search the IMF WEO indicator list; marks which indicators have data for `country`; cached."""
+    from app.datasources.imf_service import search_indicators
+
+    try:
+        return await search_indicators(q.strip(), country.strip().upper(), limit)
+    except DatasetError as e:
+        return _err(e)
+
+
+@router.get("/imf/indicators/{code}")
+async def imf_indicator(
+    code: str,
+    user: CurrentUser,
+    countries: Annotated[str, Query(max_length=200, description="comma-separated ISO3 codes")] = "UZB",
+) -> Any:
+    """One WEO indicator before import: per country years, last actual year and projection years."""
+    from app.datasources.imf_service import indicator_details
+
+    iso3 = [c.strip().upper() for c in countries.split(",") if c.strip()]
+    try:
+        return await indicator_details(code.strip().upper(), iso3 or None)
+    except DatasetError as e:
+        return _err(e)
+
+
+@router.post("/imf", status_code=201)
+async def import_imf(body: ImfIn, user: CurrentUser, db: SessionDep) -> Any:
+    """Import IMF World Economic Outlook indicators (attribution to the IMF) as a dataset (Postgres cache)."""
+    from app.datasources.imf_service import import_imf as run_import
+
+    codes = [c.strip().upper() for c in body.indicators]
+    countries = [c.strip().upper() for c in body.countries]
+    try:
+        ds = await run_import(
+            db,
+            user.id,
+            codes,
+            countries,
+            body.year_from,
+            body.year_to,
+            include_projections=body.include_projections,
+            title=body.title,
         )
     except DatasetError as e:
         return _err(e)
