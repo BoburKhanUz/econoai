@@ -8,6 +8,10 @@ TOOLS = {
     "forecast": "Prognoz (ARIMA/ETS)",
     "unit_root": "Statsionarlik testi (ADF)",
     "granger": "Granger sababiyat testi",
+    # VAR / IRF / Johansen
+    "var": "VAR modeli",
+    "irf": "Impuls javob funksiyalari (IRF)",
+    "cointegration": "Johansen kointegratsiya testi",
 }
 
 TABLES = {
@@ -30,6 +34,15 @@ TABLES = {
     "stationarity": "Qatorlarning statsionarligi (ADF)",
     "diagnostics": "Model diagnostikasi",
     "vif": "Multikollinearlik (VIF)",
+    # VAR / IRF / Johansen
+    "lag_selection": "Lag tanlash: axborot mezonlari",
+    "var_coefficients": "VAR koeffitsientlari (tenglamalar bo‘yicha)",
+    "var_stability": "VAR barqarorligi: xarakteristik ildizlar",
+    "irf_summary": "Impuls javoblari: qisqacha",
+    "irf": "Impuls javoblari (ortogonallashtirilgan, 95% oraliq)",
+    "johansen_trace": "Johansen testi: trace",
+    "johansen_maxeig": "Johansen testi: maksimal xos qiymat",
+    "cointegrating_vectors": "Kointegratsiya vektorlari (normallashtirilgan)",
 }
 
 COLUMNS = {
@@ -79,6 +92,28 @@ COLUMNS = {
     "vif": "VIF",
     "rmse": "RMSE",
     "mape_pct": "MAPE, %",
+    # VAR / IRF / Johansen
+    "aic": "AIC",
+    "bic": "BIC",
+    "hqic": "HQIC",
+    "chosen_by": "Tanlagan mezon",
+    "equation": "Tenglama",
+    "root": "№",
+    "real": "Haqiqiy qism",
+    "imag": "Mavhum qism",
+    "modulus": "Modul",
+    "impulse": "Zarba (impuls)",
+    "response": "Javob",
+    "impact": "Darhol javob",
+    "peak": "Eng katta javob",
+    "peak_step": "Eng katta javob davri",
+    "significant_steps": "Ahamiyatli davrlar",
+    "step": "Davr",
+    "value": "Javob",
+    "h0": "H0",
+    "eigenvalue": "Xos qiymat",
+    "vector": "Vektor",
+    "coefficient": "Koeffitsient",
 }
 
 SUMMARY = {
@@ -129,6 +164,17 @@ SUMMARY = {
     "significant_lags": "Ahamiyatli laglar (x → y)",
     "significant_lags_reverse": "Ahamiyatli laglar (y → x)",
     "condition_number": "Shart soni (standartlashtirilgan)",
+    # VAR / IRF / Johansen
+    "lags": "Lag soni",
+    "max_lag_tested": "Sinalgan eng ko‘p lag",
+    "equations": "Tenglamalar soni",
+    "stability": "Barqarorlik",
+    "max_modulus": "Eng katta ildiz moduli",
+    "ordering": "Cholesky tartibi",
+    "rank_trace": "Kointegratsiya rangi (trace)",
+    "rank_maxeig": "Kointegratsiya rangi (max-eigenvalue)",
+    "deterministic": "Deterministik qism",
+    "lag_diff": "VECM farq laglari",
 }
 
 PARAMS = {
@@ -150,6 +196,12 @@ PARAMS = {
     "trend": "test modeli",
     "max_lag": "eng ko‘p lag",
     "differences": "birinchi farqlar",
+    # VAR / IRF / Johansen
+    "lags": "lag soni",
+    "criterion": "axborot mezoni",
+    "impulse": "zarba qatori",
+    "response": "javob qatori",
+    "det_order": "deterministik qism",
 }
 
 MONTHS = [
@@ -230,6 +282,7 @@ CHART_NAMES = {
     "correlation": "Korrelyatsiya matritsasi",
     "ols_scatter": "Kuzatuvlar va OLS chizig‘i",
     "coefficients": "Koeffitsientlar va 95% ishonch oralig‘i",
+    "irf": "Impuls javoblari va 95% ishonch oralig‘i",
 }
 PAGE = "Sahifa"
 REVIEW_LABEL = "AI yaratgan adabiyotlar sharhi (tanlangan manbalar sarlavha va annotatsiyalari asosida)"

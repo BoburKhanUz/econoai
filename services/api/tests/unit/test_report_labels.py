@@ -47,6 +47,9 @@ CASES = [
     ("forecast", {"value": "y", "time": "yil", "horizon": 3, "method": "arima"}, True),  # d_selection (B-04)
     ("unit_root", {"columns": ["x", "y"], "time": "yil"}, True),
     ("granger", {"y": "y", "x": "x", "time": "yil", "max_lag": 1}, True),
+    ("var", {"columns": ["x", "y"], "time": "yil"}, True),
+    ("irf", {"columns": ["x", "y"], "time": "yil", "horizon": 3}, True),
+    ("cointegration", {"columns": ["x", "y"], "time": "yil"}, True),
 ]
 
 

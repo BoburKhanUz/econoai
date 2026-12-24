@@ -186,6 +186,9 @@ def test_dataset_and_every_analysis_tool_match_the_client_types(app):
         "forecast": (ds, {"value": "y", "time": "yil", "horizon": 3}),
         "unit_root": (ds, {"columns": ["y"], "time": "yil"}),
         "granger": (ds, {"y": "y", "x": "x", "time": "yil", "max_lag": 2}),
+        "var": (ds, {"columns": ["x", "y", "z"], "time": "yil"}),
+        "irf": (ds, {"columns": ["x", "y"], "time": "yil", "horizon": 4}),
+        "cointegration": (ds, {"columns": ["x", "y"], "time": "yil"}),
         "panel": (panel, {"y": "yhm", "x": ["invest"], "entity": "hudud", "time": "yil"}),
     }
     assert set(calls) == tool_names

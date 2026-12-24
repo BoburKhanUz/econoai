@@ -441,3 +441,93 @@ def test_failed_rewrite_keeps_the_draft_without_an_error_event(env):
     done = ev["done"][0]
     assert done["text"] == WRONG and done["rewrite_kept"] is False and done["rewrite_error"]
     assert c.get(f"/api/analysis/runs/{run['id']}").json()["interpretation"] == WRONG
+
+
+def planned(plan_json: str, interpretation):
+    """Fake LLM: answers the planning prompt with `plan_json`; the interpretation via `interpretation`."""
+
+    def respond(messages):
+        if "rejalashtiruvchisisiz" in messages[0].content:
+            return plan_json
+        return interpretation(result_json(messages))
+
+    return respond
+
+
+def test_planner_chooses_irf_and_d4_differences_the_demo_levels(env):
+    """The planner may choose the new VAR/IRF tools; on the demo levels (two I(1) series, 16 years) D4 runs
+    the system in first differences, and the interpretation's numbers are checked against the result."""
+    prompts = []
+
+    def interpret(result):
+        summary = next(t for t in result["tables"] if t["name"] == "irf_summary")
+        impulse, response, impact = summary["rows"][1][:3]
+        return f"«{impulse}» zarbasiga «{response}» ning darhol javobi {impact}. VAR modeli barqaror emas."
+
+    respond = planned(
+        '{"tool": "irf", "params": {"columns": ["ln_Investitsiya", "ln_YHM"], "horizon": 4}}', interpret
+    )
+
+    def recording(messages):
+        if "rejalashtiruvchisisiz" in messages[0].content:
+            prompts.append(messages[0].content)
+        return respond(messages)
+
+    c = client(FakeProvider("ollama", "local", respond=recording))
+    status, events = ask(
+        c, dataset_id=upload(c, "respublika_2010_2025.xlsx"), question="Investitsiya zarbasi?"
+    )
+    assert status == 200
+    assert "- irf(columns: list[string]" in prompts[0] and "- cointegration(columns" in prompts[0]
+    plan = by_kind(events)["plan"][0]
+    assert plan["tool"] == "irf" and plan["params"]["time"] == "Yil" and plan["params"]["differences"] is True
+    assert plan["adjustments"][0] == "vaqt ustuni «Yil» qo‘yildi"
+    assert "VAR birinchi farqlar bilan hisoblandi" in plan["adjustments"][1]
+    run = by_kind(events)["result"][0]["run"]
+    assert run["has_chart"] and run["result"]["summary"]["series"] == "1-farq"
+    assert run["result"]["summary"]["lags"] == 1 and run["result"]["n_obs"] == 14
+    assert run["result"]["summary"]["stability"] == "barqaror"
+    done = by_kind(events)["done"][-1]
+    # the number comes from the result; the stability sentence contradicts it and is reported (and rewritten
+    # once by the N-3 loop, which this fake answers with the same text)
+    assert done["check"]["unverified"] == [] and done["check"]["checked"] >= 1
+    assert [f["claim"] for f in done["check"]["claims"]["contradictions"]] == ["barqaror emas deb yozilgan"]
+    svg = c.get(f"/api/analysis/runs/{run['id']}/chart.svg")
+    assert svg.status_code == 200 and "Impuls javoblari" in svg.text
+
+
+def test_planner_var_and_short_series_johansen_refusal(env):
+    """VAR plan is computed; a Johansen plan on 16 annual observations is refused with an Uzbek reason (no
+    numbers are made up and nothing is stored)."""
+    c = client(
+        FakeProvider(
+            "ollama",
+            "local",
+            respond=planned(
+                '{"tool": "var", "params": {"columns": ["ln_YHM", "ln_Investitsiya"], "differences": true}}',
+                lambda r: "Sharh.",
+            ),
+        )
+    )
+    ds = upload(c, "respublika_2010_2025.xlsx")
+    status, events = ask(c, dataset_id=ds, question="VAR?")
+    run = by_kind(events)["result"][0]["run"]
+    assert run["tool"] == "var" and not run["has_chart"]
+    names = [t["name"] for t in run["result"]["tables"]]
+    assert names == ["lag_selection", "var_coefficients", "var_stability", "stationarity"]
+
+    c2 = client(
+        FakeProvider(
+            "ollama",
+            "local",
+            respond=planned(
+                '{"tool": "cointegration", "params": {"columns": ["ln_YHM", "ln_Investitsiya"]}}', str
+            ),
+        )
+    )
+    before = len(c2.get("/api/analysis/runs").json())
+    status, events = ask(c2, dataset_id=ds, question="Kointegratsiya bormi?")
+    err = by_kind(events)["error"][0]
+    assert err["code"] == "analysis_error" and "Johansen testi uchun qator juda qisqa" in err["message"]
+    assert "kamida 17 kuzatuv" in err["message"]
+    assert len(c2.get("/api/analysis/runs").json()) == before

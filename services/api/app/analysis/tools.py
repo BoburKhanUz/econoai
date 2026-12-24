@@ -12,6 +12,14 @@ from app.analysis.panel import PanelParams, panel
 from app.analysis.regression import OLSParams, ols
 from app.analysis.timeseries import GrangerParams, UnitRootParams, granger, unit_root
 from app.analysis.types import AnalysisResult
+from app.analysis.vector_ar import (
+    CointegrationParams,
+    IrfParams,
+    VarParams,
+    cointegration,
+    irf,
+    var,
+)
 
 
 @dataclass(frozen=True)
@@ -48,6 +56,24 @@ TOOLS: dict[str, Tool] = {
             GrangerParams,
             granger,
             "Granger causality F test: do past values of x help predict y (both directions)",
+        ),
+        Tool(
+            "var",
+            VarParams,
+            var,
+            "VAR model of 2-6 series jointly: lag order by AIC/BIC, coefficients, stability (roots)",
+        ),
+        Tool(
+            "irf",
+            IrfParams,
+            irf,
+            "impulse responses from a VAR: how a shock to one series moves the others over time (with bands)",
+        ),
+        Tool(
+            "cointegration",
+            CointegrationParams,
+            cointegration,
+            "Johansen cointegration test (trace, max-eigenvalue): long-run relation of non-stationary series",
         ),
     ]
 }

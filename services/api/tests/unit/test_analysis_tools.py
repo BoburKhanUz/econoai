@@ -23,7 +23,18 @@ def df():
 
 
 def test_registry_has_the_stage3_and_timeseries_tools():
-    assert set(TOOLS) == {"describe", "correlation", "ols", "panel", "forecast", "unit_root", "granger"}
+    assert set(TOOLS) == {
+        "describe",
+        "correlation",
+        "ols",
+        "panel",
+        "forecast",
+        "unit_root",
+        "granger",
+        "var",
+        "irf",
+        "cointegration",
+    }
 
 
 def test_describe_numeric_and_categorical(df):
