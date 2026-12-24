@@ -127,7 +127,8 @@ jobs:
           python-version: "3.11"
       - run: pip install -r spikes/requirements.txt
       - run: pytest -q spikes/03_econometrics/test_golden.py
-      # Production engine (app/analysis) against NIST Longley and Grunfeld (Baltagi) references.
+      # Production engine (app/analysis) against NIST Longley, Grunfeld (Baltagi), R `vars` (VAR, IRF), JMulTi
+      # (VAR levels, lag search); Johansen against an independent numpy reduced-rank regression and χ²(1) quantiles.
       - run: pip install "uv>=0.9,<1"
       - working-directory: services/api
         run: uv sync --frozen && uv run pytest -q -p no:cacheprovider tests/unit/test_analysis_golden.py

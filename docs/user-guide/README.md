@@ -86,6 +86,9 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
    ko‘rsatiladi.
 3. Maxfiy deb belgilangan hujjat faqat lokal modelda tahlil qilinadi.
 4. Savol maydoni ostida ikkita namuna savol bor (bosilsa, maydonga qo‘yiladi); **Ctrl+Enter** — yuborish.
+5. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
+   ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N bet OCR» belgisi chiqadi.
+   Batafsil: [ocr.md](ocr.md).
 
 ## 4. Ma’lumot tahlili (`Ma’lumot tahlili`)
 
@@ -95,6 +98,8 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
   doim ustun turadi. To‘plam o‘chirilsa, eslab qolingani ham o‘chadi.
 - **SIAT ko‘rsatkichlari (stat.uz)** bloki (O‘zbekiston rasmiy statistikasi) eng yuqorida va ochiq turadi:
   qidiring → belgilang → import qiling ([4.1-bo‘lim](#41-siat-korsatkichlarini-import-qilish)).
+- **IMF ko‘rsatkichlari (World Economic Outlook)** bloki — makroko‘rsatkichlar mamlakatlar bo‘yicha (haqiqiy
+  qiymat va IMF prognozi alohida belgilanadi): [imf.md](imf.md).
 - **World Bank ko‘rsatkichlari** bloki yig‘ilgan holda turadi (kamida bitta to‘plam bo‘lsa); ochish uchun
   sarlavhasini bosing. To‘plam hali yo‘q bo‘lsa, blok ochiq turadi.
 - Vosita yoki AI yordamchisi yangi natija hisoblaganda sahifa **natija kartasiga o‘zi aylantiriladi**
@@ -134,7 +139,9 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
    - **Panel regressiya (FE/RE)**;
    - **Prognoz (ARIMA/ETS)**;
    - **Statsionarlik testi (ADF)**;
-   - **Granger sababiyat testi**.
+   - **Granger sababiyat testi**;
+   - **VAR modeli**, **Impuls javob funksiyalari (IRF)**, **Johansen kointegratsiya testi** — bir nechta vaqt
+     qatorining o‘zaro dinamikasi: [var-irf-kointegratsiya.md](var-irf-kointegratsiya.md).
 
    So‘ng **Hisoblash** tugmasini bosing.
    - *Panel:* «Obyekt» — hudud ustuni, «Vaqt» — yil ustuni, model — «Taqqoslash». Bu pooled, FE, RE va
@@ -158,7 +165,9 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
      tanlang. Dastur F testini ikkala yo‘nalishda (x → y va y → x) hisoblaydi va har bir qatorning
      statsionarligini ADF bilan tekshiradi. Qatorlar statsionar bo‘lmasa, **Birinchi farqlar bilan
      hisoblash** ni belgilang. Granger natijasi bashorat ma’nosidagi bog‘liqlik: u haqiqiy sabab-oqibatni
-     isbotlamaydi. To‘liq VAR modeli, impuls-javob (IRF) va kointegratsiya hisoblanmaydi.
+     isbotlamaydi. To‘liq VAR modeli, impuls javoblari (IRF) va Johansen kointegratsiya testi — alohida
+     vositalar ([var-irf-kointegratsiya.md](var-irf-kointegratsiya.md)). VECM, strukturaviy VAR (SVAR) va
+     dispersiya dekompozitsiyasi (FEVD) hisoblanmaydi.
 3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
@@ -375,9 +384,10 @@ Yo‘nalish maydoni ostida 3 ta namuna bor.
 kerakli ma’lumot va adabiyoti (DOI havolasi bilan; DOI lar Crossref orqali tekshirilgan) ko‘rsatiladi. Har bir
 usulda belgi bor:
 - **«EconoAI da hisoblanadi»** — usul platformada bor (vosita nomi yoziladi): tavsifiy statistika va korrelyatsiya,
-  OLS (robust xatolar), panel FE/RE + Hausman, ARIMA/ETS prognoz;
-- **«EconoAI da hozircha yo‘q»** — birlik ildiz testi (Dickey–Fuller), kointegratsiya (Engle–Granger, Johansen),
-  VAR va Granger testi, farqlar farqi (DiD). AI bu usulni tavsiya qilishi mumkin, lekin EconoAI uni
+  OLS (robust xatolar), panel FE/RE + Hausman, ARIMA/ETS prognoz, birlik ildiz testi (ADF), kointegratsiya
+  (Johansen testi; Engle–Granger usuli alohida hisoblanmaydi), VAR va Granger testi (VAR modeli va IRF — alohida
+  vositalar);
+- **«EconoAI da hozircha yo‘q»** — farqlar farqi (DiD). AI bu usulni tavsiya qilishi mumkin, lekin EconoAI uni
   **hisoblamaydi** — uni boshqa dasturda bajarish kerak.
 
 AI faqat katalogdan usul tanlaydi va nega mosligini 1–2 gapda izohlaydi. Usul tavsifi va adabiyotni AI yozmaydi,
@@ -473,8 +483,8 @@ yozilgandan keyin ham uzilgan bo‘lsa, oxirgi to‘liq gapgacha qisqartiriladi 
   yuborilmaydi.
 - Scopus funksiyasi API kaliti va obuna tasdiqlanmaguncha ishlamaydi.
 - **Tadqiqot yordamchisi:**
-  - Usullar katalogidagi 4 ta usul (birlik ildiz, kointegratsiya, VAR/Granger, farqlar farqi) EconoAI da
-    **hisoblanmaydi** — faqat tavsif va adabiyot beriladi.
+  - Usullar katalogidagi farqlar farqi (DiD) usuli EconoAI da **hisoblanmaydi** — faqat tavsif va adabiyot
+    beriladi.
   - OpenAlex dagi nashrlar soni tanlangan kalit so‘zlarga bog‘liq: boshqa so‘zlar boshqa son beradi. Bu sohadagi
     barcha nashrlar soni emas, taxminiy ko‘rsatkich. Joriy yil soni to‘liq emas.
   - Mavzu takliflari faqat OpenAlex dagi eng ko‘p iqtibos olgan ishlarga tayanadi; o‘zbek tilidagi va
