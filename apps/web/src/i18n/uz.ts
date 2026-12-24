@@ -333,7 +333,7 @@ export const uz = {
   },
   documents: {
     title: "Hujjatlar",
-    intro: "PDF yoki Word (.docx) yuklang — matn, jadval va bo‘limlar ajratiladi (PDF da sahifalar ham). Keyin savol bering: javob hujjatdagi parchalarga [n] havola bilan beriladi.",
+    intro: "PDF yoki Word (.docx) yuklang — matn, jadval va bo‘limlar ajratiladi (PDF da sahifalar ham; skanerlangan sahifalar OCR orqali o‘qiladi). Keyin savol bering: javob hujjatdagi parchalarga [n] havola bilan beriladi.",
     upload: "PDF yoki DOCX yuklash",
     uploading: "Yuklanmoqda…",
     confidentialUpload: "Maxfiy hujjat (javoblar faqat lokal modelda)",
@@ -349,6 +349,9 @@ export const uz = {
     pages: (n: number) => `${n} bet`,
     chunks: (n: number) => `${n} parcha`,
     noEmbeddings: "faqat matnli qidiruv",
+    ocrPages: (n: number) => `${n} bet OCR`,
+    ocrUsed: (n: number) =>
+      `Skanerlangan ${n} bet matni OCR orqali tanib olindi — xatolar bo‘lishi mumkin. Muhim raqam va iqtiboslarni asl hujjat bilan solishtiring.`,
     confidentialBadge: "Maxfiy",
     confidentialReasons: {
       user: "foydalanuvchi belgilagan",
