@@ -281,7 +281,7 @@ def test_patch_and_delete(env):
 def test_documents_migration_downgrade_and_upgrade(migrated_db, alembic_cfg):
     from alembic import command
 
-    command.downgrade(alembic_cfg, "0009")  # 0010: documents.ocr_pages (ADR-020)
+    command.downgrade(alembic_cfg, "0010")  # 0011: documents.ocr_pages (ADR-020)
     with migrated_db.connect() as conn:
         cols = conn.execute(
             text("SELECT column_name FROM information_schema.columns WHERE table_name = 'documents'")

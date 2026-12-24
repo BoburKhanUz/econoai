@@ -1,0 +1,148 @@
+{
+ "data": {
+  "codelists": [
+   {
+    "links": [
+     {
+      "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=IMF.RES:CL_WEO_INDICATOR(2.0.3)",
+      "type": "codelist",
+      "rel": "self"
+     }
+    ],
+    "annotations": [
+     {
+      "id": "origin"
+     },
+     {
+      "id": "isFinal"
+     },
+     {
+      "id": "lastUpdatedAt"
+     }
+    ],
+    "id": "CL_WEO_INDICATOR",
+    "name": "World Economic Outlook (WEO) Indicator",
+    "names": {
+     "en": "World Economic Outlook (WEO) Indicator"
+    },
+    "version": "2.0.3",
+    "isFinal": true,
+    "agencyID": "IMF.RES",
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "LUR",
+      "name": "Unemployment rate",
+      "names": {
+       "en": "Unemployment rate"
+      },
+      "description": "The percentage of the labor force that is unemployed and actively seeking employment. It is calculated as the number of unemployed persons divided by the total labor force. A measure that expresses the frequency of occurrence of an event or phenomenon in relation to another quantity.",
+      "descriptions": {
+       "en": "The percentage of the labor force that is unemployed and actively seeking employment. It is calculated as the number of unemployed persons divided by the total labor force. A measure that expresses the frequency of occurrence of an event or phenomenon in relation to another quantity."
+      }
+     },
+     {
+      "id": "NGDPD",
+      "name": "Gross domestic product (GDP), Current prices, US dollar",
+      "names": {
+       "en": "Gross domestic product (GDP), Current prices, US dollar"
+      },
+      "description": "Gross domestic product reflects the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach.  Values expressed without any adjustment for price changes",
+      "descriptions": {
+       "en": "Gross domestic product reflects the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach.  Values expressed without any adjustment for price changes"
+      }
+     },
+     {
+      "id": "NGDP_RPCH",
+      "name": "Gross domestic product (GDP), Constant prices, Percent change",
+      "names": {
+       "en": "Gross domestic product (GDP), Constant prices, Percent change"
+      },
+      "description": "Gross domestic product reflects the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach.  Values that have had the effect of price changes removed, expressed as time series in constant prices (fixed base) or chain-linked volume terms, or as non-time series in previous year's prices This measures the relative change in a value over time, expressed as a percentage. It is calculated as the difference between the new value and the old value, divided by the old value, and multiplied by 100. 1 A ratio expressed as a fraction of 100.",
+      "descriptions": {
+       "en": "Gross domestic product reflects the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach.  Values that have had the effect of price changes removed, expressed as time series in constant prices (fixed base) or chain-linked volume terms, or as non-time series in previous year's prices This measures the relative change in a value over time, expressed as a percentage. It is calculated as the difference between the new value and the old value, divided by the old value, and multiplied by 100. 1 A ratio expressed as a fraction of 100."
+      }
+     },
+     {
+      "id": "NGDPDPC",
+      "name": "Gross domestic product (GDP), Current prices, Per capita, US dollar",
+      "names": {
+       "en": "Gross domestic product (GDP), Current prices, Per capita, US dollar"
+      },
+      "description": "Gross domestic product reflects the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach.  Values expressed without any adjustment for price changes Per capita is a Latin term that means \"for each head\" or \"per person.\" It is often used in economic and statistical analysis to compare data across populations of different sizes. When a figure is given per capita, it means the average amount per person. For example, GDP per capita is a measure of a country's economic output per person.",
+      "descriptions": {
+       "en": "Gross domestic product reflects the total income earned through the production of goods and services in an economic territory during an accounting period. It can be measured in three different ways: using either the expenditure approach, the income approach, or the production approach.  Values expressed without any adjustment for price changes Per capita is a Latin term that means \"for each head\" or \"per person.\" It is often used in economic and statistical analysis to compare data across populations of different sizes. When a figure is given per capita, it means the average amount per person. For example, GDP per capita is a measure of a country's economic output per person."
+      }
+     },
+     {
+      "id": "GGXWDG_NGDP",
+      "name": "Gross debt, General government, Percent of GDP",
+      "names": {
+       "en": "Gross debt, General government, Percent of GDP"
+      },
+      "description": "Gross debt is the sum of all liabilities that are debt instruments.  Debt instruments are financial instruments that require the payment of principal and/or interest at some point(s) in the future. Debt instruments consist of SDRs, currency and deposits, debt securities, loans, insurance technical reserves, pension and related entitlements, provision for calls under standardized guarantees, and other accounts receivable/payable.  Central, state, and local governments, including their agencies and departments. Value expressed as a percent of the Gross Domestic Product (GDP) of a country. A ratio expressed as a fraction of 100.",
+      "descriptions": {
+       "en": "Gross debt is the sum of all liabilities that are debt instruments.  Debt instruments are financial instruments that require the payment of principal and/or interest at some point(s) in the future. Debt instruments consist of SDRs, currency and deposits, debt securities, loans, insurance technical reserves, pension and related entitlements, provision for calls under standardized guarantees, and other accounts receivable/payable.  Central, state, and local governments, including their agencies and departments. Value expressed as a percent of the Gross Domestic Product (GDP) of a country. A ratio expressed as a fraction of 100."
+      }
+     },
+     {
+      "id": "BCA_NGDPD",
+      "name": "Current account balance (credit less debit), Percent of GDP",
+      "names": {
+       "en": "Current account balance (credit less debit), Percent of GDP"
+      },
+      "description": "The current account balance is the balance of current transactions (transactions in goods and services, earned income and transfer income) between residents and non-residents. The term current account balance is used in the external accounts and is expressed from the perspective of resident units. The term current external balance is used in the national accounts and is expressed from the perspective of the non-resident units, and therefore with the opposite sign.  Value expressed as a percent of the Gross Domestic Product (GDP) of a country. A ratio expressed as a fraction of 100.",
+      "descriptions": {
+       "en": "The current account balance is the balance of current transactions (transactions in goods and services, earned income and transfer income) between residents and non-residents. The term current account balance is used in the external accounts and is expressed from the perspective of resident units. The term current external balance is used in the national accounts and is expressed from the perspective of the non-resident units, and therefore with the opposite sign.  Value expressed as a percent of the Gross Domestic Product (GDP) of a country. A ratio expressed as a fraction of 100."
+      }
+     },
+     {
+      "id": "POILBRE",
+      "name": "Brent crude, Unit prices, US dollars per barrel",
+      "names": {
+       "en": "Brent crude, Unit prices, US dollars per barrel"
+      },
+      "description": "Crude Oil (petroleum), Dated Brent, light blend 38 API, fob U.K., US$ per barrel. This indicator appears in other datasets published by the IMF. While every effort is made to ensure that estimates for the same indicator are consistent across different datasets, differences can occur due to differences in compilation methodology, reference year, splicing series to preserve time-series continuity, and when the data were collected, processed, and published. The unitary price of an item or commodity. Price or cost in US dollars per barrel.",
+      "descriptions": {
+       "en": "Crude Oil (petroleum), Dated Brent, light blend 38 API, fob U.K., US$ per barrel. This indicator appears in other datasets published by the IMF. While every effort is made to ensure that estimates for the same indicator are consistent across different datasets, differences can occur due to differences in compilation methodology, reference year, splicing series to preserve time-series continuity, and when the data were collected, processed, and published. The unitary price of an item or commodity. Price or cost in US dollars per barrel."
+      }
+     },
+     {
+      "id": "PCPIPCH",
+      "name": "All Items, Consumer price index (CPI), Period average, percent change",
+      "names": {
+       "en": "All Items, Consumer price index (CPI), Period average, percent change"
+      },
+      "description": "All items in the context of the consumer price index indicates that the index includes prices for all items included in the consumer price index basket.  This includes prices related to food, beverages, clothing, housing, health, transport, communications, recreation, education, restaurants and hotels and other miscellanoues goods and services. The Consumer Price Index (CPI) is an index of the prices of consumption goods and services, as compared to a certain reference period. This calculates the change relative to the average value over the entire period, not just the starting point. This is often used when the data fluctuates significantly within the period, and the average provides a more representative value for comparison. A ratio expressed as a fraction of 100.",
+      "descriptions": {
+       "en": "All items in the context of the consumer price index indicates that the index includes prices for all items included in the consumer price index basket.  This includes prices related to food, beverages, clothing, housing, health, transport, communications, recreation, education, restaurants and hotels and other miscellanoues goods and services. The Consumer Price Index (CPI) is an index of the prices of consumption goods and services, as compared to a certain reference period. This calculates the change relative to the average value over the entire period, not just the starting point. This is often used when the data fluctuates significantly within the period, and the average provides a more representative value for comparison. A ratio expressed as a fraction of 100."
+      }
+     },
+     {
+      "id": "LP",
+      "name": "Population, Persons for countries / Index for country groups",
+      "names": {
+       "en": "Population, Persons for countries / Index for country groups"
+      },
+      "description": "The total number of people living in a specific area or country. Persons for countries / Index for country groups",
+      "descriptions": {
+       "en": "The total number of people living in a specific area or country. Persons for countries / Index for country groups"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "meta": {
+  "schema": "https://github.com/sdmx-twg/sdmx-json/blob/v1.0/structure-message/tools/schemas/1.0/sdmx-json-structure-schema.json",
+  "id": "IDREF3011",
+  "test": false,
+  "prepared": "2026-12-24T03:06:32.035655350Z",
+  "contentLanguages": [
+   "en"
+  ],
+  "sender": {
+   "id": "IMF"
+  }
+ }
+}

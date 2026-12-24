@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { SiatImport, UploadDataset, WorldBankImport } from "@/components/analysis/DataSources";
+import { ImfImport } from "@/components/analysis/ImfImport";
 import { formatValue, RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
 import { ToolForm } from "@/components/analysis/ToolForm";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
@@ -150,8 +151,62 @@ function SiatSource({ p }: { p: SiatProvenance }) {
   );
 }
 
+/** IMF WEO provenance (ADR-021): source, database link, terms, retrieval date, projection years, request URLs. */
+type ImfProvenance = {
+  source: "imf";
+  publisher?: string;
+  title?: string;
+  url?: string;
+  license_url?: string;
+  retrieved_at?: string;
+  cached?: boolean;
+  stale?: boolean;
+  indicators?: Record<string, string>;
+  request_urls?: string[];
+  include_projections?: boolean;
+  indicator_meta?: Record<string, { projection_years_included?: Record<string, string> }>;
+};
+
+function ImfSource({ p }: { p: ImfProvenance }) {
+  const ti = uz.imf;
+  const urls = p.request_urls ?? [];
+  const projected = Object.entries(p.indicator_meta ?? {})
+    .filter(([, m]) => m && Object.keys(m.projection_years_included ?? {}).length > 0)
+    .map(([code, m]) => `${code} — ${Object.entries(m.projection_years_included ?? {}).map(([c, y]) => `${c}: ${y}`).join(", ")}`);
+  return (
+    <div data-testid="provenance" data-source="imf">
+      <p className="muted small">
+        {t.provenance}: {p.publisher}, {p.url ? <ExternalLink href={p.url}>{p.title}</ExternalLink> : p.title}
+        {p.retrieved_at ? ` · ${t.retrieved} ${p.retrieved_at.slice(0, 10)}` : ""}
+        {p.license_url ? (
+          <>
+            {" · "}
+            <ExternalLink href={p.license_url}>{ti.terms}</ExternalLink>
+          </>
+        ) : null}
+        {` · ${ti.viaApi}`}
+        {p.cached ? ` · ${t.cached}` : ""}
+      </p>
+      {p.stale && (
+        <p className="warning small" data-testid="provenance-stale">
+          {ti.staleImport}
+        </p>
+      )}
+      <p className={projected.length ? "warning small" : "muted small"} data-testid="provenance-projections">
+        {projected.length ? ti.projectionsIncluded(projected.join("; ")) : ti.projectionsExcluded}
+      </p>
+      <Indicators items={p.indicators} />
+      <UrlList urls={urls} summary={t.requestUrls(urls.length)} />
+    </div>
+  );
+}
+
+/** Badge text of a dataset source; the IMF label lives in its own i18n block. */
+const sourceLabel = (source: string) => t.sources[source] ?? (source === "imf" ? uz.imf.sourceLabel : source);
+
 function Provenance({ ds }: { ds: DatasetInfo }) {
   if (ds.provenance?.source === "siat") return <SiatSource p={ds.provenance as SiatProvenance} />;
+  if (ds.provenance?.source === "imf") return <ImfSource p={ds.provenance as ImfProvenance} />;
   const p = ds.provenance as WbProvenance | null;
   if (!p || ds.source !== "worldbank") return null;
   const urls = p.request_urls ?? [];
@@ -173,7 +228,7 @@ function DatasetDetail({ ds }: { ds: DatasetInfo }) {
     <section className="card" data-testid="dataset-detail">
       <h2>{ds.title}</h2>
       <p className="muted small">
-        {[t.sources[ds.source], t.rows(ds.rows), t.cols(ds.columns.length), ds.sheet].filter(Boolean).join(" · ")}
+        {[sourceLabel(ds.source), t.rows(ds.rows), t.cols(ds.columns.length), ds.sheet].filter(Boolean).join(" · ")}
       </p>
       <Provenance ds={ds} />
       {ds.report.length > 0 && (
@@ -524,7 +579,7 @@ export function AnalysisApp() {
               {datasets.map((d) => (
                 <li key={d.id} data-testid="dataset" className={current?.id === d.id ? "active" : undefined}>
                   <div>
-                    <strong>{d.title}</strong> <span className="badge">{t.sources[d.source]}</span>{" "}
+                    <strong>{d.title}</strong> <span className="badge">{sourceLabel(d.source)}</span>{" "}
                     {d.confidential && (
                       <span className="badge badge-local" title={d.confidential_reason ? t.confidentialReasons[d.confidential_reason] : undefined}>
                         <IconLock size={12} />
@@ -564,6 +619,10 @@ export function AnalysisApp() {
           >
             <summary>{t.siatTitle}</summary>
             <SiatImport onCreated={(d) => void created(d)} />
+          </details>
+          <details className="wb-details" data-testid="imf-details">
+            <summary>{uz.imf.title}</summary>
+            <ImfImport onCreated={(d) => void created(d)} />
           </details>
           {/* UX-1: the import form is long; it starts open only for a user without any dataset. */}
           <details className="wb-details" open={listLoaded && datasets.length === 0} data-testid="wb-details">

@@ -260,6 +260,16 @@ CHANGES_API = (
     "ko‘rinishida saqlagan; qiymatlar o‘zgartirilmagan"
 )
 PREPARED_NOTE = "Fayl tayyorlovchisi izohi: «{note}»"
+# IMF WEO (ADR-021). The IMF terms ask for "Source: International Monetary Fund, Database Name, <link>".
+IMF = "{publisher}, {title}, {url}; foydalanish shartlari: {license_url}"
+IMF_API = "Ma’lumot IMF ning ochiq SDMX API sidan (api.imf.org) EconoAI orqali olingan"
+IMF_PROJECTIONS = "IMF xodimlari prognozi (haqiqiy ma’lumot emas) kiritilgan yillar"
+IMF_NO_PROJECTIONS = "IMF prognozlari kiritilmagan (faqat oxirgi haqiqiy yilgacha bo‘lgan ma’lumot)"
+IMF_CHANGES = (
+    "O‘zgartirishlar: EconoAI tanlangan mamlakatlar, yillar va ko‘rsatkichlarni ajratib, jadvalni "
+    "mamlakat × yil ko‘rinishiga keltirgan va CSV ko‘rinishida saqlagan; qiymatlar va ularning masshtabi "
+    "o‘zgartirilmagan"
+)
 INDICATORS = "Ko‘rsatkichlar"
 COUNTRIES = "Mamlakatlar"
 YEARS = "Yillar"

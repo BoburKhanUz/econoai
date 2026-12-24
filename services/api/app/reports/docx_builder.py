@@ -254,6 +254,8 @@ class _Builder:
                 self.para(line, color=MUTED, size=10)
         elif prov.get("source") == "siat":
             self.siat_source(p, b, prov)
+        elif prov.get("source") == "imf":
+            self.imf_source(p, b, prov)
         elif b.dataset_filename:
             p.add_run(L.UPLOAD.format(filename=b.dataset_filename) + ".")
         if prov.get("is_sample"):
@@ -299,6 +301,42 @@ class _Builder:
         if prov.get("prepared_note"):
             changes += " " + L.PREPARED_NOTE.format(note=prov["prepared_note"]) + "."
         details.append(changes)
+        for line in details:
+            self.para(line, color=MUTED, size=10)
+
+    def imf_source(self, p, b: RunBlock, prov: dict[str, Any]) -> None:
+        """IMF attribution (ADR-021): source, database, link, terms, retrieval date, what was changed."""
+        p.add_run(
+            L.IMF.format(
+                publisher=prov.get("publisher", ""),
+                title=prov.get("title", ""),
+                url=prov.get("url", ""),
+                license_url=prov.get("license_url", ""),
+            )
+        )
+        if b.citation:
+            p.add_run(f" {b.citation}")
+        p.add_run(".")
+        details = [L.IMF_API]
+        indicators = prov.get("indicators") or {}
+        # JSONB reorders keys: the import order is kept in `indicator_codes`.
+        order = [c for c in prov.get("indicator_codes") or [] if c in indicators] or list(indicators)
+        if indicators:
+            details.append(f"{L.INDICATORS}: " + "; ".join(f"{k} — {indicators[k]}" for k in order))
+        if prov.get("countries"):
+            details.append(f"{L.COUNTRIES}: " + ", ".join(prov["countries"]))
+        if prov.get("years"):
+            details.append(f"{L.YEARS}: {prov['years'][0]}–{prov['years'][1]}")
+        if prov.get("retrieved_at"):
+            details.append(f"{L.RETRIEVED}: {str(prov['retrieved_at'])[:10]}")
+        meta = prov.get("indicator_meta") or {}
+        projected = [
+            f"{code} — " + ", ".join(f"{c}: {y}" for c, y in sorted(m["projection_years_included"].items()))
+            for code in order
+            if isinstance(m := meta.get(code), dict) and m.get("projection_years_included")
+        ]
+        details.append(f"{L.IMF_PROJECTIONS}: " + "; ".join(projected) if projected else L.IMF_NO_PROJECTIONS)
+        details.append(L.IMF_CHANGES + ".")
         for line in details:
             self.para(line, color=MUTED, size=10)
 

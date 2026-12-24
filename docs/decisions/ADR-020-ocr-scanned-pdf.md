@@ -34,7 +34,7 @@
    - Matn ham, rasm ham yo‘q PDF OCR siz hech narsa bermasa, OCR bilan yana bir marta o‘qiladi. Bunday PDF da
      harflar vektor kontur bo‘lishi mumkin.
    - DOCX hech qachon OCR qilinmaydi.
-3. **Natija belgilanadi.** `documents.ocr_pages` (0010 migratsiyasi) — matni OCR orqali o‘qilgan betlar soni.
+3. **Natija belgilanadi.** `documents.ocr_pages` (0011 migratsiyasi) — matni OCR orqali o‘qilgan betlar soni.
    - API shu maydonni qaytaradi.
    - UI hujjat qatorida «N bet OCR» va ogohlantirish ko‘rsatadi: «OCR xato qilishi mumkin, asl hujjat bilan
      solishtiring».

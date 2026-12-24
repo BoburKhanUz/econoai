@@ -169,7 +169,7 @@ export interface DatasetColumn {
 export interface DatasetInfo {
   id: string;
   title: string;
-  source: "upload" | "worldbank" | "siat";
+  source: "upload" | "worldbank" | "siat" | "imf";
   filename: string | null;
   size_bytes: number | null;
   sheet: string | null;
@@ -248,6 +248,62 @@ export interface SiatImportBody {
   regions?: string[];
   year_from?: number;
   year_to?: number;
+  title?: string;
+}
+
+/** One IMF WEO indicator (`GET /api/datasets/imf/indicators`, ADR-021). Name and description as the IMF publishes them. */
+export interface ImfIndicator {
+  code: string;
+  name: string;
+  description: string;
+  /** the IMF has data for the searched country; null when that could not be checked */
+  available: boolean | null;
+}
+
+export interface ImfSearchResult {
+  query: string;
+  country: string;
+  total: number;
+  items: ImfIndicator[];
+  catalog: { count: number; countries: number; source_url: string; retrieved_at: string; cached: boolean; stale: boolean };
+  availability: { country: string; count: number; source_url: string; retrieved_at: string; cached: boolean; stale: boolean } | null;
+}
+
+/** Per-country coverage of one indicator (`GET /api/datasets/imf/indicators/{code}?countries=`). */
+export interface ImfIndicatorDetails {
+  code: string;
+  name: string;
+  unit_code: string | null;
+  scale_note: string | null;
+  countries: {
+    iso3: string;
+    name: string;
+    first_year: number | null;
+    last_year: number | null;
+    /** last year that is not an IMF staff projection */
+    latest_actual: number | null;
+    projection_years: number[];
+    values: number;
+  }[];
+  data_version: string | null;
+  request_url: string;
+  retrieved_at: string;
+  cached: boolean;
+  stale: boolean;
+  publisher: string;
+  title: string;
+  url: string;
+  license: string;
+  license_url: string;
+  attribution: string;
+}
+
+export interface ImfImportBody {
+  indicators: string[];
+  countries: string[];
+  year_from?: number;
+  year_to?: number;
+  include_projections?: boolean;
   title?: string;
 }
 
@@ -644,6 +700,14 @@ export const api = {
     request<SiatSearchResult>(`/api/datasets/siat/indicators?${new URLSearchParams({ q, limit: String(limit) })}`, { signal }),
   siatIndicator: (id: number, signal?: AbortSignal) => request<SiatIndicatorDetails>(`/api/datasets/siat/indicators/${id}`, { signal }),
   importSiat: (body: SiatImportBody) => request<DatasetInfo>("/api/datasets/siat", json("POST", body)),
+  imfSearch: (q: string, country = "UZB", limit = 20, signal?: AbortSignal) =>
+    request<ImfSearchResult>(`/api/datasets/imf/indicators?${new URLSearchParams({ q, country, limit: String(limit) })}`, { signal }),
+  imfIndicator: (code: string, countries: string[], signal?: AbortSignal) =>
+    request<ImfIndicatorDetails>(
+      `/api/datasets/imf/indicators/${encodeURIComponent(code)}?${new URLSearchParams({ countries: countries.join(",") })}`,
+      { signal },
+    ),
+  importImf: (body: ImfImportBody) => request<DatasetInfo>("/api/datasets/imf", json("POST", body)),
   updateDataset: (id: string, patch: { title?: string; confidential?: boolean }) =>
     request<DatasetInfo>(`/api/datasets/${id}`, json("PATCH", patch)),
   deleteDataset: (id: string) => request<void>(`/api/datasets/${id}`, { method: "DELETE" }),

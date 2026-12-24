@@ -749,6 +749,70 @@ export const uz = {
     no: "yo‘q",
     loadError: "Ma’lumotni yuklab bo‘lmadi.",
   },
+  /** IMF World Economic Outlook import block on the «Ma’lumot tahlili» page and its provenance (ADR-021). */
+  imf: {
+    title: "IMF ko‘rsatkichlari (World Economic Outlook)",
+    /** Badge of a dataset imported from the IMF (dataset list, dataset header). */
+    sourceLabel: "IMF (WEO)",
+    intro:
+      "Xalqaro valyuta jamg‘armasining (IMF) World Economic Outlook bazasi: YaIM, inflyatsiya, ishsizlik, davlat moliyasi, joriy hisob va boshqa makroko‘rsatkichlar, mamlakatlar kesimida, yillik. Kalit kerak emas; natija 7 kun keshda saqlanadi. Ko‘rsatkich nomlari IMF e’lon qilganidek — inglizcha.",
+    searchLabel: "Ko‘rsatkichni qidirish",
+    searchPlaceholder: "masalan: GDP, consumer price, unemployment, NGDP_RPCH",
+    searchHint: "Inglizcha nom so‘zlari yoki IMF kodi (masalan PCPIPCH). Birinchi mamlakat uchun ma’lumot borlari yuqorida.",
+    suggestionsLabel: "Tez qidiruv",
+    suggestions: [
+      { label: "YaIM real o‘sishi", query: "NGDP_RPCH" },
+      { label: "Inflyatsiya (IISt)", query: "PCPIPCH" },
+      { label: "Ishsizlik", query: "unemployment" },
+      { label: "Davlat qarzi", query: "gross debt" },
+      { label: "Joriy hisob", query: "current account" },
+      { label: "Aholi", query: "population" },
+    ],
+    searching: "Qidirilmoqda…",
+    found: (total: number, shown: number) =>
+      total > shown ? `${total} ta ko‘rsatkich topildi, dastlabki ${shown} tasi ko‘rsatilmoqda` : `${total} ta ko‘rsatkich topildi`,
+    nothing: "Hech narsa topilmadi. Boshqa inglizcha so‘z yoki IMF kodini sinab ko‘ring.",
+    results: "Qidiruv natijalari",
+    available: (iso3: string) => `${iso3} uchun ma’lumot bor`,
+    notAvailable: (iso3: string) => `${iso3} uchun ma’lumot yo‘q`,
+    catalog: (count: number, date: string) => `Katalog: ${count} ko‘rsatkich · olingan ${date}`,
+    staleCatalog: (date: string) => `IMF hozir javob bermadi — ${date} dagi saqlangan katalog ko‘rsatilmoqda.`,
+    picked: (n: number, max: number) => `Tanlangan ko‘rsatkichlar (${n}/${max})`,
+    remove: (name: string) => `«${name}» ni olib tashlash`,
+    max: (max: number) => `Ko‘pi bilan ${max} ta ko‘rsatkich tanlanadi.`,
+    detailsLoading: "ma’lumot olinmoqda…",
+    countryYears: (iso3: string, first: number | null, last: number | null, latest: number | null) =>
+      first === null
+        ? `${iso3}: ma’lumot yo‘q`
+        : `${iso3}: ${first}–${last}${latest !== null && last !== null && last > latest ? ` (haqiqiy ${latest} gacha, keyin IMF prognozi)` : ""}`,
+    staleDetails: (code: string, date: string) => `IMF javob bermadi: «${code}» uchun ${date} dagi saqlangan nusxa.`,
+    countries: "Mamlakatlar (ISO3, vergul bilan)",
+    countriesHint: "masalan UZB, KAZ, KGZ, TJK, TKM",
+    countriesInvalid: "Mamlakat kodi 3 ta lotin harfi bo‘lishi kerak (masalan UZB).",
+    countriesEmpty: "Kamida bitta mamlakat kodini kiriting (masalan UZB).",
+    countriesTooMany: (max: number) => `Ko‘pi bilan ${max} ta mamlakat.`,
+    yearFrom: "Yildan",
+    yearTo: "Yilgacha",
+    yearsHint: "Bo‘sh qoldirilsa — mavjud barcha yillar.",
+    yearInvalid: "Yilni 4 xonali son bilan yozing (masalan 2010).",
+    yearOrder: "Boshlang‘ich yil oxirgi yildan katta bo‘lmasligi kerak.",
+    projections: "IMF prognozlarini ham qo‘shish",
+    projectionsHint:
+      "Sukut bo‘yicha faqat haqiqiy ma’lumot olinadi (har bir mamlakat uchun IMF e’lon qilgan oxirgi haqiqiy yilgacha). Prognoz qo‘shilsa, uning yillari hisobotda va manbada alohida ko‘rsatiladi.",
+    import: (n: number) => (n ? `Import qilish (${n})` : "Import qilish"),
+    importing: "IMF’dan olinmoqda…",
+    needIndicator: "Avval ko‘rsatkichni belgilang.",
+    imported: (title: string) => `«${title}» import qilindi va tanlandi.`,
+    attribution: "Manba",
+    publisher: "International Monetary Fund",
+    database: "World Economic Outlook (WEO)",
+    terms: "foydalanish shartlari",
+    /** Provenance of a dataset imported through the IMF connector (via = "imf_sdmx_api"). */
+    viaApi: "IMF ochiq SDMX API sidan EconoAI orqali olingan",
+    staleImport: "Diqqat: IMF import paytida javob bermadi — oxirgi saqlangan nusxa ishlatildi.",
+    projectionsIncluded: (text: string) => `IMF prognozi (haqiqiy ma’lumot emas) kiritilgan yillar: ${text}`,
+    projectionsExcluded: "IMF prognozlari kiritilmagan — faqat haqiqiy ma’lumot.",
+  },
   /**
    * VAR / IRF / Johansen tools (own block so parallel edits of `analysis` do not collide). `tools`,
    * `tableNames`, `columnNames` and `summaryNames` are merged into the `analysis` maps of the same name at the

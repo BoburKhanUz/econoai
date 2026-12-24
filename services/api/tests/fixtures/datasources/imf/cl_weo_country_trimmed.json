@@ -1,0 +1,131 @@
+{
+ "data": {
+  "codelists": [
+   {
+    "links": [
+     {
+      "urn": "urn:sdmx:org.sdmx.infomodel.codelist.Codelist=IMF.RES:CL_WEO_COUNTRY(1.0.1)",
+      "type": "codelist",
+      "rel": "self"
+     }
+    ],
+    "annotations": [
+     {
+      "id": "origin"
+     },
+     {
+      "id": "isFinal"
+     },
+     {
+      "id": "lastUpdatedAt"
+     }
+    ],
+    "id": "CL_WEO_COUNTRY",
+    "name": "World Economic Outlook (WEO) Country",
+    "names": {
+     "en": "World Economic Outlook (WEO) Country"
+    },
+    "version": "1.0.1",
+    "isFinal": true,
+    "agencyID": "IMF.RES",
+    "isPartial": false,
+    "codes": [
+     {
+      "id": "KAZ",
+      "name": "Kazakhstan, Republic of",
+      "names": {
+       "en": "Kazakhstan, Republic of",
+       "ar": "جمهورية كازاخستان",
+       "ru": "Казахстан, Республика",
+       "ja": "カザフスタン共和国",
+       "fr": "Kazakhstan, République du",
+       "es": "Kazajstán, República de",
+       "zh": "哈萨克斯坦共和国"
+      }
+     },
+     {
+      "id": "KGZ",
+      "name": "Kyrgyz Republic",
+      "names": {
+       "en": "Kyrgyz Republic",
+       "ar": "جمهورية قيرغيزستان",
+       "ru": "Кыргызская Республика",
+       "ja": "キルギス",
+       "fr": "République kirghize",
+       "es": "República Kirguisa",
+       "zh": "吉尔吉斯共和国"
+      }
+     },
+     {
+      "id": "TJK",
+      "name": "Tajikistan, Republic of",
+      "names": {
+       "en": "Tajikistan, Republic of",
+       "ar": "جمهورية طاجيكستان",
+       "ru": "Таджикистан, Республика",
+       "ja": "タジキスタン共和国",
+       "fr": "Tadjikistan, République du",
+       "es": "Tayikistán, República de",
+       "zh": "塔吉克斯坦共和国"
+      }
+     },
+     {
+      "id": "TKM",
+      "name": "Turkmenistan",
+      "names": {
+       "en": "Turkmenistan",
+       "ar": "تركمانستان",
+       "ru": "Туркменистан",
+       "ja": "トルクメニスタン",
+       "fr": "Turkménistan",
+       "es": "Turkmenistán",
+       "zh": "土库曼斯坦"
+      }
+     },
+     {
+      "id": "UZB",
+      "name": "Uzbekistan, Republic of",
+      "names": {
+       "en": "Uzbekistan, Republic of",
+       "ar": "جمهورية أوزبكستان",
+       "ru": "Узбекистан, Республика",
+       "ja": "ウズベキスタン共和国",
+       "fr": "Ouzbékistan, République d’",
+       "es": "Uzbekistán, República de",
+       "zh": "乌兹别克斯坦共和国"
+      }
+     },
+     {
+      "id": "G001",
+      "name": "World",
+      "names": {
+       "en": "World",
+       "ar": "العالم",
+       "ru": "Мир",
+       "ja": "世界",
+       "fr": "Monde",
+       "es": "Mundo",
+       "zh": "世界"
+      },
+      "description": "All economies covered by the dataset. Consult the dataset documentation for the specific composition of economies at each point in time.",
+      "descriptions": {
+       "en": "All economies covered by the dataset. Consult the dataset documentation for the specific composition of economies at each point in time."
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "meta": {
+  "schema": "https://github.com/sdmx-twg/sdmx-json/blob/v1.0/structure-message/tools/schemas/1.0/sdmx-json-structure-schema.json",
+  "id": "IDREF1159",
+  "test": false,
+  "prepared": "2026-12-24T03:06:32.370470923Z",
+  "contentLanguages": [
+   "en"
+  ],
+  "sender": {
+   "id": "IMF"
+  }
+ }
+}
