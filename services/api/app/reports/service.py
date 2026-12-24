@@ -11,6 +11,9 @@ from app.analysis.runs import RunError, get_owned_run
 from app.analysis.types import AnalysisResult
 from app.datasets.declared_source import SIAT_PUBLISHER, SIAT_TITLE, SIAT_URL
 from app.datasets.service import load_frame
+from app.datasources.imf import DATASET_URL as IMF_DATASET_URL
+from app.datasources.imf import PUBLISHER as IMF_PUBLISHER
+from app.datasources.imf import TITLE as IMF_TITLE
 from app.db.models import AnalysisRun, Dataset
 from app.references import review as review_mod
 from app.references import service as library
@@ -114,6 +117,27 @@ def siat_reference(retrieved: list[str]) -> Reference:
     )
 
 
+def is_imf(ds: Dataset) -> bool:
+    """A dataset imported through the IMF WEO connector (ADR-021)."""
+    return (ds.provenance or {}).get("source") == "imf"
+
+
+def imf_reference(retrieved: list[str]) -> Reference:
+    """IMF WEO as a data set, as the IMF suggests citing it (database, link, access date)."""
+    latest = max(retrieved) if retrieved else datetime.now(UTC).date().isoformat()
+    return Reference(
+        type="dataset",
+        title=IMF_TITLE,
+        organization=IMF_PUBLISHER,
+        year=int(latest[:4]),
+        publisher=IMF_PUBLISHER,
+        place="Washington, DC",
+        medium="Data set",
+        url=IMF_DATASET_URL,
+        accessed=latest[:10],
+    )
+
+
 def _chart_name(tool: str, params: dict[str, Any]) -> str:
     if tool == "ols":
         return L.CHART_NAMES["ols_scatter" if len(params.get("x", [])) == 1 else "coefficients"]
@@ -185,7 +209,8 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
         if isinstance(s, ResearchSection):
             research[i] = _load_research(db, user_id, s)
 
-    # Reference list: chosen works + reviewed / researched works + data sources (World Bank, SIAT) + software.
+    # Reference list: chosen works + reviewed / researched works + data sources (World Bank, SIAT, IMF)
+    # + software.
     refs: list[Reference] = [library.reference_of(r) for r in saved]
     refs += [src.reference for sources in reviews.values() for src in sources]
     refs += [src.reference for _, sources in research.values() for src in sources]
@@ -203,6 +228,12 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     siat_ref = siat_reference([x for x in siat_dates if x]) if siat_dates else None
     if siat_ref:
         refs.append(siat_ref)
+    imf_dates = [
+        str((d.provenance or {}).get("retrieved_at", ""))[:10] for d in datasets.values() if is_imf(d)
+    ]
+    imf_ref = imf_reference([x for x in imf_dates if x]) if imf_dates else None
+    if imf_ref:
+        refs.append(imf_ref)
     tools = {r.tool for r in runs.values()}
     if spec.include_software and tools & STATSMODELS_TOOLS:
         refs.append(STATSMODELS)
@@ -214,6 +245,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     number_of = {_ref_key(r): i for i, r in enumerate(refs, start=1)}
     wb_cite = _in_text(wb_ref, number_of[_ref_key(wb_ref)], spec.style) if wb_ref else None
     siat_cite = _in_text(siat_ref, number_of[_ref_key(siat_ref)], spec.style) if siat_ref else None
+    imf_cite = _in_text(imf_ref, number_of[_ref_key(imf_ref)], spec.style) if imf_ref else None
 
     blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock] = []
     for i, s in enumerate(spec.sections):
@@ -261,7 +293,15 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
                 chart_name=_chart_name(run.tool, run.params) if chart else None,
                 interpretation=run.interpretation if s.include_interpretation else None,
                 interpretation_meta=run.interpretation_meta,
-                citation=wb_cite if ds.source == "worldbank" else siat_cite if is_siat(ds) else None,
+                citation=(
+                    wb_cite
+                    if ds.source == "worldbank"
+                    else siat_cite
+                    if is_siat(ds)
+                    else imf_cite
+                    if is_imf(ds)
+                    else None
+                ),
             )
         )
     data = ReportData(

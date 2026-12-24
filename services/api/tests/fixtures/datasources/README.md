@@ -1,4 +1,4 @@
-# Data source fixtures (test-only): World Bank and SIAT
+# Data source fixtures (test-only): World Bank, SIAT and IMF
 
 Recorded real responses (2026-12-19, no key, generic User-Agent). Used only by unit tests — never imported by `app/`.
 
@@ -32,3 +32,25 @@ them either). Values are not changed. Used only by tests — never imported by `
 | `sdmx_data_2401_trimmed.json` | `…/sdmx_data_2401.json` (2026-12-22, monthly) | 1700, 1703 + district 1703202; 2024-M01…2024-M06 |
 | `sdmx_data_1900_trimmed.json` | `…/sdmx_data_1900.json` (2026-12-20) | 1700, 1703; 2001–2003 + the stray `Unnamed: 26–28` columns the file really has |
 | `sdmx_data_1189_trimmed.json` | `…/sdmx_data_1189.json` (2026-12-22, KQIT classifier, not territorial) | codes 100.0, 110, 120.0, 210; 2020–2023 |
+
+## IMF WEO (`imf/`, ADR-021)
+
+Recorded real responses of the IMF SDMX 2.1 API (`https://api.imf.org/external/sdmx/2.1`, no key), 2026-12-24,
+User-Agent `EconoAI/0.1 (research prototype)`. The two codelists are **trimmed** to the listed codes (otherwise
+unchanged); the availability and data files are stored exactly as served. Data: WEO October 2026 release
+(`UPDATE_DATE="2026-10-13T02:00:00Z"`), © IMF, reused under the IMF "Special Terms for Statistical Data"
+(https://www.imf.org/en/about/copyright-and-terms) — Source: International Monetary Fund, World Economic Outlook
+(WEO), https://data.imf.org/en/datasets/IMF.RES:WEO. Used only by tests — never imported by `app/`.
+
+| File | Request (recorded) | Kept |
+|---|---|---|
+| `cl_weo_indicator_trimmed.json` | `GET …/codelist/IMF.RES/CL_WEO_INDICATOR/latest` (`Accept: application/json`; 145 codes in full) | NGDP_RPCH, NGDPD, NGDPDPC, PCPIPCH, LUR, LP, GGXWDG_NGDP, BCA_NGDPD, POILBRE |
+| `cl_weo_country_trimmed.json` | `GET …/codelist/IMF.RES/CL_WEO_COUNTRY/latest` (344 codes in full, incl. country groups) | UZB, KAZ, KGZ, TJK, TKM, G001 (world, a group) |
+| `availability_uzb.json` | `GET …/availableconstraint/IMF.RES,WEO/UZB..A/all/INDICATOR?mode=available` | full (38 indicators) |
+| `weo_NGDP_RPCH_KAZ-UZB.xml` | `GET …/data/IMF.RES,WEO/KAZ+UZB.NGDP_RPCH.A` (`Accept: application/vnd.sdmx.structurespecificdata+xml;version=2.1`) | full |
+| `weo_PCPIPCH_KAZ-UZB.xml` | `GET …/data/IMF.RES,WEO/KAZ+UZB.PCPIPCH.A` | full |
+| `weo_LUR_UZB.xml` | `GET …/data/IMF.RES,WEO/UZB.LUR.A` (indicator group without a `UNIT` attribute) | full |
+| `weo_NOTACODE_UZB.xml` | `GET …/data/IMF.RES,WEO/UZB.NOTACODE.A` — HTTP 200 with a data set and no series (how the API answers an unknown key) | full |
+
+Synthetic XML used by a few unit tests (NaN value, quarterly period, DOCTYPE, missing last-actual year, a
+`SCALE="9"` series) is written inside those tests and labelled there; it is not an IMF response.
