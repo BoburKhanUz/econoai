@@ -19,7 +19,9 @@ def load(name: str):
     return module
 
 
-@pytest.mark.parametrize("name", ["backup", "backup_check", "bench_llm", "smoke_test", "warm_cache"])
+@pytest.mark.parametrize(
+    "name", ["backup", "backup_check", "bench_llm", "gpu_monitor", "smoke_test", "warm_cache"]
+)
 def test_scripts_parse_as_python_3_10(name):
     """The demo laptop's system python3 may be 3.10 (Ubuntu 22.04 based Zorin OS 17)."""
     ast.parse((SCRIPTS / f"{name}.py").read_text(encoding="utf-8"), feature_version=(3, 10))
@@ -78,3 +80,107 @@ def test_bench_never_uses_an_environment_proxy_for_the_local_ollama(monkeypatch)
     bench = load("bench_llm")  # the opener is built at import, with the proxy variable set
     proxies = [h.proxies for h in bench._OPENER.handlers if type(h).__name__ == "ProxyHandler"]
     assert all(not p for p in proxies)  # urllib's default opener would have used HTTP_PROXY
+
+
+# ---------------------------------------------------------------- gpu_monitor.py (fake nvidia-smi, no GPU)
+
+
+def test_gpu_monitor_decodes_throttle_reasons():
+    gm = load("gpu_monitor")
+    assert gm.decode_reasons("0x0000000000000024") == ["sw_power_cap", "sw_thermal_slowdown"]
+    assert gm.decode_reasons("0x0000000000000001") == ["gpu_idle"]
+    assert gm.decode_reasons("[Not Supported]") == []
+
+
+def _row(gm, temp, util, clock, reasons):
+    values = [
+        "2026/12/24 10:00:00.000",
+        str(temp),
+        str(util),
+        str(clock),
+        "1702",
+        "60.1",
+        "80.00",
+        "4700",
+        "P0",
+        reasons,
+    ]
+    return dict(zip([*gm.FIELDS, "clocks_event_reasons.active"], values, strict=True))
+
+
+def test_gpu_monitor_summary_names_thermal_throttling_while_busy():
+    gm = load("gpu_monitor")
+    rows = [
+        _row(gm, 52, 0, 210, "0x0000000000000001"),  # idle: not counted as busy
+        _row(gm, 86, 97, 900, "0x0000000000000020"),
+        _row(gm, 87, 98, 885, "0x0000000000000060"),
+        _row(gm, 80, 95, 1500, "0x0000000000000000"),
+    ]
+    lines = gm.summarize(rows)
+    assert lines[0] == "samples: 4, GPU busy (>= 50% utilization) in 3"
+    assert "temperature: min 52 C, max 87 C" in lines
+    assert "graphics clock while busy: min 885 MHz, median 900 MHz (max possible 1702 MHz)" in lines
+    assert lines[-1] == (
+        "SLOWDOWN: the GPU was throttled while busy: hw_thermal_slowdown in 1 of 3 busy samples, "
+        "sw_thermal_slowdown in 2 of 3 busy samples"
+    )
+
+
+def test_gpu_monitor_summary_without_throttling_says_so():
+    gm = load("gpu_monitor")
+    lines = gm.summarize([_row(gm, 70, 99, 1650, "0x0000000000000000")])
+    assert lines[-1] == "no thermal or power throttling while busy"
+    assert gm.summarize([]) == ["no samples recorded"]
+
+
+def test_gpu_monitor_runs_a_command_and_writes_every_sample(tmp_path):
+    """End to end with a fake nvidia-smi on PATH: older driver (only clocks_throttle_reasons)."""
+    import os
+    import subprocess
+    import sys
+
+    fake = tmp_path / "nvidia-smi"
+    fake.write_text(
+        "#!/bin/sh\n"
+        'case "$1" in *clocks_event_reasons*) echo "Field not valid" >&2; exit 2;; esac\n'
+        'echo "2026/12/24 10:00:00.000, 85, 99, 900, 1702, 60.1, 80.00, 4700, P0, 0x0000000000000020"\n'
+    )
+    fake.chmod(0o755)
+    out = tmp_path / "gpu.csv"
+    env = {**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+    r = subprocess.run(  # noqa: S603 — the script under test, with a fake nvidia-smi
+        [
+            sys.executable,
+            str(SCRIPTS / "gpu_monitor.py"),
+            "--interval",
+            "0.2",
+            "--out",
+            str(out),
+            "--",
+            sys.executable,
+            "-c",
+            "import time; time.sleep(0.7); raise SystemExit(3)",
+        ],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=30,
+    )
+    assert r.returncode == 3  # the command's exit code
+    assert "SLOWDOWN: the GPU was throttled while busy: sw_thermal_slowdown" in r.stdout
+    header, *samples = out.read_text().splitlines()
+    assert header.endswith("pstate,clocks_throttle_reasons.active") and len(samples) >= 2
+
+
+def test_gpu_monitor_without_nvidia_smi_exits_2(tmp_path):
+    import subprocess
+    import sys
+
+    r = subprocess.run(  # noqa: S603 — the script under test, with a fake nvidia-smi
+        [sys.executable, str(SCRIPTS / "gpu_monitor.py"), "--seconds", "1"],
+        capture_output=True,
+        text=True,
+        env={"PATH": str(tmp_path)},
+        timeout=30,
+    )
+    assert r.returncode == 2 and "nvidia-smi not found" in r.stderr

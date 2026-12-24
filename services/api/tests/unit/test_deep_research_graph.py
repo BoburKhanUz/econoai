@@ -19,6 +19,7 @@ from app.research.deep.graph import (
     Limits,
     clean_text,
     cut_incomplete,
+    drop_uncited,
     parse_plan,
     run_deep_research,
 )
@@ -528,3 +529,78 @@ def test_citation_only_lines_are_dropped_and_do_not_count():
     assert clean_text(raw, "Kirish") == "Investitsiya o‘sishni tezlashtiradi [1]. FDI oqib kirgan [4]."
     mid = "Birinchi xatboshi [1].\n\n[2]\n[3]\n\nIkkinchi xatboshi [2]."
     assert clean_text(mid, "Kirish") == "Birinchi xatboshi [1].\n\nIkkinchi xatboshi [2]."
+
+
+# ---------------------------------------------------------------- uncited paragraphs after the last revision
+
+UNCITED = (
+    "O‘zbekiston hududlarida investitsiyalarni jalb qilishdagi geografik farqlar va ularning o‘sishga "
+    "ta’siri haqida bevosita ma’lumot beruvchi manba mavjud emas, shuning uchun umumiy "
+    "tendensiyalar ko‘riladi."
+)
+
+
+def test_drop_uncited_removes_only_long_units_without_a_marker():
+    text = (
+        f"{UNCITED}\n\n"
+        "Iste’mol oshgan [1].\n\n"
+        "## Qisqa sarlavha\n"
+        f"- {UNCITED}\n"
+        "- Kambag‘allik kamaygan [2].\n\n"
+        "Qisqa gap manbasiz."
+    )
+    new, removed = drop_uncited(text)
+    assert UNCITED not in new
+    assert (
+        new
+        == "Iste’mol oshgan [1].\n\n## Qisqa sarlavha\n- Kambag‘allik kamaygan [2].\n\nQisqa gap manbasiz."
+    )
+    assert [r.lstrip("- ")[:23] for r in removed] == ["O‘zbekiston hududlarida"] * 2
+    # a paragraph wrapped over several lines is one unit, as in `citation_units`
+    words = UNCITED.split(" ")
+    wrapped = (
+        "Iste’mol oshgan [1]\nva bu manbada yozilgan.\n\n" + " ".join(words[:6]) + "\n" + " ".join(words[6:])
+    )
+    assert drop_uncited(wrapped) == ("Iste’mol oshgan [1]\nva bu manbada yozilgan.", [UNCITED[:80] + "…"])
+
+
+def test_paragraph_still_uncited_after_revisions_is_removed_and_reported():
+    def section(nums, sub):
+        return f"{UNCITED}\n\n{good_section(nums)}"
+
+    script = Script(section=section, revise=lambda m: section(allowed_of(m) or [1], ""))
+    result, _ = run(script)
+    sections = [p for p in result["parts"] if p["kind"] == "section"]
+    assert script.revise_calls == 2 * len(sections)  # the model was asked twice to fix it first
+    for p in sections:
+        assert UNCITED not in p["text"] and p["text"].startswith("Pul o‘tkazmalari")
+        assert p["removed_paragraphs"] == [UNCITED[:80] + "…"]
+        assert p["check"]["ok"] and p["check"]["paragraphs_without_citation"] == []
+    assert result["check"]["ok"] is True and result["check"]["failed_parts"] == []
+    assert UNCITED not in result["text"]
+    removed_warnings = [w for w in result["warnings"] if "olib tashlandi" in w]
+    assert removed_warnings == [
+        f"«{p['heading']}» qismidan manbaga bog‘lanmagan 1 ta xatboshi olib tashlandi: "
+        "qayta yozishdan keyin ham ularda iqtibos yo‘q edi."
+        for p in sections
+    ]
+    for p in (p for p in result["parts"] if p["kind"] != "section"):
+        assert p["removed_paragraphs"] == []
+
+
+def test_part_failing_for_another_reason_keeps_failing_after_the_removal():
+    def section(nums, sub):
+        return f"{UNCITED}\n\nIste’mol 47.3 foizga oshgan [{nums[0]}]."
+
+    result, _ = run(Script(section=section, revise=lambda m: section(allowed_of(m) or [1], "")))
+    for p in (p for p in result["parts"] if p["kind"] == "section"):
+        assert UNCITED not in p["text"] and p["removed_paragraphs"]
+        assert not p["check"]["ok"] and p["check"]["numbers"]["unverified"] == ["47.3"]
+    assert result["check"]["ok"] is False
+
+
+def test_part_that_would_lose_every_citation_is_kept_and_flagged():
+    result, _ = run(Script(section=lambda nums, sub: UNCITED, revise=lambda m: UNCITED))
+    for p in (p for p in result["parts"] if p["kind"] == "section"):
+        assert p["text"] == UNCITED and p["removed_paragraphs"] == [] and not p["check"]["ok"]
+    assert not any("olib tashlandi" in w for w in result["warnings"])

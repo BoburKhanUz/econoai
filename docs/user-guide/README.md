@@ -447,7 +447,10 @@ Chuqur tadqiqot bitta savol bo‘yicha manbalarga asoslangan qisqa sharh tayyorl
 
 Tadqiqot fon rejimida bajariladi: lokal modelda (GPU siz, CPU da) **bir necha daqiqadan ko‘proq** davom etadi.
 Bajarilish bosqichi (reja, qidiruv, yozish, tekshiruv, qayta yozish) va manbalar soni yo‘l-yo‘lakay ko‘rinadi.
-Natijada har bir qism o‘z tekshiruvi bilan beriladi. 2 martadan keyin ham tekshiruvdan o‘tmagan qism shunday
+Natijada har bir qism o‘z tekshiruvi bilan beriladi. 2 marta qayta yozilgandan keyin ham iqtibossiz qolgan
+xatboshi yakuniy matndan **olib tashlanadi** (har bir da’vo manbaga bog‘lanishi shart) va natijada
+«… ta xatboshi olib tashlandi» degan ogohlantirish chiqadi; qism faqat iqtiboslisi qolsagina shu tarzda
+tuzatiladi. Boshqa sabab bilan (masalan, manbada yo‘q raqam) tekshiruvdan o‘tmagan qism shunday
 belgilanib qoladi — u «tasdiqlangan» deb ko‘rsatilmaydi. Har bir manbada DOI yoki havola va qaysi bazadan
 olingani bor.
 
