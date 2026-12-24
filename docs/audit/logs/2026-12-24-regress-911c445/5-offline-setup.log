@@ -1,0 +1,16 @@
+# step 2: docker compose -f docker-compose.yml -f offline.override.yml up -d --wait api
+exit 0
+# step 2b: request from inside the api container to the outside (must fail)
+blocked: ConnectError
+# step 3: expire every connector_cache row by 2 days
+UPDATE 304
+  source   | count | all_expired 
+-----------+-------+-------------
+ arxiv     |    79 | t
+ crossref  |   104 | t
+ imf       |     4 | t
+ openalex  |   110 | t
+ siat      |     5 | t
+ worldbank |     2 | t
+(6 rows)
+

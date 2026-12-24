@@ -1,0 +1,49 @@
+# develop 911c445, docker compose (CPU, Ollama gemma4:e4b); python3 new_features_probe.py
+  PASS  temporary user logged in
+IMF WEO
+  PASS  indicator search 'consumer price' answered
+  INFO  first results: PCPI (available=True), PCPIE (available=True), PCPIPCH (available=True), PCPIEPCH (available=True)
+  PASS  import NGDP_RPCH + PCPIPCH for UZB (actual years only)
+  INFO  dataset: rows=34 columns=['iso3', 'country', 'year', 'imf_NGDP_RPCH', 'imf_PCPIPCH']
+  INFO  provenance: source=imf is_sample=False retrieved_at=2026-12-24T16:47:05.981230+00:00 stale=False
+  PASS  provenance is real IMF data (is_sample is false)
+VAR / IRF / Johansen with the real model
+  INFO  question: «Inflyatsiya va YaIM real o‘sishi o‘rtasidagi o‘zaro dinamikani VAR modeli bilan baholang.»  (335 s)
+  INFO  planner: tool=var params={"columns": ["imf_NGDP_RPCH", "imf_PCPIPCH"], "time": "year", "lags": null, "max_lag": null, "criterion": "aic", "differences": true}
+  PASS  assistant answered (plan, result, interpretation)
+  INFO  check: ok=None unverified_numbers=['2.80e-119'] claims_checked=2 contradictions=0
+  INFO  rewritten once: kept=True error=None
+  WARN  interpretation flagged by the program's check for «Inflyatsiya va YaIM real o‘sishi o‘rtasidagi o‘zaro dinamikani VAR modeli bilan baholang.»
+  INFO  interpretation (185 words):
+        | Model VAR(3) ni qo'llangan va tahlil qilinayotgan o'zgaruvchilar Inflyatsiya (CPI) (imf_PCPIPCH) va YaIM real o'sishi (imf_NGDP_RPCH) ning birinchi farqlari (1-farq)dir. Hisoblangandan ko'rinishicha, ushbu dinamik modellashda eng to'g'ri tanlangan kechikish (lag) soni 3 dir. Model barqaror va barcha xarakteristik ildizlar moduli 1 dan kichik (maksimal qiymat 0.6180).
+        | 
+        | Statistik tekshiruvlarda, Inflyatsiya (CPI) (imf_PCPIPCH) (1-farq) statistik jihatdan statsionar deb topildi (ADF p = 8.80e-05), ammo YaIM real o'sishi (GDP) (imf_NGDP_RPCH) (1-farq) statistik jihatdan statsionar emas (ADF p = 0.666).
+        | 
+        | Regressiya natijalariga ko'ra, Inflyatsiya (CPI) (imf_PCPIPCH) ning o'z qiymati (t-1) juda ahamiyatli va kuchli ta'sirga ega (p = 2.80e-119). Shuningdek, Inflyatsiya (CPI) (imf_PCPIPCH) ning o'z qiymati (t-2) ham statistik jihatdan muhim (p = 0.019285). YaIM real o'sishi (GDP) (imf_NGDP_RPCH) ning o'z qiymati (t-1) ham ahamiyatli (p = 0.00109224) va Inflyatsiya (CPI) (imf_PCPIPCH) ning o'z qiymati (t-2) ham ahamiyatli (p = 0.0280647) deb topildi.
+        | 
+        | Koeffitsientlar t-testi natijalariga ko'ra, Inflyatsiya (CPI) (imf_PCPIPCH) ning o'z qiymati (t-3) (p = 3.84e-15) ham ahamiyatlidir. Biroq, YaIM real o'sishi (GDP) (imf_NGDP_RPCH) ning o'z qiymati (t-3) 5% darajada ahamiyatsiz hisoblanadi (p = 0.765836). Modelning umumiy barqarorligi yaxshi, ammo YaIM (imf_NGDP_RPCH) (1-farq) ning statsionar emasligi muhim ogohlantirishdir.
+  INFO  question: «Inflyatsiyadagi kutilmagan zarba YaIM real o‘sishiga necha yil va qanday ta’sir qiladi?»  (134 s)
+  INFO  planner: tool=irf params={"columns": ["imf_PCPIPCH", "imf_NGDP_RPCH"], "time": "year", "lags": null, "max_lag": null, "criterion": "aic", "differences": true, "horizon": 10, "impulse": "imf_PCPIPCH", "response": "imf_NGDP_RPCH"}
+  PASS  assistant answered (plan, result, interpretation)
+  INFO  check: ok=None unverified_numbers=[] claims_checked=1 contradictions=0
+  WARN  interpretation flagged by the program's check for «Inflyatsiyadagi kutilmagan zarba YaIM real o‘sishiga necha yil va qanday ta’sir qiladi?»
+  INFO  interpretation (88 words):
+        | Inflyatsiyadagi kutilmagan zarba (All Items (imf_PCPIPCH)) real o‘sishga (Gross domestic product (GDP), Constant prices, Percent change) qisqa muddatda salbiy ta’sir qiladi. Birinchi chorakda ta’sir -0.205774 ga yetib, bu darajadagi o‘zgarish boshqa davrlarda sezilarli darajada o‘zgarib turadi. Keyingi choraklarda ta’sir asta-sekin kamayib, 10 chorakgacha -0.000448783 gacha tushadi. Qabul qilingan VAR(3) modeli barqaror va statistik ahamiyatli bo‘lib, test H0 ni rad etadi. Diagnose testlar natijasi: Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi: normallikdan chetlanish aniqlanmadi. Eslatma, natijalar 1-farqlar uchun bo‘lganligi sababli, bu daraja bo‘yicha jamlangan ta’sir emas.
+  INFO  question: «YaIM real o‘sishi va inflyatsiya o‘rtasida uzoq muddatli muvozanat (kointegratsiya) bormi?»  (129 s)
+  INFO  planner: tool=cointegration params={"columns": ["imf_NGDP_RPCH", "imf_PCPIPCH"], "time": "year", "det_order": 0, "lags": null}
+  PASS  assistant answered (plan, result, interpretation)
+  INFO  check: ok=None unverified_numbers=[] claims_checked=2 contradictions=0
+  WARN  interpretation flagged by the program's check for «YaIM real o‘sishi va inflyatsiya o‘rtasida uzoq muddatli muvozanat (kointegratsiya) bormi?»
+  INFO  interpretation (122 words):
+        | Johansen testiga ko'ra, Gross domestic product (GDP) (imf_NGDP_RPCH) va All Items, Consumer price index (CPI) (imf_PCPIPCH) o'rtasida birta uzoq muddatli muvozanat (kointegratsiya) mavjudligi aniqlandi. Trace testi bo'yicha H0 rad etildi, chunki statistik qiymat 229.313, 5% kritik qiymati 15.4943 dan yuqori. Max-eigenvalue testi ham H0 ni rad etdi. Kointegratsiya vektori bo'yicha, All Items, Consumer price index (CPI) (imf_PCPIPCH) ning koeffitsienti 0.543535 va Gross domestic product (GDP) (imf_NGDP_RPCH) ning koeffitsienti 1.0 bo'ladi. Bu koeffitsientlar uzoq muddatli munosabat shaklini ko'rsatadi. Diagnostika tahlilida, All Items, Consumer price index (CPI) (imf_PCPIPCH) statsionar ekanligi tasdiqlangan. Ammo Gross domestic product (GDP) (imf_NGDP_RPCH) ning daraja uchun ADF p-qiymati 0.355142 bo'lib, birlik ildiz rad etilmadi. Ushbu tahlil kichik kuzatuvlar soni (31) bilan amalga oshirilgan bo'lib, natijani ehtiyotkorlik bilan talqin qilish lozim.
+OCR (image-only PDF)
+  PASS  image-only PDF upload accepted
+  INFO  status=ready pages=1 chunks=1 ocr_pages=1 after 5 s; error=None
+  PASS  document parsed (status ready)
+  PASS  worker reports OCR pages (ocr_pages > 0)
+  INFO  source: {"n": 1, "document_id": "b72924e4-03f4-45c6-b5f0-1603cb750576", "document_title": "skan-namuna", "heading": "", "page_from": 1, "page_to": 1, "page_label": "1-bet", "kind": "text", "excerpt": "Hududiy investitsiyalar va iqtisodiy oʻsish Samarqand viloyatida asosiy kapitalga investitsiyalar 2024 yild
+  PASS  question on the OCR text answered
+  INFO  answer: Investitsiyalar Samarqand viloyatida oshgani aytilgan [1].
+  PASS  temporary user and its data removed
+RESULT: 0 FAIL, 3 WARN
+exit 0

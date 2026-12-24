@@ -1,0 +1,43 @@
+# develop 911c445, docker compose (CPU, Ollama gemma4:e4b); python3 new_features_probe.py
+  PASS  temporary user logged in
+IMF WEO
+  PASS  indicator search 'consumer price' answered
+  INFO  first results: PCPI (available=True), PCPIE (available=True), PCPIPCH (available=True), PCPIEPCH (available=True)
+  PASS  import NGDP_RPCH + PCPIPCH for UZB (actual years only)
+  INFO  dataset: rows=34 columns=['iso3', 'country', 'year', 'imf_NGDP_RPCH', 'imf_PCPIPCH']
+  INFO  provenance: source=imf is_sample=False retrieved_at=2026-12-24T17:00:03.053162+00:00 stale=False
+  PASS  provenance is real IMF data (is_sample is false)
+VAR / IRF / Johansen with the real model
+  INFO  question: «Inflyatsiya va YaIM real o‘sishi o‘rtasidagi o‘zaro dinamikani VAR modeli bilan baholang.»  (178 s)
+  INFO  planner: tool=var params={"columns": ["imf_NGDP_RPCH", "imf_PCPIPCH"], "time": "year", "lags": null, "max_lag": null, "criterion": "aic", "differences": true}
+  PASS  assistant answered (plan, result, interpretation)
+  INFO  check: flagged=False unverified_numbers=[] claims_checked=1 contradictions=0
+  INFO  interpretation (169 words):
+        | VAR(3) modeli yordamida Inflyatsiya (imf_PCPIPCH) va YaIM real o‘sishi (imf_NGDP_RPCH) ning dinamikasi tahlil qilindi. Modellar barqaror hisoblandi, chunki barcha karakteristik ildizlarning maksimal moduli 0.6180 dan kichik. Statsionar tekshiruv natijalariga ko‘ra, Inflyatsiya (imf_PCPIPCH) 1-farqda statsionar bo‘lsa-da, YaIM real o‘sishi (imf_NGDP_RPCH) 1-farqda statsionar emas (p = 0.666148). VAR modellarining faqat statsionar qatorlarni talab qilishini hisobga olish lozim.
+        | 
+        | Koeffitsiyentlar tahlilida, YaIM real o‘sishi (imf_NGDP_RPCH) uchun $t-1$ bosqichdagi o‘z qiymati (-0.6848) va Inflyatsiya (imf_PCPIPCH) ning $t-1$ qiymati (-0.0067) 5% darajada ahamiyatli. Inflyatsiya (imf_PCPIPCH) ning $t-1$ qiymati (0.1856) 5% darajada juda ahamiyatli. YaIM real o‘sishi (imf_NGDP_RPCH) ga Inflyatsiya (imf_PCPIPCH) ning $t-2$ qiymati (-0.0042) 5% darajada ahamiyatli ta'sir qiladi.
+        | 
+        | Alohida koeffitsiyentlarni talqin qilish qiyin, chunki bu dinamik ta'sirni ko'rsatmaydi; shuning uchun impuls javoblari (IRF) bilan tekshirish tavsiya etiladi. Natija, YaIM real o‘sishi (imf_NGDP_RPCH) ning 1-farq uchun ADF p-qiymati 0.666148 bo‘lib, H0: birlik ildiz rad etilmadi, bu natija H0 rad etilmadi degan xulosani beradi. Inflyatsiya (imf_PCPIPCH) ning 1-farq uchun ADF p-qiymati 8.8025e-05 bo‘lib, H0: birlik ildiz rad etilmadi, bu natija H0 rad etildi degan xulosani beradi.
+  INFO  question: «Inflyatsiyadagi kutilmagan zarba YaIM real o‘sishiga necha yil va qanday ta’sir qiladi?»  (143 s)
+  INFO  planner: tool=irf params={"columns": ["imf_PCPIPCH", "imf_NGDP_RPCH"], "time": "year", "lags": null, "max_lag": null, "criterion": "aic", "differences": true, "horizon": 10, "impulse": "imf_PCPIPCH", "response": "imf_NGDP_RPCH"}
+  PASS  assistant answered (plan, result, interpretation)
+  INFO  check: flagged=False unverified_numbers=[] claims_checked=0 contradictions=0
+  INFO  interpretation (82 words):
+        | Inflyatsiyadagi kutilmagan zarba (All Items (imf_PCPIPCH)) YaIM real o'sishiga (imf_NGDP_RPCH) 3 yilgacha ta'sir qiladi. Birinchi oyda (qadam 0) javob -0.205774 ga teng bo'ladi, bu esa zarba ta'siri boshlanishini bildiradi. Ikkinchi oyda ta'sir 0.106087 ga ko'tariladi. Uchinchi oyda ta'sir -0.0477434 ga tushib, keyingi davrlarda (3-10 oy) ta'sir miqdori kichik va o'zgaruvchan bo'ladi. Birinchi oyda ta'sirga oid 95% ishonch oralig'i -0.804904 dan 0.393356 gacha bo'ladi, bu esa ushbu qadamning statistik jihatdan ahamiyatsizligini ko'rsatadi. Jarque-Bera testi natijasi bo'yicha normallikdan chetlanish aniqlanmadi. Yangi boshqa ogohlantirishlar yo'q.
+  INFO  question: «YaIM real o‘sishi va inflyatsiya o‘rtasida uzoq muddatli muvozanat (kointegratsiya) bormi?»  (129 s)
+  INFO  planner: tool=cointegration params={"columns": ["imf_NGDP_RPCH", "imf_PCPIPCH"], "time": "year", "det_order": 0, "lags": null}
+  PASS  assistant answered (plan, result, interpretation)
+  INFO  check: flagged=False unverified_numbers=[] claims_checked=2 contradictions=0
+  INFO  interpretation (113 words):
+        | Johansen testi natijalari bo'yicha, Gross domestic product (GDP) (imf_NGDP_RPCH) va Consumer price index (CPI) (imf_PCPIPCH) o'rtasida 1 ta kointegratsion munosabat borligi aniqlandi. Trace testi uchun H0: r so'nggi rangdan oshmaydi (r <= 0) ehtimoli p < 0.05 bo'lgani sababli H0 rad etildi. Max-eigenvalue testi uchun H0: r = 0 ehtimoli p < 0.05 bo'lgani sababli H0 rad etildi. Kointegratsiya vektori qiymatiga ko'ra, Gross domestic product (GDP) (imf_NGDP_RPCH) uchun koeffitsient 1.0, Consumer price index (CPI) (imf_PCPIPCH) uchun esa 0.543535 deb topildi. Statistik jihatdan, Consumer price index (CPI) (imf_PCPIPCH) statsionar bo'lib ko'rsatiladi (ADF p = 2.32e-09). Ushbu natija, bu ikki iqtisodiy ko'rsatkichlar o'rtasida uzoq muddatli muvozanat mavjudligini ko'rsatadi. Shuningdek, Johansen testi I(1) qatorlarni nazarda tutadi.
+OCR (image-only PDF)
+  PASS  image-only PDF upload accepted
+  INFO  status=ready pages=1 chunks=1 ocr_pages=1 after 5 s; error=None
+  PASS  document parsed (status ready)
+  PASS  worker reports OCR pages (ocr_pages > 0)
+  INFO  source: {"n": 1, "document_id": "f2a8ba9b-bfc5-48c0-8e72-2f64b86e7843", "document_title": "skan-namuna", "heading": "", "page_from": 1, "page_to": 1, "page_label": "1-bet", "kind": "text", "excerpt": "Hududiy investitsiyalar va iqtisodiy oʻsish Samarqand viloyatida asosiy kapitalga investitsiyalar 2024 yild
+  PASS  question on the OCR text answered
+  INFO  answer: Investitsiyalar Samarqand viloyatida oshgan [1].
+  PASS  temporary user and its data removed
+RESULT: 0 FAIL, 0 WARN
+exit 0
