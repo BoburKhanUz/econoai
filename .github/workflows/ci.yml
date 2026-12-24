@@ -56,8 +56,10 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install "uv>=0.9,<1"
+      - name: Tesseract OCR with Uzbek (Latin, Cyrillic), Russian and English data (ADR-020, as in the worker image)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-uzb tesseract-ocr-uzb-cyrl tesseract-ocr-rus tesseract-ocr-eng
       - run: uv sync --frozen --extra docs
-      - name: Real Docling parse of the synthetic test PDF (downloads layout models from Hugging Face)
+      - name: Real Docling parse of the synthetic test PDFs, OCR of the scanned one (downloads layout models from Hugging Face)
         run: uv run pytest -q -m docling -p no:cacheprovider
 
   reports:

@@ -2,6 +2,7 @@
 #   api    — default, light (no document parsing libraries)
 #   worker — EXTRAS=docs: adds Docling + CPU torch for PDF parsing (ADR-011), ~1.7 GB larger,
 #            plus ~0.7 GB of baked Docling models (layout, table structure, RapidOCR)
+#            and Tesseract OCR with Uzbek (Latin, Cyrillic), Russian and English data (ADR-020)
 FROM python:3.11-slim
 
 ARG EXTRAS=""
@@ -28,6 +29,17 @@ RUN if [ "$EXTRAS" = "docs" ]; then \
         sleep $((i * 20)); \
       done; \
       rm -rf /tmp/hf && chmod -R a+rX /opt/docling-models; \
+    fi
+
+# Worker only: Tesseract OCR for scanned PDF pages (ADR-020; Docling calls the `tesseract` command). Debian
+# packages, Apache-2.0, language data included (no download at run time). Placed after the heavy layers so
+# they stay cached.
+RUN if [ "$EXTRAS" = "docs" ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-uzb tesseract-ocr-uzb-cyrl \
+         tesseract-ocr-rus tesseract-ocr-eng \
+      && rm -rf /var/lib/apt/lists/* \
+      && tesseract --list-langs; \
     fi
 
 COPY alembic.ini ./
