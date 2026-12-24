@@ -746,6 +746,88 @@ export const uz = {
     no: "yo‘q",
     loadError: "Ma’lumotni yuklab bo‘lmadi.",
   },
+  /**
+   * VAR / IRF / Johansen tools (own block so parallel edits of `analysis` do not collide). `tools`,
+   * `tableNames`, `columnNames` and `summaryNames` are merged into the `analysis` maps of the same name at the
+   * end of this file, so every existing lookup (run card, reports, methodology) finds them. Mirrors
+   * app/reports/labels.py.
+   */
+  analysisVar: {
+    tools: {
+      var: "VAR modeli",
+      irf: "Impuls javob funksiyalari (IRF)",
+      cointegration: "Johansen kointegratsiya testi",
+    } as Record<string, string>,
+    fields: {
+      columns: "Qatorlar (2–6 ta)",
+      lags: "Lag soni",
+      maxLag: "Sinaladigan eng ko‘p lag",
+      criterion: "Lag tanlash mezoni",
+      differences: "Birinchi farqlar bilan hisoblash",
+      horizon: "Gorizont (zarbadan keyingi davrlar, 1–40)",
+      impulse: "Zarba qatori (impuls)",
+      response: "Javob qatori",
+      all: "— barchasi —",
+      detOrder: "Deterministik qism",
+      cholesky: "Cholesky tartibi — tanlangan ustunlar tartibi (birinchisi boshqalarga darhol ta’sir qila oladi).",
+      johansenLags: "VAR lag soni darajada (kamida 2)",
+    },
+    options: {
+      autoLag: "Avtomatik (mezon bo‘yicha)",
+      autoMax: "Avtomatik (tanlanma hajmi bo‘yicha)",
+      aicName: "AIC (Akaike)",
+      bic: "BIC (Schwarz)",
+      "-1": "Deterministik qismsiz",
+      "0": "Konstanta",
+    } as Record<string, string>,
+    /** Long tables (IRF steps, VAR coefficients) are folded; the caption stays visible. */
+    showRows: (n: number) => `Barcha qatorlarni ko‘rsatish (${n})`,
+    tableNames: {
+      lag_selection: "Lag tanlash: axborot mezonlari",
+      var_coefficients: "VAR koeffitsientlari (tenglamalar bo‘yicha)",
+      var_stability: "VAR barqarorligi: xarakteristik ildizlar",
+      irf_summary: "Impuls javoblari: qisqacha",
+      irf: "Impuls javoblari (ortogonallashtirilgan, 95% oraliq)",
+      johansen_trace: "Johansen testi: trace",
+      johansen_maxeig: "Johansen testi: maksimal xos qiymat",
+      cointegrating_vectors: "Kointegratsiya vektorlari (normallashtirilgan)",
+    } as Record<string, string>,
+    columnNames: {
+      aic: "AIC",
+      bic: "BIC",
+      hqic: "HQIC",
+      chosen_by: "Tanlagan mezon",
+      equation: "Tenglama",
+      root: "№",
+      real: "Haqiqiy qism",
+      imag: "Mavhum qism",
+      modulus: "Modul",
+      impulse: "Zarba (impuls)",
+      response: "Javob",
+      impact: "Darhol javob",
+      peak: "Eng katta javob",
+      peak_step: "Eng katta javob davri",
+      significant_steps: "Ahamiyatli davrlar",
+      step: "Davr",
+      value: "Javob",
+      h0: "H0",
+      eigenvalue: "Xos qiymat",
+      vector: "Vektor",
+      coefficient: "Koeffitsient",
+    } as Record<string, string>,
+    summaryNames: {
+      lags: "Lag soni",
+      max_lag_tested: "Sinalgan eng ko‘p lag",
+      equations: "Tenglamalar soni",
+      stability: "Barqarorlik",
+      max_modulus: "Eng katta ildiz moduli",
+      ordering: "Cholesky tartibi",
+      rank_trace: "Kointegratsiya rangi (trace)",
+      rank_maxeig: "Kointegratsiya rangi (max-eigenvalue)",
+      deterministic: "Deterministik qism",
+      lag_diff: "VECM farq laglari",
+    } as Record<string, string>,
+  },
   research: {
     title: "Tadqiqot yordamchisi",
     intro:
@@ -1146,3 +1228,9 @@ export const uz = {
     loadError: "Ma’lumotni yuklab bo‘lmadi.",
   },
 } as const;
+
+// VAR / IRF / Johansen labels join the shared analysis maps (see `analysisVar`); existing keys win.
+for (const key of ["tools", "tableNames", "columnNames", "summaryNames"] as const) {
+  const target: Record<string, string> = uz.analysis[key];
+  for (const [k, v] of Object.entries(uz.analysisVar[key])) if (!(k in target)) target[k] = v;
+}
