@@ -34,6 +34,7 @@ from app.analysis.structure import Structure, describe_uz, detect_structure, is_
 from app.analysis.timeseries import granger_level_unit_roots
 from app.analysis.tools import TOOLS
 from app.analysis.types import AnalysisResult, result_numbers
+from app.analysis.vector_ar import level_unit_roots
 from app.chat import prompts as chat_prompts
 from app.chat.sse import sse_event
 from app.datasets.column_labels import (
@@ -56,10 +57,11 @@ from app.research.rewrite import problem_count, problems, rewrite_messages, stri
 
 log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
+MULTI_SERIES = ("var", "irf", "cointegration")
 PLAN_MAX_TOKENS = 400
 MAX_TABLE_ROWS = 40
 HISTORY_TAIL = 15
-COLUMN_FIELDS = ("y", "x", "columns", "entity", "time", "value")
+COLUMN_FIELDS = ("y", "x", "columns", "entity", "time", "value", "impulse", "response")
 
 PLAN_PROMPT = """Siz EconoAI tahlil rejalashtiruvchisisiz. Foydalanuvchi savoli uchun quyidagi vositalardan
 BITTASINI tanlab, parametrlarini belgilaysiz. Hisob-kitobni o‘zingiz qilmaysiz.
@@ -117,6 +119,9 @@ TOOL_LABELS_UZ = {
     "forecast": "prognoz (ARIMA/ETS)",
     "unit_root": "birlik ildiz testi (ADF)",
     "granger": "Granger sababiyat testi",
+    "var": "VAR modeli",
+    "irf": "impuls javob funksiyalari (IRF)",
+    "cointegration": "Johansen kointegratsiya testi",
 }
 
 
@@ -233,11 +238,13 @@ def adjust_plan(
     """Deterministic fixes of a validated LLM plan, each reported to the user (P0-2 findings D1–D3).
 
     D1: no log_y on a column that is already a logarithm (ln_/log_) — that would be log(log(y)).
-    D2: a forecast, unit root or Granger test without a time column gets the dataset's unique time column
-        (else rows are taken in file order); the time column itself is not tested as a series.
+    D2: a forecast, unit root, Granger, VAR, IRF or Johansen test without a time column gets the dataset's
+        unique time column (else rows are taken in file order); the time column is not used as a series.
     D3: OLS on panel data becomes the panel tool (model «compare» still reports pooled OLS next to FE/RE).
     D4: a Granger test on levels of a series that ADF finds non-stationary is run on first differences
-        (needs the data `frame`; skipped when differences would be too short for the chosen lags).
+        (needs the data `frame`; skipped when differences would be too short for the chosen lags). The same
+        rule applies to VAR and IRF (any non-stationary series → the whole system in first differences). The
+        Johansen test is never differenced: it is the test for levels.
     """
     params = dict(params)
     notes: list[str] = []
@@ -246,16 +253,16 @@ def adjust_plan(
         params["log_y"] = False
         notes.append(f"«{params['y']}» allaqachon logarifm — log(y) qo‘llanmadi")
     if (
-        tool == "unit_root"
+        tool in ("unit_root", *MULTI_SERIES)
         and s.series
         and s.time in params.get("columns", [])
-        and len(params["columns"]) > 1
+        and len(params["columns"]) > (2 if tool in MULTI_SERIES else 1)
     ):
         params["columns"] = [c for c in params["columns"] if c != s.time]
         notes.append(f"vaqt ustuni «{s.time}» test qilinadigan qatorlardan olib tashlandi")
     series_cols = [params.get("value"), params.get("y"), params.get("x"), *params.get("columns", [])]
     if (
-        tool in ("forecast", "unit_root", "granger")
+        tool in ("forecast", "unit_root", "granger", *MULTI_SERIES)
         and not params.get("time")
         and s.series
         and s.time not in series_cols
@@ -285,6 +292,15 @@ def adjust_plan(
             listed = ", ".join(f"«{c}» ADF p = {pv:.3f}" for c, pv in roots.items())
             notes.append(
                 f"darajada nostatsionar qator ({listed}): Granger testi birinchi farqlar bilan hisoblandi"
+            )
+    if tool in ("var", "irf") and not params.get("differences") and frame is not None:
+        roots = level_unit_roots(frame, params["columns"], params.get("time"), params.get("lags"))
+        if roots:
+            params["differences"] = True
+            listed = ", ".join(f"«{c}» ADF p = {pv:.3f}" for c, pv in roots.items())
+            notes.append(
+                f"darajada nostatsionar qator ({listed}): VAR birinchi farqlar bilan hisoblandi "
+                "(uzoq muddatli bog‘liqlik uchun — kointegratsiya testi)"
             )
     return tool, params, notes
 

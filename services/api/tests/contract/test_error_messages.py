@@ -86,9 +86,9 @@ def test_unknown_tool_and_bad_upload_type_are_explained_in_uzbek(client):
         headers={"content-type": "application/octet-stream"},
     )
     assert r.status_code == 201, r.text
-    bad_tool = client.post("/api/analysis/runs", json={"dataset_id": r.json()["id"], "tool": "var"})
+    bad_tool = client.post("/api/analysis/runs", json={"dataset_id": r.json()["id"], "tool": "vecm"})
     assert bad_tool.status_code in (400, 422)
-    assert uzbek_detail(bad_tool).startswith("Noma’lum tahlil vositasi: var.")
+    assert uzbek_detail(bad_tool).startswith("Noma’lum tahlil vositasi: vecm.")
 
     exe = client.post("/api/documents", params={"filename": "x.exe"}, content=b"MZ\x90\x00" * 64)
     assert exe.status_code in (400, 409, 415, 422)

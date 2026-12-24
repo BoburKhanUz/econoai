@@ -9,7 +9,20 @@ import { guessTimeColumn, measureColumns } from "@/lib/toolDefaults";
 
 const t = uz.analysis;
 const f = t.fields;
-const TOOLS: ToolName[] = ["describe", "correlation", "ols", "panel", "forecast", "unit_root", "granger"];
+const v = uz.analysisVar;
+const TOOLS: ToolName[] = [
+  "describe",
+  "correlation",
+  "ols",
+  "panel",
+  "forecast",
+  "unit_root",
+  "granger",
+  "var",
+  "irf",
+  "cointegration",
+];
+const LAG_CHOICES = ["", "1", "2", "3", "4", "6", "8", "12"];
 
 function Checks({
   label,
@@ -105,6 +118,17 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const [grangerX, setGrangerX] = useState(measures[1] ?? "");
   const [grangerLag, setGrangerLag] = useState(2);
   const [grangerDiff, setGrangerDiff] = useState(false);
+  // VAR / IRF / Johansen: the order of the ticked series is the Cholesky order of the impulse responses.
+  const [varCols, setVarCols] = useState<string[]>(measures.slice(0, 2));
+  const [varLags, setVarLags] = useState("");
+  const [varMaxLag, setVarMaxLag] = useState("");
+  const [criterion, setCriterion] = useState("aic");
+  const [varDiff, setVarDiff] = useState(false);
+  const [irfHorizon, setIrfHorizon] = useState(10);
+  const [impulse, setImpulse] = useState("");
+  const [response, setResponse] = useState("");
+  const [detOrder, setDetOrder] = useState("0");
+  const [johLags, setJohLags] = useState("");
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -130,6 +154,32 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
         };
       case "granger":
         return { y, x: grangerX, time: time || null, max_lag: grangerLag, differences: grangerDiff };
+      case "var":
+      case "irf": {
+        const columns = varCols.filter((c) => c !== time);
+        const base = {
+          columns,
+          time: time || null,
+          lags: varLags === "" ? null : Number(varLags),
+          max_lag: varMaxLag === "" ? null : Number(varMaxLag),
+          criterion,
+          differences: varDiff,
+        };
+        if (tool === "var") return base;
+        return {
+          ...base,
+          horizon: irfHorizon,
+          impulse: columns.includes(impulse) ? impulse : null,
+          response: columns.includes(response) ? response : null,
+        };
+      }
+      case "cointegration":
+        return {
+          columns: varCols.filter((c) => c !== time),
+          time: time || null,
+          det_order: Number(detOrder),
+          lags: johLags === "" ? null : Number(johLags),
+        };
     }
   }
 
@@ -232,6 +282,88 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
             <input type="checkbox" checked={grangerDiff} onChange={(e) => setGrangerDiff(e.target.checked)} />
             {f.grangerDifferences}
           </label>
+        </>
+      )}
+      {(tool === "var" || tool === "irf" || tool === "cointegration") && (
+        <>
+          <Checks
+            label={v.fields.columns}
+            options={numeric.filter((c) => c !== time)}
+            value={varCols.filter((c) => c !== time)}
+            labels={col}
+            onChange={setVarCols}
+            testid="var-checks"
+          />
+          <Select label={f.timeOptional} value={time} options={timeLike} labels={col} onChange={setTime} allowNone />
+        </>
+      )}
+      {(tool === "var" || tool === "irf") && (
+        <>
+          <Select
+            label={v.fields.lags}
+            value={varLags}
+            options={LAG_CHOICES}
+            labels={{ "": v.options.autoLag }}
+            onChange={setVarLags}
+            testid="var-lags"
+          />
+          {varLags === "" && (
+            <>
+              <Select
+                label={v.fields.criterion}
+                value={criterion}
+                options={["aic", "bic"]}
+                labels={{ aic: v.options.aicName, bic: v.options.bic }}
+                onChange={setCriterion}
+              />
+              <Select
+                label={v.fields.maxLag}
+                value={varMaxLag}
+                options={LAG_CHOICES}
+                labels={{ "": v.options.autoMax }}
+                onChange={setVarMaxLag}
+              />
+            </>
+          )}
+          <label className="check">
+            <input type="checkbox" checked={varDiff} onChange={(e) => setVarDiff(e.target.checked)} />
+            {v.fields.differences}
+          </label>
+        </>
+      )}
+      {tool === "irf" && (
+        <>
+          <label className="field">
+            {v.fields.horizon}
+            <input type="number" min={1} max={40} value={irfHorizon} onChange={(e) => setIrfHorizon(Number(e.target.value))} />
+          </label>
+          <Select
+            label={v.fields.impulse}
+            value={impulse}
+            options={["", ...varCols.filter((c) => c !== time)]}
+            labels={{ ...col, "": v.fields.all }}
+            onChange={setImpulse}
+          />
+          <Select
+            label={v.fields.response}
+            value={response}
+            options={["", ...varCols.filter((c) => c !== time)]}
+            labels={{ ...col, "": v.fields.all }}
+            onChange={setResponse}
+          />
+          <p className="muted small">{v.fields.cholesky}</p>
+        </>
+      )}
+      {tool === "cointegration" && (
+        <>
+          <Select label={v.fields.detOrder} value={detOrder} options={["0", "-1"]} labels={v.options} onChange={setDetOrder} />
+          <Select
+            label={v.fields.johansenLags}
+            value={johLags}
+            options={["", "2", "3", "4", "6", "8"]}
+            labels={{ "": v.options.autoLag }}
+            onChange={setJohLags}
+          />
         </>
       )}
 

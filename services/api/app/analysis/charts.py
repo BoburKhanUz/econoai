@@ -19,6 +19,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
+from matplotlib.ticker import MaxNLocator  # noqa: E402
 
 from app.analysis.types import AnalysisResult, Table  # noqa: E402
 
@@ -232,6 +233,52 @@ def correlation_chart(r: AnalysisResult) -> Figure:
     return fig
 
 
+IRF_MAX_PANELS = 12
+
+
+def irf_chart(r: AnalysisResult) -> Figure:
+    """One small panel per impulse → response pair: response line, asymptotic band, zero line."""
+    pairs = [s for s in r.series if " → " in s.name]
+    if not pairs:
+        raise NoChart
+    shown = pairs[:IRF_MAX_PANELS]
+    ncols = min(3, len(shown))
+    nrows = math.ceil(len(shown) / ncols)
+    fig = Figure(figsize=(7.5, 0.5 + 2.1 * nrows), facecolor=SURFACE)
+    axes = fig.subplots(nrows, ncols, squeeze=False)
+    conf = r.summary.get("confidence") or 0.95
+    for k, ax in enumerate(axes.flat):
+        if k >= len(shown):
+            ax.set_visible(False)
+            continue
+        s = shown[k]
+        x = np.asarray(s.x, dtype=float)
+        ax.set_facecolor(SURFACE)
+        ax.grid(True, axis="y", color=GRID, linewidth=0.8)
+        ax.set_axisbelow(True)
+        ax.fill_between(
+            x,
+            [_num(v) for v in s.lower or []],
+            [_num(v) for v in s.upper or []],
+            color=SERIES[0],
+            alpha=0.18,
+            linewidth=0,
+            label=f"{round(conf * 100)}% ishonch oralig‘i",
+        )
+        ax.plot(x, [_num(v) for v in s.y], color=SERIES[0], linewidth=2, label="Javob")
+        ax.axhline(0, color=TEXT_2, linewidth=0.8)
+        ax.set_title(s.name, loc="left", fontsize=9, color=TEXT)
+        ax.tick_params(labelsize=8)
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    axes.flat[0].legend(frameon=False, fontsize=8, loc="best")
+    title = "Impuls javoblari (ortogonallashtirilgan)"
+    if len(pairs) > len(shown):
+        title += f" — dastlabki {len(shown)} juftlik"
+    fig.suptitle(title, x=0.01, ha="left", fontsize=11, color=TEXT)
+    fig.supxlabel("Zarbadan keyingi davr", fontsize=9, color=TEXT_2)
+    return fig
+
+
 def build_figure(
     tool: str, result: dict[str, Any], params: dict[str, Any], load_frame: Callable[[], pd.DataFrame]
 ) -> Figure:
@@ -246,6 +293,8 @@ def build_figure(
         return coefficient_chart(r)
     if tool == "panel":
         return coefficient_chart(r)
+    if tool == "irf":
+        return irf_chart(r)
     raise NoChart
 
 
@@ -261,4 +310,4 @@ def render_chart(
 
 
 def has_chart(tool: str) -> bool:
-    return tool in {"forecast", "correlation", "ols", "panel"}
+    return tool in {"forecast", "correlation", "ols", "panel", "irf"}
