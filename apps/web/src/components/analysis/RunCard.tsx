@@ -53,41 +53,54 @@ function paramsSummary(params: Record<string, unknown>): string {
     .join(" · ");
 }
 
+/** Long step-by-step tables of the VAR tools are folded (their summary tables stay open). */
+const FOLDED_TABLES = new Set(["irf", "var_coefficients"]);
+const FOLD_ROWS = 24;
+
 function DataTable({ table, confidence }: { table: ResultTable; confidence?: number }) {
   // Correlation matrices use dataset column names as headers: translate only the first column.
   const matrix = table.name === "correlation" || table.name === "p_values";
   const label = (c: string) => t.columnNames[c] ?? c;
-  // Forecast intervals: show the level the backend computed with (0.8 … 0.99), not a fixed 95%.
+  // Forecast and impulse-response intervals: show the level the backend computed with, not a fixed 95%.
+  const banded = table.name === "forecast" || table.name === "irf";
   const bound = (c: string) =>
-    table.name === "forecast" && (c === "lower" || c === "upper") && confidence ? t.boundWithLevel(label(c), confidence) : label(c);
+    banded && (c === "lower" || c === "upper") && confidence ? t.boundWithLevel(label(c), confidence) : label(c);
   const header = (c: string, i: number) => (matrix && i > 0 ? c : bound(c));
-  return (
-    <div className="table-wrap">
-      <table className="data-table">
-        <caption>{t.tableNames[table.name] ?? table.name}</caption>
-        <thead>
-          <tr>
-            {table.columns.map((c, i) => (
-              <th key={i} scope="col">
-                {header(c, i)}
-              </th>
+  const grid = (
+    <table className="data-table">
+      <caption>{t.tableNames[table.name] ?? table.name}</caption>
+      <thead>
+        <tr>
+          {table.columns.map((c, i) => (
+            <th key={i} scope="col">
+              {header(c, i)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {table.rows.map((row, i) => (
+          <tr key={i}>
+            {row.map((v, j) => (
+              <td key={j} className={typeof v === "number" ? "num" : undefined}>
+                {formatValue(v)}
+              </td>
             ))}
           </tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((v, j) => (
-                <td key={j} className={typeof v === "number" ? "num" : undefined}>
-                  {formatValue(v)}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
+  if (FOLDED_TABLES.has(table.name) && table.rows.length > FOLD_ROWS)
+    return (
+      <details className="table-wrap" data-testid={`folded-${table.name}`}>
+        <summary>
+          {t.tableNames[table.name] ?? table.name} — {uz.analysisVar.showRows(table.rows.length)}
+        </summary>
+        {grid}
+      </details>
+    );
+  return <div className="table-wrap">{grid}</div>;
 }
 
 /** AI text with unverified numbers (or other flagged tokens) highlighted. */

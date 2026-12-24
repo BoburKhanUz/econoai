@@ -251,7 +251,17 @@ export interface SiatImportBody {
   title?: string;
 }
 
-export type ToolName = "describe" | "correlation" | "ols" | "panel" | "forecast" | "unit_root" | "granger";
+export type ToolName =
+  | "describe"
+  | "correlation"
+  | "ols"
+  | "panel"
+  | "forecast"
+  | "unit_root"
+  | "granger"
+  | "var"
+  | "irf"
+  | "cointegration";
 
 export interface ResultTable {
   name: string;

@@ -593,6 +593,9 @@ def assistant_deep(c: Client, state: dict, keep: pathlib.Path | None) -> None:
             info(f"failed part «{part['heading']}» ({part['kind']}): sources={part['sources']} "
                  f"cited={part['check']['cited']} revisions={part['revisions']}")
             show_flagged(f"«{part['heading']}»", part["check"], part["text"])
+    for part in (p for p in res["parts"] if p.get("removed_paragraphs")):
+        for r in part["removed_paragraphs"]:
+            info(f"«{part['heading']}»: uncited paragraph removed after revisions: «{r}»")
     for w in res.get("warnings", []):
         info(f"deep research warning: {w}")
     spec = {"title": "Chuqur tadqiqot", "author": "EconoAI namoyishi", "style": "apa",

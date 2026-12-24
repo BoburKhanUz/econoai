@@ -102,13 +102,13 @@ def _norm(text: str) -> str:
 
 @dataclass
 class _Fact:
-    kind: str  # "test" | "coef"
+    kind: str  # "test" | "coef" | "state" (VAR stability, Johansen rank)
     label: str
     mention: re.Pattern[str]
     rejected: bool  # test: H0 rejected at ALPHA; coef: significant at ALPHA
     p: float
     h1: re.Pattern[str] | None = None
-    findings: tuple[re.Pattern[str], re.Pattern[str]] | None = None  # (H1 holds, H0 holds)
+    findings: tuple[re.Pattern[str], re.Pattern[str]] | None = None  # (H1 holds, H0 holds); state: (yes, no)
 
 
 @dataclass
@@ -176,6 +176,103 @@ def _coef_facts(r: AnalysisResult) -> list[_Fact]:
     return facts
 
 
+# VAR stability and the Johansen rank are stated as properties («VAR barqaror», «kointegratsiya mavjud»), not
+# as H0 verdicts; a sentence saying the opposite of the computed property is a contradiction. Conditional
+# sentences («agar … kointegratsiyalangan bo‘lsa») and the H0 wording itself are not claims.
+_STABLE_MENTION = re.compile(r"(?<![\w])(?:no|be)?(?:barqaror|stabil)\w*")
+_STABLE_TOPIC = re.compile(r"\bvar\b|model|ildiz|tizim")
+_STABLE_NO = re.compile(
+    r"(?<![\w])(?:barqaror|stabil)\w*\s+emas|(?<![\w])(?:nobarqaror|nostabil|beqaror)\w*"
+    r"|barqarorlik\s+sharti\s+bajarilma"
+)
+_STABLE_YES = re.compile(
+    r"(?<![\w])(?:barqaror|stabil)(?:dir|dur|ligi\s+(?:tasdiqlandi|ta'minlangan))?(?![\w])(?!\s+emas)"
+    r"|barqarorlik\s+sharti\s+bajariladi"
+)
+_COINT_MENTION = re.compile(r"kointegrats\w*")
+_COINT_NO = re.compile(
+    r"kointegrats\w*\s+(?:\S+\s+){0,3}?(?:yo'q|aniqlanmadi|topilmadi|kuzatilmadi|mavjud\s+emas|emas)(?![\w])"
+    r"|kointegratsiyalanmagan"
+)
+_COINT_YES = re.compile(
+    r"kointegrats\w*\s+(?:\S+\s+){0,3}?(?:mavjud|bor|aniqlandi|topildi|tasdiqlandi)(?![\w])(?!\s+emas)"
+    r"|kointegratsiyalangan(?![\w])(?!\s+emas)"
+)
+_CONDITIONAL = re.compile(r"\bagar\b|bo'lsa\b")
+_STATE_HEDGE = re.compile(r"^\W*(?:[\w']+\s+){0,2}?(?:mumkin|ehtimol)")
+
+
+def _state_facts(r: AnalysisResult) -> list[_Fact]:
+    facts: list[_Fact] = []
+    stability = r.summary.get("stability")
+    if r.tool in ("var", "irf") and stability in ("barqaror", "barqaror emas"):
+        facts.append(
+            _Fact(
+                "state",
+                "VAR barqarorligi",
+                _STABLE_MENTION,
+                stability == "barqaror",
+                float(r.summary.get("max_modulus") or 0.0),
+                findings=(_STABLE_YES, _STABLE_NO),
+            )
+        )
+    rank, k = (
+        r.summary.get("rank_trace"),
+        len(next((t.rows for t in r.tables if t.name == "johansen_trace"), [])),
+    )
+    if r.tool == "cointegration" and isinstance(rank, int) and 0 <= rank < k:
+        facts.append(
+            _Fact(
+                "state",
+                "Kointegratsiya (Johansen)",
+                _COINT_MENTION,
+                rank > 0,
+                float(rank),
+                findings=(_COINT_YES, _COINT_NO),
+            )
+        )
+    return facts
+
+
+def _states(f: _Fact, seg: str) -> tuple[bool, bool]:
+    yes, no = f.findings or (None, None)
+
+    def said(pattern: re.Pattern[str]) -> bool:
+        return any(
+            not _STATE_HEDGE.search(seg[m.end() :]) and not _in_h0_text(seg, m.start())
+            for m in pattern.finditer(seg)
+        )
+
+    return said(yes), said(no)
+
+
+def _judge_state(f: _Fact, seg: str) -> tuple[str, str] | None:
+    if _CONDITIONAL.search(seg) or (f.label.startswith("VAR") and not _STABLE_TOPIC.search(seg)):
+        return None
+    said_yes, said_no = _states(f, seg)
+    if said_yes == said_no:
+        return None
+    if f.label.startswith("VAR"):
+        computed = (
+            f"barqaror (eng katta ildiz moduli {f.p:.4g} < 1)"
+            if f.rejected
+            else f"barqaror emas (eng katta ildiz moduli {f.p:.4g} ≥ 1)"
+        )
+        if said_yes and not f.rejected:
+            return "barqaror deb yozilgan", computed
+        if said_no and f.rejected:
+            return "barqaror emas deb yozilgan", computed
+        return None
+    computed = f"trace testi bo‘yicha rang {int(f.p)}" + (
+        "" if f.rejected else " — kointegratsiya aniqlanmadi"
+    )
+    if said_yes and not f.rejected:
+        return "kointegratsiya bor deb yozilgan", computed
+    if said_no and f.rejected:
+        return "kointegratsiya yo‘q deb yozilgan", computed
+    return None
+
+
 def _segments(sentence: str, facts: list[_Fact]) -> list[tuple[_Fact, str, str]]:
     """The part of a sentence that speaks about each named fact: the whole sentence when it names one fact,
     otherwise from each mention to the next mention of another fact. Each part comes with its tail (from its
@@ -225,6 +322,8 @@ def _wrong_finding(f: _Fact, tail: str) -> bool:
 
 def _judge(f: _Fact, seg: str, tail: str) -> tuple[str, str] | None:
     """(claim, computed) when the segment contradicts the fact, else None."""
+    if f.kind == "state":
+        return _judge_state(f, seg)
     if f.kind == "test":
         kept, rejected = bool(_KEPT.search(seg)), bool(_REJECTED.search(seg))
         if kept != rejected:
@@ -251,7 +350,7 @@ def _judge(f: _Fact, seg: str, tail: str) -> tuple[str, str] | None:
 
 
 def check_claims(text: str, r: AnalysisResult) -> ClaimCheck:
-    facts = _test_facts(r) + _coef_facts(r)
+    facts = _test_facts(r) + _coef_facts(r) + _state_facts(r)
     preferred = r.summary.get("preferred_model")
     chosen = _MODELS.get(str(preferred)) if preferred else None
     others = [rx for name, rx in _MODELS.items() if name != preferred] if chosen else []

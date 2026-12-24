@@ -11,7 +11,9 @@ plan → search → write → synthesize → check ⇄ revise (≤ MAX_REVISIONS
   rule 10) plus markers to sources the part was not given;
 - revise: only failing parts, with the concrete problems; a revision with more problems than before is
   dropped;
-- assemble: the result JSON. A part that still fails keeps `ok: false` — never reported as verified.
+- assemble: the result JSON. A paragraph that still cites nothing after the last revision is removed from
+  the part (rule 11: every claim is tied to a source) and named in `removed_paragraphs` and a warning; a
+  part that still fails for another reason keeps `ok: false` — never reported as verified.
 
 The LLM never produces numbers that are reported as facts: numbers in the text are only checked against the
 sources and flagged when they do not occur there.
@@ -33,7 +35,15 @@ from app.llm.complete import Completion, complete
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
 from app.llm.types import LLMError, Message
-from app.references.review import MARKER, Source, is_citation_only
+from app.references.review import (
+    HEADING_LINE,
+    LIST_ITEM,
+    MARKER,
+    MIN_PARAGRAPH_CHARS,
+    Source,
+    is_citation_only,
+    preview,
+)
 from app.research.deep import prompts as P
 from app.research.deep.checks import check_part, context_texts, to_sources
 from app.research.streaming import read_timeout_of, timeout_message
@@ -242,6 +252,62 @@ def checked(
     return check
 
 
+def drop_uncited(text: str) -> tuple[str, list[str]]:
+    """Remove the units `check_review` counts as uncited paragraphs (a paragraph, or a list item, of at least
+    MIN_PARAGRAPH_CHARS with no [n] marker), grouped exactly as `citation_units` groups them. Heading lines
+    and short lines stay. Returns the new text and a preview of every removed unit."""
+    removed: list[str] = []
+    blocks: list[str] = []
+    for block in re.split(r"\n\s*\n", text.strip()):
+        units: list[list[str]] = []
+        current: list[str] | None = None
+        for line in block.split("\n"):
+            if not line.strip():
+                continue
+            if HEADING_LINE.match(line):
+                units.append([line])
+                current = None
+                continue
+            if current is None or LIST_ITEM.match(line):
+                current = []
+                units.append(current)
+            current.append(line)
+        kept: list[str] = []
+        for unit in units:
+            joined = " ".join(" ".join(ln.strip() for ln in unit).split())
+            is_heading = len(unit) == 1 and HEADING_LINE.match(unit[0])
+            if not is_heading and len(joined) >= MIN_PARAGRAPH_CHARS and not MARKER.search(joined):
+                removed.append(preview(joined))
+            else:
+                kept.extend(unit)
+        if kept:
+            blocks.append("\n".join(kept))
+    return "\n\n".join(blocks), removed
+
+
+REMOVED_WARNING = (
+    "«{heading}» qismidan manbaga bog‘lanmagan {count} ta xatboshi olib tashlandi: "
+    "qayta yozishdan keyin ham ularda iqtibos yo‘q edi."
+)
+
+
+def without_uncited(
+    part: dict[str, Any], n_sources: int, contexts: list[str], sources: list[Source] | None = None
+) -> dict[str, Any]:
+    """The part with its still-uncited paragraphs removed (after the last revision). Kept as it is when it
+    has none, or when nothing citing would remain (then it stays marked as failing)."""
+    if not part["check"].get("paragraphs_without_citation"):
+        return part
+    text, removed = drop_uncited(part["text"])
+    if not removed or not text.strip():
+        return part
+    candidate = {**part, "text": text}
+    check = checked(candidate, n_sources, contexts, sources)
+    if check.get("no_citations"):
+        return part
+    return {**candidate, "check": check, "removed_paragraphs": removed}
+
+
 def needs_revision(state: DeepState, limits: Limits) -> bool:
     failing = any(not p["check"]["ok"] for p in state.get("parts", []))
     return failing and state.get("round", 0) < limits.max_revisions
@@ -438,7 +504,9 @@ def build_graph(deps: Deps):
         return {"parts": parts, "round": state.get("round", 0) + 1, "llm": used}
 
     async def assemble(state: DeepState) -> DeepState:
-        return {"result": assemble_result(state)}
+        n, ctx, srcs = len(state["sources"]), contexts(state), sources_of(state)
+        parts = [without_uncited(p, n, ctx, srcs) for p in state["parts"]]
+        return {"result": assemble_result({**state, "parts": parts})}
 
     g = StateGraph(DeepState)
     for name, fn in (
@@ -482,6 +550,7 @@ def assemble_result(state: DeepState) -> dict[str, Any]:
             "sources": p["allowed"],
             "check": p["check"],
             "revisions": p["revisions"],
+            "removed_paragraphs": p.get("removed_paragraphs", []),
             **({"search_text": p["search_text"]} if p["kind"] == "section" else {}),
         }
         for p in state["parts"]
@@ -507,7 +576,15 @@ def assemble_result(state: DeepState) -> dict[str, Any]:
         "searches": [
             {**sq, **found} for sq, found in zip(state["sub_questions"], state["searches"], strict=True)
         ],
-        "warnings": [*state.get("warnings", []), *(TRUNCATED_WARNING.format(heading=h) for h in truncated)],
+        "warnings": [
+            *state.get("warnings", []),
+            *(
+                REMOVED_WARNING.format(heading=p["heading"], count=len(p["removed_paragraphs"]))
+                for p in parts
+                if p["removed_paragraphs"]
+            ),
+            *(TRUNCATED_WARNING.format(heading=h) for h in truncated),
+        ],
         "llm": state.get("llm", []),
     }
 

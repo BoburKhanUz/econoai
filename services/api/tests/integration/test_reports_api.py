@@ -268,6 +268,49 @@ def test_time_series_tests_cite_statsmodels(env):
         assert "Seabold" not in text_of(doc)
 
 
+def test_var_irf_and_johansen_runs_appear_as_tables_and_chart(env):
+    """VAR, IRF and Johansen results are rendered like the other tools: Uzbek table captions and column
+    headers, the IRF chart as a picture, statsmodels cited (22 annual observations of the fixture)."""
+    c = login()
+    ds = c.post(
+        "/api/datasets",
+        params={"filename": "pul.csv", "title": "Pul massasi va inflyatsiya"},
+        content=make_csv(),
+        headers={"content-type": "application/octet-stream"},
+    ).json()["id"]
+    cols = ["pul_massasi", "inflyatsiya"]
+    calls = {
+        "var": {"columns": cols, "time": "yil"},
+        "irf": {"columns": cols, "time": "yil", "horizon": 4},
+        "cointegration": {"columns": cols, "time": "yil"},
+    }
+    ids = {}
+    for tool, params in calls.items():
+        r = c.post("/api/analysis/runs", json={"dataset_id": ds, "tool": tool, "params": params})
+        assert r.status_code == 201, r.text
+        ids[tool] = r.json()["id"]
+    body = {"title": "VAR", "sections": [{"kind": "run", "run_id": i} for i in ids.values()]}
+    r = c.post("/api/reports/docx", json=body)
+    assert r.status_code == 200, r.text
+    doc = Document(io.BytesIO(r.content))
+    text = text_of(doc)
+    for caption in (
+        "VAR koeffitsientlari (tenglamalar bo‘yicha)",
+        "VAR barqarorligi: xarakteristik ildizlar",
+        "Lag tanlash: axborot mezonlari",
+        "Impuls javoblari: qisqacha",
+        "Johansen testi: trace",
+        "Johansen testi: maksimal xos qiymat",
+        "Impuls javoblari va 95% ishonch oralig‘i",
+    ):
+        assert caption in text, caption
+    headers = {cell.text for t in doc.tables for cell in t.rows[0].cells}
+    assert {"Tenglama", "Zarba (impuls)", "Javob", "Xos qiymat", "Kritik 5%"} <= headers
+    assert not {"impulse", "equation", "eigenvalue", "rank_trace"} & headers
+    assert len(doc.inline_shapes) == 1  # only the IRF run has a chart
+    assert "Seabold, S., & Perktold, J. (2010)" in text
+
+
 def siat_workbook() -> bytes:
     """Synthetic table (rule 6) in a workbook that declares SIAT / CC BY 4.0 in a «Manba» sheet (R-5)."""
     from openpyxl import Workbook

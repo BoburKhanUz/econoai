@@ -164,6 +164,21 @@ Natija loglarini (`docs/audit/logs/SANA-rtx3060-*`) commit qiling: shundan keyin
 ko‘rsatmaydi; band xotirani `nvidia-smi` dan o‘qing. Loglar va sinalmaganlar ro‘yxati:
 `docs/audit/logs/2026-12-23-rtx3060/README.md`.
 
+### Sinov paytida GPU ni kuzatish (sekinlik sababini topish uchun)
+
+`08b7da5` dagi sekin sinovda GPU harorati va chastotasi yozilmagani uchun sabab aniqlanmadi.
+`scripts/gpu_monitor.py` buyruq bajarilayotgan paytda har 5 soniyada `nvidia-smi` dan harorat, grafik
+chastota, quvvat va «throttle» sabablarini (issiqlik, quvvat chegarasi) yozadi va oxirida xulosa chiqaradi:
+
+```bash
+python3 scripts/gpu_monitor.py --out docs/audit/logs/SANA-gpu.csv -- python3 scripts/demo_scenarios.py --base http://localhost:3010 --repeat 3 --expect-llm --render --deep
+```
+
+Xulosada `SLOWDOWN: ... sw_thermal_slowdown` yoki `hw_thermal_slowdown` bo‘lsa — GPU qizib ketib
+sekinlashgan (noutbukni sovutish taglikka qo‘ying, havo teshiklarini ochiq qoldiring); `sw_power_cap` —
+quvvat chegarasi (zaryadkaga ulang, «Performance» rejimini tanlang). «no thermal or power throttling» bo‘lsa,
+sabab GPU da emas. Skript haqiqiy NVIDIA GPU da hali sinalmagan (faqat soxta `nvidia-smi` bilan testlangan).
+
 ### GPU siz muhitdagi o‘lchov (faqat solishtirish uchun, GPU benchmarki emas)
 
 Ishlab chiqish konteynerida (4 yadroli CPU, GPU yo‘q, `nvidia-smi` topilmadi) skript ikki o‘lchovda
