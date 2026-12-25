@@ -1,0 +1,56 @@
+# cd apps/web && E2E_COMPOSE_DIR=<stack> E2E_EXPECT_LLM=1 npx playwright test e2e/17-imf-import.spec.ts e2e/18-documents-ocr.spec.ts --trace off --reporter=list
+# (earlier version of 18: [n] required under E2E_EXPECT_LLM alone; failed here on the 15-min parse wait, before any LLM step)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/17-imf-import.spec.ts:67:5 › IMF WEO: qidiruv → NGDP_RPCH (UZB) → import; haqiqiy ma’lumot, manba, tahlilda ochiladi (2.4s)
+  ✘  2 [chromium] › e2e/18-documents-ocr.spec.ts:26:5 › skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish; savolga [n] havolali javob (LLM) (15.0m)
+
+
+  1) [chromium] › e2e/18-documents-ocr.spec.ts:26:5 › skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish; savolga [n] havolali javob (LLM) 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByTestId('doc').filter({ hasText: 'skan-namuna-e2e.pdf' }).getByTestId('doc-status')
+    Expected pattern: /^(Tayyor|Xato)$/
+    Received string:  "Tahlil qilinmoqda"
+    Timeout: 900000ms
+
+    Call log:
+      - Expect "toHaveText" getByTestId('doc').filter({ hasText: 'skan-namuna-e2e.pdf' }).getByTestId('doc-status') with timeout 900000ms
+      - waiting for getByTestId('doc').filter({ hasText: 'skan-namuna-e2e.pdf' }).getByTestId('doc-status')
+        10 × locator resolved to <span class="badge doc-queued" data-testid="doc-status">Navbatda</span>
+           - unexpected value "Navbatda"
+        1775 × locator resolved to <span data-testid="doc-status" class="badge doc-parsing">Tahlil qilinmoqda</span>
+             - unexpected value "Tahlil qilinmoqda"
+
+
+      45 |   const doc = page.getByTestId("doc").filter({ hasText: FILENAME });
+      46 |   await expect(doc).toHaveCount(1);
+    > 47 |   // «Xato» (failed) must not be waited out for 15 minutes: stop on either final state, then require «Tayyor».
+         |                                               ^
+      48 |   await expect(doc.getByTestId("doc-status")).toHaveText(new RegExp(`^(${t.statuses.ready}|${t.statuses.failed})$`), { timeout: 15 * 60_000 });
+      49 |   const parsed = (await (await page.request.get(`/api/documents/${documentId}`)).json()) as Doc;
+      50 |   expect(parsed.status, `worker error: ${parsed.error}`).toBe("ready");
+        at <repo>/apps/web/e2e/18-documents-ocr.spec.ts:47:47
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/18-documents-ocr-skanerlan-999c4-volga-n-havolali-javob-LLM--chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/18-documents-ocr-skanerlan-999c4-volga-n-havolali-javob-LLM--chromium/test-failed-2.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/18-documents-ocr-skanerlan-999c4-volga-n-havolali-javob-LLM--chromium/error-context.md
+
+  Slow test file: [chromium] › e2e/18-documents-ocr.spec.ts (15.0m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  1 failed
+    [chromium] › e2e/18-documents-ocr.spec.ts:26:5 › skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish; savolga [n] havolali javob (LLM) 
+  1 passed (15.2m)
+
+real	15m13.484s
+user	0m8.404s
+sys	0m0.927s
+exit=1

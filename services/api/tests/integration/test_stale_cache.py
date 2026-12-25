@@ -189,3 +189,11 @@ def test_worldbank_import_uses_expired_cache_when_api_is_down(env, session):  # 
     assert same_time(p["retrieved_at"], p0["retrieved_at"])
     assert fetched_before(p["retrieved_at"], cutoff)
     assert r2.json()["preview"] == r.json()["preview"]
+    # Served stale, and it says so: provenance flag (import and per indicator) and a report warning.
+    assert p["stale"] is True and p0["stale"] is False
+    assert p["indicator_meta"]["FP.CPI.TOTL.ZG"]["stale"] is True
+    day = p0["retrieved_at"][:10]
+    assert any(
+        line.startswith("Diqqat: World Bank hozir javob bermadi") and f"FP.CPI.TOTL.ZG: {day}" in line
+        for line in r2.json()["report"]
+    )

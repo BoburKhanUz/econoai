@@ -12,6 +12,12 @@ const COMPOSE_DIR = process.env.E2E_COMPOSE_DIR ?? path.resolve(__dirname, "../.
 /** `E2E_EXPECT_LLM=1`: a configured local model must answer (CI runs Ollama with a tiny model). */
 export const EXPECT_LLM = process.env.E2E_EXPECT_LLM === "1";
 
+/**
+ * `E2E_EXPECT_CITATIONS=1` (with E2E_EXPECT_LLM=1): the model must put [n] citations in document answers. Set it for
+ * the real demo model; CI leaves it unset (its tiny model with 64 output tokens writes no [n]: smoke `cited=[]`).
+ */
+export const EXPECT_CITATIONS = EXPECT_LLM && process.env.E2E_EXPECT_CITATIONS === "1";
+
 /** Backend messages that are not UI strings (src/i18n/uz.ts); the same texts scripts/smoke_test.py checks. */
 export const BACKEND = {
   wrongPassword: "Email yoki parol noto‘g‘ri.",

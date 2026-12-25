@@ -10,6 +10,13 @@ demo will use:
     so no LLM time is spent);
   - SIAT (stat.uz, ADR-019): the indicator catalogue and the data files of the demo indicators, through
     the indicator card endpoint, which reads the same cache entry as the import. No dataset is created.
+  - IMF WEO (ADR-021): the indicator and country codelists, the availability list of the first country and
+    the data file of each demo indicator for the demo countries, through the indicator details endpoint,
+    which reads the same cache entry as the import (one entry per indicator and country list; import the
+    indicators with exactly these countries). No dataset is created.
+  - World Bank (WDI): the import form's default request (indicator, countries, years); the cache key is the
+    indicator with the exact countries and years, so the demo must use the same ones. There is no read-only
+    endpoint, so one dataset is imported and deleted again (the cache row is kept).
 Everything cached is a real API response with provenance (source, retrieved_at); nothing is generated.
 When the network is down later, the API serves these rows even after their TTL (stale-if-error,
 up to 30 days), marked "keshdan".
@@ -18,8 +25,11 @@ Not covered here: the AI query builder and deep research ask the model for new s
 cannot be cached in advance. Run deep research the day before under the demo account (it is saved),
 and type the fixed queries below into the search box (docs/user-guide/namoyish-kuni.md).
 
-Usage: python3 scripts/warm_cache.py [--base http://localhost:3000] [--extra "another query" ...]
-                                    [--siat 1299 1326 ...]
+Usage: python3 scripts/warm_cache.py [--base http://localhost:3000] [--compose-dir .]
+                                    [--extra "another query" ...] [--siat 1299 1326 ...]
+                                    [--imf NGDP_RPCH PCPIPCH ...] [--imf-countries UZB ...]
+                                    [--wb FP.CPI.TOTL.ZG ...] [--wb-countries UZB ...] [--wb-years 2000 2024]
+Every source option given without values (e.g. `--imf`) skips that source.
 """
 
 import argparse
@@ -33,6 +43,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import UTC, datetime, timedelta
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -48,11 +59,26 @@ TOPICS = [
 # capital investment. The catalogue is cached by the search; each data file by its indicator card.
 SIAT_SEARCH = "yalpi hududiy mahsulot"
 SIAT_IDS = [1299, 1326]
+# IMF WEO: real GDP growth and inflation of Uzbekistan — the indicators of the IMF guide
+# (docs/user-guide/imf.md), the first quick-search chips of the IMF block and the VAR/IRF/Johansen
+# check of the 2026-12-24 regression.
+IMF_CODES = ["NGDP_RPCH", "PCPIPCH"]
+IMF_COUNTRIES = ["UZB"]
+IMF_SEARCH = "consumer price"
+# World Bank: the defaults of the import form on the «Ma’lumot tahlili» page (DataSources.tsx).
+WB_CODES = ["FP.CPI.TOTL.ZG"]
+WB_COUNTRIES = ["UZB"]
+WB_YEARS = [2000, 2024]
 LIMIT = 10  # the search page's default
 DOIS_PER_QUERY = 10
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--base", default="http://localhost:3000")
+ap.add_argument(
+    "--compose-dir",
+    default=str(ROOT),
+    help="folder of the running stack's docker-compose.yml and .env (default: this repository)",
+)
 ap.add_argument("--extra", nargs="*", default=[], help="more English search texts to cache")
 ap.add_argument(
     "--siat",
@@ -60,6 +86,28 @@ ap.add_argument(
     type=int,
     default=SIAT_IDS,
     help="SIAT indicator ids to cache (siat.stat.uz/data/<id>/); default: the demo's; none: skip SIAT",
+)
+ap.add_argument(
+    "--imf",
+    nargs="*",
+    default=IMF_CODES,
+    help="IMF WEO indicator codes to cache; default: the demo's; none: skip IMF",
+)
+ap.add_argument(
+    "--imf-countries",
+    nargs="+",
+    default=IMF_COUNTRIES,
+    help="ISO3 countries of the IMF data (the cache entry is per indicator and country list); default: UZB",
+)
+ap.add_argument(
+    "--wb",
+    nargs="*",
+    default=WB_CODES,
+    help="World Bank (WDI) indicator codes to cache; default: the import form's; none: skip World Bank",
+)
+ap.add_argument("--wb-countries", nargs="+", default=WB_COUNTRIES, help="ISO3 countries; default: UZB")
+ap.add_argument(
+    "--wb-years", nargs=2, type=int, default=WB_YEARS, metavar=("FROM", "TO"), help="default: 2000 2024"
 )
 args = ap.parse_args()
 
@@ -119,7 +167,7 @@ def compose_cli(*cli_args, stdin=""):
         capture_output=True,
         text=True,
         timeout=120,
-        cwd=ROOT,
+        cwd=args.compose_dir,
     )
 
 
@@ -153,6 +201,85 @@ def warm_siat(c: Client, ids: list[int]) -> int:
         )
         problems += 0 if fresh else 1
     return problems
+
+
+def warm_imf(c: Client, codes: list[str], countries: list[str]) -> int:
+    """Codelists + availability (the search) and one data file per code; OK only when not a stale copy."""
+    problems = 0
+    countries = [x.upper() for x in countries]
+    q = urllib.parse.urlencode({"q": IMF_SEARCH, "country": countries[0], "limit": 5})
+    status, res = c.call(f"/api/datasets/imf/indicators?{q}")
+    if status != 200:
+        detail = res.get("detail") if isinstance(res, dict) else res
+        print(f"FAIL  imf catalogue: HTTP {status} {detail}")
+        return 1
+    cat, avail = res["catalog"], res.get("availability")
+    fresh = not cat["stale"] and avail is not None and not avail["stale"]
+    print(
+        f"{'OK  ' if fresh else 'WARN'}  imf catalogue: {cat['count']} indicators, "
+        f"{cat['countries']} countries, retrieved {cat['retrieved_at']}; availability {countries[0]}: "
+        + (f"{avail['count']} indicators, retrieved {avail['retrieved_at']}" if avail else "not available")
+        + ("" if fresh else " (stale copy or missing: IMF did not answer)")
+    )
+    problems += 0 if fresh else 1
+    for code in codes:
+        code = code.upper()
+        path = f"/api/datasets/imf/indicators/{urllib.parse.quote(code)}"
+        status, d = c.call(f"{path}?{urllib.parse.urlencode({'countries': ','.join(countries)})}")
+        if status != 200:
+            detail = d.get("detail") if isinstance(d, dict) else d
+            print(f"FAIL  imf {code}: HTTP {status} {detail}")
+            problems += 1
+            continue
+        fresh = not d["stale"]
+        years = "; ".join(
+            f"{x['iso3']} {x['first_year']}–{x['last_year']} (actual to {x['latest_actual']})"
+            if x["first_year"] is not None
+            else f"{x['iso3']} no data"
+            for x in d["countries"]
+        )
+        print(
+            f"{'OK  ' if fresh else 'WARN'}  imf {code} {d['name']!r}: {years}, retrieved {d['retrieved_at']}"
+            + ("" if fresh else " (stale copy: IMF did not answer)")
+        )
+        problems += 0 if fresh else 1
+    return problems
+
+
+def warm_worldbank(c: Client, codes: list[str], countries: list[str], years: list[int]) -> int:
+    """One import with the given request (each indicator is one cache entry), then the dataset is deleted."""
+    body = {
+        "indicators": codes,
+        "countries": countries,
+        "year_from": years[0],
+        "year_to": years[1],
+        "title": "warm_cache (o‘chiriladi)",
+    }
+    status, d = c.call("/api/datasets/worldbank", "POST", body)
+    label = f"worldbank {', '.join(codes)} ({', '.join(countries)}, {years[0]}–{years[1]})"
+    if status != 201:
+        detail = d.get("detail") if isinstance(d, dict) else d
+        print(f"FAIL  {label}: HTTP {status} {detail}")
+        return 1
+    c.call(f"/api/datasets/{d['id']}", "DELETE")
+    prov = d["provenance"]
+    stale = prov.get("stale")
+    note = ""
+    if stale is None:
+        # An API without the explicit flag (before 2026-12-25): a copy older than the default cache TTL
+        # (WORLDBANK_CACHE_TTL_HOURS = 168) can only have been served stale; a younger cached copy is either
+        # fresh or stale, and that API does not say which.
+        retrieved = datetime.fromisoformat(prov["retrieved_at"])
+        stale = bool(prov.get("cached")) and datetime.now(UTC) - retrieved > timedelta(hours=168)
+        if prov.get("cached") and not stale:
+            note = " (this API version does not say whether World Bank answered)"
+    print(
+        f"{'OK  ' if not stale else 'WARN'}  {label}: {d['rows']} rows, API {', '.join(prov['endpoints'])}, "
+        f"retrieved {prov['retrieved_at']}"
+        + (", from cache" if prov.get("cached") else "")
+        + (" (stale copy: World Bank did not answer)" if stale else note)
+    )
+    return 1 if stale else 0
 
 
 def main() -> int:
@@ -219,6 +346,10 @@ def main() -> int:
             problems += 0 if ok else 1
         if args.siat:
             problems += warm_siat(c, args.siat)
+        if args.imf:
+            problems += warm_imf(c, args.imf, args.imf_countries)
+        if args.wb:
+            problems += warm_worldbank(c, args.wb, args.wb_countries, args.wb_years)
     finally:
         for item_id in saved:
             c.call(f"/api/library/{item_id}", "DELETE")

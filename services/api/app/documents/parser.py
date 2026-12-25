@@ -147,15 +147,36 @@ def _converter(ocr: OcrConfig | None):
     return converter
 
 
+def _picture_text(doc, picture) -> str:
+    """OCR words Docling filed under a picture. The layout model can label a whole scanned page (or a large
+    part of it) as one picture; Tesseract still reads its text, but Docling keeps those words as children of
+    the picture, which `iterate_items()` skips by default. Seen on 2026-12-25: a one-page scan came out as
+    `<!-- image -->` and the document failed with "matn topilmadi" although the OCR had read every word."""
+    from docling_core.types.doc import TextItem
+
+    words = [
+        child.text.strip()
+        for child, _level in doc.iterate_items(root=picture, traverse_pictures=True)
+        if child is not picture and isinstance(child, TextItem) and child.text.strip()
+    ]
+    return " ".join(words)
+
+
 def _convert(path: Path, ocr: OcrConfig | None) -> ParsedDocument:
-    from docling_core.types.doc import SectionHeaderItem, TableItem, TextItem, TitleItem
+    from docling_core.types.doc import PictureItem, SectionHeaderItem, TableItem, TextItem, TitleItem
 
     doc = _converter(ocr).convert(str(path)).document
     blocks: list[Block] = []
     for item, _level in doc.iterate_items():
         prov = getattr(item, "prov", None) or []
         page = prov[0].page_no if prov else None
-        if isinstance(item, TableItem):
+        if isinstance(item, PictureItem):
+            # Only with OCR: without it a picture holds no recognised text (and chart labels from a text
+            # layer are already ordinary text items).
+            text = _picture_text(doc, item) if ocr is not None else ""
+            if text:
+                blocks.append(Block("text", text, page))
+        elif isinstance(item, TableItem):
             blocks.append(Block("table", item.export_to_markdown(doc), page))
         elif isinstance(item, SectionHeaderItem | TitleItem):
             blocks.append(Block("heading", item.text, page))

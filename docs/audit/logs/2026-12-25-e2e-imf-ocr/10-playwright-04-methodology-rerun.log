@@ -1,0 +1,15 @@
+# cd apps/web && E2E_COMPOSE_DIR=<stack> E2E_EXPECT_LLM=1 npx playwright test e2e/04-methodology.spec.ts --trace off --reporter=list   (rerun of the one failure in 9)
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/04-methodology.spec.ts:7:5 › metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan (LLM kerak emas) (1.5s)
+  ✓  2 [chromium] › e2e/04-methodology.spec.ts:36:5 › metodologiya: reja oqim (SSE) bilan keladi va natija yoki o‘zbekcha xato bilan tugaydi (LLM) (6.6m)
+
+  Slow test file: [chromium] › e2e/04-methodology.spec.ts (6.7m)
+  Consider running tests from slow files in parallel. See: https://playwright.dev/docs/test-parallel
+  2 passed (6.8m)
+
+real	6m45.990s
+user	0m5.096s
+sys	0m0.663s
+exit=0
