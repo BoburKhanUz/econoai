@@ -421,3 +421,23 @@ def test_vector_report_and_a_limited_conclusion_pass(stationary_level):
     # a limit without the stationarity is not the warning (probe 3a stays flagged, see above)
     no_stationarity = "Kointegratsiya mavjud. Tanlanma kichik, kointegratsiya xulosasi cheklangan."
     assert len(warned(no_stationarity, stationary_level)) == 1
+
+
+def test_rules_and_examples_are_sent_only_with_a_result_they_fit(irf_result):
+    # 2026-12-25: the model copied rule 10's Breusch–Pagan/Jarque–Bera example into IRF and VAR texts
+    from app.analysis.assistant import INTERPRET_PROMPT, interpret_system
+    from tests.unit.test_analysis_claims import ols, panel
+
+    irf_system = interpret_system(irf_result, ANNUAL)
+    assert "Breusch" not in irf_system and "Jarque" not in irf_system and "preferred_model" not in irf_system
+    assert (
+        "significant_steps" in irf_system and "Vaqt birligi" in irf_system and "ADF testida H0" in irf_system
+    )
+    assert "Vaqt birligi" not in interpret_system(irf_result)  # no unit known: no unit rule
+    ols_system = interpret_system(ols())
+    assert "Breusch–Pagan: H0 rad etilmadi" in ols_system and "5% darajada\n   ahamiyatsiz" in ols_system
+    assert "significant_steps" not in ols_system and "ADF" not in ols_system
+    assert "preferred_model" in interpret_system(panel())
+    for rule in ("preferred_model", "Breusch–Pagan", "significant_steps", "OGOHLANTIRISHLAR", "Vaqt birligi"):
+        assert rule in INTERPRET_PROMPT  # the reference prompt keeps every rule
+    assert all(len(line) <= 110 for line in INTERPRET_PROMPT.splitlines())

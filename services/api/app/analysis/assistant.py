@@ -23,6 +23,7 @@ import json
 import logging
 import math
 import re
+import textwrap
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -89,43 +90,100 @@ Ustun nomlarini aynan yuqoridagidek yozing. Savolga hech bir vosita mos kelmasa:
 
 REPAIR_PROMPT = "Reja noto‘g‘ri: {error} Tuzatilgan JSON obyektni qaytaring (faqat JSON)."
 
-INTERPRET_PROMPT = """Siz EconoAI ekonometrik natija sharhlovchisisiz. Sizga dastur HISOBLAGAN natija
+INTERPRET_HEAD = """Siz EconoAI ekonometrik natija sharhlovchisisiz. Sizga dastur HISOBLAGAN natija
 JSON ko‘rinishida beriladi. Uni iqtisodchi uchun tushuntirasiz.
 
 Qoidalar:
-1. Faqat natijadagi raqamlarni keltiring. Yangi raqam hisoblamang va o‘ylab topmang:
-   farq, nisbat, o‘rtacha yoki foiz o‘zgarishini ham o‘zingiz hisoblamang.
-2. Raqamni natijadagidek yoki yaxlitlab (2–4 xona) keltiring.
-3. Statistik ahamiyatni p-qiymat bo‘yicha (0.05 darajasida) tushuntiring.
-4. Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.
-5. Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.
-6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.
-7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\mathrm, \\times) va formulalar ishlatmang. Juda kichik
-   p-qiymatni natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
-   Noto‘g‘ri: $p = 1.18\\text{e-}16$, $t-1$. To‘g‘ri: p = 1.18e-16, x(t-1).
-8. Natijada `preferred_model` bo‘lsa (panel: Hausman testi bo‘yicha tanlangan model), asosiy xulosani shu
-   modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating.
-9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
-   p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini ishlatmang:
-   test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik.
-10. Natijada `diagnostics` jadvali bo‘lsa, diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box)
-   xulosasini jadvalning `conclusion` ustunidan aynan ko‘chiring. Natijada yo‘q testni umuman eslatmang.
-   Diagnostika xulosasini va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.
-   Noto‘g‘ri: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi.»
-   To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi:
-   normallikdan chetlanish aniqlanmadi.»
-11. p ≥ 0.05 bo‘lgan koeffitsiyentni «ta’sir qiladi», «oshiradi» yoki «ahamiyatli» demang: «5% darajada
-   ahamiyatsiz» deb yozing. Bu yakuniy xulosa gapiga ham tegishli («ijobiy bog‘liqlikni ko‘rsatadi» ham
-   demang).
-12. Bitta H0 uchun bitta xulosa yozing: «rad etildi» yoki «rad etilmadi», ikkalasini emas. «H0: …» dan keyin
-   gipotezaning o‘zini yozing, xulosani emas. ADF testida H0: qatorda birlik ildiz bor (statsionar emas).
-   Noto‘g‘ri: «H0: birlik ildiz rad etilmadi, bu natija H0 rad etildi degan xulosani beradi.»
-   To‘g‘ri shakl: «H0 (birlik ildiz bor) rad etildi: qator statsionar».
-13. Davrlarni xabardagi «Vaqt birligi» bo‘yicha ataing (yillik ma’lumotda lag, IRF qadami va prognoz davri —
-   «yil»; «oy», «chorak» demang). IRF qadamini ahamiyatli deb faqat `significant_steps` ustunida bo‘lsa
-   yozing.
-14. Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy
-   yozmang: cheklovni o‘sha gapda ayting."""
+"""
+# Rules that apply to every result. Each rule is one paragraph per line («\n» starts an example line); the
+# prompt wraps them (`interpret_system`).
+_BASE_RULES = [
+    "Faqat natijadagi raqamlarni keltiring. Yangi raqam hisoblamang va o‘ylab topmang: farq, nisbat, "
+    "o‘rtacha yoki foiz o‘zgarishini ham o‘zingiz hisoblamang.",
+    "Raqamni natijadagidek yoki yaxlitlab (2–4 xona) keltiring.",
+    "Statistik ahamiyatni p-qiymat bo‘yicha (0.05 darajasida) tushuntiring.",
+    "Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.",
+    "Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.",
+    "Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.",
+    "Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\mathrm, \\times) va formulalar ishlatmang. Juda "
+    "kichik p-qiymatni natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.\n"
+    "Noto‘g‘ri: $p = 1.18\\text{e-}16$, $t-1$. To‘g‘ri: p = 1.18e-16, x(t-1).",
+    "Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng "
+    "p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini "
+    "ishlatmang: test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi "
+    "bog‘liqlik. Bitta H0 uchun bitta xulosa yozing («rad etildi» yoki «rad etilmadi», ikkalasini emas); "
+    "«H0: …» dan keyin gipotezaning o‘zini yozing, xulosani emas.",
+    "Natijada jadvali yoki izohi bo‘lmagan testni eslatmang: faqat natijadagi testlar haqida yozing.",
+]
+# Rules that apply only when the result has the part they speak about. The small local model copied example
+# sentences of rules that did not apply (Breusch–Pagan and Jarque–Bera «results» in IRF and VAR texts,
+# 2026-12-25), so a rule and its example are sent only with a result they fit.
+RULE_PREFERRED = (
+    "Natijada `preferred_model` bor (panel: Hausman testi bo‘yicha tanlangan model): asosiy xulosani shu "
+    "modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating."
+)
+RULE_DIAGNOSTICS = (
+    "Diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box) xulosasini `diagnostics` jadvalining "
+    "`conclusion` ustunidan aynan ko‘chiring va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.\n"
+    "Noto‘g‘ri: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi.»\n"
+    "To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad "
+    "etilmadi: normallikdan chetlanish aniqlanmadi.»"
+)
+RULE_COEFFICIENTS = (
+    "p ≥ 0.05 bo‘lgan koeffitsiyentni «ta’sir qiladi», «oshiradi» yoki «ahamiyatli» demang: «5% darajada "
+    "ahamiyatsiz» deb yozing. Bu yakuniy xulosa gapiga ham tegishli («ijobiy bog‘liqlikni ko‘rsatadi» ham "
+    "demang)."
+)
+RULE_ADF = (
+    "ADF testida H0: qatorda birlik ildiz bor (statsionar emas); p < 0.05 bo‘lsa H0 rad etiladi: qator "
+    "statsionar.\nNoto‘g‘ri: «H0: birlik ildiz rad etilmadi, bu natija H0 rad etildi degan xulosani beradi.»"
+)
+RULE_PERIOD = (
+    "Davrlarni xabardagi «Vaqt birligi» bo‘yicha ataing (yillik ma’lumotda lag, IRF qadami va prognoz davri "
+    "— «yil»; «oy», «chorak» demang)."
+)
+RULE_IRF = (
+    "IRF qadamini ahamiyatli deb faqat `irf_summary` jadvalining `significant_steps` ustunida bo‘lsa yozing."
+)
+RULE_WARNINGS = (
+    "Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy "
+    "yozmang: cheklovni o‘sha gapda ayting."
+)
+RULE_WIDTH = 108
+ADF_TABLES = {"adf", "stationarity"}
+
+
+def interpret_rules(r: AnalysisResult | None = None, period: Period | None = None) -> list[str]:
+    """The interpretation rules for this result (all of them when `r` is None)."""
+    names = {t.name for t in r.tables} if r is not None else None
+    rules = list(_BASE_RULES)
+    if r is None or r.summary.get("preferred_model"):
+        rules.append(RULE_PREFERRED)
+    if names is None or "diagnostics" in names:
+        rules.append(RULE_DIAGNOSTICS)
+    if names is None or any("coefficients" in n for n in names):
+        rules.append(RULE_COEFFICIENTS)
+    if names is None or names & ADF_TABLES:
+        rules.append(RULE_ADF)
+    if r is None or period is not None:
+        rules.append(RULE_PERIOD)
+    if r is None or r.tool == "irf":
+        rules.append(RULE_IRF)
+    if r is None or warning_notes(r):
+        rules.append(RULE_WARNINGS)
+    return rules
+
+
+def interpret_system(r: AnalysisResult | None = None, period: Period | None = None) -> str:
+    lines: list[str] = []
+    for i, rule in enumerate(interpret_rules(r, period), 1):
+        for k, part in enumerate(rule.split("\n")):
+            first = f"{i}. " if k == 0 else "   "
+            lines += textwrap.wrap(part, RULE_WIDTH, initial_indent=first, subsequent_indent="   ")
+    return INTERPRET_HEAD + "\n".join(lines)
+
+
+INTERPRET_PROMPT = interpret_system()  # every rule (reference; a result gets only the rules that fit it)
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",
@@ -421,7 +479,7 @@ def interpret_messages(
     ):
         if block:
             user += f"\n\n{block}"
-    return [Message("system", INTERPRET_PROMPT), Message("user", user)]
+    return [Message("system", interpret_system(r, period)), Message("user", user)]
 
 
 def _period(ds: Dataset, tool: str, params: dict[str, Any]) -> Period | None:
