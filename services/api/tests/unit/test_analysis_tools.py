@@ -34,6 +34,9 @@ def test_registry_has_the_stage3_and_timeseries_tools():
         "var",
         "irf",
         "cointegration",
+        "fevd",
+        "engle_granger",
+        "did",
     }
 
 

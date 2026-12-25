@@ -33,7 +33,19 @@ def test_every_method_has_a_doi_and_a_known_tool():
         for r in m.refs:
             assert re.fullmatch(r"10\.\d{4,9}/\S+", r.doi), r.doi
         assert m.tool is None or m.tool in TOOLS
-    assert "panel_fe_re" in catalog_for_prompt() and "EconoAI da hozircha yo‘q" in catalog_for_prompt()
+    assert "panel_fe_re" in catalog_for_prompt() and "(EconoAI vositasi: did)" in catalog_for_prompt()
+
+
+def test_catalog_marks_a_method_without_a_tool(monkeypatch):
+    """Every catalogued method has a tool since `did` was added; the «not yet» wording stays for new ones."""
+    from dataclasses import replace
+
+    from app.research import methods_kb
+
+    m = methods_kb.METHODS["difference_in_differences"]
+    monkeypatch.setitem(methods_kb.METHODS, m.id, replace(m, tool=None))
+    assert "EconoAI da hozircha yo‘q" in catalog_for_prompt()
+    assert methods_kb.METHODS[m.id].as_dict()["available"] is False
 
 
 def test_h0_h1_and_params_are_built_by_code():

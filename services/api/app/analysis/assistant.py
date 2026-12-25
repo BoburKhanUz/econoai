@@ -29,6 +29,7 @@ import pandas as pd
 
 from app.analysis import runs
 from app.analysis.claims import check_claims
+from app.analysis.did import DidParams, param_problem
 from app.analysis.numbers import check_numbers
 from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
 from app.analysis.timeseries import granger_level_unit_roots
@@ -57,11 +58,24 @@ from app.research.rewrite import problem_count, problems, rewrite_messages, stri
 
 log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
-MULTI_SERIES = ("var", "irf", "cointegration")
+MULTI_SERIES = ("var", "irf", "fevd", "cointegration")
+VAR_FAMILY = ("var", "irf", "fevd")  # fitted VAR: non-stationary levels are differenced (D4)
 PLAN_MAX_TOKENS = 400
 MAX_TABLE_ROWS = 40
 HISTORY_TAIL = 15
-COLUMN_FIELDS = ("y", "x", "columns", "entity", "time", "value", "impulse", "response")
+COLUMN_FIELDS = (
+    "y",
+    "x",
+    "columns",
+    "entity",
+    "time",
+    "value",
+    "impulse",
+    "response",
+    "treated",
+    "post",
+    "controls",
+)
 
 PLAN_PROMPT = """Siz EconoAI tahlil rejalashtiruvchisisiz. Foydalanuvchi savoli uchun quyidagi vositalardan
 BITTASINI tanlab, parametrlarini belgilaysiz. Hisob-kitobni o‘zingiz qilmaysiz.
@@ -122,6 +136,9 @@ TOOL_LABELS_UZ = {
     "var": "VAR modeli",
     "irf": "impuls javob funksiyalari (IRF)",
     "cointegration": "Johansen kointegratsiya testi",
+    "fevd": "prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)",
+    "engle_granger": "Engle–Granger kointegratsiya testi",
+    "did": "farqlar farqi (difference-in-differences)",
 }
 
 
@@ -229,7 +246,24 @@ def validate_plan(plan: dict[str, Any], ds: Dataset) -> tuple[str, dict[str, Any
         raise PlanError(
             f"Bunday ustun yo‘q: {', '.join(missing)}. Mavjud ustunlar: {', '.join(sorted(names))}."
         )
+    problem = tool_rule_problem(str(tool), clean)
+    if problem:
+        raise PlanError(problem)
     return str(tool), clean, corrections
+
+
+def tool_rule_problem(tool: str, params: dict[str, Any]) -> str | None:
+    """Rules between parameters that the schema cannot express, as a message the LLM can act on."""
+    if tool in ("granger", "engle_granger") and params.get("y") == params.get("x"):
+        return "x va y turli ustunlar bo‘lishi kerak."
+    if tool == "irf":
+        cols = params.get("columns") or []
+        for f in ("impulse", "response"):
+            if params.get(f) and params[f] not in cols:
+                return f"«{f}» = «{params[f]}» tanlangan qatorlar (columns) orasida bo‘lishi kerak."
+    if tool == "did":
+        return param_problem(DidParams.model_validate(params))
+    return None
 
 
 def adjust_plan(
@@ -238,13 +272,16 @@ def adjust_plan(
     """Deterministic fixes of a validated LLM plan, each reported to the user (P0-2 findings D1–D3).
 
     D1: no log_y on a column that is already a logarithm (ln_/log_) — that would be log(log(y)).
-    D2: a forecast, unit root, Granger, VAR, IRF or Johansen test without a time column gets the dataset's
-        unique time column (else rows are taken in file order); the time column is not used as a series.
+    D2: a forecast, unit root, Granger, VAR, IRF, FEVD, Johansen or Engle–Granger test without a time column
+        gets the dataset's unique time column (else rows are taken in file order); the time column is not used
+        as a series.
     D3: OLS on panel data becomes the panel tool (model «compare» still reports pooled OLS next to FE/RE).
     D4: a Granger test on levels of a series that ADF finds non-stationary is run on first differences
         (needs the data `frame`; skipped when differences would be too short for the chosen lags). The same
-        rule applies to VAR and IRF (any non-stationary series → the whole system in first differences). The
-        Johansen test is never differenced: it is the test for levels.
+        rule applies to VAR, IRF and FEVD (any non-stationary series → the whole system in first differences).
+        The Johansen and Engle–Granger tests are never differenced: they are tests for levels.
+    D5: difference-in-differences on panel data without an entity or time column gets the dataset's entity
+        (standard errors clustered by it) and time column (period means, parallel trends check).
     """
     params = dict(params)
     notes: list[str] = []
@@ -262,7 +299,7 @@ def adjust_plan(
         notes.append(f"vaqt ustuni «{s.time}» test qilinadigan qatorlardan olib tashlandi")
     series_cols = [params.get("value"), params.get("y"), params.get("x"), *params.get("columns", [])]
     if (
-        tool in ("forecast", "unit_root", "granger", *MULTI_SERIES)
+        tool in ("forecast", "unit_root", "granger", "engle_granger", *MULTI_SERIES)
         and not params.get("time")
         and s.series
         and s.time not in series_cols
@@ -283,6 +320,12 @@ def adjust_plan(
             f"panel ma’lumot (obyekt «{s.entity}», vaqt «{s.time}»): OLS o‘rniga panel regressiya "
             "(pooled OLS, FE va RE taqqoslanadi)"
         )
+    if tool == "did" and s.panel:
+        used = [params.get("y"), params.get("treated"), params.get("post"), *params.get("controls", [])]
+        for f, col, what in (("entity", s.entity, "obyekt"), ("time", s.time, "vaqt")):
+            if not params.get(f) and col and col not in used and col not in params.values():
+                params[f] = col
+                notes.append(f"{what} ustuni «{col}» qo‘yildi (farqlar farqi, panel ma’lumot)")
     if tool == "granger" and not params.get("differences") and frame is not None:
         roots = granger_level_unit_roots(
             frame, params["y"], params["x"], params.get("time"), params["max_lag"]
@@ -293,7 +336,7 @@ def adjust_plan(
             notes.append(
                 f"darajada nostatsionar qator ({listed}): Granger testi birinchi farqlar bilan hisoblandi"
             )
-    if tool in ("var", "irf") and not params.get("differences") and frame is not None:
+    if tool in VAR_FAMILY and not params.get("differences") and frame is not None:
         roots = level_unit_roots(frame, params["columns"], params.get("time"), params.get("lags"))
         if roots:
             params["differences"] = True

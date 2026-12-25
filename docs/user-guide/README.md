@@ -141,7 +141,11 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
    - **Statsionarlik testi (ADF)**;
    - **Granger sababiyat testi**;
    - **VAR modeli**, **Impuls javob funksiyalari (IRF)**, **Johansen kointegratsiya testi** — bir nechta vaqt
-     qatorining o‘zaro dinamikasi: [var-irf-kointegratsiya.md](var-irf-kointegratsiya.md).
+     qatorining o‘zaro dinamikasi: [var-irf-kointegratsiya.md](var-irf-kointegratsiya.md);
+   - **Prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)** va **Engle–Granger kointegratsiya testi** (2 ta
+     qator) — o‘sha qo‘llanmada;
+   - **Farqlar farqi (difference-in-differences)** — siyosat yoki islohot ta’sirini tajriba va nazorat guruhini
+     oldin/keyin solishtirib baholash: [farqlar-farqi.md](farqlar-farqi.md).
 
    So‘ng **Hisoblash** tugmasini bosing.
    - *Panel:* «Obyekt» — hudud ustuni, «Vaqt» — yil ustuni, model — «Taqqoslash». Bu pooled, FE, RE va
@@ -166,8 +170,8 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
      statsionarligini ADF bilan tekshiradi. Qatorlar statsionar bo‘lmasa, **Birinchi farqlar bilan
      hisoblash** ni belgilang. Granger natijasi bashorat ma’nosidagi bog‘liqlik: u haqiqiy sabab-oqibatni
      isbotlamaydi. To‘liq VAR modeli, impuls javoblari (IRF) va Johansen kointegratsiya testi — alohida
-     vositalar ([var-irf-kointegratsiya.md](var-irf-kointegratsiya.md)). VECM, strukturaviy VAR (SVAR) va
-     dispersiya dekompozitsiyasi (FEVD) hisoblanmaydi.
+     vositalar ([var-irf-kointegratsiya.md](var-irf-kointegratsiya.md)), dispersiya dekompozitsiyasi (FEVD) va
+     Engle–Granger testi ham. VECM va strukturaviy VAR (SVAR) hisoblanmaydi.
 3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
@@ -185,6 +189,8 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
      - logarifm ustunidan (`ln_`, `log_`) yana logarifm olinmaydi;
      - prognozda vaqt ustuni bo‘sh bo‘lsa, yil ustuni qo‘yiladi;
      - panel ma’lumotida (obyekt × yil) OLS o‘rniga panel regressiya hisoblanadi.
+     - farqlar farqi (DiD) panel ma’lumotida obyekt yoki vaqt ustuni bo‘sh bo‘lsa, ular qo‘yiladi (standart
+       xatolar obyekt bo‘yicha klasterlanadi).
    - Real model sinovi: `docs/audit/2026-12-20-p0-ai-planning-real.md`.
    - O‘zgaruvchilar, vaqt effektlari va model turini o‘zingiz tanlashni istasangiz, vositani qo‘lda sozlang.
      So‘ng natija kartasidagi **AI sharhi** tugmasini bosing.
@@ -385,10 +391,12 @@ kerakli ma’lumot va adabiyoti (DOI havolasi bilan; DOI lar Crossref orqali tek
 usulda belgi bor:
 - **«EconoAI da hisoblanadi»** — usul platformada bor (vosita nomi yoziladi): tavsifiy statistika va korrelyatsiya,
   OLS (robust xatolar), panel FE/RE + Hausman, ARIMA/ETS prognoz, birlik ildiz testi (ADF), kointegratsiya
-  (Johansen testi; Engle–Granger usuli alohida hisoblanmaydi), VAR va Granger testi (VAR modeli va IRF — alohida
-  vositalar);
-- **«EconoAI da hozircha yo‘q»** — farqlar farqi (DiD). AI bu usulni tavsiya qilishi mumkin, lekin EconoAI uni
-  **hisoblamaydi** — uni boshqa dasturda bajarish kerak.
+  (Johansen testi — `cointegration`, ikki qator uchun Engle–Granger testi — `engle_granger`), VAR va Granger testi
+  (VAR modeli, IRF va FEVD — alohida vositalar), farqlar farqi (DiD — `did`, klassik 2×2 va ikki yo‘nalishli
+  fixed effects; [farqlar-farqi.md](farqlar-farqi.md));
+- **«EconoAI da hozircha yo‘q»** — katalogdagi barcha usullar hozir hisoblanadi; bu belgi kelajakda qo‘shiladigan,
+  lekin hali hisoblanmaydigan usullar uchun saqlanadi (AI ularni tavsiya qilishi mumkin, hisobni esa boshqa
+  dasturda bajarish kerak).
 
 AI faqat katalogdan usul tanlaydi va nega mosligini 1–2 gapda izohlaydi. Usul tavsifi va adabiyotni AI yozmaydi,
 ular katalogdan olinadi. Natijada yana 2–4 ta **tadqiqot savoli** va 2–4 ta **gipoteza** bo‘ladi. Katalogda yo‘q
@@ -483,8 +491,8 @@ yozilgandan keyin ham uzilgan bo‘lsa, oxirgi to‘liq gapgacha qisqartiriladi 
   yuborilmaydi.
 - Scopus funksiyasi API kaliti va obuna tasdiqlanmaguncha ishlamaydi.
 - **Tadqiqot yordamchisi:**
-  - Usullar katalogidagi farqlar farqi (DiD) usuli EconoAI da **hisoblanmaydi** — faqat tavsif va adabiyot
-    beriladi.
+  - Farqlar farqi (DiD) klassik 2×2 va ikki yo‘nalishli fixed effects ko‘rinishida hisoblanadi; bosqichma-bosqich
+    joriy etish uchun Callaway–Sant’Anna usuli va event-study **yo‘q** ([farqlar-farqi.md](farqlar-farqi.md)).
   - OpenAlex dagi nashrlar soni tanlangan kalit so‘zlarga bog‘liq: boshqa so‘zlar boshqa son beradi. Bu sohadagi
     barcha nashrlar soni emas, taxminiy ko‘rsatkich. Joriy yil soni to‘liq emas.
   - Mavzu takliflari faqat OpenAlex dagi eng ko‘p iqtibos olgan ishlarga tayanadi; o‘zbek tilidagi va

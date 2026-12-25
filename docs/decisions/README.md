@@ -26,3 +26,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [019](ADR-019-siat-connector.md) | SIAT connectori: katalog qidiruvi, ko‘rsatkich importi, kesh, CC BY 4.0 provenance (backend) | Qabul qilingan |
 | [020](ADR-020-ocr-scanned-pdf.md) | Skanerlangan PDF uchun OCR: Tesseract (uzb, uzb_cyrl, rus, eng), faqat matn qatlami yo‘q sahifalarda | Qabul qilingan |
 | [021](ADR-021-imf-weo-connector.md) | IMF World Economic Outlook connectori: SDMX API, haqiqiy ma’lumot va prognoz ajratilishi, kesh, IMF atributsiyasi (B modul) | Qabul qilingan |
+| [023](ADR-023-fevd-engle-granger-did.md) | FEVD, Engle–Granger testi va farqlar farqi (DiD): alohida vositalar, CR1 klaster xatolari, TWFE dummy lar bilan (B modul) | Qabul qilingan |

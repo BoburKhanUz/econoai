@@ -1,10 +1,12 @@
-"""Multivariate time series (statsmodels): VAR, orthogonalized impulse responses and the Johansen test.
+"""Multivariate time series (statsmodels): VAR, orthogonalized impulse responses, forecast error variance
+decomposition (FEVD), the Johansen test and the Engle–Granger two-step test.
 
 Computed, never generated (rule 10): coefficients, standard errors, information criteria, roots, impulse
-responses with their asymptotic standard errors and the Johansen statistics with critical values all come from
-statsmodels (`VAR.select_order`, `VAR.fit`, `VARResults.irf`, `coint_johansen`). The only arithmetic done here
-is presentation: companion eigenvalues as 1/root, a normal-quantile band around a statsmodels standard error,
-and a cointegrating vector divided by its first element.
+responses with their asymptotic standard errors, variance shares, the Johansen statistics with critical values
+and the Engle–Granger statistic with its p-value and critical values all come from statsmodels
+(`VAR.select_order`, `VAR.fit`, `VARResults.irf`, `VARResults.fevd`, `coint_johansen`, `coint`,
+`adfuller`). The only arithmetic done here is presentation: companion eigenvalues as 1/root, a normal-quantile
+band around a statsmodels standard error, and a cointegrating vector divided by its first element.
 
 Choices (documented for the user in docs/user-guide/var-irf-kointegratsiya.md):
 - Rows are ordered by the time column and must have one value per period (as for ADF/Granger).
@@ -22,6 +24,12 @@ Choices (documented for the user in docs/user-guide/var-irf-kointegratsiya.md):
   `coint_johansen(..., k_ar_diff=0)` regresses on x_t instead of x_{t-1}, so at least one lagged difference
   (lags ≥ 2) is used; and `det_order=1` detrends the data instead of restricting the trend to the
   cointegrating relation (statistics ~10% off on the Danish data), so the trend variant is not offered.
+- FEVD uses the same Cholesky ordering as the impulse responses (the order of the columns); horizon h is the
+  h-step-ahead forecast error (h = 1 is the impact period, step 0 of the IRF).
+- Engle–Granger (exactly two series): OLS of y on x (with a constant, or constant and trend), then an ADF test
+  without deterministic terms on the residuals (`statsmodels.tsa.stattools.coint`, the same as Stata
+  `egranger`). The test depends on which series is the dependent one, so both directions are reported; the
+  verdict uses the MacKinnon p-value (the finite-sample critical values are shown next to it).
 """
 
 import warnings
@@ -32,7 +40,10 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, Field
 from scipy.stats import norm
+from statsmodels.regression.linear_model import OLS
 from statsmodels.tsa.api import VAR
+from statsmodels.tsa.stattools import adfuller, coint
+from statsmodels.tsa.tsatools import add_trend
 from statsmodels.tsa.vector_ar.vecm import coint_johansen
 
 from app.analysis.timeseries import ALPHA, SHORT_SERIES, _adf, _ordered, _trim, aic_max_lag
@@ -42,6 +53,7 @@ VAR_MIN_DF = 10  # residual degrees of freedom each VAR equation keeps at the la
 VAR_OBS_PER_PARAM = 3  # observations per coefficient of one equation at the largest lag searched
 MAX_LAG = 12
 IRF_LEVEL = 0.95
+EG_MIN_OBS = 20  # Engle–Granger: two series, a cointegrating regression and an ADF regression on residuals
 JOHANSEN_MIN_LAGS = 2  # VAR lags in levels, i.e. at least one lagged difference in the VECM (see above)
 DET_ORDER_UZ = {-1: "deterministik qismsiz", 0: "konstanta"}
 DET_ORDER_NOTE = {
@@ -68,6 +80,10 @@ class IrfParams(VarParams):
     response: str | None = Field(default=None, description="responding series; empty = every series")
 
 
+class FevdParams(VarParams):
+    horizon: int = Field(default=10, ge=1, le=40, description="forecast horizons 1…horizon")
+
+
 class CointegrationParams(BaseModel):
     columns: list[str] = Field(min_length=2, max_length=6, description="level series (usually I(1))")
     time: str | None = Field(default=None, description="time column; empty = row order")
@@ -77,6 +93,18 @@ class CointegrationParams(BaseModel):
         ge=JOHANSEN_MIN_LAGS,
         le=MAX_LAG,
         description="VAR lag order in levels (VECM: lags-1); empty = AIC",
+    )
+
+
+class EngleGrangerParams(BaseModel):
+    y: str = Field(description="dependent series of the cointegrating regression (level, usually I(1))")
+    x: str = Field(description="second series (level, usually I(1))")
+    time: str | None = Field(default=None, description="time column; empty = row order")
+    trend: Literal["c", "ct"] = Field(
+        default="c", description="c = constant, ct = constant + linear trend in the cointegrating regression"
+    )
+    lags: int | None = Field(
+        default=None, ge=0, le=MAX_LAG, description="lagged differences in the residual ADF test; empty = AIC"
     )
 
 
@@ -448,6 +476,59 @@ def irf(df: pd.DataFrame, p: IrfParams) -> AnalysisResult:
     )
 
 
+def fevd(df: pd.DataFrame, p: FevdParams) -> AnalysisResult:
+    """Share of the h-step forecast error variance of each series due to each orthogonalized shock."""
+    f = _fit(df, p)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        decomp = np.asarray(f.res.fevd(p.horizon).decomp)  # [response, horizon - 1, shock]
+    horizons = list(range(1, p.horizon + 1))
+    rows, summary_rows, series = [], [], []
+    for i, resp in enumerate(f.cols):
+        for h in horizons:
+            for j, imp in enumerate(f.cols):
+                rows.append([resp, h, imp, clean_float(decomp[i, h - 1, j])])
+        for j, imp in enumerate(f.cols):
+            share = decomp[i, :, j]
+            summary_rows.append([resp, imp, clean_float(share[0]), clean_float(share[-1])])
+            series.append(Series(name=f"{imp} → {resp}", x=horizons, y=[clean_float(v) for v in share]))
+    ordering = " → ".join(f.cols)
+    notes = [
+        f"Prognoz xatosi dispersiyasining dekompozitsiyasi (FEVD) VAR({f.lags}) asosida: har bir "
+        "qatorning h davr oldingi prognoz xatosi dispersiyasining qancha ulushi har bir qatorning "
+        "ortogonallashtirilgan zarbasiga to‘g‘ri kelishi. Har bir javob qatori va davr uchun ulushlar "
+        "yig‘indisi 1 ga teng.",
+        f"Cholesky tartibi: {ordering}. Natija ustunlar tartibiga bog‘liq: birinchi qatorning 1-davrdagi "
+        "prognoz xatosi to‘liq o‘z zarbasiga to‘g‘ri keladi; tartibni o‘zgartirsangiz ulushlar o‘zgaradi.",
+        f"1-davr — zarba davri (IRF ning 0-qadami); oxirgi davr {p.horizon}. Ulushlar uchun ishonch oralig‘i "
+        "hisoblanmaydi.",
+        _stability_note(f),
+        *f.notes,
+    ]
+    if f.form == "1-farq":
+        notes.append("Dekompozitsiya 1-farqlar prognoz xatosi uchun, darajalar uchun emas.")
+    summary = _summary(f, p)
+    summary.update(horizon=p.horizon, ordering=ordering)
+    return AnalysisResult(
+        tool="fevd",
+        summary=summary,
+        tables=[
+            Table(
+                name="fevd_summary",
+                columns=["response", "impulse", "share_first", "share_last"],
+                rows=summary_rows,
+            ),
+            Table(name="fevd", columns=["response", "horizon", "impulse", "share"], rows=rows),
+            f.lag_table,
+            f.stationarity,
+        ],
+        series=series,
+        notes=notes,
+        n_obs=int(f.res.nobs),
+        dropped_rows=f.dropped,
+    )
+
+
 def _rank(stats: np.ndarray, crit5: np.ndarray) -> int:
     """First r whose H0 is not rejected at 5% (sequential testing from r = 0)."""
     for r, (s, c) in enumerate(zip(stats, crit5, strict=True)):
@@ -472,6 +553,38 @@ def _johansen_rows(stats, crit, eig, h0: str) -> list[list]:
             ]
         )
     return rows
+
+
+def _integration_rows(data: pd.DataFrame, cols: list[str]) -> tuple[list[list], list[str], list[str]]:
+    """ADF (constant, AIC lag) of levels and first differences: table rows, series that look stationary in
+    levels, and series that still look non-stationary after differencing (I(2)?). Cointegration tests
+    (Johansen, Engle–Granger) assume I(1) series."""
+    rows, stationary_levels, i2 = [], [], []
+    diff_data = data.diff().dropna().reset_index(drop=True)
+    for c in cols:
+        for form, frame in (("daraja", data), ("1-farq", diff_data)):
+            try:
+                r = _adf(frame[c].to_numpy(dtype="float64"), "c", None, c)
+            except AnalysisError:
+                rows.append([c, form, None, "aniqlanmadi"])
+                continue
+            stationary = r.pvalue < ALPHA
+            rows.append(
+                [c, form, clean_float(r.pvalue), "statsionar" if stationary else "birlik ildiz rad etilmadi"]
+            )
+            if form == "daraja" and stationary:
+                stationary_levels.append(f"«{c}» (ADF p = {r.pvalue:.3f})")
+            if form == "1-farq" and not stationary:
+                i2.append(f"«{c}» (ADF p = {r.pvalue:.3f})")
+    return rows, stationary_levels, i2
+
+
+def _i2_note(i2: list[str], test: str) -> str:
+    return (
+        "1-farqda ham statsionar bo‘lmasligi mumkin (I(2)?): "
+        + ", ".join(i2)
+        + f". {test} testi I(1) qatorlarni nazarda tutadi."
+    )
 
 
 def cointegration(df: pd.DataFrame, p: CointegrationParams) -> AnalysisResult:
@@ -513,23 +626,7 @@ def cointegration(df: pd.DataFrame, p: CointegrationParams) -> AnalysisResult:
     rank_trace, rank_maxeig = _rank(trace, cvt[:, 1]), _rank(maxeig, cvm[:, 1])
     nobs = n - lags
 
-    level_rows, stationary_levels, i2 = [], [], []
-    diff_data = data.diff().dropna().reset_index(drop=True)
-    for c in cols:
-        for form, frame in (("daraja", data), ("1-farq", diff_data)):
-            try:
-                r = _adf(frame[c].to_numpy(dtype="float64"), "c", None, c)
-            except AnalysisError:
-                level_rows.append([c, form, None, "aniqlanmadi"])
-                continue
-            stationary = r.pvalue < ALPHA
-            level_rows.append(
-                [c, form, clean_float(r.pvalue), "statsionar" if stationary else "birlik ildiz rad etilmadi"]
-            )
-            if form == "daraja" and stationary:
-                stationary_levels.append(f"«{c}» (ADF p = {r.pvalue:.3f})")
-            if form == "1-farq" and not stationary:
-                i2.append(f"«{c}» (ADF p = {r.pvalue:.3f})")
+    level_rows, stationary_levels, i2 = _integration_rows(data, cols)
 
     head = [
         "Trace testi: H0 — kointegratsiya rangi r dan oshmaydi (r ≤ i). Max-eigenvalue testi: H0 — rang "
@@ -566,11 +663,7 @@ def cointegration(df: pd.DataFrame, p: CointegrationParams) -> AnalysisResult:
             + ". Statsionar qator rangni sun’iy oshiradi."
         )
     if i2:
-        notes.append(
-            "1-farqda ham statsionar bo‘lmasligi mumkin (I(2)?): "
-            + ", ".join(i2)
-            + ". Johansen testi I(1) qatorlarni nazarda tutadi."
-        )
+        notes.append(_i2_note(i2, "Johansen"))
     if nobs < 50:
         notes.append(
             f"Tanlanma kichik ({nobs} kuzatuv): asimptotik kritik qiymatlar bilan test H0 ni ortiqcha rad "
@@ -621,5 +714,153 @@ def cointegration(df: pd.DataFrame, p: CointegrationParams) -> AnalysisResult:
         tables=tables,
         notes=notes,
         n_obs=nobs,
+        dropped_rows=dropped,
+    )
+
+
+def _engle_granger_row(
+    dep: np.ndarray, indep: np.ndarray, trend: str, lags: int | None, cap: int, label: str
+):
+    """One direction: (table row, statsmodels coint result, lags used, ADF observations)."""
+    maxlag, autolag = (cap, "aic") if lags is None else (lags, None)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        res = coint(dep, indep, trend=trend, maxlag=maxlag, autolag=autolag)
+        stat = float(res.coint_t)
+        if not np.isfinite(stat):
+            raise AnalysisError(
+                "Qatorlar deyarli to‘liq kollinear (biri ikkinchisining chiziqli funksiyasi): Engle–Granger "
+                "testi ishonchsiz, hisoblanmadi."
+            )
+        resid = OLS(dep, add_trend(indep.reshape(-1, 1), trend=trend, prepend=False)).fit().resid
+        adf = adfuller(resid, maxlag=maxlag, autolag="AIC" if autolag else None, regression="n")
+    used, nobs = int(adf[2]), int(adf[3])
+    crit = [float(c) for c in res.critical_values]  # 1%, 5%, 10%
+    pvalue = float(res.pvalue)
+    row = [
+        label,
+        clean_float(stat),
+        clean_float(pvalue),
+        used,
+        clean_float(crit[0]),
+        clean_float(crit[1]),
+        clean_float(crit[2]),
+        "H0 rad etildi" if pvalue < ALPHA else "H0 rad etilmadi",
+    ]
+    return row, stat, pvalue, crit, used, nobs
+
+
+EG_TREND_UZ = {"c": "konstanta", "ct": "konstanta va chiziqli trend"}
+
+
+def engle_granger(df: pd.DataFrame, p: EngleGrangerParams) -> AnalysisResult:
+    if p.x == p.y:
+        raise AnalysisError("x va y turli ustunlar bo‘lishi kerak.")
+    cols, data, dropped = _series(df, [p.y, p.x], p.time, differences=False)
+    n = len(data)
+    if n < EG_MIN_OBS:
+        raise AnalysisError(f"Engle–Granger testi uchun kamida {EG_MIN_OBS} kuzatuv kerak (hozir {n}).")
+    cap = aic_max_lag(n)
+    if p.lags is not None and p.lags > cap:
+        raise AnalysisError(
+            f"{p.lags} lag bilan Engle–Granger testi uchun qator qisqa: {n} kuzatuvda eng ko‘pi {cap} lag "
+            "mumkin."
+        )
+    y, x = data[p.y].to_numpy(dtype="float64"), data[p.x].to_numpy(dtype="float64")
+    main = _engle_granger_row(y, x, p.trend, p.lags, cap, f"{p.y} ~ {p.x}")
+    reverse = _engle_granger_row(x, y, p.trend, p.lags, cap, f"{p.x} ~ {p.y}")
+    row, stat, pvalue, crit, used, nobs = main
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        step1 = OLS(y, add_trend(x.reshape(-1, 1), trend=p.trend, prepend=False)).fit()
+    terms = [p.x, "const"] + (["trend"] if p.trend == "ct" else [])
+    reg_rows = [[t, clean_float(v)] for t, v in zip(terms, step1.params, strict=True)]
+    level_rows, stationary_levels, i2 = _integration_rows(data, cols)
+
+    cointegrated = pvalue < ALPHA
+    notes = [
+        "Engle–Granger ikki bosqichli testi: 1) kointegratsiya regressiyasi "
+        f"{p.y} = α + β·{p.x}" + (" + γ·trend" if p.trend == "ct" else "") + " (OLS); 2) uning qoldiqlariga "
+        "deterministik qismsiz ADF testi. H0: kointegratsiya yo‘q (qoldiqlarda birlik ildiz bor). p < 0.05 "
+        "bo‘lsa H0 rad etiladi.",
+        (
+            f"{p.y} ~ {p.x} yo‘nalishida H0 rad etildi (p = {pvalue:.4g}): qatorlar orasida uzoq muddatli "
+            "(kointegratsion) munosabat bor."
+            if cointegrated
+            else f"{p.y} ~ {p.x} yo‘nalishida H0 rad etilmadi (p = {pvalue:.4g}): kointegratsiya aniqlanmadi."
+        ),
+        "p-qiymat — MacKinnon (1994) asimptotik taqsimotidan, kritik qiymatlar — MacKinnon (2010) chekli "
+        "tanlanma jadvalidan (statsmodels, Stata egranger bilan bir xil). Oddiy ADF kritik qiymatlari bu "
+        "yerda yaramaydi: qoldiqlar baholangan regressiyadan olingan.",
+        (
+            f"Qoldiqlar ADF testidagi farq laglari AIC bo‘yicha: {used} (0…{cap} oralig‘ida)."
+            if p.lags is None
+            else f"Qoldiqlar ADF testidagi farq laglari qo‘lda berildi: {used}."
+        ),
+        "Kointegratsiya regressiyasi koeffitsientlari uzoq muddatli munosabat shaklini ko‘rsatadi; ularning "
+        "standart xatolari va t-testlari bu regressiyada noto‘g‘ri, shuning uchun ko‘rsatilmaydi. Xatoni "
+        "tuzatish modeli (ECM) bu vositada baholanmaydi.",
+    ]
+    rev_p = reverse[2]
+    if (rev_p < ALPHA) != cointegrated:
+        notes.append(
+            f"Teskari yo‘nalishda ({p.x} ~ {p.y}) xulosa boshqacha (p = {rev_p:.4g}): Engle–Granger testi "
+            "qaysi qator bog‘liq o‘zgaruvchi qilib olinishiga sezgir — natijani ehtiyotkorlik bilan talqin "
+            "qiling yoki Johansen testini (kointegratsiya) ham ko‘ring."
+        )
+    if (stat < crit[1]) != cointegrated:
+        notes.append(
+            "Statistika 5% chekli tanlanma kritik qiymati bilan solishtirilganda boshqa xulosa chiqadi: "
+            "natija chegaraviy, ehtiyotkorlik bilan talqin qiling."
+        )
+    if stationary_levels:
+        notes.append(
+            "Engle–Granger testi I(1) qatorlar uchun; darajada statsionar ko‘rinadi: "
+            + ", ".join(stationary_levels)
+            + ". Statsionar qator bilan «kointegratsiya» xulosasi ma’nosiz bo‘lishi mumkin."
+        )
+    if i2:
+        notes.append(_i2_note(i2, "Engle–Granger"))
+    if n < SHORT_SERIES:
+        notes.append(
+            f"Qator qisqa ({n} kuzatuv): testning kuchi past, natijani ehtiyotkorlik bilan talqin qiling."
+        )
+    return AnalysisResult(
+        tool="engle_granger",
+        summary={
+            "statistic": clean_float(stat),
+            "p_value": clean_float(pvalue),
+            "crit_5": clean_float(crit[1]),
+            "cointegration": "aniqlandi" if cointegrated else "aniqlanmadi",
+            "deterministic": EG_TREND_UZ[p.trend],
+            "lags": used,
+            "lag_selection": "AIC" if p.lags is None else f"qo‘lda ({p.lags})",
+            "n_obs": n,
+            "alpha": ALPHA,
+        },
+        tables=[
+            Table(
+                name="engle_granger",
+                columns=[
+                    "direction",
+                    "statistic",
+                    "p_value",
+                    "lags",
+                    "crit_1",
+                    "crit_5",
+                    "crit_10",
+                    "conclusion",
+                ],
+                rows=[row, reverse[0]],
+            ),
+            Table(name="cointegrating_regression", columns=["term", "coef"], rows=reg_rows),
+            Table(
+                name="stationarity",
+                columns=["column", "series", "adf_p_value", "conclusion"],
+                rows=level_rows,
+            ),
+        ],
+        notes=notes,
+        n_obs=n,
         dropped_rows=dropped,
     )
