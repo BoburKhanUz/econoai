@@ -115,7 +115,9 @@ async def main() -> int:
         imf = await import_imf(db, user_id, ["NGDP_RPCH", "PCPIPCH"], ["UZB"])
         panel = store_upload(db, user_id, PANEL.read_bytes(), PANEL.name) if "panel" in cases else None
         ids = {"imf": imf.id, "panel": panel.id if panel else None}
-        print(f"model={settings.llm_ollama_model} imf rows={imf.rows} panel rows={panel.rows if panel else '-'}")
+        print(
+            f"model={settings.llm_ollama_model} imf rows={imf.rows} panel rows={panel.rows if panel else '-'}"
+        )
     for i in range(1, args.repeat + 1):
         for name in cases:
             res = await run_case(name, ids["panel" if name == "panel" else "imf"], user_id, runtime)
@@ -127,7 +129,8 @@ async def main() -> int:
             print(
                 f"[{args.label} {name} #{i}] {res['seconds']} s tool={(res.get('plan') or {}).get('tool')} "
                 f"rewrites={done.get('rewrites')} kept={done.get('rewrite_kept')} "
-                f"unverified={check.get('unverified')} contradictions={len(claims.get('contradictions') or [])} "
+                f"unverified={check.get('unverified')} "
+                f"contradictions={len(claims.get('contradictions') or [])} "
                 f"error={res.get('error')}",
                 flush=True,
             )

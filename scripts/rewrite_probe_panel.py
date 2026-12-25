@@ -1,4 +1,4 @@
-"""Real-model check of the one automatic rewrite on the demo panel sentence that survived it (2026-12-24 demo).
+"""Real-model check of the one automatic rewrite on the demo panel sentence that survived it (12-24 demo).
 
 Draft = a real CPU interpretation of the demo panel (docs/audit/logs/2026-12-23-interpret-rewrite/
 natural-cpu-x10.jsonl, run 1, passed the check) whose conclusion sentence is replaced by the sentence the
@@ -60,7 +60,11 @@ def main() -> None:
 
     runtime = build_runtime(get_settings())
     plan = plan_route(
-        runtime.providers, runtime.settings, runtime.book, conversation_local_only=True, sensitive_detected=False
+        runtime.providers,
+        runtime.settings,
+        runtime.book,
+        conversation_local_only=True,
+        sensitive_detected=False,
     )
     messages = interpret_messages(Q, "panel", PARAMS, r, {})
     first = check_of(draft)
@@ -96,9 +100,12 @@ def main() -> None:
             }
             out.write(json.dumps(rec, ensure_ascii=False) + "\n")
             out.flush()
-            contra = [(x["subject"], x["claim"]) for x in (ck or {}).get("claims", {}).get("contradictions", [])]
+            contra = [
+                (x["subject"], x["claim"]) for x in (ck or {}).get("claims", {}).get("contradictions", [])
+            ]
             print(
-                f"{i}: {rec['seconds']} s problems {_problems_of(first)} -> {rec['problems_after']} kept={kept} "
+                f"{i}: {rec['seconds']} s problems {_problems_of(first)} -> {rec['problems_after']} "
+                f"kept={kept} "
                 f"demo_sentence={rec['demo_sentence_still_there']} contra={contra} "
                 f"unverified={(ck or {}).get('unverified')} err={err}",
                 flush=True,
