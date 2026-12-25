@@ -24,10 +24,12 @@ test.afterEach(async ({ page }) => {
   }
 });
 
-test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish; savolga [n] havolali javob (LLM)", async ({ page, browser }) => {
+test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish; savolga [n] havolali javob (LLM)", async ({ page, browser }, testInfo) => {
   // OCR in the worker took 5 s on the CPU stack (2026-12-24); the first Docling run can take minutes.
   test.setTimeout((EXPECT_LLM ? 25 : 16) * 60_000);
   const pdf = await scannedPdf(browser);
+  // Kept in the report, so a CI failure can be checked against the exact bytes the worker received.
+  await testInfo.attach("scanned.pdf", { body: pdf, contentType: "application/pdf" });
   // The fixture really has no text layer: no text operators in the page content, one JPEG image.
   expect(pdf.includes(Buffer.from("/DCTDecode"))).toBe(true);
   expect(pdf.includes(Buffer.from("/Font")), "no font resource, so no text layer").toBe(false);

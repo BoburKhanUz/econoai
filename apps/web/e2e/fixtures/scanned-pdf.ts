@@ -65,6 +65,7 @@ export async function scannedPdf(browser: Browser, lines: string[] = SCANNED_LIN
   try {
     const page = await context.newPage();
     await page.setContent(html(lines));
+    await page.evaluate(() => document.fonts.ready);
     const jpeg = await page.screenshot({ type: "jpeg", quality: 95 });
     return jpegToPdf(jpeg, WIDTH, HEIGHT);
   } finally {
