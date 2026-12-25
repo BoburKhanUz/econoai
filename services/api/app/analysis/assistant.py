@@ -32,7 +32,7 @@ import pandas as pd
 
 from app.analysis import runs
 from app.analysis.claims import check_claims, undermining_notes, warning_notes
-from app.analysis.numbers import check_numbers
+from app.analysis.numbers import check_numbers, nearest
 from app.analysis.periods import Period, analysed_columns, detect_period
 from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
 from app.analysis.timeseries import granger_level_unit_roots
@@ -628,7 +628,7 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
     check = check_of(answer)
     rw: dict[str, Any] = {"rewrites": 0, "rewrite_kept": None, "rewrite_error": None, "first_check": None}
     if _problems_of(check):
-        found = problems(_as_review_check(check), 0)
+        found = problems(_as_review_check(check), 0) + _number_hints(check, r)
         rw.update(rewrites=1, first_check=check)
         yield sse_event("rewrite", {"problems": found})
         again: list[str] = []
@@ -672,6 +672,21 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
         "done",
         {"run_id": run["id"], "text": answer, "check": check, **rw, "latency_ms": meta["latency_ms"]},
     )
+
+
+def _number_hints(check: dict[str, Any], r: AnalysisResult) -> list[str]:
+    """For each unverified number close to a result value: which value to write (the 2.80e-119 for
+    2.80598e-119 slip survived the plain «remove or copy exactly» request on the real model)."""
+    values = result_numbers(r)
+    hints = []
+    for token in check.get("unverified") or []:
+        value = nearest(token, values)
+        if value is not None:
+            hints.append(
+                f"«{token}» natijada yo‘q; natijadagi eng yaqin qiymat {_round(value)} — shu qiymatni yozing "
+                "(yaxlitlasangiz, qoidaga ko‘ra yaxlitlang) yoki p-qiymat bo‘lsa «p < 0.001» deb yozing."
+            )
+    return hints
 
 
 def _as_review_check(check: dict[str, Any]) -> dict[str, Any]:

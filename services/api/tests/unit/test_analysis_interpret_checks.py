@@ -330,3 +330,25 @@ def test_every_finding_carries_a_fix():
     for t in texts:
         found = check_claims(t, r).contradictions
         assert found and all(c.get("fix") for c in found), t
+
+
+def test_unverified_number_gets_the_nearest_result_value_as_a_hint():
+    # real model, VAR probes 3a and 2026-12-25 (before): «p = 2.80e-119» for p = 2.805983720808937e-119 —
+    # truncated, not rounded (2.81e-119), so the check is right; the rewrite request names the value to write
+    from app.analysis.assistant import _number_hints
+    from app.analysis.numbers import nearest
+
+    p = 2.805983720808937e-119
+    assert check_numbers("p = 2.80e-119", [p]).unverified == ["2.80e-119"]
+    assert check_numbers("p = 2.81e-119", [p]).unverified == []
+    assert nearest("2.80e-119", [0.5, p, 3.84e-15]) == p
+    assert nearest("42.7", [1.0, 0.0738517]) is None
+    r = AnalysisResult(
+        tool="var",
+        tables=[Table(name="var_coefficients", columns=["term", "p_value"], rows=[["x(t-1)", p]])],
+    )
+    hints = _number_hints({"unverified": ["2.80e-119", "777"]}, r)
+    assert hints == [
+        "«2.80e-119» natijada yo‘q; natijadagi eng yaqin qiymat 2.80598e-119 — shu qiymatni yozing "
+        "(yaxlitlasangiz, qoidaga ko‘ra yaxlitlang) yoki p-qiymat bo‘lsa «p < 0.001» deb yozing."
+    ]
