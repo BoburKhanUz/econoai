@@ -74,9 +74,14 @@ AI yordamchida savol yozish kifoya, masalan: «Investitsiyadagi zarba YHM ga qan
   majburiy. Ikkalasi ham avtomatik testlarda aniqlangan (`tests/unit/test_analysis_golden.py`).
 - **VECM, strukturaviy VAR (SVAR), prognoz xatosi dekompozitsiyasi (FEVD), VAR ichidagi Granger testi** yo‘q.
   Ikki qator orasidagi Granger testi alohida vosita sifatida bor.
-- **AI sharhi tekshiruvi.** Raqamlar barcha jadvallar bilan solishtiriladi. Xulosalardan faqat VAR barqarorligi va
-  kointegratsiya bor/yo‘qligi tekshiriladi. Alohida VAR koeffitsienti yoki IRF davri haqidagi gaplar avtomatik
-  tekshirilmaydi — ularni jadvaldan o‘zingiz solishtiring.
+- **AI sharhi tekshiruvi.** Raqamlar barcha jadvallar bilan solishtiriladi. Xulosalardan VAR barqarorligi va
+  kointegratsiya bor/yo‘qligi tekshiriladi. Bundan tashqari dastur quyidagilarni belgilaydi (va bir marta
+  avtomatik qayta yozdiradi): bitta gapda bitta H0 uchun ham «rad etildi», ham «rad etilmadi» deyilishi;
+  yillik ma’lumotda davrlarni «oy» yoki «chorak» deb atash (vaqt birligi vaqt ustunidan aniqlanadi va AI ga
+  aytiladi); Johansen natijasida «darajada statsionar ko‘rinadi», I(2) yoki to‘liq rang ogohlantirishi bo‘la
+  turib, ogohlantirishni cheklov sifatida aytmasdan «uzoq muddatli muvozanat (kointegratsiya) bor» deyish.
+  Alohida VAR koeffitsientining ahamiyati yoki IRF qiymati haqidagi gaplar avtomatik tekshirilmaydi — ularni
+  jadvaldan o‘zingiz solishtiring.
 - AI uchun natijaning har bir jadvalidan faqat dastlabki 40 qator yuboriladi. Shuning uchun IRF da avval
   qisqacha jadval beriladi. DOCX hisobotda jadvallarning dastlabki 60 qatori bo‘ladi (qolgani soni yoziladi).
 

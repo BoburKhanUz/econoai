@@ -531,3 +531,32 @@ def test_planner_var_and_short_series_johansen_refusal(env):
     assert err["code"] == "analysis_error" and "Johansen testi uchun qator juda qisqa" in err["message"]
     assert "kamida 17 kuzatuv" in err["message"]
     assert len(c2.get("/api/analysis/runs").json()) == before
+
+
+def test_months_on_annual_data_are_flagged_and_rewritten_with_the_time_unit(env):
+    """2026-12-24 probe: the IRF steps of annual data were called «oy». The time unit of the data («Yil»,
+    2010–2025) is given to the model with the result, the draft's «oy» is a finding with a concrete fix, and
+    the rewrite that speaks of years is kept."""
+    seen: list[list] = []
+
+    def respond(messages):
+        if "rejalashtiruvchisisiz" in messages[0].content:
+            return '{"tool": "irf", "params": {"columns": ["ln_Investitsiya", "ln_YHM"], "horizon": 4}}'
+        seen.append(messages)
+        unit = "yilda" if "Dastur tekshiruvi" in messages[-1].content else "oyda"
+        return f"Investitsiya zarbasidan keyin birinchi {unit} YHM javobi kichik."
+
+    c = client(FakeProvider("ollama", "local", respond=respond))
+    status, events = ask(
+        c, dataset_id=upload(c, "respublika_2010_2025.xlsx"), question="Investitsiya zarbasi?"
+    )
+    assert status == 200
+    assert "Vaqt birligi: ma’lumot yillik (vaqt ustuni «Yil»: 2010–2025)" in seen[0][1].content
+    ev = by_kind(events)
+    problem = ev["rewrite"][0]["problems"][0]
+    assert "«Davr birligi»" in problem and "«yil» deb yozing" in problem
+    done = ev["done"][0]
+    assert done["rewrite_kept"] is True and "birinchi yilda" in done["text"]
+    assert done["check"]["claims"]["contradictions"] == [] and done["check"]["unverified"] == []
+    first = done["first_check"]["claims"]["contradictions"]
+    assert [(f["subject"], f["claim"]) for f in first] == [("Davr birligi", "davr «oyda» deb atalgan")]

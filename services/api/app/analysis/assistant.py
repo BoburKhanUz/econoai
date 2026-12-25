@@ -6,9 +6,12 @@ The LLM never produces a number of its own (rule 10):
 2. The numbers come from `runs.execute` (statsmodels/linearmodels), stored as an AnalysisRun.
 3. The LLM explains the stored result. Every number in its text is checked against the result
    (`numbers.check_numbers`), and its sentences about test verdicts and coefficient significance are compared
-   with the result (`claims.check_claims`). If the check finds a problem, the concrete list is sent back to
-   the model once (N-3, `app.research.rewrite`: `rewrite` event, then the new text); the rewrite is kept only
-   when it has no more problems than the draft. The final text and its check are what the user sees and what
+   with the result (`claims.check_claims`; also: two verdicts for one H0, a period unit other than the data's
+   time unit from `periods.detect_period`, a Johansen conclusion stated without the warning that undermines
+   it — the time unit and the warnings are also given to the model next to the result). If the check finds a
+   problem, the concrete list (with a correction for each finding) is sent back to the model once (N-3,
+   `app.research.rewrite`: `rewrite` event, then the new text); the rewrite is kept only when it has no more
+   problems than the draft. The final text and its check are what the user sees and what
    is stored; problems that remain are reported, never hidden.
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes every call local-only.
 Tools stay usable without any LLM (manual /api/analysis/runs).
@@ -28,8 +31,9 @@ from typing import Any
 import pandas as pd
 
 from app.analysis import runs
-from app.analysis.claims import check_claims
+from app.analysis.claims import check_claims, undermining_notes, warning_notes
 from app.analysis.numbers import check_numbers
+from app.analysis.periods import Period, analysed_columns, detect_period
 from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
 from app.analysis.timeseries import granger_level_unit_roots
 from app.analysis.tools import TOOLS
@@ -58,6 +62,7 @@ from app.research.rewrite import problem_count, problems, rewrite_messages, stri
 log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
 MULTI_SERIES = ("var", "irf", "cointegration")
+PERIOD_TOOLS = ("forecast", "unit_root", "granger", *MULTI_SERIES)
 PLAN_MAX_TOKENS = 400
 MAX_TABLE_ROWS = 40
 HISTORY_TAIL = 15
@@ -97,7 +102,7 @@ Qoidalar:
 6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.
 7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\mathrm, \\times) va formulalar ishlatmang. Juda kichik
    p-qiymatni natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
-   Noto‘g‘ri: $p = 1.18\\text{e-}16$. To‘g‘ri: p = 1.18e-16.
+   Noto‘g‘ri: $p = 1.18\\text{e-}16$, $t-1$. To‘g‘ri: p = 1.18e-16, x(t-1).
 8. Natijada `preferred_model` bo‘lsa (panel: Hausman testi bo‘yicha tanlangan model), asosiy xulosani shu
    modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating.
 9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
@@ -109,7 +114,16 @@ Qoidalar:
    To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi:
    normallikdan chetlanish aniqlanmadi.»
 11. p ≥ 0.05 bo‘lgan koeffitsiyentni «ta’sir qiladi», «oshiradi» yoki «ahamiyatli» demang: «5% darajada
-   ahamiyatsiz» deb yozing."""
+   ahamiyatsiz» deb yozing. Bu yakuniy xulosa gapiga ham tegishli («ijobiy bog‘liqlikni ko‘rsatadi» ham
+   demang).
+12. Bitta H0 uchun bitta xulosa yozing: «rad etildi» yoki «rad etilmadi», ikkalasini emas. «H0: …» dan keyin
+   gipotezaning o‘zini yozing, xulosani emas. ADF testida H0: qatorda birlik ildiz bor (statsionar emas).
+   Noto‘g‘ri: «H0: birlik ildiz rad etilmadi, bu natija H0 rad etildi degan xulosani beradi.»
+   To‘g‘ri: «ADF: H0 (birlik ildiz bor) rad etildi (p = 8.80e-05): qator statsionar.»
+13. Davrlarni xabardagi «Vaqt birligi» bo‘yicha ataing (yillik ma’lumotda lag, IRF qadami va prognoz davri —
+   «yil»; «oy», «chorak» demang).
+14. Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy
+   yozmang: cheklovni o‘sha gapda ayting."""
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",
@@ -357,22 +371,61 @@ def result_for_prompt(tool: str, params: dict[str, Any], r: AnalysisResult) -> s
     return json.dumps(payload, ensure_ascii=False)
 
 
+def guidance_for_prompt(r: AnalysisResult, period: Period | None = None) -> str:
+    """Time unit and warnings, stated apart from the result JSON so that the model does not miss them
+    (2026-12-24 probe: annual IRF steps called «oy»/«chorak»; Johansen equilibrium stated despite the
+    stationarity warning)."""
+    parts: list[str] = []
+    if period is not None:
+        others = ", ".join(f"«{u}»" for u in ("oy", "chorak", "hafta") if u != period.unit)
+        parts.append(
+            f"Vaqt birligi: {period.describe()}. Lag, IRF qadamlari va prognoz davrlarini "
+            f"«{period.unit}» deb ataing (masalan «1-{period.unit}da», «2 {period.unit}dan keyin»); "
+            f"{others} demang." + (" IRF da 0-qadam — zarba davrining o‘zi." if r.tool == "irf" else "")
+        )
+    warnings = warning_notes(r)
+    if warnings:
+        lines = [f"- {n}" for n in warnings]
+        if undermining_notes(r):
+            lines.append(
+                "- Shu sababli kointegratsiya yoki «uzoq muddatli muvozanat mavjud» deb qat’iy xulosa "
+                "qilmang: statsionar qator rangni sun’iy oshirishi mumkinligini va xulosa ishonchsizligini "
+                "yozing."
+            )
+        head = "OGOHLANTIRISHLAR (sharhda albatta eslating, xulosani ular bilan cheklang):"
+        parts.append("\n".join([head, *lines]))
+    return "\n\n".join(parts)
+
+
 def interpret_messages(
     question: str | None,
     tool: str,
     params: dict[str, Any],
     r: AnalysisResult,
     labels: dict[str, str] | None = None,
+    period: Period | None = None,
 ) -> list[Message]:
     q = question or f"{TOOL_LABELS_UZ.get(tool, tool)} natijasini sharhlang."
     user = f"Savol: {q}\n\nHisoblangan natija (JSON):\n{result_for_prompt(tool, params, r)}"
     for block in (
         labels_for_prompt(labels or {}, used_columns(params)),
         regression_roles(params, labels or {}),
+        guidance_for_prompt(r, period),
     ):
         if block:
             user += f"\n\n{block}"
     return [Message("system", INTERPRET_PROMPT), Message("user", user)]
+
+
+def _period(ds: Dataset, tool: str, params: dict[str, Any]) -> Period | None:
+    """Time unit of the data a time-series result was computed on (None when unknown or not a time series)."""
+    if tool not in PERIOD_TOOLS or not params.get("time"):
+        return None
+    try:
+        return detect_period(load_frame(ds), params["time"], analysed_columns(params))
+    except Exception:  # a hint and a check only: the interpretation works without it
+        log.warning("time unit detection failed", exc_info=True)
+        return None
 
 
 def context_texts(question: str | None, params: dict[str, Any], r: AnalysisResult, ds: Dataset) -> list[str]:
@@ -523,7 +576,8 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
         conversation_local_only=p.local_only,
         sensitive_detected=p.sensitive,
     )
-    messages = interpret_messages(p.question, run["tool"], run["params"], r, column_labels(ds))
+    period = await asyncio.to_thread(_period, ds, run["tool"], run["params"])
+    messages = interpret_messages(p.question, run["tool"], run["params"], r, column_labels(ds), period)
     text: list[str] = []
     provider = None
     async for item in _relay(plan, messages, runtime):
@@ -560,12 +614,16 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
             return
     answer = "".join(text)
     contexts = context_texts(p.question, run["params"], r, ds)
+    if period is not None:
+        contexts.append(period.describe())  # the years shown to the model in the time unit line
+    unit_contexts = [p.question or "", *column_labels(ds).values(), *r.notes]
 
     def check_of(t: str) -> dict[str, Any]:
         # The number check fields stay at the top level (stored runs and clients read them there); the claim
         # check (N-2: test verdicts, H0 wording, coefficient significance) is added under "claims".
         numbers = check_numbers(t, result_numbers(r), contexts)
-        return {**numbers.as_dict(), "claims": check_claims(t, r).as_dict()}
+        claims = check_claims(t, r, period=period, contexts=unit_contexts)
+        return {**numbers.as_dict(), "claims": claims.as_dict()}
 
     check = check_of(answer)
     rw: dict[str, Any] = {"rewrites": 0, "rewrite_kept": None, "rewrite_error": None, "first_check": None}
