@@ -230,3 +230,53 @@ Ollama modelni 5 daqiqa ishlatilmasa xotiradan chiqaradi; qayta yuklash sovuq st
 
 Worker image birinchi qurilishda Docling modellarini ham yuklaydi (noutbukda butun qurilish 551 s); internet sekin bo‘lsa,
 image’larni namoyishdan bir necha kun oldin quring.
+
+## 7. 2026-12-24 yangilanishidan keyin noutbukda tekshirish (`develop` ≥ `911c445`)
+
+VAR/IRF/Johansen, IMF, OCR va iqtibossiz xatboshini olib tashlash CPU stekda sinalgan
+(`docs/audit/logs/2026-12-24-regress-911c445/README.md`), GPU noutbukda hali **sinalmagan**. Buyruqlar
+repozitoriy ildizidan (`.env` dagi `WEB_PORT=3010` bilan); har bir buyruq chiqishini to‘liq saqlang.
+
+1. Yangilash va qayta qurish (worker image endi ~4.8 GB: Tesseract OCR qo‘shildi; internet kerak):
+
+   ```bash
+   git fetch origin && git checkout develop && git pull --ff-only
+   ```
+
+   ```bash
+   docker compose up -d --build --wait
+   ```
+
+2. Smoke va GPU kuzatuvi bilan 3 takroriy namoyish (sekinlik bo‘lsa, sababi CSV da ko‘rinadi):
+
+   ```bash
+   python3 scripts/smoke_test.py --base http://localhost:3010 --expect-llm 2>&1 | tee docs/audit/logs/SANA-smoke.log
+   ```
+
+   ```bash
+   python3 scripts/gpu_monitor.py --out docs/audit/logs/SANA-gpu.csv -- python3 scripts/demo_scenarios.py --base http://localhost:3010 --repeat 3 --expect-llm --render --deep 2>&1 | tee docs/audit/logs/SANA-demo-x3.log
+   ```
+
+3. Yangi funksiyalar (IMF importi — internet kerak; VAR/IRF/Johansen sharhi haqiqiy model bilan; sun’iy skan
+   PDF OCR). Natijada har bir sharh matni to‘liq chiqadi — dastur tekshiruvi tutmaydigan xatolarni (davr birligi,
+   zid jumla) o‘qib tekshiring:
+
+   ```bash
+   python3 docs/audit/logs/2026-12-24-regress-911c445/new_features_probe.py --base http://localhost:3010 2>&1 | tee docs/audit/logs/SANA-new-features.log
+   ```
+
+4. Brauzer e2e (Playwright) GPU da hali bajarilmagan. Node ≥ 20.9 kerak; Chromium bir marta o‘rnatiladi:
+
+   ```bash
+   cd apps/web && npm ci && npx playwright install chromium
+   ```
+
+   ```bash
+   E2E_BASE_URL=http://localhost:3010 E2E_EXPECT_LLM=1 npm run test:e2e -- --trace off 2>&1 | tee ../../docs/audit/logs/SANA-playwright.log
+   ```
+
+5. Haqiqiy skan: telefon yoki skaner bilan olingan 2–3 betlik PDF ni (masalan, darslik sahifasi) «Hujjatlar»
+   sahifasida yuklang. Kutiladi: «N bet OCR» belgisi va matnga tayangan [n] havolali javob. Bet uchun ketgan
+   vaqtni va tanilmagan so‘zlarni yozib qo‘ying (ayniqsa kirill va jadval).
+
+Yuborish: `SANA-*.log` va `SANA-gpu.csv` fayllarini to‘liq (yoki `cat` chiqishini) yuboring.

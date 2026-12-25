@@ -1,0 +1,17 @@
+# step 4: python3 scripts/warm_cache.py (API oflayn, kesh muddati o‘tgan)
+WARN  search 'money supply inflation': 28 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=ok/kesh, scopus=not_configured)
+OK    crossref: 10/10 DOI cached
+WARN  search 'regional investment economic growth Uzbekistan': 20 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=ok/kesh, scopus=not_configured)
+        10.5281/zenodo.6772169: crossref: unavailable
+        10.5281/zenodo.23097232: crossref: unavailable
+        10.5281/zenodo.23339263: crossref: unavailable
+        10.5281/zenodo.24826924: crossref: unavailable
+        10.5281/zenodo.24597406: crossref: unavailable
+WARN  crossref: 5/10 DOI cached
+OK    topics 'regional investment economic growth Uzbekistan': stages ['trend', 'works', 'write']
+WARN  siat catalogue: 3277 indicators, retrieved 2026-12-24T16:57:36.122013+00:00 (stale copy: portal did not answer)
+WARN  siat 1299 'Yalpi ichki (hududiy) mahsulot hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-24T16:57:37.406391+00:00 (stale copy: portal did not answer)
+WARN  siat 1326 'Asosiy kapitalga investitsiyalar hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-24T16:57:39.005182+00:00 (stale copy: portal did not answer)
+OK    temporary user and its library removed (cache kept)
+RESULT: 6 problem(s), see above
+exit 1

@@ -65,7 +65,7 @@ Uchinchi modul qo‘shilmaydi. Doirani kengaytirish faqat foydalanuvchi tasdig�
 
 ## Buyruqlar
 Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring), so‘ng
-- `docker compose up -d --build --wait` — ishga tushirish (worker image Docling bilan, ~2.9 GB + ~0.7 GB Docling modellari image ichida); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
+- `docker compose up -d --build --wait` — ishga tushirish (worker image ~4.8 GB: Docling, uning modellari va Tesseract OCR tillari image ichida); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
 - `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish (`--admin`);
   `set-role --email ... --role admin|user`; admin sahifasi `/admin`, API `/api/admin/users` (`AdminUser` dependency)
 - `docker compose exec api python -m app.cli rescan-confidential [--apply]` — detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (ADR-018)
@@ -76,14 +76,20 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Hisobot/iqtiboslar: `app/references/` (APA/GOST, sharh), `app/reports/` (DOCX); `uv run pytest -q -m docx_render` — LibreOffice kerak
 - Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
   sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
-  Vaqt qatorlari (P1): `unit_root` (ADF) va `granger` — `app/analysis/timeseries.py`; VAR/IRF/kointegratsiya yo‘q
+  Vaqt qatorlari (P1): `unit_root` (ADF) va `granger` — `app/analysis/timeseries.py`; `var`, `irf`, `cointegration`
+  (Johansen) — `app/analysis/vector_ar.py` (`docs/user-guide/var-irf-kointegratsiya.md`); VECM/SVAR/FEVD yo‘q
 - Zaxira (P1): `python3 scripts/backup.py create|verify|restore --yes|drill --yes` (`docs/user-guide/backup.md`);
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
-- Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da
+- Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da;
+  skanerlangan PDF — Tesseract OCR (`uzb+uzb_cyrl+rus+eng`, faqat matni yo‘q sahifada; `DOCS_OCR_*`, ADR-020, `docs/user-guide/ocr.md`)
 - SIAT (stat.uz, ADR-019): `app/datasources/siat.py` + `siat_service.py` (katalog, import, kesh + stale-if-error),
   `/api/datasets/siat*`; web — `DataSources.tsx` SIAT bloki. Faqat portalning JSON API si (HTML scraping yo‘q),
   CC BY 4.0 provenance; `siat_<id>` ma’nosi promptlarga `app/datasets/column_labels.py` orqali (web: `lib/columnLabels.ts`)
-- Namoyishga tayyorgarlik (6-bosqich): `python3 scripts/bench_llm.py` (GPU/tezlik), `python3 scripts/warm_cache.py`
+- IMF WEO (ADR-021): `app/datasources/imf.py` + `imf_service.py` (SDMX 2.1, kalitsiz, kesh + stale-if-error),
+  `/api/datasets/imf/...`; web — `ImfImport.tsx`; haqiqiy qiymat va IMF prognozi ajratiladi (`docs/user-guide/imf.md`).
+  OECD rad etilgan (O‘zbekiston ma’lumoti yo‘q)
+- Namoyishga tayyorgarlik (6-bosqich): `python3 scripts/bench_llm.py` (GPU/tezlik),
+  `python3 scripts/gpu_monitor.py --out x.csv -- <buyruq>` (nvidia-smi: harorat, chastota, throttling sabablari), `python3 scripts/warm_cache.py`
   (oflayn namoyish uchun kesh, SIAT `--siat <id>...` bilan; API jonli so‘rov bajarilmasa oxirgi haqiqiy javobni beradi); `docs/user-guide/namoyish-kuni.md`
 - Tadqiqot yordamchilari (5-bosqich): `services/api/app/research/` (mavzu, metodologiya, gipoteza, tavsiyalar);
   LangGraph faqat `app/research/deep/` da (ADR-016); namoyish: `python3 scripts/demo_scenarios.py --expect-llm --deep`

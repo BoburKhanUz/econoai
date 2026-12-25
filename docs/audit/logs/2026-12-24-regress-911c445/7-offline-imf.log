@@ -1,0 +1,7 @@
+# step 5: python3 offline_imf_probe.py (API oflayn, kesh muddati o‘tgan)
+PASS  temporary user logged in
+PASS  cached IMF import while offline: HTTP 201, rows=34, stale=True, is_sample=False
+PASS  never-cached indicator LUR while offline: HTTP 502, detail="IMF (api.imf.org) javob bermadi (ConnectError)."
+PASS  temporary user removed
+RESULT: 0 FAIL
+exit 0

@@ -438,6 +438,36 @@ tuzatish alohida PR). Oflayn sinovda kesh o‘sha kuni to‘ldirilgan — muddat
 SIAT qidiruvi va importi API tashqi tarmoqsiz holatda keshdan ishladi (`logs/2026-12-23-siat-offline/README.md`).
 Noutbukda Wi‑Fi o‘chiq holatda namoyish ssenariylari (`--deep` siz) o‘tdi; SIAT importi u yerda alohida sinalmagan.
 
+### 15.2. Holat yangilanishi (2026-12-24, `develop` = `911c445`)
+
+15.1 dan keyin `develop` ga 4 ta PR qo‘shildi (har biri alohida PR, yashil CI):
+
+| PR | Nima | Avtomatik test | Haqiqiy stek va model (`logs/2026-12-24-regress-911c445/README.md`) |
+|---|---|---|---|
+| #68 | Chuqur tadqiqot: qayta yozishlardan keyin ham iqtibossiz qolgan xatboshi olib tashlanadi va ogohlantiriladi; `scripts/gpu_monitor.py` | 4 + 5 yangi unit test | `gemma4:e4b` CPU: demo `--deep` da 1 xatboshi olib tashlandi, yakuniy tekshiruv `ok=True`. `gpu_monitor.py` haqiqiy GPU da **sinalmagan** |
+| #69 | VAR, impuls javoblari (IRF), Johansen kointegratsiya testi (statsmodels), planner, `claims.py`, DOCX, web | golden: R `vars`, JMulTi, Johansen (mustaqil numpy hisob) | planner 6/6 to‘g‘ri vosita (IMF ma’lumotida, 2 urinish); sharh raqamlari tasdiqlangan. Dastur tutmagan sifat xatolari bor (pastda) |
+| #70 | IMF World Economic Outlook connectori (SDMX 2.1, kalitsiz, kesh + stale-if-error, ADR-021); OECD rad etilgan | integratsiya + `-m live` | jonli import (UZB, 34 yil, `is_sample=False`); oflayn — keshdan, `stale=True` |
+| #71 | Skanerlangan PDF uchun Tesseract OCR (ADR-020), migratsiya 0011 | Docling testlari (sun’iy skan) | sun’iy 1 betlik skan: `ocr_pages=1`, 5 s, «oʻ» to‘g‘ri, iqtibosli javob. Haqiqiy skan **sinalmagan** |
+
+**14-bo‘lim bandlariga ta’siri:**
+- 3 (ochiq ma’lumot): IMF WEO qo‘shildi; UN va OECD yo‘q (OECD da O‘zbekiston ma’lumoti yo‘q — ADR-021).
+- 7 (hujjatlar): skanerlangan PDF endi OCR bilan o‘qiladi (sukut bo‘yicha yoqilgan, `DOCS_OCR_*`).
+- 8 (ekonometrika): VAR, IRF, Johansen hisoblanadi; usullar katalogida faqat DiD «hisoblanmaydi». VECM, SVAR,
+  FEVD, Engle–Granger, ML prognoz yo‘q.
+
+**Regressiya `911c445` (CPU, `gemma4:e4b`):** smoke `--expect-llm` ALL PASSED (82 PASS); demo
+`--expect-llm --deep --render` 1/1 (2922 s), 66 PASS / 1 WARN / 0 FAIL — WARN: panel sharhida p = 0.074 bo‘lgan
+koeffitsient «ijobiy bog‘liqlik» deb yozilgan (dastur to‘g‘ri belgilagan, qayta yozishdan keyin ham qolgan).
+Oflayn: 304 ta kesh yozuvining hammasi muddati o‘tgan, API tashqi tarmoqsiz — ilmiy qidiruv, Crossref, mavzu
+yordamchisi, SIAT va IMF oxirgi nusxadan ishladi; keshda yo‘q IMF ko‘rsatkichi aniq o‘zbekcha xato berdi.
+Playwright (`E2E_EXPECT_LLM=1`, haqiqiy stek): 35 passed, skip yo‘q (`03b-var-irf` bilan); IMF va OCR uchun
+brauzer spec’i yo‘q.
+
+**Dastur tekshiruvi tutmagan model xatolari (VAR/IRF/Johansen sharhlari, matnni o‘qib topilgan):** bitta jumlada
+ADF bo‘yicha zid xulosa («rad etilmadi … rad etildi»); yillik IRF davrlari «oy»/«chorak» deb atalgan; inflyatsiya
+darajada statsionar bo‘lsa ham (vosita ogohlantiradi) sharh «uzoq muddatli muvozanat mavjud» deb xulosa qilgan.
+Namoyishda VAR/IRF/Johansen sharhini ko‘rsatsa, vosita ogohlantirishlarini ham ko‘rsatish kerak.
+
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 
 | Davr | Ish | Natija mezoni |
@@ -475,6 +505,12 @@ Noutbukda Wi‑Fi o‘chiq holatda namoyish ssenariylari (`--deep` siz) o‘tdi;
 - Tahlilda vositani AI o‘zi tanlashi — panel savolida AI hali ham OLS tanlaydi, dastur esa uni panelga almashtiradi
   (P0-2 tuzatishidan keyin). Namoyishda qo‘lda sozlangan panel + «AI sharhi» ishlatiladi.
 - GPU tezligi haqidagi har qanday raqam — noutbukda o‘lchanmaguncha.
+
+*Yangilanish 2026-12-24 (`911c445`, 15.1–15.2):* yuqoridagi ro‘yxatdan endi ko‘rsatish mumkin — DOCX hujjat
+tahlili (P1-3), jonli SIAT importi, IMF WEO importi, birlik ildiz (ADF), Granger, VAR/IRF va Johansen hisobi,
+rollar/admin va backup, sun’iy skanli PDF OCR. GPU tezligi noutbukda o‘lchangan (15.1). Hali ko‘rsatmaslik
+kerak: UN va OECD; DiD; VECM/SVAR/FEVD; haqiqiy sifatsiz skan (sinalmagan); VAR/IRF/Johansen AI sharhini vosita
+ogohlantirishlarisiz (dastur tutmagan model xatolari bor, 15.2); sabab-oqibat va ML prognoz.
 
 ---
 
