@@ -141,7 +141,15 @@ def prepare_ask(
     if not docs:
         raise DocumentError(409, NO_DOCS)
     notes: list[str] = []
-    retrieval = "hybrid" if embedder is not None else "fulltext"
+    # "hybrid" only when at least one selected document has vectors of the configured model; documents
+    # parsed before embeddings were enabled (or with another model) are searched by full text only.
+    embedded = [d for d in docs if embedder is not None and d.embedding_model == embedder.model]
+    retrieval = "hybrid" if embedded else "fulltext"
+    if embedder is not None and len(embedded) < len(docs):
+        notes.append(
+            f"{len(docs) - len(embedded)} ta hujjat uchun embedding hali hisoblanmagan — ular faqat matnli "
+            "qidiruvda (administrator embeddinglarni qayta hisoblashi mumkin)."
+        )
     try:
         hits = retrieve(db, docs, question, k, embedder)
     except EmbeddingError as e:

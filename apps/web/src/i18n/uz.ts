@@ -111,7 +111,7 @@ export const uz = {
     title: "Foydalanuvchilar",
     eyebrow: "Boshqaruv (administrator)",
     intro:
-      "Platforma foydalanuvchilari ro‘yxati. Faolsizlantirilgan foydalanuvchi tizimga kira olmaydi va uning barcha seanslari darhol tugaydi; ma’lumotlari saqlanib qoladi.",
+      "Platforma foydalanuvchilari ro‘yxati. Bu yerda yangi foydalanuvchi qo‘shish va parolni tiklash mumkin. Faolsizlantirilgan foydalanuvchi tizimga kira olmaydi va uning barcha seanslari darhol tugaydi; ma’lumotlari saqlanib qoladi.",
     forbidden: "Bu sahifa faqat administrator uchun.",
     tableCaption: "Foydalanuvchilar ro‘yxati",
     columns: {
@@ -135,6 +135,50 @@ export const uz = {
     confirmDeactivate: (email: string) =>
       `${email} faolsizlantirilsinmi? U tizimdan darhol chiqariladi, ma’lumotlari saqlanadi.`,
     loadError: "Ro‘yxatni yuklab bo‘lmadi.",
+    create: {
+      title: "Foydalanuvchi qo‘shish",
+      email: "Email",
+      fullName: "Ism va familiya",
+      role: "Rol",
+      password: "Parol (ixtiyoriy)",
+      passwordHint: "Bo‘sh qoldirilsa, dastur kuchli vaqtinchalik parol yaratadi. Kamida 8 belgi.",
+      submit: "Qo‘shish",
+      working: "Qo‘shilmoqda…",
+      created: (email: string) => `${email} qo‘shildi.`,
+    },
+    resetPassword: "Parolni tiklash",
+    confirmReset: (email: string) =>
+      `${email} uchun yangi vaqtinchalik parol yaratilsinmi? Eski parol ishlamay qoladi va uning barcha seanslari darhol tugaydi.`,
+    resetDone: (email: string) => `${email} paroli yangilandi: bloklash olib tashlandi, seanslari tugatildi.`,
+    temp: {
+      title: "Vaqtinchalik parol",
+      forUser: (email: string) => `${email} uchun vaqtinchalik parol:`,
+      note:
+        "Bu parol faqat hozir ko‘rsatiladi va qayta ko‘rsatilmaydi. Uni foydalanuvchiga xavfsiz yo‘l bilan bering va birinchi kirishdan so‘ng «Parolni o‘zgartirish» sahifasida o‘z parolini qo‘yishini so‘rang.",
+      copy: "Nusxalash",
+      copied: "Nusxalandi",
+      copyFailed: "Nusxalab bo‘lmadi — parolni qo‘lda ko‘chirib oling.",
+      close: "Yopish",
+    },
+  },
+  // Self-service password change (/account), linked from the user block of the sidebar.
+  account: {
+    navLink: "Parolni o‘zgartirish",
+    eyebrow: "Hisob",
+    title: "Parolni o‘zgartirish",
+    intro:
+      "Joriy parolingizni va yangi parolni kiriting. O‘zgartirilgandan so‘ng shu brauzerdagi seans ochiq qoladi, boshqa qurilmalardagi seanslaringiz tugaydi.",
+    current: "Joriy parol",
+    next: "Yangi parol",
+    repeat: "Yangi parolni takrorlang",
+    hint: "Kamida 8 belgi.",
+    submit: "Parolni o‘zgartirish",
+    working: "Saqlanmoqda…",
+    mismatch: "Yangi parollar mos emas.",
+    tooShort: "Yangi parol kamida 8 belgidan iborat bo‘lishi kerak.",
+    same: "Yangi parol joriy paroldan farq qilishi kerak.",
+    done: (ended: number) =>
+      ended > 0 ? `Parol o‘zgartirildi. Boshqa qurilmalardagi ${ended} ta seans yopildi.` : "Parol o‘zgartirildi.",
   },
   // Shared AI / computed-result treatment.
   ai: {

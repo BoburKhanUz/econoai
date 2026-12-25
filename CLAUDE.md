@@ -68,6 +68,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - `docker compose up -d --build --wait` — ishga tushirish (worker image ~4.8 GB: Docling, uning modellari va Tesseract OCR tillari image ichida); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
 - `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish (`--admin`);
   `set-role --email ... --role admin|user`; admin sahifasi `/admin`, API `/api/admin/users` (`AdminUser` dependency)
+  — web orqali ham: `POST /api/admin/users`, `POST /api/admin/users/{id}/password` (vaqtinchalik parol javobda bir marta);
+  o‘z parolini o‘zgartirish `POST /api/auth/password`, sahifa `/account`
 - `docker compose exec api python -m app.cli rescan-confidential [--apply]` — detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (ADR-018)
 - LLM: model nomi faqat `.env` da (`LLM_OLLAMA_MODEL`, ...); bulut default o‘chiq (`LLM_CLOUD_ENABLED`); ADR-009
 - `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)
@@ -85,6 +87,7 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
 - Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da;
   skanerlangan PDF — Tesseract OCR (`uzb+uzb_cyrl+rus+eng`, faqat matni yo‘q sahifada; `DOCS_OCR_*`, ADR-020, `docs/user-guide/ocr.md`)
+- Hujjat embedding (ADR-022): `.env.example` da `EMBEDDING_MODEL=bge-m3` (`ollama pull bge-m3`), `EMBEDDING_NUM_GPU=0`; uzilishda FTS; eski hujjatlar — `python -m app.cli reembed-documents`; baho `scripts/eval_rag.py`, real model testlari `uv run pytest -q -m ollama`
 - SIAT (stat.uz, ADR-019): `app/datasources/siat.py` + `siat_service.py` (katalog, import, kesh + stale-if-error),
   `/api/datasets/siat*`; web — `DataSources.tsx` SIAT bloki. Faqat portalning JSON API si (HTML scraping yo‘q),
   CC BY 4.0 provenance; `siat_<id>` ma’nosi promptlarga `app/datasets/column_labels.py` orqali (web: `lib/columnLabels.ts`)

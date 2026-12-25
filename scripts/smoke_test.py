@@ -326,6 +326,7 @@ check("ask: SSE starts with numbered sources", kinds[:1] == ["meta"] and meta["s
 src = meta["sources"][0]
 check("sources carry section and page", src["n"] == 1 and src["page_from"] in (1, 2) and src["heading"], src)
 check("answers are not persisted (MVP)", meta["persisted"] is False, meta)
+print(f"INFO  retrieval={meta.get('retrieval')} (hybrid = document embeddings are on, ADR-022)")
 if args.expect_llm:
     check("document answer streamed by the local model", "delta" in kinds and kinds[-1] == "done", kinds)
     done = events[-1][1]
