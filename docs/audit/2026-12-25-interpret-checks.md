@@ -75,7 +75,7 @@ Branch: `feature/var-interpret-checks` (develop `8a3fc5c` dan). Xom natijalar:
 - `tests/integration/test_analysis_assistant.py` — 1 ta yangi test. Yillik demo faylida IRF:
   - promptda «Vaqt birligi» bor;
   - «oyda» deb yozilgan matn qayta yozilib, «yilda» bo‘ladi.
-- Backend to‘liq: **1082 passed** (`91ffaec` da; keyingi ikki commitdan keyin tegishli 162 test o‘tdi).
+- Backend to‘liq: **1098 passed**, 26 deselected (oxirgi kod; golden testlar shu ichida).
 - ruff toza.
 
 ## Haqiqiy model (CPU, `gemma4:e4b`, Ollama, 8192 kontekst, think=off)
