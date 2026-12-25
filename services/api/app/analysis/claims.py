@@ -426,6 +426,87 @@ def _self_contradiction(s: str) -> tuple[str, str] | None:
     return None
 
 
+# The same H0 with opposite verdicts in two sentences of one paragraph (DiD run, another branch, 2026-12-25:
+# «H0: oldingi davrlarda trendlar bir xil, rad etildi» … later «H0 rad etilmadi» for the same pre-trend test).
+# Different tests in one paragraph are common (ADF and Granger, trace r ≤ 0 and r ≤ 1, two series), so two
+# sentences are tied only when
+# - both write the same H0 wording («H0: <at least 3 words>») and name the same variables (identifiers such as
+#   imf_PCPIPCH) — or none; or
+# - the paragraph has exactly one H0 wording, the later sentence gives a bare verdict («H0 rad etilmadi»)
+#   and names nothing else: no test, variable, rank, form, «esa», «teskari» … (p-values are allowed).
+SAME_H0_TWICE = "bitta H0 uchun ikki gapda ham «rad etildi», ham «rad etilmadi» deb yozilgan"
+_PARAGRAPH = re.compile(r"\n\s*\n")
+_H0_WORDING = re.compile(r"(?:\bh0|h₀)\s*(?::|\(|—|-)\s*")
+_IDENT = re.compile(r"(?<![\w'])[a-z]+_\w+")
+_P_EXPR = re.compile(r"\bp(?:\s*-?\s*qiymat\w*)?\s*(?:=|<|>|≤|≥)?\s*\d+(?:[.,]\d+)?(?:e[-+\u2212]?\d+)?")
+_OTHER_SUBJECT = re.compile(r"(?<![\w'])(?:teskari|qarama|boshqa|ikkinchi|keyingi|yo'nalish\w*|ham)(?![\w'])")
+MIN_WORDING_WORDS = 3
+
+
+def _verdict(s: str) -> bool | None:
+    """True: H0 kept, False: rejected, None: no verdict or both (both is the one-sentence check's case)."""
+    kept, rejected = bool(_KEPT.search(s)), bool(_REJECTED_ANY.search(s))
+    return kept if kept != rejected else None
+
+
+def _wording(s: str) -> str | None:
+    """The H0 wording written before the verdict («h0: oldingi davrlarda trendlar bir xil, rad etildi»)."""
+    m = _H0_WORDING.search(s)
+    if not m:
+        return None
+    end = min(
+        (v.start() for v in (*_KEPT.finditer(s), *_REJECTED_ANY.finditer(s)) if v.start() > m.end()),
+        default=None,
+    )
+    if end is None:
+        return None
+    words = re.findall(r"[\w'≤≥<>=]+", s[m.end() : end])
+    words = [w for w in words if w not in {"degan", "gipoteza", "gipotezasi", "h0", "ni", "esa"}]
+    return " ".join(words) if len(words) >= MIN_WORDING_WORDS else None
+
+
+def _bare(s: str) -> bool:
+    rest = _H_TOKEN.sub(" ", _P_EXPR.sub(" ", s))
+    return not _SUBJECT_SWITCH.search(rest) and not _OTHER_SUBJECT.search(rest) and not _H0_WORDING.search(s)
+
+
+def _same_h0_findings(text: str) -> list[dict[str, str]]:
+    out = []
+    for para in _PARAGRAPH.split(text or ""):
+        items = []
+        for raw in _SENTENCE.split(para):
+            s = _norm(raw.strip())
+            if not s or _CONDITIONAL_RULE.search(s):
+                continue
+            v = _verdict(s)
+            if v is not None:
+                items.append((s, raw, v, _wording(s), frozenset(_IDENT.findall(s))))
+        wordings = {w for _, _, _, w, _ in items if w}
+        for i, (_, raw1, v1, w1, id1) in enumerate(items):
+            hit = None
+            for s2, raw2, v2, w2, id2 in items[i + 1 :]:
+                if v2 == v1:
+                    continue
+                if w1 and w1 == w2 and id1 == id2:
+                    hit = raw2
+                elif w1 and w2 is None and len(wordings) == 1 and _bare(s2):
+                    hit = raw2
+                if hit:
+                    break
+            if hit:
+                out.append(
+                    {
+                        "subject": "H0 xulosasi",
+                        "claim": SAME_H0_TWICE,
+                        "computed": f"birinchi gap: «{_quote(raw1)}»",
+                        "sentence": _quote(hit),
+                        "fix": SELF_CONTRADICTION_FIX,
+                    }
+                )
+                break
+    return out
+
+
 SELF_CONTRADICTION_FIX = (
     "Bitta H0 uchun bitta xulosa yozing: p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi». "
     "«H0: …» dan keyin xulosani emas, gipotezaning o‘zini yozing (ADF testida H0: qatorda birlik ildiz bor)."
@@ -651,6 +732,7 @@ def check_claims(
                         "fix": _fix(f, found[0], found[1]),
                     }
                 )
+    report.contradictions += _same_h0_findings(text)  # one-sentence cases have both verdicts: skipped
     report.contradictions += _absent_test_findings(sentences, r)
     warned = _warning_finding(sentences, r)
     if warned is not None:

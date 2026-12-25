@@ -16,6 +16,7 @@ import pytest
 
 from app.analysis.assistant import guidance_for_prompt, interpret_messages
 from app.analysis.claims import (
+    SAME_H0_TWICE,
     SELF_CONTRADICTION,
     WARNING_IGNORED,
     check_claims,
@@ -441,3 +442,51 @@ def test_rules_and_examples_are_sent_only_with_a_result_they_fit(irf_result):
     for rule in ("preferred_model", "Breusch–Pagan", "significant_steps", "OGOHLANTIRISHLAR", "Vaqt birligi"):
         assert rule in INTERPRET_PROMPT  # the reference prompt keeps every rule
     assert all(len(line) <= 110 for line in INTERPRET_PROMPT.splitlines())
+
+
+# --- 6. the same H0 with opposite verdicts in two sentences of one paragraph --------------------------------
+# DiD interpretation (real model, another branch's run, 2026-12-25): «H0: oldingi davrlarda trendlar bir xil,
+# rad etildi» and later «H0 rad etilmadi» for the same pre-trend test. Only those two fragments are quoted;
+# the sentences around them are written for the test.
+
+DID = (
+    "Parallel trendlar tekshirildi. H0: oldingi davrlarda trendlar bir xil, rad etildi (p = 0.03). "
+    "Bu siyosat ta’sirini baholashni qiyinlashtiradi. Shuning uchun H0 rad etilmadi."
+)
+
+
+def same_h0(text: str) -> list[dict]:
+    return [c for c in check_claims(text, VAR).contradictions if c["claim"] == SAME_H0_TWICE]
+
+
+def test_same_h0_stated_both_ways_in_one_paragraph_is_flagged():
+    found = same_h0(DID)
+    assert len(found) == 1 and found[0]["sentence"] == "Shuning uchun H0 rad etilmadi."
+    assert "oldingi davrlarda trendlar bir xil" in found[0]["computed"]
+    same_wording = (
+        "H0: qoldiqlar normal taqsimlangan, rad etilmadi. Xulosa: H0: qoldiqlar normal taqsimlangan, "
+        "rad etildi."
+    )
+    assert len(same_h0(same_wording)) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # different tests, directions, series, ranks or paragraphs
+        "ADF testida H0: qatorda birlik ildiz bor, rad etildi (p = 0.001). Granger testida H0 rad etilmadi.",
+        "H0: x y ning Granger sababi emas, rad etildi. Teskari yo‘nalishda H0 rad etilmadi.",
+        "imf_NGDP_RPCH uchun H0: qatorda birlik ildiz bor, rad etilmadi. imf_PCPIPCH uchun H0: qatorda "
+        "birlik "
+        "ildiz bor, rad etildi.",
+        "Trace testi: H0: kointegratsiya rangi r ≤ 0, rad etildi. H0: kointegratsiya rangi r ≤ 1, "
+        "rad etilmadi.",
+        "H0: x y ning Granger sababi emas, rad etildi. H0: y x ning Granger sababi emas, rad etilmadi. "
+        "Demak H0 rad etilmadi.",
+        "H0: oldingi davrlarda trendlar bir xil, rad etildi.\n\nKeyingi tahlilda H0 rad etilmadi.",
+        "H0: oldingi davrlarda trendlar bir xil, rad etildi. Breusch–Pagan bo‘yicha H0 rad etilmadi.",
+        VAR_3B,  # one sentence with both verdicts: reported once, by the one-sentence check
+    ],
+)
+def test_opposite_verdicts_about_different_h0s_are_not_tied(text):
+    assert same_h0(text) == []
