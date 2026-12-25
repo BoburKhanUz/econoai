@@ -24,6 +24,11 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=service.MAX_PASSWORD)
 
 
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(max_length=service.MAX_PASSWORD)
+    new_password: str = Field(max_length=service.MAX_PASSWORD)
+
+
 class RegisterIn(LoginIn):
     full_name: str = Field(default="", max_length=200)
     invite_code: str = Field(max_length=200)
@@ -135,3 +140,22 @@ def logout(request: Request, response: Response, db: SessionDep) -> None:
 @router.get("/me")
 def me(user: CurrentUser) -> dict[str, Any]:
     return user_out(user)
+
+
+@router.post("/password", response_model=None)
+def change_password(body: PasswordChangeIn, request: Request, user: CurrentUser, db: SessionDep) -> Any:
+    """Self-service password change. Wrong current passwords count towards the login lockout (403, then 429);
+    this session stays open, the user's other sessions end (e.g. a forgotten browser elsewhere)."""
+    settings = get_settings()
+    try:
+        ended = service.change_password(
+            db,
+            settings,
+            user,
+            body.current_password,
+            body.new_password,
+            request.cookies.get(settings.auth_cookie_name),
+        )
+    except service.AuthError as e:
+        return _error(e)
+    return {"ended_sessions": ended}

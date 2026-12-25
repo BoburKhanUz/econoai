@@ -229,6 +229,14 @@ export function AppNav({ user, userLoading = false }: { user: User | null; userL
               <span className="user-text">
                 <span className="user-name">{user.full_name || user.email}</span>
                 {user.full_name && <span className="user-email">{user.email}</span>}
+                <Link
+                  href="/account"
+                  className="user-account-link"
+                  aria-current={path === "/account" ? "page" : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  {uz.account.navLink}
+                </Link>
               </span>
               <button
                 type="button"

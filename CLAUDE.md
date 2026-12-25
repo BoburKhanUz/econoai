@@ -68,6 +68,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - `docker compose up -d --build --wait` — ishga tushirish (worker image ~4.8 GB: Docling, uning modellari va Tesseract OCR tillari image ichida); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
 - `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish (`--admin`);
   `set-role --email ... --role admin|user`; admin sahifasi `/admin`, API `/api/admin/users` (`AdminUser` dependency)
+  — web orqali ham: `POST /api/admin/users`, `POST /api/admin/users/{id}/password` (vaqtinchalik parol javobda bir marta);
+  o‘z parolini o‘zgartirish `POST /api/auth/password`, sahifa `/account`
 - `docker compose exec api python -m app.cli rescan-confidential [--apply]` — detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (ADR-018)
 - LLM: model nomi faqat `.env` da (`LLM_OLLAMA_MODEL`, ...); bulut default o‘chiq (`LLM_CLOUD_ENABLED`); ADR-009
 - `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)

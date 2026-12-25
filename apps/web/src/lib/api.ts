@@ -63,6 +63,20 @@ export interface AdminUserRow {
   last_login_at: string | null;
 }
 
+/** Created user or reset password; `temporary_password` is set only when the server generated it (shown once). */
+export interface AdminPasswordResult {
+  user: AdminUserRow;
+  temporary_password: string | null;
+}
+
+export interface AdminNewUser {
+  email: string;
+  full_name: string;
+  role: "user" | "admin";
+  /** Omitted: the server generates a temporary password. */
+  password?: string;
+}
+
 export interface Conversation {
   id: string;
   title: string;
@@ -638,6 +652,12 @@ export const api = {
   adminUsers: () => request<AdminUserRow[]>("/api/admin/users"),
   updateAdminUser: (id: number, patch: { is_active?: boolean; role?: "user" | "admin" }) =>
     request<AdminUserRow>(`/api/admin/users/${id}`, json("PATCH", patch)),
+  createAdminUser: (body: AdminNewUser) => request<AdminPasswordResult>("/api/admin/users", json("POST", body)),
+  resetAdminPassword: (id: number, password?: string) =>
+    request<AdminPasswordResult>(`/api/admin/users/${id}/password`, json("POST", password ? { password } : {})),
+  /** Self-service; keeps this session, ends the user's other sessions. */
+  changePassword: (current_password: string, new_password: string) =>
+    request<{ ended_sessions: number }>("/api/auth/password", json("POST", { current_password, new_password })),
   health: () => request<{ status: string }>("/api/health"),
   status: () => request<SystemStatus>("/api/system/status"),
   llmStatus: () => request<LlmStatus>("/api/system/llm"),
