@@ -1,0 +1,104 @@
+{
+  "case": "coint",
+  "question": "YaIM real o‘sishi va inflyatsiya o‘rtasida uzoq muddatli muvozanat (kointegratsiya) bormi?",
+  "seconds": 394,
+  "plan": {
+    "tool": "cointegration",
+    "params": {
+      "columns": [
+        "imf_NGDP_RPCH",
+        "imf_PCPIPCH"
+      ],
+      "time": "year",
+      "det_order": 0,
+      "lags": null
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "cointegration",
+    "summary": {
+      "lags": 3,
+      "alpha": 0.05,
+      "n_obs": 31,
+      "lag_diff": 2,
+      "rank_trace": 1,
+      "rank_maxeig": 1,
+      "deterministic": "konstanta",
+      "lag_selection": "AIC"
+    },
+    "notes": [
+      "Trace testi: H0 — kointegratsiya rangi r dan oshmaydi (r ≤ i). Max-eigenvalue testi: H0 — rang r = i (muqobil: r = i + 1). Statistika 5% kritik qiymatdan katta bo‘lsa H0 rad etiladi; testlar r = 0 dan boshlab ketma-ket o‘qiladi.",
+      "Trace testi bo‘yicha kointegratsiya rangi 1: qatorlar orasida 1 ta uzoq muddatli (kointegratsion) munosabat bor.",
+      "Deterministik qism: cheklanmagan konstanta — darajalarda chiziqli trend bo‘lishi mumkin, kointegratsiya munosabatida trend yo‘q.",
+      "Darajadagi VAR lag soni AIC bo‘yicha 3 (0…4 oralig‘ida). VECM da 2 ta farq lagi.",
+      "Kritik qiymatlar — MacKinnon, Haug va Michelis (1999) jadvalidan (statsmodels).",
+      "Johansen testi I(1) qatorlar uchun; darajada statsionar ko‘rinadi: «imf_PCPIPCH» (ADF p = 0.000). Statsionar qator rangni sun’iy oshiradi.",
+      "1-farqda ham statsionar bo‘lmasligi mumkin (I(2)?): «imf_NGDP_RPCH» (ADF p = 0.666). Johansen testi I(1) qatorlarni nazarda tutadi.",
+      "Tanlanma kichik (31 kuzatuv): asimptotik kritik qiymatlar bilan test H0 ni ortiqcha rad etishga moyil — natijani ehtiyotkorlik bilan talqin qiling.",
+      "Kointegratsiya vektori birinchi ustun koeffitsienti 1 ga teng qilib normallashtirilgan; u uzoq muddatli munosabat shaklini ko‘rsatadi (koeffitsientlar uchun standart xato hisoblanmaydi)."
+    ]
+  },
+  "rewrite_problems": [
+    "Bu gap hisob natijasiga zid: «Kointegratsiya vektori mavjud bo'lib, u GDP (imf_NGDP_RPCH) ga nisbatan CPI (imf_PCPIPCH) ning 0.543535 koeffitsienti bilan bog'liqligini ko'rsatadi.». Unda «Kointegratsiya (Johansen)» haqida «uzoq muddatli muvozanat (kointegratsiya) bor deb yozilgan, ogohlantirish eslatilmagan» deyilgan, hisob natijasida esa: natija ogohlantirishi: Johansen testi I(1) qatorlar uchun; darajada statsionar ko‘rinadi: «imf_PCPIPCH» (ADF p = 0.000). Statsionar qator rangni sun’iy oshiradi. 1-farqda ham statsionar bo‘lmasligi mumkin (I(2)?): «imf_NGDP_RPCH» (ADF p = 0.666). Johansen testi I(1) qatorlarni nazarda tutadi.. Gapni hisob natijasiga mos qilib tuzating. Kointegratsiya yoki uzoq muddatli muvozanatni qat’iy xulosa qilib yozmang: ogohlantirishni eslating va xulosani cheklang (masalan: «… darajada statsionar ko‘rinadi, statsionar qator rangni sun’iy oshiradi, shuning uchun kointegratsiya xulosasi ishonchsiz»)."
+  ],
+  "first_text": "Nashr chiqqan tahlil natijalari bo'yicha, Gross domestic product (GDP) (imf_NGDP_RPCH) va All Items, Consumer price index (CPI) (imf_PCPIPCH) o'rtasida uzoq muddatli muvozanat mavjudligi tekshirildi. Johansen testiga ko'ra, H0 (kointegratsiya rangi r dan oshmaydi, ya'ni r <= 0) rad etildi, chunki test statistikasi 229.313 bo'lib, 5% kritik qiymatdan (13.4294) katta. Biroq, H0 (kointegratsiya rangi r <= 1) rad etilmadi, bu esa kointegratsiya darajasi 1 ga teng bo'lishi mumkinligini ko'rsatadi. Kointegratsiya vektori mavjud bo'lib, u GDP (imf_NGDP_RPCH) ga nisbatan CPI (imf_PCPIPCH) ning 0.543535 koeffitsienti bilan bog'liqligini ko'rsatadi. ADF testlarida, CPI (imf_PCPIPCH) darajadagi ma'lumotlar statsionar (p = 2.323e-09) deb aniqlandi, ammo GDP (imf_NGDP_RPCH) darajasi statistik jihatdan statsionar emas (p = 0.355142). Ushbu tahlil kichik namunaga (31 kuzatuv) asoslangan va ogohlantirilgan deb qayd etilgan. Shu sababli, kointegratsiya mavjudligi haqida qat'iy xulosa chiqarish imkoniyati cheklangan.",
+  "done": {
+    "run_id": 6,
+    "text": "Nashr chiqqan tahlil natijalari bo'yicha, Gross domestic product (GDP) (imf_NGDP_RPCH) va All Items, Consumer price index (CPI) (imf_PCPIPCH) o'rtasida uzoq muddatli muvozanat mavjudligi tekshirildi. Johansen testiga ko'ra, H0 (kointegratsiya rangi r dan oshmaydi, ya'ni r <= 0) rad etildi (test statistikasi 229.313, kritik qiymat 13.4294). Shu bilan birga, H0 (kointegratsiya rangi r <= 1) rad etilmadi. Kointegratsiya vektori mavjud bo'lib, u GDP (imf_NGDP_RPCH) ga nisbatan CPI (imf_PCPIPCH) ning 0.543535 koeffitsienti bilan bog'liqligini ko'rsatadi. Biroq, mavjud ogohlantirishlarga ko'ra, CPI (imf_PCPIPCH) darajada statsionar (p = 2.323e-09) ko'rinsa-da, GDP (imf_NGDP_RPCH) darajasi statsionar emas (p = 0.355142). Bundan tashqari, GDP (imf_NGDP_RPCH) 1-farqda ham statsionar bo'lmasligi mumkin (p = 0.666). Tanlanma kichik (31 kuzatuv) va statsionar qatorning rangni sun'iy oshirishi mumkinligi sababli, kointegratsiya mavjudligi haqidagi xulosani ehtiyotkorlik bilan talqin qilish lozim.",
+    "check": {
+      "checked": 10,
+      "verified": [
+        "0",
+        "229.313",
+        "13.4294",
+        "1",
+        "0.543535",
+        "2.323e-09",
+        "0.355142",
+        "0.666",
+        "31"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 4,
+        "contradictions": []
+      }
+    },
+    "rewrites": 1,
+    "rewrite_kept": true,
+    "rewrite_error": null,
+    "first_check": {
+      "checked": 10,
+      "verified": [
+        "0",
+        "229.313",
+        "5",
+        "13.4294",
+        "1",
+        "0.543535",
+        "2.323e-09",
+        "0.355142",
+        "31"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 4,
+        "contradictions": [
+          {
+            "subject": "Kointegratsiya (Johansen)",
+            "claim": "uzoq muddatli muvozanat (kointegratsiya) bor deb yozilgan, ogohlantirish eslatilmagan",
+            "computed": "natija ogohlantirishi: Johansen testi I(1) qatorlar uchun; darajada statsionar ko‘rinadi: «imf_PCPIPCH» (ADF p = 0.000). Statsionar qator rangni sun’iy oshiradi. 1-farqda ham statsionar bo‘lmasligi mumkin (I(2)?): «imf_NGDP_RPCH» (ADF p = 0.666). Johansen testi I(1) qatorlarni nazarda tutadi.",
+            "sentence": "Kointegratsiya vektori mavjud bo'lib, u GDP (imf_NGDP_RPCH) ga nisbatan CPI (imf_PCPIPCH) ning 0.543535 koeffitsienti bilan bog'liqligini ko'rsatadi.",
+            "fix": "Kointegratsiya yoki uzoq muddatli muvozanatni qat’iy xulosa qilib yozmang: ogohlantirishni eslating va xulosani cheklang (masalan: «… darajada statsionar ko‘rinadi, statsionar qator rangni sun’iy oshiradi, shuning uchun kointegratsiya xulosasi ishonchsiz»)."
+          }
+        ]
+      }
+    },
+    "latency_ms": 363004
+  }
+}

@@ -57,8 +57,11 @@ _SIGNIFICANT = re.compile(
 # «ahamiyatli va bu tasodif emas» stay claims.
 # A word is any non-space run («5%», «(p», «0,42)») not ending in clause punctuation.
 _CLAUSE_WORD = r"(?!(?:ammo|lekin|biroq|va|esa|bo'lib)\b)\S*[^\s,;:]"
+# «ko'rsatmasligi aniqlandi» is a negation too (real model, 2026-12-25 panel rewrite: «Investitsiyalar va
+# Mehnat ulushi YHMga ahamiyatli ta'sir ko'rsatmasligi aniqlandi» was flagged as «ahamiyatli»).
 _NEGATED_AFTER = re.compile(
-    r"[^\w,;:]*(?:" + _CLAUSE_WORD + r"\s+){0,6}?(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di)\b)"
+    r"[^\w,;:]*(?:" + _CLAUSE_WORD + r"\s+){0,6}?"
+    r"(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di|sligi\w*|slik\w*)\b)"
 )
 # Panel results name several models; a sentence about a model other than the chosen one («pooled modelda
 # … ahamiyatga ega (p = 3.41e-07)») is not about the chosen model's coefficient.

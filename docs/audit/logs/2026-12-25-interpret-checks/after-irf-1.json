@@ -1,0 +1,89 @@
+{
+  "case": "irf",
+  "question": "Inflyatsiyadagi kutilmagan zarba YaIM real o‘sishiga necha yil va qanday ta’sir qiladi?",
+  "seconds": 742,
+  "plan": {
+    "tool": "irf",
+    "params": {
+      "columns": [
+        "imf_PCPIPCH",
+        "imf_NGDP_RPCH"
+      ],
+      "time": "year",
+      "lags": null,
+      "max_lag": null,
+      "criterion": "aic",
+      "differences": true,
+      "horizon": 10,
+      "impulse": "imf_PCPIPCH",
+      "response": "imf_NGDP_RPCH"
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local",
+    "adjustments": [
+      "darajada nostatsionar qator («imf_NGDP_RPCH» ADF p = 0.355): VAR birinchi farqlar bilan hisoblandi (uzoq muddatli bog‘liqlik uchun — kointegratsiya testi)"
+    ]
+  },
+  "result": {
+    "tool": "irf",
+    "summary": {
+      "lags": 3,
+      "n_obs": 30,
+      "series": "1-farq",
+      "horizon": 10,
+      "ordering": "imf_PCPIPCH → imf_NGDP_RPCH",
+      "equations": 2,
+      "stability": "barqaror",
+      "confidence": 0.95,
+      "max_modulus": 0.6179735726039474,
+      "lag_selection": "AIC",
+      "max_lag_tested": 4
+    },
+    "notes": [
+      "Ortogonallashtirilgan impuls javoblari VAR(3) asosida: zarba — qator qoldig‘ining bitta standart og‘ishi; javob shu qator birligida.",
+      "Cholesky tartibi: imf_PCPIPCH → imf_NGDP_RPCH. Natija ustunlar tartibiga bog‘liq: birinchi qator zarbasi boshqalarga o‘sha davrning o‘zida ta’sir qila oladi, oxirgisiniki esa faqat keyingi davrlardan.",
+      "Ishonch oralig‘i 95% asimptotik (statsmodels, delta usuli). Oraliq 0 ni o‘z ichiga olmagan qadamlar «ahamiyatli qadamlar» ustunida.",
+      "Barqarorlik: xarakteristik ildizlarning barchasi modul bo‘yicha 1 dan kichik (eng kattasi 0.6180) — VAR barqaror.",
+      "Lag soni AIC bo‘yicha tanlandi (1…4 oralig‘ida, umumiy tanlanmada); jadvalda AIC, BIC va HQIC qiymatlari.",
+      "VAR statsionar qatorlarni talab qiladi; statsionar bo‘lmasligi mumkin: «imf_NGDP_RPCH» (ADF p = 0.666).",
+      "Qatorlar 1-farqlarda modellashtirildi. Agar ular kointegratsiyalangan bo‘lsa, farqlardagi VAR uzoq muddatli bog‘liqlikni hisobga olmaydi — Johansen testini (kointegratsiya) ko‘ring; VECM bu versiyada yo‘q.",
+      "Javoblar 1-farqlar uchun: daraja bo‘yicha jamlangan ta’sir emas."
+    ]
+  },
+  "done": {
+    "run_id": 9,
+    "text": "Inflyatsiyadagi kutilmagan zarba (All Items (imf_PCPIPCH)) YaIM real o‘sishiga (imf_NGDP_RPCH) ta'sirini baholash natijalari keltirilgan. Ushbu tahlil VAR(3) modeli asosida, 3 ta kechikish (lag) bilan o'tkazilgan. Birinchi yilda zarba o'zidan -0.206 ta'sir ko'rsatib, YaIM real o'sishida pasayishga olib keladi. Keyingi 1 yilda bu ta'sir 0.106 bo'lgani uchun pasayish tendensiyasi kamayadi. Keyingi 2, 3, 4, 5, 6, 7, 8, 9 va 10 yillar davomida ta'sir juda kichik va aksariyat bosqichlarda statistik ahamiyatga ega emas. IRF xulosalar jadvalidagi ma'lumotlarga ko'ra, barcha 10 yil ichida hech qanday bosqich statistik ahamiyatli deb ko'rsatilmagan. ADF testiga ko'ra, All Items (imf_PCPIPCH) statsionar (p = 8.80e-05) bo'lsa-da, YaIM real o'sish (imf_NGDP_RPCH) uchun H0: birlik ildiz bor gipotezasi p = 0.666 ni ko'rsatishi sababli rad etilmadi, ya'ni qator statsionar deb hisoblanmaydi. Ogohlantirishlarda VAR statsionar qatorlarni talab qilishi va YaIM real o'sish (imf_NGDP_RPCH) qatorining ADF p-qiymati (0.666) natijasida bu tahlilning cheklanganligi ta'kidlangan.",
+    "check": {
+      "checked": 18,
+      "verified": [
+        "3",
+        "0.206",
+        "1",
+        "0.106",
+        "2",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "8.80e-05",
+        "0.666"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 0,
+    "rewrite_kept": null,
+    "rewrite_error": null,
+    "first_check": null,
+    "latency_ms": 705931
+  }
+}

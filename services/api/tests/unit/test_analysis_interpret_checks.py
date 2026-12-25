@@ -557,3 +557,24 @@ def test_a_wrong_johansen_rank_verdict_is_flagged():
 )
 def test_correct_or_unjudged_johansen_verdicts_pass(text):
     assert johansen(text) == []
+
+
+def test_a_negated_conclusion_is_not_a_significance_claim():
+    # real model, 2026-12-25 panel rewrite (old feedback, run 2): the sentence says «NOT significant»
+    fe = [
+        ["ln_Investitsiya", 0.1158, 0.064, 1.8, 0.0738517, -0.01, 0.24],
+        ["Mehnat_ulushi", 0.034, 0.04, 0.8, 0.4204, -0.05, 0.12],
+    ]
+    r = AnalysisResult(
+        tool="panel",
+        summary={"preferred_model": "fe"},
+        tables=[Table(name="coefficients_fe", columns=COEF_COLUMNS, rows=fe)],
+    )
+    text = (
+        "Xulosa qilib aytganda, tanlangan model asosida, Investitsiyalar va Mehnat ulushi YHMga ahamiyatli "
+        "ta'sir ko'rsatmasligi aniqlandi."
+    )
+    assert check_claims(text, r).contradictions == []
+    assert claims_of("Mehnat ulushi YHMga ahamiyatli ta'sir ko'rsatadi.", r) == [
+        ("Mehnat_ulushi", "ahamiyatli")
+    ]

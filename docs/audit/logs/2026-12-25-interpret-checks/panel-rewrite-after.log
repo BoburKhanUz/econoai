@@ -1,0 +1,4 @@
+draft problems: 1 ["Bu gap hisob natijasiga zid: «Xulosa qilib aytganda, tanlangan model asosida, Investitsiyalar YHMga ijobiy bog'liqlikni ko'rsatadi.». Unda «ln_Investitsiya» haqida «ta’sir aniqlangan deb yozilgan» deyilgan, hisob natijasida esa: p = 0.07385 ≥ 0.05: 5% darajada ahamiyatsiz. Gapni hisob natijasiga mos qilib tuzating. «ln_Investitsiya» haqida ta’sir, bog‘liqlik yoki ahamiyat aniqlangan deb yozmang — yakuniy xulosa gapida ham. Masalan: «ln_Investitsiya koeffitsiyenti musbat, lekin 5% darajada ahamiyatsiz (p = 0.07385): ta’sir statistik jihatdan tasdiqlanmadi»."]
+1: 78.9 s problems 1 -> 0 kept=True demo_sentence=False contra=[] unverified=[] err=None
+2: 46.8 s problems 1 -> 0 kept=True demo_sentence=False contra=[] unverified=[] err=None
+3: 37.6 s problems 1 -> 0 kept=True demo_sentence=False contra=[] unverified=[] err=None

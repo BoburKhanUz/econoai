@@ -1,0 +1,5 @@
+model=gemma4:e4b imf rows=34 panel rows=-
+[after irf #1] 838 s tool=irf rewrites=0 kept=None unverified=[] contradictions=0 error=None
+[after coint #1] 394 s tool=cointegration rewrites=1 kept=True unverified=[] contradictions=0 error=None
+[after var #1] 430 s tool=var rewrites=1 kept=True unverified=[] contradictions=1 error=None
+    - Ljung–Box: natijada yo‘q test xulosasi yozilgan | Diagnostika testi natijasi: Ljung–Box: H0 rad etilmadi: qatorlar tomonidan modellashda ortiqchabog‘liqlik aniqlanmadi.
