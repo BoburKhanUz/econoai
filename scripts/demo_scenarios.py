@@ -482,8 +482,10 @@ def assistant_methodology(c: Client, panel_id: str) -> None:
     step("method catalogue: every method has a DOI reference", status == 200 and methods
          and all(r["doi"] and r["url"].startswith("https://doi.org/") for m in methods for r in m["refs"]), methods)
     computed = [m["id"] for m in methods if m["available"]]
-    step(f"catalogue: {len(methods)} methods, {len(computed)} computed by EconoAI, the rest marked as not computed",
-         0 < len(computed) < len(methods), computed)
+    # Since the DiD tool (ADR-023) every catalogue method is computed; a method without a tool would be marked
+    # available=false and shown as "not computed".
+    step(f"catalogue: {len(methods)} methods, {len(computed)} computed by EconoAI (any other marked not computed)",
+         0 < len(computed) <= len(methods) and all(isinstance(m["available"], bool) for m in methods), computed)
     # SSE (R-1): tokens and keep-alive pings flow, so a slow CPU answer is not cut by the web proxy at 300 s.
     events = c.sse("/api/research/methodology/stream", {"question": ASSISTANT_QUESTION, "dataset_id": panel_id},
                    timeout=900)
