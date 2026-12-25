@@ -1,12 +1,35 @@
 import { randomBytes } from "node:crypto";
 
-import { request } from "@playwright/test";
+import { request, type Page } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
 import { appCli, BACKEND } from "./env";
-import { expect, test } from "./fixtures";
+import { acceptNextDialog, expect, test } from "./fixtures";
 
 const t = uz.admin;
+const a = uz.account;
+/** services/api/app/auth/service.py `change_password` (not a UI string). */
+const WRONG_CURRENT = "Joriy parol noto‘g‘ri.";
+
+async function loginForm(page: Page, email: string, password: string): Promise<void> {
+  await page.goto("/login");
+  await page.getByLabel(uz.auth.email, { exact: true }).fill(email);
+  await page.getByLabel(uz.auth.password, { exact: true }).fill(password);
+  await page.getByRole("button", { name: uz.auth.submitLogin }).click();
+  await expect(page).toHaveURL(/\/chat$/);
+}
+
+/** Reads the one-time password panel of /admin and checks its note. */
+async function readTempPassword(page: Page, email: string): Promise<string> {
+  const panel = page.getByTestId("temp-password");
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(t.temp.forUser(email));
+  await expect(panel).toContainText(t.temp.note);
+  await expect(panel.getByRole("heading", { name: t.temp.title })).toBeFocused();
+  const value = (await page.getByTestId("temp-password-value").textContent())?.trim() ?? "";
+  expect(value).toMatch(/^([A-Za-z2-9]{4}-){3}[A-Za-z2-9]{4}$/);
+  return value;
+}
 
 test("oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin sahifasi rad etiladi", async ({ page }) => {
   await page.goto("/chat");
@@ -76,6 +99,110 @@ test.describe("administrator", () => {
     } finally {
       await api.dispose();
       appCli(["delete-user", "--email", member.email]);
+      appCli(["delete-user", "--email", admin.email]);
+    }
+  });
+
+  test("foydalanuvchi qo‘shish, vaqtinchalik parol bilan kirish, parolni o‘zgartirish va tiklash", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const tag = randomBytes(4).toString("hex");
+    const admin = { email: `e2e-admin-${tag}@example.invalid`, password: randomBytes(18).toString("base64url") };
+    const memberEmail = `e2e-new-${tag}@example.invalid`;
+    const ownPassword = randomBytes(18).toString("base64url");
+    appCli(["create-user", "--email", admin.email, "--name", "E2E Admin", "--admin", "--password-stdin"], `${admin.password}\n`);
+    const api = await request.newContext({ baseURL });
+    const memberContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const loginStatus = async (password: string) =>
+      (await api.post("/api/auth/login", { data: { email: memberEmail, password } })).status();
+    try {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await loginForm(page, admin.email, admin.password);
+      await page.goto("/admin");
+
+      // 1. Create: no password typed, the server generates one and it is shown once.
+      const form = page.getByTestId("admin-create");
+      await expect(page.getByRole("heading", { name: t.create.title })).toBeVisible();
+      await form.getByLabel(t.create.email, { exact: true }).fill(memberEmail);
+      await form.getByLabel(t.create.fullName, { exact: true }).fill("E2E Yangi");
+      // The label's text also contains the option texts, so the select is found by its name.
+      await form.locator('select[name="role"]').selectOption("user");
+      await form.getByRole("button", { name: t.create.submit }).click();
+      await expect(page.getByTestId("admin-notice")).toHaveText(t.create.created(memberEmail));
+      const temp = await readTempPassword(page, memberEmail);
+      const row = page.getByTestId(`admin-row-${memberEmail}`);
+      await expect(row).toContainText(t.roles.user);
+      await expect(row).not.toContainText(temp);
+
+      await page.getByTestId("temp-password").getByRole("button", { name: t.temp.copy }).click();
+      await expect(page.getByTestId("temp-password").getByRole("button", { name: t.temp.copied })).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(temp);
+
+      // The same email again: refused with the server's Uzbek message.
+      await form.getByLabel(t.create.email, { exact: true }).fill(memberEmail);
+      await form.getByRole("button", { name: t.create.submit }).click();
+      await expect(page.getByTestId("admin-create-error")).toHaveText("Bu email bilan foydalanuvchi allaqachon mavjud.");
+
+      // Closed panel: the password is gone and the list never contains it.
+      await page.getByTestId("temp-password").getByRole("button", { name: t.temp.close }).click();
+      await expect(page.getByTestId("temp-password")).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByTestId(`admin-row-${memberEmail}`)).toBeVisible();
+      await expect(page.getByTestId("admin-users")).not.toContainText(temp);
+
+      // 2. The temporary password works for logging in (an API session, ended later by the password change).
+      expect(await loginStatus(temp)).toBe(200);
+      expect((await api.get("/api/auth/me")).status()).toBe(200);
+
+      // 3. The new user changes the password on /account (reached from the user block of the sidebar).
+      const member = await memberContext.newPage();
+      await loginForm(member, memberEmail, temp);
+      await member.locator(".sidebar-user").getByRole("link", { name: a.navLink }).click();
+      await expect(member).toHaveURL(/\/account$/);
+      await expect(member.getByRole("heading", { level: 1, name: a.title })).toBeVisible();
+      await member.getByLabel(a.current, { exact: true }).fill(`notogri-${temp}`);
+      await member.getByLabel(a.next, { exact: true }).fill(ownPassword);
+      await member.getByLabel(a.repeat, { exact: true }).fill(ownPassword);
+      await member.getByRole("button", { name: a.submit }).click();
+      await expect(member.getByTestId("password-error")).toHaveText(WRONG_CURRENT);
+      await member.getByLabel(a.current, { exact: true }).fill(temp);
+      await member.getByLabel(a.next, { exact: true }).fill(ownPassword);
+      await member.getByLabel(a.repeat, { exact: true }).fill(`${ownPassword}x`);
+      await member.getByRole("button", { name: a.submit }).click();
+      await expect(member.getByTestId("password-error")).toHaveText(a.mismatch);
+      await member.getByLabel(a.repeat, { exact: true }).fill(ownPassword);
+      await member.getByRole("button", { name: a.submit }).click();
+      await expect(member.getByTestId("password-done")).toHaveText(a.done(1));
+      // This browser stays logged in; the other session (API) ended; only the new password works.
+      await member.reload();
+      await expect(member.getByRole("heading", { level: 1, name: a.title })).toBeVisible();
+      expect((await api.get("/api/auth/me")).status()).toBe(401);
+      expect(await loginStatus(temp)).toBe(401);
+      expect(await loginStatus(ownPassword)).toBe(200);
+
+      // 4. The admin resets the password: a new temporary one, every session of the user ends.
+      const dialog = acceptNextDialog(page);
+      await page.getByTestId(`admin-row-${memberEmail}`).getByRole("button", { name: t.resetPassword }).click();
+      expect(await dialog).toBe(t.confirmReset(memberEmail));
+      await expect(page.getByTestId("admin-notice")).toHaveText(t.resetDone(memberEmail));
+      const reset = await readTempPassword(page, memberEmail);
+      expect(reset).not.toBe(temp);
+      await expect(page.getByTestId(`admin-row-${memberEmail}`).getByRole("cell").nth(3)).toHaveText("0");
+      expect((await api.get("/api/auth/me")).status()).toBe(401);
+      await member.goto("/account");
+      await expect(member).toHaveURL(/\/login\?next=%2Faccount/);
+      expect(await loginStatus(ownPassword)).toBe(401);
+      expect(await loginStatus(reset)).toBe(200);
+    } finally {
+      await memberContext.close();
+      await api.dispose();
+      try {
+        appCli(["delete-user", "--email", memberEmail]);
+      } catch {
+        // not created (the test failed before step 1 finished)
+      }
       appCli(["delete-user", "--email", admin.email]);
     }
   });
