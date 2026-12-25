@@ -895,6 +895,81 @@ export const uz = {
       lag_diff: "VECM farq laglari",
     } as Record<string, string>,
   },
+  /**
+   * FEVD / Engle–Granger / difference-in-differences tools (own block, merged into the `analysis` maps at the
+   * end of this file exactly like `analysisVar`). Mirrors app/reports/labels.py.
+   */
+  analysisMethods: {
+    tools: {
+      fevd: "Prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)",
+      engle_granger: "Engle–Granger kointegratsiya testi",
+      did: "Farqlar farqi (difference-in-differences)",
+    } as Record<string, string>,
+    fields: {
+      fevdHorizon: "Gorizont (prognoz davrlari, 1–40)",
+      egY: "Bog‘liq qator (kointegratsiya regressiyasida y)",
+      egX: "Ikkinchi qator (x)",
+      egTrend: "Kointegratsiya regressiyasi",
+      egLags: "Qoldiqlar ADF testi laglari",
+      didY: "Natija ko‘rsatkichi (y)",
+      treated: "Tajriba guruhi belgisi (1 — siyosat qo‘llangan, 0 — nazorat)",
+      postMode: "Siyosatdan keyingi davr",
+      post: "Keyingi davr belgisi ustuni (1 — keyin)",
+      treatmentStart: "Siyosat boshlangan davr (masalan, 2017)",
+      controls: "Nazorat o‘zgaruvchilari (ixtiyoriy)",
+      entityCluster: "Obyekt (standart xatolar shu bo‘yicha klasterlanadi)",
+      fixedEffects: "Obyekt va vaqt fixed effects",
+    },
+    options: {
+      postColumn: "Ustun bo‘yicha (0/1)",
+      postStart: "Boshlanish davri bo‘yicha",
+      egC: "Konstanta",
+      egCt: "Konstanta va chiziqli trend",
+    } as Record<string, string>,
+    tableNames: {
+      fevd_summary: "Dispersiya dekompozitsiyasi: birinchi va oxirgi davr ulushlari",
+      fevd: "Prognoz xatosi dispersiyasi ulushlari (davrlar bo‘yicha)",
+      engle_granger: "Engle–Granger testi (ikkala yo‘nalishda)",
+      cointegrating_regression: "Kointegratsiya regressiyasi (1-bosqich)",
+      did_means: "Guruhlar o‘rtachasi: siyosatdan oldin va keyin (2×2)",
+      group_means: "Guruhlar o‘rtachasi davrlar bo‘yicha (parallel trendlar)",
+      pre_trend: "Parallel trendlar tekshiruvi (siyosatdan oldingi davrlar)",
+    } as Record<string, string>,
+    columnNames: {
+      share_first: "Ulush: 1-davr",
+      share_last: "Ulush: oxirgi davr",
+      horizon: "Gorizont",
+      share: "Ulush (0–1)",
+      direction: "Yo‘nalish (bog‘liq ~ mustaqil)",
+      group: "Guruh",
+      pre_mean: "Oldin (o‘rtacha)",
+      post_mean: "Keyin (o‘rtacha)",
+      change: "O‘zgarish",
+      phase: "Bosqich",
+      treated_mean: "Tajriba guruhi",
+      control_mean: "Nazorat guruhi",
+      difference: "Farq",
+      periods: "Davrlar soni",
+    } as Record<string, string>,
+    summaryNames: {
+      statistic: "Statistika",
+      p_value: "p-qiymat",
+      crit_5: "Kritik qiymat (5%)",
+      cointegration: "Kointegratsiya",
+      did_term: "Farqlar farqi o‘zgaruvchisi",
+      did_coef: "Farqlar farqi bahosi (δ)",
+      did_std_err: "δ standart xatosi",
+      did_p_value: "δ p-qiymati",
+      did_ci_low: "δ 95% quyi",
+      did_ci_high: "δ 95% yuqori",
+      fixed_effects: "Fixed effects",
+      clusters: "Klasterlar soni",
+      treated_entities: "Tajriba guruhidagi obyektlar",
+      control_entities: "Nazorat guruhidagi obyektlar",
+      pre_periods: "Siyosatdan oldingi davrlar",
+      pre_trend_p_value: "Parallel trendlar tekshiruvi p-qiymati",
+    } as Record<string, string>,
+  },
   research: {
     title: "Tadqiqot yordamchisi",
     intro:
@@ -1296,8 +1371,10 @@ export const uz = {
   },
 } as const;
 
-// VAR / IRF / Johansen labels join the shared analysis maps (see `analysisVar`); existing keys win.
-for (const key of ["tools", "tableNames", "columnNames", "summaryNames"] as const) {
-  const target: Record<string, string> = uz.analysis[key];
-  for (const [k, v] of Object.entries(uz.analysisVar[key])) if (!(k in target)) target[k] = v;
-}
+// VAR / IRF / Johansen and FEVD / Engle–Granger / DiD labels join the shared analysis maps (see `analysisVar`,
+// `analysisMethods`); existing keys win.
+for (const block of [uz.analysisVar, uz.analysisMethods])
+  for (const key of ["tools", "tableNames", "columnNames", "summaryNames"] as const) {
+    const target: Record<string, string> = uz.analysis[key];
+    for (const [k, v] of Object.entries(block[key])) if (!(k in target)) target[k] = v;
+  }
