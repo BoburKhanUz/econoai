@@ -72,9 +72,11 @@ def test_import_creates_dataset_with_provenance_then_uses_cache(env):
     assert [col["name"] for col in d["columns"]] == ["iso3", "country", "year", "FP.CPI.TOTL.ZG"]
     prov = d["provenance"]
     assert prov["is_sample"] is False and prov["endpoints"] == ["data360"] and prov["license"] == "CC BY 4.0"
-    assert prov["cached"] is False and prov["indicators"] == {
-        "FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)"
-    }
+    assert (
+        prov["cached"] is False
+        and prov["stale"] is False
+        and prov["indicators"] == {"FP.CPI.TOTL.ZG": "Inflation, consumer prices (annual %)"}
+    )
     assert any("World Bank" in line and "CC BY 4.0" in line for line in d["report"])
     first = next(row for row in d["preview"] if row[0] == "KAZ")
     assert first[2] == 2015
@@ -85,6 +87,9 @@ def test_import_creates_dataset_with_provenance_then_uses_cache(env):
     r2 = c.post("/api/datasets/worldbank", json=BODY)
     assert r2.status_code == 201, r2.text
     assert len(calls) == n and r2.json()["provenance"]["cached"] is True
+    # A fresh cache entry is not stale: no warning.
+    assert r2.json()["provenance"]["stale"] is False
+    assert not any(line.startswith("Diqqat: World Bank") for line in r2.json()["report"])
     assert r2.json()["preview"] == d["preview"]
 
 
@@ -222,3 +227,4 @@ def test_hanging_world_bank_hits_the_import_deadline_then_stale_cache_is_used(ha
     r = c.post("/api/datasets/worldbank", json=BODY)
     assert r.status_code == 201, r.text  # expired but real response, served because the live call timed out
     assert r.json()["provenance"]["cached"] is True and r.json()["preview"] == first["preview"]
+    assert r.json()["provenance"]["stale"] is True

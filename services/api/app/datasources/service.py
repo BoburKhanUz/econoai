@@ -60,8 +60,9 @@ async def fetch_cached(
     y2: int,
     ttl_hours: float,
     deadline: float | None = None,
-) -> tuple[IndicatorData, bool]:
-    """deadline: event-loop time (loop.time()) by which the live request must finish."""
+) -> tuple[IndicatorData, str]:
+    """(data, status) with status live | cache | stale (World Bank unreachable, the last real copy served).
+    deadline: event-loop time (loop.time()) by which the live request must finish."""
     key = cache_key("worldbank", code, {"c": sorted(countries), "y": [y1, y2]})
     factory = get_sessionmaker()
 
@@ -71,7 +72,7 @@ async def fetch_cached(
 
     hit = await asyncio.to_thread(read)
     if hit is not None:
-        return _from_payload(*hit), True
+        return _from_payload(*hit), "cache"
     try:
         if deadline is None:
             data = await client.fetch(code, countries, y1, y2)
@@ -90,7 +91,7 @@ async def fetch_cached(
         if e.kind == "unavailable":
             stale = await asyncio.to_thread(read, True)
             if stale is not None:
-                return _from_payload(*stale), True
+                return _from_payload(*stale), "stale"
         raise
 
     def write():
@@ -98,7 +99,7 @@ async def fetch_cached(
             put_payload(db, key, "worldbank", _to_payload(data), ttl_hours, data.request_urls[0])
 
     await asyncio.to_thread(write)
-    return data, False
+    return data, "live"
 
 
 def _years_text(years: list[int]) -> str:
@@ -223,13 +224,20 @@ async def import_worldbank(
         raise DatasetError(STATUS_FOR_KIND.get(e.kind, 502), e.message) from e
     endpoints = sorted({r.endpoint for r, _ in results})
     retrieved = min(r.retrieved_at for r, _ in results)
+    cached = any(s != "live" for _, s in results)
+    stale = [r for r, s in results if s == "stale"]
     parsed.report.insert(
         1,
         f"Manba: World Bank, World Development Indicators ({LICENSE}); API: {', '.join(endpoints)}; "
-        f"olingan: {retrieved.date().isoformat()}"
-        + ("; keshdan" if any(c for _, c in results) else "")
-        + ".",
+        f"olingan: {retrieved.date().isoformat()}" + ("; keshdan" if cached else "") + ".",
     )
+    if stale:
+        parsed.report.insert(
+            2,
+            "Diqqat: World Bank hozir javob bermadi — oxirgi saqlangan nusxa ishlatildi ("
+            + ", ".join(f"{r.code}: {r.retrieved_at.date().isoformat()}" for r in stale)
+            + "). Ma’lumot eskirgan bo‘lishi mumkin.",
+        )
     provenance = {
         "source": "worldbank",
         "endpoints": endpoints,
@@ -242,10 +250,11 @@ async def import_worldbank(
                 "name": r.name,
                 "endpoint": r.endpoint,
                 "retrieved_at": r.retrieved_at.isoformat(),
-                "cached": cached,
+                "cached": s != "live",
+                "stale": s == "stale",
                 **{k: v for k, v in r.meta.items() if v not in (None, "")},
             }
-            for r, cached in results
+            for r, s in results
         },
         # WDI "lastupdated" of the served data (v2 only; Data360 does not publish it per request).
         "data_version": sorted(
@@ -254,7 +263,8 @@ async def import_worldbank(
         "countries": countries,
         "years": [year_from, year_to],
         "license": LICENSE,
-        "cached": any(c for _, c in results),
+        "cached": cached,
+        "stale": bool(stale),
         "is_sample": False,
     }
     default_title = f"World Bank: {', '.join(codes)} ({', '.join(countries)}, {year_from}–{year_to})"
