@@ -115,6 +115,29 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
 5. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
    ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N bet OCR» belgisi chiqadi.
    Batafsil: [ocr.md](ocr.md).
+6. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
+   va ma’no bo‘yicha (embedding, lokal `bge-m3` modeli). Ma’no bo‘yicha qidiruv savol boshqa so‘zlar bilan
+   yozilganda ham, kirill yozuvida yoki ruscha bo‘lsa ham lotin yozuvli hujjatdan mos parchani topadi.
+   50 savolli sinovda kerakli parcha javobga beriladigan 6 ta parcha ichida 50 tadan 47 savolda bor edi, faqat
+   matnli qidiruvda 30 tasida; kirill va ruscha savollarda matnli qidiruv hech narsa topmadi
+   ([ADR-022](../decisions/ADR-022-document-embeddings-default.md)).
+   - Hujjat qatorida **«faqat matnli qidiruv»** yozuvi bo‘lsa, bu hujjat uchun embedding hisoblanmagan
+     (embedding yoqilishidan oldin yuklangan yoki yuklash paytida model javob bermagan). Hujjat ishlayveradi,
+     faqat so‘z bo‘yicha qidiriladi. Administrator embeddinglarni qo‘shishi mumkin (pastga qarang).
+   - Javob ostidagi **«Faqat matnli qidiruv ishlatildi»** — embedding modeli shu savolda javob bermagan
+     (yoki tanlangan hujjatlarda embedding yo‘q). Javob baribir beriladi.
+
+**Administrator uchun (embedding).** `.env` da `EMBEDDING_MODEL=bge-m3` (yangi `.env.example` da bor) va model
+Ollama da bo‘lishi kerak: hostda `ollama pull bge-m3` (1.2 GB; compose modellarni o‘zi yuklamaydi).
+`EMBEDDING_NUM_GPU=0` — model faqat CPU da ishlaydi va 6 GB GPU chat modeliga qoladi (GPU da hali
+o‘lchanmagan; tekshirish: savol bergandan keyin `ollama ps` — `bge-m3` `100% CPU`). O‘zgartirgandan keyin
+`docker compose up -d api worker`, so‘ng oldin yuklangan hujjatlar uchun:
+- `docker compose exec api python -m app.cli reembed-documents --dry-run` — qaysi hujjatlar embeddingsiz
+  (hech narsa o‘zgarmaydi);
+- `docker compose exec api python -m app.cli reembed-documents` — ularning bo‘laklariga embedding qo‘shadi
+  (fayl qayta o‘qilmaydi, har hujjat uchun jarayon ko‘rsatiladi). Qayta ishga tushirish xavfsiz: tayyorlari
+  o‘tkazib yuboriladi. Model almashtirilsa, hujjatlar yangi model bilan qayta hisoblanadi; `--force` — hammasini
+  qayta, `--document ID` — bitta hujjat. Ollama javob bermasa, buyruq xato bilan to‘xtaydi (kod 1).
 
 ## 4. Ma’lumot tahlili (`Ma’lumot tahlili`)
 

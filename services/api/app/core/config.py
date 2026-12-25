@@ -119,6 +119,13 @@ class Settings(BaseSettings):
     embedding_model: str = ""
     embedding_base_url: str = Field(default="", description="empty = LLM_OLLAMA_BASE_URL")
     embedding_batch_size: int = 16
+    # One embedding request (a batch of chunks) in the worker; on a loaded CPU 8 chunks took over 300 s.
+    embedding_timeout_seconds: float = Field(default=600.0, gt=0)
+    # Layers of the embedding model on the GPU (Ollama `num_gpu`): 0 = CPU only, so a 6 GB GPU stays with the
+    # chat model; empty = Ollama decides (ADR-022). A string so that an empty compose variable is valid.
+    embedding_num_gpu: str = Field(default="", pattern=r"^\d*$")
+    # The question is embedded while the user waits: past this, the answer uses full-text search only.
+    embedding_query_timeout_seconds: float = Field(default=60.0, gt=0)
 
     # --- Chat ---
     chat_history_messages: int = 20
