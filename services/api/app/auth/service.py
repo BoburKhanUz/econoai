@@ -21,6 +21,9 @@ _DUMMY_HASH = _hasher.hash(secrets.token_urlsafe(16))
 
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 MIN_PASSWORD, MAX_PASSWORD = 8, 256
+# Temporary passwords set by an admin: no look-alike characters (0/O, 1/l/I), 16 random characters
+# (about 92 bits) in groups of four, so they can be read out or typed without mistakes.
+_TEMP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
 
 
 class AuthError(Exception):
@@ -49,6 +52,12 @@ def hash_password(password: str) -> str:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+def generate_temporary_password() -> str:
+    """A strong one-time password for an admin to hand over; it is never stored or logged in clear."""
+    chars = "".join(secrets.choice(_TEMP_ALPHABET) for _ in range(16))
+    return "-".join(chars[i : i + 4] for i in range(0, 16, 4))
 
 
 def create_user(db: Session, email: str, password: str, full_name: str = "", role: str = "user") -> User:
@@ -127,6 +136,51 @@ def _verify(stored: str, password: str) -> bool:
         return _hasher.verify(stored, password)
     except (VerificationError, InvalidHashError):
         return False
+
+
+def set_password(db: Session, user: User, password: str, keep_token: str | None = None) -> int:
+    """New password (policy-checked); lifts a lockout and ends the user's sessions, except the one whose
+    raw token is `keep_token` (the caller's own session). Returns the number of unexpired sessions ended."""
+    check_password_policy(password)
+    user.password_hash = _hasher.hash(password)
+    user.failed_logins, user.locked_until = 0, None
+    stmt = delete(UserSession).where(UserSession.user_id == user.id)
+    if keep_token:
+        stmt = stmt.where(UserSession.token_hash != hash_token(keep_token))
+    now = datetime.now(UTC)
+    ended = sum(1 for exp in db.scalars(stmt.returning(UserSession.expires_at)) if exp > now)
+    db.commit()
+    return ended
+
+
+def change_password(
+    db: Session, settings: Settings, user: User, current: str, new: str, keep_token: str | None
+) -> int:
+    """Self-service change: the current password must be right. Wrong guesses count towards the same
+    lockout as the login form (users.failed_logins/locked_until), so a stolen session cannot be used to
+    brute-force the password. The caller's session is kept; the user's other sessions end."""
+    locked_row = select(User).where(User.id == user.id).with_for_update()
+    user = db.scalar(locked_row.execution_options(populate_existing=True)) or user
+    now = datetime.now(UTC)
+    if user.locked_until and user.locked_until > now:
+        db.rollback()
+        raise _locked((user.locked_until - now).total_seconds())
+    if not _verify(user.password_hash, current):
+        user.failed_logins += 1
+        if user.failed_logins >= settings.auth_max_failed_logins:
+            user.locked_until = now + timedelta(minutes=settings.auth_lockout_minutes)
+            user.failed_logins = 0
+        db.commit()
+        raise AuthError("wrong_password", "Joriy parol noto‘g‘ri.", 403)
+    if new == current:
+        db.rollback()
+        raise AuthError("same_password", "Yangi parol joriy paroldan farq qilishi kerak.", 422)
+    try:
+        check_password_policy(new)
+    except AuthError:
+        db.rollback()
+        raise
+    return set_password(db, user, new, keep_token)
 
 
 def create_session(db: Session, settings: Settings, user: User, user_agent: str = "") -> str:

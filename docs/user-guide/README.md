@@ -19,9 +19,10 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 ## 1. Kirish
 
 1. Brauzerda platforma manzilini oching. Lokal o‘rnatishda bu <http://localhost:3000>.
-2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi:
-   `docker compose exec api python -m app.cli create-user --email ...`
+2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi — **Boshqaruv → Foydalanuvchilar** sahifasida
+   yoki terminaldan (`docker compose exec api python -m app.cli create-user --email ...`).
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
+   Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
 3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi va worker holatini ko‘rsatadi. Til modellari holati
    va **worker tekshiruvi** tugmasi faqat tizimga kirgandan keyin ko‘rinadi. Sozlanmagan yoki o‘chirilgan
    model uchun qaysi `.env` o‘zgaruvchisi kerakligi faqat administratorga ko‘rsatiladi; oddiy foydalanuvchi
@@ -38,13 +39,38 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
 - **Faolsizlantirish** — foydalanuvchi tizimdan darhol chiqariladi va qayta kira olmaydi; ma’lumotlari
   (suhbatlar, hujjatlar, tahlillar) o‘chirilmaydi. **Faollashtirish** kirishni qaytaradi;
-- **Administrator qilish / Oddiy foydalanuvchi qilish** — rolni almashtiradi.
+- **Administrator qilish / Oddiy foydalanuvchi qilish** — rolni almashtiradi;
+- **Parolni tiklash** — tasdiqlagandan so‘ng dastur yangi kuchli vaqtinchalik parol yaratadi. Eski parol
+  ishlamay qoladi, foydalanuvchining barcha seanslari darhol tugaydi va bloklash (ko‘p noto‘g‘ri urinishdan
+  keyingi 15 daqiqa) olib tashlanadi.
+
+**Foydalanuvchi qo‘shish** (jadval ustidagi forma): email, ism-familiya va rol (Foydalanuvchi yoki
+Administrator). Parol maydoni ixtiyoriy: bo‘sh qoldirilsa, dastur vaqtinchalik parol yaratadi (masalan
+`Ab3d-Ef4g-Hj5k-Mn6p` ko‘rinishida; o‘xshash belgilar — 0/O, 1/l/I — ishlatilmaydi). Bir xil email bilan
+ikkinchi foydalanuvchi yaratilmaydi («allaqachon mavjud» xabari).
+
+**Vaqtinchalik parol faqat bir marta ko‘rsatiladi.** U «Vaqtinchalik parol» blokida chiqadi, **Nusxalash**
+tugmasi uni buferga ko‘chiradi. Sahifa yangilansa yoki blok yopilsa, parolni qayta ko‘rib bo‘lmaydi: server
+uni ochiq holda saqlamaydi va jurnalga yozmaydi (faqat argon2id xeshi saqlanadi). Kerak bo‘lsa, parolni qayta
+tiklang. Parolni foydalanuvchiga xavfsiz yo‘l bilan bering va birinchi kirishdan so‘ng uni o‘zgartirishni
+so‘rang. O‘z qatoringizda tiklash tugmasi yo‘q — o‘z parolingizni «Parolni o‘zgartirish» sahifasida
+o‘zgartirasiz (API orqali o‘z parolini tiklagan administratorning faqat joriy seansi ochiq qoladi).
 
 Administrator o‘zini faolsizlantira yoki oddiy foydalanuvchiga aylantira olmaydi (oxirgi administrator
 yo‘qolib qolmasligi uchun). Oddiy foydalanuvchi bu sahifani ochsa, «faqat administrator uchun» xabari
-chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan:
+chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan (avvalgidek ishlaydi):
 - `docker compose exec api python -m app.cli create-user --email ... --admin` — administrator yaratish;
-- `docker compose exec api python -m app.cli set-role --email ... --role admin|user` — rolni o‘zgartirish.
+- `docker compose exec api python -m app.cli set-role --email ... --role admin|user` — rolni o‘zgartirish;
+- `docker compose exec api python -m app.cli set-password --email ...` — yangi parol (bloklash olib
+  tashlanadi, barcha seanslar tugaydi).
+
+**Parolni o‘zgartirish (har bir foydalanuvchi).** Chap menyuning pastidagi ismingiz ostida
+**Parolni o‘zgartirish** havolasi bor (`/account`). Joriy parolni va yangi parolni (kamida 8 belgi, ikki
+marta) kiriting. Yangi parol joriysidan farq qilishi kerak. O‘zgartirilgach, shu brauzerdagi seans ochiq
+qoladi, boshqa qurilmalardagi seanslaringiz tugaydi. Joriy parol noto‘g‘ri kiritilsa, «Joriy parol
+noto‘g‘ri» xabari chiqadi; bunday urinishlar kirish formasidagi noto‘g‘ri urinishlar bilan birga sanaladi —
+5 tadan keyin (sukut bo‘yicha) hisob 15 daqiqaga bloklanadi (ochiq seans yopilmaydi; administrator «Parolni tiklash» bilan
+bloklashni olib tashlashi mumkin).
 - `docker compose exec api python -m app.cli rescan-confidential` — dastur avtomatik «maxfiy» deb belgilagan
   ma’lumotlar to‘plamlarini tuzatilgan detektor bilan qayta tekshiradi va ro‘yxatini chiqaradi (hech narsa
   o‘zgarmaydi). Ro‘yxatni ko‘rib, zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
