@@ -1,0 +1,77 @@
+
+Running 38 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/01-auth.spec.ts:8:5 › kirish: noto‘g‘ri parol o‘zbekcha xato, to‘g‘ri parol bilan kirish va chiqish (779ms)
+  ✓   2 [chromium] › e2e/01-auth.spec.ts:35:5 › himoyalangan sahifa: kirmagan foydalanuvchi /login?next= ga, kirgach o‘sha sahifa (hash bilan) ochiladi (794ms)
+  ✓   3 [chromium] › e2e/01-auth.spec.ts:58:5 › kirish: tashqi yoki noto‘g‘ri `next` e’tiborsiz qoldiriladi (ochiq yo‘naltirish yo‘q) (305ms)
+  ✓   4 [chromium] › e2e/02-navigation.spec.ts:39:5 › yon panel: uchta guruh va har bir sahifa xatosiz ochiladi (1.4s)
+  ✓   5 [chromium] › e2e/02-navigation.spec.ts:72:7 › telefon ekrani (390px) › asosiy sahifalarda gorizontal siljish yo‘q (4.3s)
+  ✓   6 [chromium] › e2e/02-navigation.spec.ts:84:7 › telefon ekrani (390px) › menyu tortmasi ochiladi va yopiladi (622ms)
+  ✓   7 [chromium] › e2e/02-navigation.spec.ts:97:7 › telefon ekrani (390px) › tadqiqot tablari: yonga surish belgisi va ochiq tab ko‘rinadi (414ms)
+  ✓   8 [chromium] › e2e/02-navigation.spec.ts:118:5 › tadqiqot tablari: keng ekranda surish belgisi yo‘q (190ms)
+  ✓   9 [chromium] › e2e/03-analysis.spec.ts:25:5 › panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» kartasi (LLM kerak emas) (1.0s)
+  ✓  10 [chromium] › e2e/03-analysis.spec.ts:80:5 › statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels natijasi (LLM kerak emas) (1.4s)
+  ✓  11 [chromium] › e2e/03b-var-irf.spec.ts:21:5 › VAR, impuls javoblari (grafik bilan) va Johansen: respublika qatorlari, statsmodels natijasi (LLM kerak emas) (2.0s)
+  ✓  12 [chromium] › e2e/04-methodology.spec.ts:7:5 › metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan (LLM kerak emas) (399ms)
+  ✓  13 [chromium] › e2e/04-methodology.spec.ts:36:5 › metodologiya: reja oqim (SSE) bilan keladi va natija yoki o‘zbekcha xato bilan tugaydi (LLM) (1.8m)
+  ✓  14 [chromium] › e2e/05-search.spec.ts:13:5 › ilmiy qidiruv: haqiqiy API natijalari DOI va manba bilan (yoki manba javob bermadi holati) (305ms)
+  ✓  15 [chromium] › e2e/06-chat-llm.spec.ts:9:5 › AI suhbat: javob oqim bilan keladi va lokal model belgisi bilan tugaydi (19.3s)
+  ✓  16 [chromium] › e2e/07-deep-research.spec.ts:19:5 › chuqur tadqiqot: savol navbatga qo‘yiladi, holat belgisi bilan ro‘yxatda, so‘ng o‘chiriladi (344ms)
+  ✓  17 [chromium] › e2e/08-admin.spec.ts:34:5 › oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin sahifasi rad etiladi (224ms)
+  ✓  18 [chromium] › e2e/08-admin.spec.ts:48:7 › administrator › foydalanuvchini faolsizlantirish, qayta faollashtirish va rolini o‘zgartirish (3.9s)
+  ✓  19 [chromium] › e2e/08-admin.spec.ts:106:7 › administrator › foydalanuvchi qo‘shish, vaqtinchalik parol bilan kirish, parolni o‘zgartirish va tiklash (4.4s)
+  ✓  20 [chromium] › e2e/09-session.spec.ts:8:5 › seans tugasa: so‘rov kirish sahifasiga yo‘naltiradi, qayta kirgach o‘sha sahifaga qaytadi (573ms)
+  ✓  21 [chromium] › e2e/10-long-format.spec.ts:63:5 › uzun format: SIAT ko‘rinishidagi XLSX (yillar ustunlarda) katakcha bilan Hudud/Yil/Qiymat bo‘lib o‘qiladi (379ms)
+  ✓  22 [chromium] › e2e/11-documents-qa-llm.spec.ts:26:5 › hujjat Q&A: javob [n] havolalari va tekshiruv natijasi bilan (R-6) (13.5s)
+  ✓  23 [chromium] › e2e/12-documents.spec.ts:25:5 › hujjatlar: noto‘g‘ri fayl o‘zbekcha rad etiladi, DOCX tahlil qilinadi, maxfiy belgilanadi va o‘chiriladi (LLM kerak emas) (3.7s)
+  ✓  24 [chromium] › e2e/13-reports.spec.ts:62:5 › hisobot: kutubxona APA/GOST, DOI shakli, DOCX hisobot yuklab olinadi (LLM kerak emas) (795ms)
+  ✓  25 [chromium] › e2e/14-home-siat.spec.ts:13:9 › bosh sahifa: tizim holati › kirmagan foydalanuvchi › o‘ng ustun bo‘sh emas: LLM/worker o‘rniga kirish taklifi (276ms)
+  ✓  26 [chromium] › e2e/14-home-siat.spec.ts:26:7 › bosh sahifa: tizim holati › kirgan foydalanuvchi: kirish taklifi yo‘q, to‘liq matn (198ms)
+  ✓  27 [chromium] › e2e/14-home-siat.spec.ts:37:5 › SIAT demo fayli: manba, litsenziya havolasi va «Manba» varag‘i ko‘rsatiladi (306ms)
+  ✓  28 [chromium] › e2e/15-ux-fewer-steps.spec.ts:82:5 › tahlil: oxirgi ochilgan to‘plam qayta ochiladi, World Bank bloki yig‘iladi (756ms)
+  ✓  29 [chromium] › e2e/15-ux-fewer-steps.spec.ts:115:5 › tahlil: yangi natija kartasi ko‘rinadi, «Hisobotga qo‘shish» → /reports (takrorlanmaydi) (1.0s)
+  ✓  30 [chromium] › e2e/15-ux-fewer-steps.spec.ts:155:5 › tahlil: namuna savollar maydonni to‘ldiradi (yubormaydi), Enter — yangi qator, Ctrl+Enter — yuboradi (347ms)
+  ✓  31 [chromium] › e2e/15-ux-fewer-steps.spec.ts:179:5 › tadqiqot: namunalar va Ctrl+Enter (mavzu, metodologiya, chuqur tadqiqot) (380ms)
+  ✓  32 [chromium] › e2e/15-ux-fewer-steps.spec.ts:204:5 › tavsiyalar: eng yangi tahlil natijasi oldindan tanlanadi; Ctrl+Enter yuboradi (329ms)
+  ✓  33 [chromium] › e2e/15-ux-fewer-steps.spec.ts:223:5 › mavzu → metodologiya: taklif qilingan mavzu bir bosishda savol maydoniga o‘tadi (SSE — test namunasi) (302ms)
+  ✓  34 [chromium] › e2e/15-ux-fewer-steps.spec.ts:267:5 › bosh sahifa: ichki bosqich qatori yo‘q; .env maslahatlari faqat administratorga (2.1s)
+  ✓  35 [chromium] › e2e/16-siat-import.spec.ts:40:5 › SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84 qator, SIAT belgisi va manba (1.2s)
+  ✘  36 [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi (16.8s)
+  ✓  37 [chromium] › e2e/17-imf-import.spec.ts:67:5 › IMF WEO: qidiruv → NGDP_RPCH (UZB) → import; haqiqiy ma’lumot, manba, tahlilda ochiladi (1.3s)
+  ✓  38 [chromium] › e2e/18-documents-ocr.spec.ts:27:5 › skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish; savolga [n] havolali javob (LLM) (10.7s)
+
+
+  1) [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi 
+
+    Error: expect(locator).not.toHaveAttribute(expected) failed
+
+    Locator:  getByTestId('siat-details')
+    Expected: not ""
+    Received: ""
+    Timeout:  15000ms
+
+    Call log:
+      - Expect "not toHaveAttribute" getByTestId('siat-details') with timeout 15000ms
+      - waiting for getByTestId('siat-details')
+        34 × locator resolved to <details open="" data-testid="siat-details" class="wb-details siat-details">…</details>
+           - unexpected value ""
+
+
+      180 |   await expect(page.getByTestId("siat-details")).not.toHaveAttribute("open", "");
+      181 |   await page.reload();
+    > 182 |   await expect(page.getByTestId("siat-details")).not.toHaveAttribute("open", "");
+          |                                                      ^
+      183 |   await page.getByTestId("siat-details").locator("summary").first().click();
+      184 |   await expect(page.getByTestId("siat-details")).toHaveAttribute("open", "");
+      185 |   // The browser fires <details> "toggle" as a separate task after `open` changes, so the remembered value is
+        at <repo>/apps/web/e2e/16-siat-import.spec.ts:182:54
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/16-siat-import-SIAT-tez-qi-a8a4e--blok-holati-eslab-qolinadi-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/16-siat-import-SIAT-tez-qi-a8a4e--blok-holati-eslab-qolinadi-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi 
+  37 passed (3.5m)

@@ -1,0 +1,15 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/16-siat-import.spec.ts:40:5 › SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84 qator, SIAT belgisi va manba (1.2s)
+  ✓   2 [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi (2.0s)
+  ✓   3 [chromium] › e2e/16-siat-import.spec.ts:40:5 › SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84 qator, SIAT belgisi va manba (1.1s)
+  ✓   4 [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi (2.0s)
+  ✓   5 [chromium] › e2e/16-siat-import.spec.ts:40:5 › SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84 qator, SIAT belgisi va manba (1.1s)
+  ✓   6 [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi (1.9s)
+  ✓   7 [chromium] › e2e/16-siat-import.spec.ts:40:5 › SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84 qator, SIAT belgisi va manba (1.1s)
+  ✓   8 [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi (2.0s)
+  ✓   9 [chromium] › e2e/16-siat-import.spec.ts:40:5 › SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84 qator, SIAT belgisi va manba (1.2s)
+  ✓  10 [chromium] › e2e/16-siat-import.spec.ts:145:5 › SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi (2.0s)
+
+  10 passed (19.0s)
