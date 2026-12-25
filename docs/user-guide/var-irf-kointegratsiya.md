@@ -97,11 +97,16 @@ AI yordamchida savol yozish kifoya, masalan: «Investitsiyadagi zarba YHM ga qan
 - **VECM / xatoni tuzatish modeli (ECM), strukturaviy VAR (SVAR), VAR ichidagi Granger testi** yo‘q.
   Ikki qator orasidagi Granger testi alohida vosita sifatida bor. Engle–Granger testi faqat 2 ta qator uchun
   (3 va undan ko‘p qator — Johansen).
-- **AI sharhi tekshiruvi.** Raqamlar barcha jadvallar bilan solishtiriladi. Xulosalardan faqat VAR barqarorligi
-  (VAR va IRF natijasida) va Johansen bo‘yicha kointegratsiya bor/yo‘qligi tekshiriladi. FEVD natijasidagi
-  barqarorlik va Engle–Granger xulosasi haqidagi gaplar, alohida VAR koeffitsienti, IRF davri yoki FEVD ulushi
-  haqidagi gaplar avtomatik tekshirilmaydi (raqamlarning o‘zi tekshiriladi) — ularni jadvaldan o‘zingiz
-  solishtiring.
+- **AI sharhi tekshiruvi.** Raqamlar barcha jadvallar bilan solishtiriladi. Xulosalardan VAR barqarorligi
+  (VAR va IRF natijasida) va Johansen bo‘yicha kointegratsiya bor/yo‘qligi tekshiriladi. Bundan tashqari dastur
+  quyidagilarni belgilaydi (va bir marta avtomatik qayta yozdiradi): bir xil H0 uchun ham «rad etildi», ham
+  «rad etilmadi» deyilishi (bitta gapda yoki bitta xatboshida); yillik ma’lumotda davrlarni «oy» yoki «chorak»
+  deb atash (vaqt birligi vaqt ustunidan aniqlanadi va AI ga aytiladi); Johansen natijasida «darajada statsionar
+  ko‘rinadi», I(2) yoki to‘liq rang ogohlantirishi bo‘la turib, ogohlantirishni cheklov sifatida aytmasdan «uzoq
+  muddatli muvozanat (kointegratsiya) bor» deyish; natijada yo‘q testni (Breusch–Pagan, Jarque–Bera va h.k.)
+  natija sifatida aytish. FEVD natijasidagi barqarorlik va Engle–Granger xulosasi haqidagi gaplar, alohida VAR
+  koeffitsienti, IRF qiymati yoki FEVD ulushi haqidagi gaplar avtomatik tekshirilmaydi (raqamlarning o‘zi
+  tekshiriladi) — ularni jadvaldan o‘zingiz solishtiring.
 - AI uchun natijaning har bir jadvalidan faqat dastlabki 40 qator yuboriladi. Shuning uchun IRF va FEVD da avval
   qisqacha jadval beriladi. DOCX hisobotda jadvallarning dastlabki 60 qatori bo‘ladi (qolgani soni yoziladi).
 

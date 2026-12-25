@@ -1,0 +1,2 @@
+model=gemma4:e4b imf rows=34 panel rows=-
+[after irf #1] 571 s tool=irf rewrites=0 kept=None unverified=[] contradictions=0 error=None

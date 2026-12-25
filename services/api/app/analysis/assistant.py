@@ -6,9 +6,12 @@ The LLM never produces a number of its own (rule 10):
 2. The numbers come from `runs.execute` (statsmodels/linearmodels), stored as an AnalysisRun.
 3. The LLM explains the stored result. Every number in its text is checked against the result
    (`numbers.check_numbers`), and its sentences about test verdicts and coefficient significance are compared
-   with the result (`claims.check_claims`). If the check finds a problem, the concrete list is sent back to
-   the model once (N-3, `app.research.rewrite`: `rewrite` event, then the new text); the rewrite is kept only
-   when it has no more problems than the draft. The final text and its check are what the user sees and what
+   with the result (`claims.check_claims`; also: two verdicts for one H0, a period unit other than the data's
+   time unit from `periods.detect_period`, a Johansen conclusion stated without the warning that undermines
+   it — the time unit and the warnings are also given to the model next to the result). If the check finds a
+   problem, the concrete list (with a correction for each finding) is sent back to the model once (N-3,
+   `app.research.rewrite`: `rewrite` event, then the new text); the rewrite is kept only when it has no more
+   problems than the draft. The final text and its check are what the user sees and what
    is stored; problems that remain are reported, never hidden.
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes every call local-only.
 Tools stay usable without any LLM (manual /api/analysis/runs).
@@ -20,6 +23,7 @@ import json
 import logging
 import math
 import re
+import textwrap
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
@@ -28,9 +32,10 @@ from typing import Any
 import pandas as pd
 
 from app.analysis import runs
-from app.analysis.claims import check_claims
+from app.analysis.claims import check_claims, undermining_notes, warning_notes
 from app.analysis.did import DidParams, param_problem
-from app.analysis.numbers import check_numbers
+from app.analysis.numbers import check_numbers, nearest
+from app.analysis.periods import Period, analysed_columns, detect_period
 from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
 from app.analysis.timeseries import granger_level_unit_roots
 from app.analysis.tools import TOOLS
@@ -60,6 +65,7 @@ log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
 MULTI_SERIES = ("var", "irf", "fevd", "cointegration")
 VAR_FAMILY = ("var", "irf", "fevd")  # fitted VAR: non-stationary levels are differenced (D4)
+PERIOD_TOOLS = ("forecast", "unit_root", "granger", *MULTI_SERIES)
 PLAN_MAX_TOKENS = 400
 MAX_TABLE_ROWS = 40
 HISTORY_TAIL = 15
@@ -98,32 +104,100 @@ Ustun nomlarini aynan yuqoridagidek yozing. Savolga hech bir vosita mos kelmasa:
 
 REPAIR_PROMPT = "Reja noto‘g‘ri: {error} Tuzatilgan JSON obyektni qaytaring (faqat JSON)."
 
-INTERPRET_PROMPT = """Siz EconoAI ekonometrik natija sharhlovchisisiz. Sizga dastur HISOBLAGAN natija
+INTERPRET_HEAD = """Siz EconoAI ekonometrik natija sharhlovchisisiz. Sizga dastur HISOBLAGAN natija
 JSON ko‘rinishida beriladi. Uni iqtisodchi uchun tushuntirasiz.
 
 Qoidalar:
-1. Faqat natijadagi raqamlarni keltiring. Yangi raqam hisoblamang va o‘ylab topmang:
-   farq, nisbat, o‘rtacha yoki foiz o‘zgarishini ham o‘zingiz hisoblamang.
-2. Raqamni natijadagidek yoki yaxlitlab (2–4 xona) keltiring.
-3. Statistik ahamiyatni p-qiymat bo‘yicha (0.05 darajasida) tushuntiring.
-4. Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.
-5. Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.
-6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.
-7. Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\mathrm, \\times) va formulalar ishlatmang. Juda kichik
-   p-qiymatni natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.
-   Noto‘g‘ri: $p = 1.18\\text{e-}16$. To‘g‘ri: p = 1.18e-16.
-8. Natijada `preferred_model` bo‘lsa (panel: Hausman testi bo‘yicha tanlangan model), asosiy xulosani shu
-   modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating.
-9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
-   p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini ishlatmang:
-   test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik.
-10. Diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box) xulosasini jadvalning `conclusion`
-   ustunidan aynan ko‘chiring va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.
-   Noto‘g‘ri: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi.»
-   To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi:
-   normallikdan chetlanish aniqlanmadi.»
-11. p ≥ 0.05 bo‘lgan koeffitsiyentni «ta’sir qiladi», «oshiradi» yoki «ahamiyatli» demang: «5% darajada
-   ahamiyatsiz» deb yozing."""
+"""
+# Rules that apply to every result. Each rule is one paragraph per line («\n» starts an example line); the
+# prompt wraps them (`interpret_system`).
+_BASE_RULES = [
+    "Faqat natijadagi raqamlarni keltiring. Yangi raqam hisoblamang va o‘ylab topmang: farq, nisbat, "
+    "o‘rtacha yoki foiz o‘zgarishini ham o‘zingiz hisoblamang.",
+    "Raqamni natijadagidek yoki yaxlitlab (2–4 xona) keltiring.",
+    "Statistik ahamiyatni p-qiymat bo‘yicha (0.05 darajasida) tushuntiring.",
+    "Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.",
+    "Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.",
+    "Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin), 4–8 jumlada yozing.",
+    "Oddiy matn yozing: LaTeX ($...$, \\ln, \\text, \\mathrm, \\times) va formulalar ishlatmang. Juda "
+    "kichik p-qiymatni natijadagidek (masalan 3.50e-24) yoki «p < 0.001» deb yozing.\n"
+    "Noto‘g‘ri: $p = 1.18\\text{e-}16$, $t-1$. To‘g‘ri: p = 1.18e-16, x(t-1).",
+    "Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng "
+    "p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini "
+    "ishlatmang: test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi "
+    "bog‘liqlik. Bitta H0 uchun bitta xulosa yozing («rad etildi» yoki «rad etilmadi», ikkalasini emas); "
+    "«H0: …» dan keyin gipotezaning o‘zini yozing, xulosani emas.",
+    "Natijada jadvali yoki izohi bo‘lmagan testni eslatmang: faqat natijadagi testlar haqida yozing.",
+]
+# Rules that apply only when the result has the part they speak about. The small local model copied example
+# sentences of rules that did not apply (Breusch–Pagan and Jarque–Bera «results» in IRF and VAR texts,
+# 2026-12-25), so a rule and its example are sent only with a result they fit.
+RULE_PREFERRED = (
+    "Natijada `preferred_model` bor (panel: Hausman testi bo‘yicha tanlangan model): asosiy xulosani shu "
+    "modelning koeffitsiyentlariga tayaning; pooled va boshqa modellarni faqat solishtirish uchun eslating."
+)
+RULE_DIAGNOSTICS = (
+    "Diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box) xulosasini `diagnostics` jadvalining "
+    "`conclusion` ustunidan aynan ko‘chiring va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.\n"
+    "Noto‘g‘ri: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi.»\n"
+    "To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad "
+    "etilmadi: normallikdan chetlanish aniqlanmadi.»"
+)
+RULE_COEFFICIENTS = (
+    "p ≥ 0.05 bo‘lgan koeffitsiyentni «ta’sir qiladi», «oshiradi» yoki «ahamiyatli» demang: «5% darajada "
+    "ahamiyatsiz» deb yozing. Bu yakuniy xulosa gapiga ham tegishli («ijobiy bog‘liqlikni ko‘rsatadi» ham "
+    "demang)."
+)
+RULE_ADF = (
+    "ADF testida H0: qatorda birlik ildiz bor (statsionar emas); p < 0.05 bo‘lsa H0 rad etiladi: qator "
+    "statsionar.\nNoto‘g‘ri: «H0: birlik ildiz rad etilmadi, bu natija H0 rad etildi degan xulosani beradi.»"
+)
+RULE_PERIOD = (
+    "Davrlarni xabardagi «Vaqt birligi» bo‘yicha ataing (yillik ma’lumotda lag, IRF qadami va prognoz davri "
+    "— «yil»; «oy», «chorak» demang)."
+)
+RULE_IRF = (
+    "IRF qadamini ahamiyatli deb faqat `irf_summary` jadvalining `significant_steps` ustunida bo‘lsa yozing."
+)
+RULE_WARNINGS = (
+    "Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy "
+    "yozmang: cheklovni o‘sha gapda ayting."
+)
+RULE_WIDTH = 108
+ADF_TABLES = {"adf", "stationarity"}
+
+
+def interpret_rules(r: AnalysisResult | None = None, period: Period | None = None) -> list[str]:
+    """The interpretation rules for this result (all of them when `r` is None)."""
+    names = {t.name for t in r.tables} if r is not None else None
+    rules = list(_BASE_RULES)
+    if r is None or r.summary.get("preferred_model"):
+        rules.append(RULE_PREFERRED)
+    if names is None or "diagnostics" in names:
+        rules.append(RULE_DIAGNOSTICS)
+    if names is None or any("coefficients" in n for n in names):
+        rules.append(RULE_COEFFICIENTS)
+    if names is None or names & ADF_TABLES:
+        rules.append(RULE_ADF)
+    if r is None or period is not None:
+        rules.append(RULE_PERIOD)
+    if r is None or r.tool == "irf":
+        rules.append(RULE_IRF)
+    if r is None or warning_notes(r):
+        rules.append(RULE_WARNINGS)
+    return rules
+
+
+def interpret_system(r: AnalysisResult | None = None, period: Period | None = None) -> str:
+    lines: list[str] = []
+    for i, rule in enumerate(interpret_rules(r, period), 1):
+        for k, part in enumerate(rule.split("\n")):
+            first = f"{i}. " if k == 0 else "   "
+            lines += textwrap.wrap(part, RULE_WIDTH, initial_indent=first, subsequent_indent="   ")
+    return INTERPRET_HEAD + "\n".join(lines)
+
+
+INTERPRET_PROMPT = interpret_system()  # every rule (reference; a result gets only the rules that fit it)
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",
@@ -400,22 +474,66 @@ def result_for_prompt(tool: str, params: dict[str, Any], r: AnalysisResult) -> s
     return json.dumps(payload, ensure_ascii=False)
 
 
+def guidance_for_prompt(r: AnalysisResult, period: Period | None = None) -> str:
+    """Time unit and warnings, stated apart from the result JSON so that the model does not miss them
+    (2026-12-24 probe: annual IRF steps called «oy»/«chorak»; Johansen equilibrium stated despite the
+    stationarity warning)."""
+    parts: list[str] = []
+    if period is not None:
+        others = ", ".join(f"«{u}»" for u in ("oy", "chorak", "hafta") if u != period.unit)
+        parts.append(
+            f"Vaqt birligi: {period.describe()}. Lag, IRF qadamlari va prognoz davrlarini "
+            f"«{period.unit}» deb ataing (masalan «1-{period.unit}da», «2 {period.unit}dan keyin»); "
+            f"{others} demang."
+            + (
+                f" IRF da 0-qadam — zarba sodir bo‘lgan {period.unit}, 1-qadam — 1 {period.unit}dan keyin."
+                if r.tool == "irf"
+                else ""
+            )
+        )
+    warnings = warning_notes(r)
+    if warnings:
+        lines = [f"- {n}" for n in warnings]
+        if undermining_notes(r):
+            lines.append(
+                "- Shu sababli kointegratsiya yoki «uzoq muddatli muvozanat mavjud» deb qat’iy xulosa "
+                "qilmang: statsionar qator rangni sun’iy oshirishi mumkinligini va xulosa ishonchsizligini "
+                "yozing."
+            )
+        head = "OGOHLANTIRISHLAR (sharhda albatta eslating, xulosani ular bilan cheklang):"
+        parts.append("\n".join([head, *lines]))
+    return "\n\n".join(parts)
+
+
 def interpret_messages(
     question: str | None,
     tool: str,
     params: dict[str, Any],
     r: AnalysisResult,
     labels: dict[str, str] | None = None,
+    period: Period | None = None,
 ) -> list[Message]:
     q = question or f"{TOOL_LABELS_UZ.get(tool, tool)} natijasini sharhlang."
     user = f"Savol: {q}\n\nHisoblangan natija (JSON):\n{result_for_prompt(tool, params, r)}"
     for block in (
         labels_for_prompt(labels or {}, used_columns(params)),
         regression_roles(params, labels or {}),
+        guidance_for_prompt(r, period),
     ):
         if block:
             user += f"\n\n{block}"
-    return [Message("system", INTERPRET_PROMPT), Message("user", user)]
+    return [Message("system", interpret_system(r, period)), Message("user", user)]
+
+
+def _period(ds: Dataset, tool: str, params: dict[str, Any]) -> Period | None:
+    """Time unit of the data a time-series result was computed on (None when unknown or not a time series)."""
+    if tool not in PERIOD_TOOLS or not params.get("time"):
+        return None
+    try:
+        return detect_period(load_frame(ds), params["time"], analysed_columns(params))
+    except Exception:  # a hint and a check only: the interpretation works without it
+        log.warning("time unit detection failed", exc_info=True)
+        return None
 
 
 def context_texts(question: str | None, params: dict[str, Any], r: AnalysisResult, ds: Dataset) -> list[str]:
@@ -566,7 +684,8 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
         conversation_local_only=p.local_only,
         sensitive_detected=p.sensitive,
     )
-    messages = interpret_messages(p.question, run["tool"], run["params"], r, column_labels(ds))
+    period = await asyncio.to_thread(_period, ds, run["tool"], run["params"])
+    messages = interpret_messages(p.question, run["tool"], run["params"], r, column_labels(ds), period)
     text: list[str] = []
     provider = None
     async for item in _relay(plan, messages, runtime):
@@ -603,17 +722,21 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
             return
     answer = "".join(text)
     contexts = context_texts(p.question, run["params"], r, ds)
+    if period is not None:
+        contexts.append(period.describe())  # the years shown to the model in the time unit line
+    unit_contexts = [p.question or "", *column_labels(ds).values(), *r.notes]
 
     def check_of(t: str) -> dict[str, Any]:
         # The number check fields stay at the top level (stored runs and clients read them there); the claim
         # check (N-2: test verdicts, H0 wording, coefficient significance) is added under "claims".
         numbers = check_numbers(t, result_numbers(r), contexts)
-        return {**numbers.as_dict(), "claims": check_claims(t, r).as_dict()}
+        claims = check_claims(t, r, period=period, contexts=unit_contexts)
+        return {**numbers.as_dict(), "claims": claims.as_dict()}
 
     check = check_of(answer)
     rw: dict[str, Any] = {"rewrites": 0, "rewrite_kept": None, "rewrite_error": None, "first_check": None}
     if _problems_of(check):
-        found = problems(_as_review_check(check), 0)
+        found = problems(_as_review_check(check), 0) + _number_hints(check, r)
         rw.update(rewrites=1, first_check=check)
         yield sse_event("rewrite", {"problems": found})
         again: list[str] = []
@@ -657,6 +780,21 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
         "done",
         {"run_id": run["id"], "text": answer, "check": check, **rw, "latency_ms": meta["latency_ms"]},
     )
+
+
+def _number_hints(check: dict[str, Any], r: AnalysisResult) -> list[str]:
+    """For each unverified number close to a result value: which value to write (the 2.80e-119 for
+    2.80598e-119 slip survived the plain «remove or copy exactly» request on the real model)."""
+    values = result_numbers(r)
+    hints = []
+    for token in check.get("unverified") or []:
+        value = nearest(token, values)
+        if value is not None:
+            hints.append(
+                f"«{token}» natijada yo‘q; natijadagi eng yaqin qiymat {_round(value)} — shu qiymatni yozing "
+                "(yaxlitlasangiz, qoidaga ko‘ra yaxlitlang) yoki p-qiymat bo‘lsa «p < 0.001» deb yozing."
+            )
+    return hints
 
 
 def _as_review_check(check: dict[str, Any]) -> dict[str, Any]:

@@ -146,3 +146,25 @@ def check_numbers(
         if n.token not in bucket:  # each distinct number listed once; `checked` counts every occurrence
             bucket.append(n.token)
     return report
+
+
+NEAREST_MAX_REL = 0.05
+
+
+def nearest(token: str, result_values: Iterable[float]) -> float | None:
+    """The result value an unverified number most likely stands for (a rounding slip such as «2.80e-119» for
+    2.80598e-119 — the model truncated instead of rounding; 2026-12-24/25 VAR probes), or None when no value
+    is within 5%. Only a hint for the rewrite request: the number stays unverified."""
+    best: tuple[float, float] | None = None
+    for n in extract_numbers(token):
+        for v, _ in n.candidates:
+            if v == 0:
+                continue
+            for a in result_values:
+                a = abs(a)
+                if a == 0:
+                    continue
+                rel = abs(v - a) / a
+                if rel <= NEAREST_MAX_REL and (best is None or rel < best[0]):
+                    best = (rel, a)
+    return best[1] if best else None

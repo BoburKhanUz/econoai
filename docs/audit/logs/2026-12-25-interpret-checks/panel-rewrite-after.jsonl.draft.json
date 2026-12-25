@@ -1,0 +1,29 @@
+{
+ "draft": "Panel model (Fixed Effects) asosida tahlil qilindi, chunki Hausman testi (p = 3.50e-24) H0 ni rad etadi. Bu model investitsiyalar va Mehnat ulushi ta'sirini aniqlash uchun tanlangan. Investitsiya (ln_Investitsiya) ning koeffitsienti 0.116 bo'lib, u 5% darajada ahamiyatli emas. Mehnat ulushi (Mehnat_ulushi) ning koeffitsienti 0.034 bo'lib, u ham 5% darajada ahamiyatli emas. Xulosa qilib aytganda, tanlangan model asosida, Investitsiyalar YHMga ijobiy bog'liqlikni ko'rsatadi. Eslatma: Klasterlar (obyektlar) soni 14 deb juda kam, shuning uchun hisoblangan p-qiymatlar taxminiy bo'lishi mumkin.",
+ "first_check": {
+  "checked": 6,
+  "verified": [
+   "3.50e-24",
+   "0.116",
+   "5",
+   "0.034",
+   "14"
+  ],
+  "unverified": [],
+  "claims": {
+   "checked": 5,
+   "contradictions": [
+    {
+     "subject": "ln_Investitsiya",
+     "claim": "ta’sir aniqlangan deb yozilgan",
+     "computed": "p = 0.07385 ≥ 0.05: 5% darajada ahamiyatsiz",
+     "sentence": "Xulosa qilib aytganda, tanlangan model asosida, Investitsiyalar YHMga ijobiy bog'liqlikni ko'rsatadi.",
+     "fix": "«ln_Investitsiya» haqida ta’sir, bog‘liqlik yoki ahamiyat aniqlangan deb yozmang — yakuniy xulosa gapida ham. Masalan: «ln_Investitsiya koeffitsiyenti musbat, lekin 5% darajada ahamiyatsiz (p = 0.07385): ta’sir statistik jihatdan tasdiqlanmadi»."
+    }
+   ]
+  }
+ },
+ "problems": [
+  "Bu gap hisob natijasiga zid: «Xulosa qilib aytganda, tanlangan model asosida, Investitsiyalar YHMga ijobiy bog'liqlikni ko'rsatadi.». Unda «ln_Investitsiya» haqida «ta’sir aniqlangan deb yozilgan» deyilgan, hisob natijasida esa: p = 0.07385 ≥ 0.05: 5% darajada ahamiyatsiz. Gapni hisob natijasiga mos qilib tuzating. «ln_Investitsiya» haqida ta’sir, bog‘liqlik yoki ahamiyat aniqlangan deb yozmang — yakuniy xulosa gapida ham. Masalan: «ln_Investitsiya koeffitsiyenti musbat, lekin 5% darajada ahamiyatsiz (p = 0.07385): ta’sir statistik jihatdan tasdiqlanmadi»."
+ ]
+}

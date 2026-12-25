@@ -83,6 +83,7 @@ def problems(check: Check, n_sources: int, result_marker: bool = False) -> list[
         out.append(
             f"Bu gap hisob natijasiga zid: «{c['sentence']}». Unda «{c['subject']}» haqida «{c['claim']}» "
             f"deyilgan, hisob natijasida esa: {c['computed']}. Gapni hisob natijasiga mos qilib tuzating."
+            + (f" {c['fix']}" if c.get("fix") else "")
         )
     return out
 
@@ -96,6 +97,7 @@ def rewrite_messages(base: list[Message], draft: str, found: list[str]) -> list[
             "user",
             f"Dastur tekshiruvi matnda quyidagi kamchiliklarni topdi:\n{listed}\n\n"
             "Matnni shu kamchiliklarsiz, o‘sha qoidalar va tuzilish bo‘yicha to‘liq qayta yozing. "
+            "Yuqorida keltirilgan har bir gapni tuzating yoki olib tashlang: uni aynan takrorlamang. "
             "Faqat yangi matnni qaytaring.",
         ),
     ]

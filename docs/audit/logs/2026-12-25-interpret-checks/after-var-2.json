@@ -1,0 +1,83 @@
+{
+  "case": "var",
+  "question": "Inflyatsiya va YaIM real o‘sishi o‘rtasidagi o‘zaro dinamikani VAR modeli bilan baholang.",
+  "seconds": 246,
+  "plan": {
+    "tool": "var",
+    "params": {
+      "columns": [
+        "imf_NGDP_RPCH",
+        "imf_PCPIPCH"
+      ],
+      "time": "year",
+      "lags": null,
+      "max_lag": null,
+      "criterion": "aic",
+      "differences": true
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local",
+    "adjustments": [
+      "darajada nostatsionar qator («imf_NGDP_RPCH» ADF p = 0.355): VAR birinchi farqlar bilan hisoblandi (uzoq muddatli bog‘liqlik uchun — kointegratsiya testi)"
+    ]
+  },
+  "result": {
+    "tool": "var",
+    "summary": {
+      "aic": 4.720786177751024,
+      "bic": 5.374678289193364,
+      "lags": 3,
+      "alpha": 0.05,
+      "n_obs": 30,
+      "series": "1-farq",
+      "equations": 2,
+      "stability": "barqaror",
+      "max_modulus": 0.6179735726039389,
+      "lag_selection": "AIC",
+      "max_lag_tested": 4
+    },
+    "notes": [
+      "VAR(3): har bir tenglamada qator o‘zining va boshqa qatorlarning 3 ta o‘tgan qiymatiga konstanta bilan regressiya qilinadi (OLS, statsmodels).",
+      "Koeffitsientlar t-test bilan baholangan: p < 0.05 bo‘lsa 5% darajada ahamiyatli. Alohida koeffitsientni talqin qilish qiyin — dinamik ta’sirni impuls javoblari (irf) bilan ko‘ring.",
+      "Barqarorlik: xarakteristik ildizlarning barchasi modul bo‘yicha 1 dan kichik (eng kattasi 0.6180) — VAR barqaror.",
+      "Lag soni AIC bo‘yicha tanlandi (1…4 oralig‘ida, umumiy tanlanmada); jadvalda AIC, BIC va HQIC qiymatlari.",
+      "VAR statsionar qatorlarni talab qiladi; statsionar bo‘lmasligi mumkin: «imf_NGDP_RPCH» (ADF p = 0.666).",
+      "Qatorlar 1-farqlarda modellashtirildi. Agar ular kointegratsiyalangan bo‘lsa, farqlardagi VAR uzoq muddatli bog‘liqlikni hisobga olmaydi — Johansen testini (kointegratsiya) ko‘ring; VECM bu versiyada yo‘q."
+    ]
+  },
+  "done": {
+    "run_id": 14,
+    "text": "Bu tahlil Inflyatsiya (imf_PCPIPCH) va YaIM real o‘sishi (imf_NGDP_RPCH) ning yillik ma'lumotlariga asoslangan VAR modeli natijalarini tushuntiradi. Model uchun 3 ta kechikish (lag) tanlandi va natijalar 1-farqlarda hisoblandi. VAR barqaror bo'lib, chunki eng katta karakteristik ildiz moduli 0.6180 ga teng.\n\nStatistik tahlilda, YaIM real o'sishi (imf_NGDP_RPCH) uchun ADF testi natijasi (p = 0.666) tufayli, qatorning statsionar ekanligi bo'yicha H0: qatorda birlik ildiz bor, H0 rad etilmadi. Inflyatsiya (imf_PCPIPCH) esa statsionar hisoblandi (ADF p = 8.80e-05, H0 rad etildi).\n\nVAR koeffitsiyentlari tahliliga ko'ra, YaIM real o'sishi (imf_NGDP_RPCH) ning o'ziga oid kechikishlari orasida, t-2 qiymati (p = 0.2646) va t-3 qiymati (p = 0.7658) 5% darajada ahamiyatsiz. Inflyatsiya (imf_PCPIPCH) ning o'ziga oid kechikishlari orasida, t-1 qiymati (p = 2.81e-119) va t-2 qiymati (p = 0.0193) 5% darajada ahamiyatli.\n\nYaIM real o'sishi (imf_NGDP_RPCH) ning Inflyatsiya (imf_PCPIPCH) ning oldingi qiymatiga ta'siri (t-1) 5% darajada ahamiyatli (p = 0.0095). Aksincha, Inflyatsiya (imf_PCPIPCH) ning YaIM real o'sishi (imf_NGDP_RPCH) ning oldingi qiymatiga ta'siri (t-2) 5% darajada ahamiyatsiz (p = 0.1863).\n\nOgohlantirishlar shuni ko'rsatadiki, VAR statsionar qatorlarni talab qiladi va YaIM real o'sishi (imf_NGDP_RPCH) ning ADF testi p qiymati 0.666 bo'lgani uchun bu cheklovga e'tibor berish kerak. Shuningdek, agar ular kointegratsiyalangan bo'lsa, bu VAR farqlar tahlili uzoq muddatli bog'liqlikni hisobga olmaydi.",
+    "check": {
+      "checked": 22,
+      "verified": [
+        "3",
+        "1",
+        "0.6180",
+        "0.666",
+        "8.80e-05",
+        "2",
+        "0.2646",
+        "0.7658",
+        "5",
+        "2.81e-119",
+        "0.0193",
+        "0.0095",
+        "0.1863"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 1,
+        "contradictions": []
+      }
+    },
+    "rewrites": 0,
+    "rewrite_kept": null,
+    "rewrite_error": null,
+    "first_check": null,
+    "latency_ms": 227937
+  }
+}

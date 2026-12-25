@@ -1,0 +1,7 @@
+model=gemma4:e4b imf rows=34 panel rows=-
+[after irf #1] 742 s tool=irf rewrites=0 kept=None unverified=[] contradictions=0 error=None
+[after coint #1] 549 s tool=cointegration rewrites=1 kept=True unverified=[] contradictions=0 error=None
+[after var #1] 338 s tool=var rewrites=0 kept=None unverified=[] contradictions=0 error=None
+[after irf #2] 326 s tool=irf rewrites=0 kept=None unverified=[] contradictions=0 error=None
+[after coint #2] 138 s tool=cointegration rewrites=0 kept=None unverified=[] contradictions=0 error=None
+[after var #2] 246 s tool=var rewrites=0 kept=None unverified=[] contradictions=0 error=None
