@@ -26,3 +26,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [019](ADR-019-siat-connector.md) | SIAT connectori: katalog qidiruvi, ko‘rsatkich importi, kesh, CC BY 4.0 provenance (backend) | Qabul qilingan |
 | [020](ADR-020-ocr-scanned-pdf.md) | Skanerlangan PDF uchun OCR: Tesseract (uzb, uzb_cyrl, rus, eng), faqat matn qatlami yo‘q sahifalarda | Qabul qilingan |
 | [021](ADR-021-imf-weo-connector.md) | IMF World Economic Outlook connectori: SDMX API, haqiqiy ma’lumot va prognoz ajratilishi, kesh, IMF atributsiyasi (B modul) | Qabul qilingan |
+| [022](ADR-022-document-embeddings-default.md) | Hujjat qidiruvida `bge-m3` embedding yangi o‘rnatishlarda yoqiladi (50 savolli baho: top-6 da 0.94 / FTS 0.60), CPU da (`EMBEDDING_NUM_GPU=0`), uzilishda FTS, `reembed-documents` | Qabul qilingan |

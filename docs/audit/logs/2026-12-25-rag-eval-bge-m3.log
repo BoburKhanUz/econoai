@@ -1,0 +1,137 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+  embedded 4 text(s) in 156.6 s
+  embedded 4 text(s) in 171.3 s
+  embedded 4 text(s) in 150.9 s
+  embedded 4 text(s) in 146.8 s
+  embedded 4 text(s) in 93.1 s
+  embedded 4 text(s) in 50.0 s
+  embedded 4 text(s) in 16.4 s
+  embedded 4 text(s) in 13.1 s
+  embedded 1 text(s) in 3.2 s
+  embedded 4 text(s) in 14.8 s
+  embedded 4 text(s) in 18.4 s
+  embedded 1 text(s) in 3.5 s
+  embedded 4 text(s) in 15.3 s
+  embedded 4 text(s) in 16.2 s
+  embedded 1 text(s) in 3.0 s
+  embedded 1 text(s) in 1.6 s
+  embedded 1 text(s) in 2.0 s
+  embedded 1 text(s) in 5.0 s
+  embedded 1 text(s) in 3.7 s
+  embedded 1 text(s) in 6.7 s
+  embedded 1 text(s) in 7.1 s
+  embedded 1 text(s) in 7.6 s
+  embedded 1 text(s) in 7.6 s
+  embedded 1 text(s) in 7.1 s
+  embedded 1 text(s) in 3.5 s
+  embedded 1 text(s) in 2.7 s
+  embedded 1 text(s) in 3.6 s
+  embedded 1 text(s) in 3.5 s
+  embedded 1 text(s) in 3.0 s
+  embedded 1 text(s) in 1.5 s
+  embedded 1 text(s) in 2.2 s
+  embedded 1 text(s) in 2.7 s
+  embedded 1 text(s) in 3.2 s
+  embedded 1 text(s) in 1.8 s
+  embedded 1 text(s) in 3.0 s
+  embedded 1 text(s) in 2.4 s
+  embedded 1 text(s) in 3.2 s
+  embedded 1 text(s) in 1.7 s
+  embedded 1 text(s) in 3.3 s
+  embedded 1 text(s) in 2.8 s
+  embedded 1 text(s) in 3.1 s
+  embedded 1 text(s) in 2.1 s
+  embedded 1 text(s) in 3.0 s
+  embedded 1 text(s) in 3.4 s
+  embedded 1 text(s) in 3.7 s
+  embedded 1 text(s) in 3.6 s
+  embedded 1 text(s) in 1.9 s
+  embedded 1 text(s) in 2.3 s
+  embedded 1 text(s) in 2.1 s
+  embedded 1 text(s) in 1.9 s
+  embedded 1 text(s) in 2.2 s
+  embedded 1 text(s) in 3.6 s
+  embedded 1 text(s) in 3.2 s
+  embedded 1 text(s) in 3.2 s
+  embedded 1 text(s) in 2.9 s
+  embedded 1 text(s) in 2.4 s
+  embedded 1 text(s) in 2.5 s
+  embedded 1 text(s) in 3.3 s
+  embedded 1 text(s) in 1.8 s
+  embedded 1 text(s) in 0.9 s
+  embedded 1 text(s) in 3.2 s
+  embedded 1 text(s) in 3.5 s
+  embedded 1 text(s) in 1.5 s
+  embedded 1 text(s) in 1.1 s
+  embedded 1 text(s) in 2.4 s
+model=bge-m3 dims=[1024] documents=6 chunks=52 questions=50
+embedding time per document (s): {'pul': 327.94, 'panel': 297.73, 'var': 143.14, 'ocr': 32.78, 'backup': 36.74, 'imf': 34.52}
+| group | n | mode | recall@1 | recall@3 | recall@6 | MRR@10 | no result |
+|---|---|---|---|---|---|---|---|
+| all | 50 | fulltext | 0.360 | 0.560 | 0.600 | 0.469 | 11 |
+| all | 50 | vector | 0.660 | 0.860 | 0.960 | 0.760 | 0 |
+| all | 50 | hybrid | 0.620 | 0.860 | 0.940 | 0.745 | 0 |
+| cyrillic_uz | 5 | fulltext | 0.000 | 0.000 | 0.000 | 0.000 | 5 |
+| cyrillic_uz | 5 | vector | 0.800 | 1.000 | 1.000 | 0.867 | 0 |
+| cyrillic_uz | 5 | hybrid | 0.800 | 1.000 | 1.000 | 0.867 | 0 |
+| lexical | 8 | fulltext | 0.750 | 1.000 | 1.000 | 0.875 | 0 |
+| lexical | 8 | vector | 0.875 | 1.000 | 1.000 | 0.917 | 0 |
+| lexical | 8 | hybrid | 0.875 | 1.000 | 1.000 | 0.938 | 0 |
+| paraphrase | 31 | fulltext | 0.387 | 0.645 | 0.710 | 0.530 | 0 |
+| paraphrase | 31 | vector | 0.581 | 0.806 | 0.935 | 0.705 | 0 |
+| paraphrase | 31 | hybrid | 0.516 | 0.806 | 0.903 | 0.675 | 0 |
+| russian | 6 | fulltext | 0.000 | 0.000 | 0.000 | 0.000 | 6 |
+| russian | 6 | vector | 0.667 | 0.833 | 1.000 | 0.750 | 0 |
+| russian | 6 | hybrid | 0.667 | 0.833 | 1.000 | 0.750 | 0 |
+median latency ms: {'fulltext': 2.0, 'hybrid': 3041.0}
+q01 lexical     overlap=0.50 rank fts=2 vec=1 hyb=2  Almashinuv tenglamasi qanday yoziladi?
+q02 paraphrase  overlap=0.30 rank fts=2 vec=1 hyb=1  Muomaladagi mablag‘ hajmi bilan qimmatchilik o‘rtasidagi aloqani qaysi ayniyat izohlaydi?
+q03 paraphrase  overlap=0.25 rank fts=3 vec=1 hyb=2  Ko‘p davlatlar tajribasida pul taklifining ko‘payishi bilan qimmatlashuv sur’ati qanchalik mos keladi?
+q04 lexical     overlap=0.83 rank fts=1 vec=1 hyb=1  Pul-kredit siyosatining transmissiya kanallari qaysilar?
+q05 paraphrase  overlap=0.10 rank fts=2 vec=3 hyb=1  Regulyator so‘zlariga ishonch odamlarning kelajakdagi qimmatlashuv haqidagi taxminlarini qanday shakllantiradi?
+q06 paraphrase  overlap=0.30 rank fts=1 vec=1 hyb=1  So‘m kursining tebranishi ichki bozordagi narxlarga qaysi yo‘l bilan o‘tadi?
+q07 lexical     overlap=0.71 rank fts=1 vec=1 hyb=1  Kengaytirilgan Dickey–Fuller testi nima uchun qo‘llanadi?
+q08 paraphrase  overlap=0.31 rank fts=1 vec=2 hyb=1  Trendga ega ikki o‘zgaruvchini oddiy usulda bir-biriga regress qilsak, qanday xavf bor?
+q09 paraphrase  overlap=0.25 rank fts=1 vec=1 hyb=1  Bir ko‘rsatkichning o‘tmishi ikkinchisini oldindan aytishga yordam bersa, bu haqiqiy sababiyat degani bo‘ladimi?
+q10 paraphrase  overlap=0.36 rank fts=2 vec=1 hyb=1  Agar Markaziy bank narxlar o‘sishiga qarab muomaladagi mablag‘ni o‘zgartirsa, tahlilda qanday muammo yuzaga keladi?
+q11 lexical     overlap=1.00 rank fts=1 vec=1 hyb=1  Qaysi pul agregati va qaysi narx ko‘rsatkichi olinadi?
+q12 lexical     overlap=1.00 rank fts=1 vec=1 hyb=1  Panel ma’lumot nima?
+q13 paraphrase  overlap=0.27 rank fts=2 vec=1 hyb=1  O‘n to‘rtta viloyatni o‘n olti yil kuzatsak, muvozanatlangan to‘plamda jami nechta yozuv bo‘ladi?
+q14 paraphrase  overlap=0.38 rank fts=1 vec=2 hyb=1  Hududning ko‘rinmaydigan doimiy xususiyati tushuntiruvchi o‘zgaruvchilarga bog‘liq bo‘lsa, qaysi baholash usuli ishonchli qoladi?
+q15 paraphrase  overlap=0.40 rank fts=1 vec=1 hyb=1  Tasodifiy effektlar farazini yumshatish uchun modelga nimani qo‘shish taklif qilingan?
+q16 lexical     overlap=0.60 rank fts=2 vec=1 hyb=1  Hausman testi nima uchun kerak?
+q17 paraphrase  overlap=0.18 rank fts=8 vec=1 hyb=2  Qat’iy va tasodifiy effektlar solishtirilganda ehtimollik 5 foizdan past chiqsa, qaysi variant tanlanadi?
+q18 paraphrase  overlap=0.18 rank fts=7 vec=1 hyb=2  Bitta viloyatning yillar bo‘yicha qoldiqlari korrelyatsiyalangan bo‘lsa, xatoliklarni qanday hisoblash to‘g‘ri?
+q19 paraphrase  overlap=0.18 rank fts=8 vec=1 hyb=2  Hamma hududlarga bir paytda tushadigan makroiqtisodiy zarbalarni regressiyada qanday hisobga olamiz?
+q20 paraphrase  overlap=0.00 rank fts=None vec=1 hyb=5  x bir foiz oshganda y necha foiz o‘zgarishini to‘g‘ridan-to‘g‘ri ko‘rsatadigan koeffitsiyentni qanday olish mumkin?
+q21 paraphrase  overlap=0.00 rank fts=None vec=5 hyb=None  Panel tahlil natijasini topshirishdan oldin nimalarni qayta ko‘rib chiqish kerak?
+q22 paraphrase  overlap=0.83 rank fts=1 vec=3 hyb=2  Bir ko‘rsatkichdagi kutilmagan zarba boshqalariga necha davr ta’sir qilishini qaysi vosita ko‘rsatadi?
+q23 lexical     overlap=0.83 rank fts=1 vec=1 hyb=1  Johansen testida qanday deterministik qism tanlanadi?
+q24 paraphrase  overlap=0.20 rank fts=1 vec=1 hyb=1  Zarba javoblari nega o‘zgaruvchilarni qaysi ketma-ketlikda belgilaganimizga qarab o‘zgaradi?
+q25 paraphrase  overlap=0.30 rank fts=2 vec=1 hyb=1  O‘n olti yillik namoyish ma’lumotida uzoq muddatli muvozanat testini o‘tkazib bo‘ladimi?
+q26 paraphrase  overlap=0.14 rank fts=2 vec=7 hyb=2  Xatoni tuzatuvchi vektor modelini hisoblash imkoniyati bormi?
+q27 paraphrase  overlap=0.17 rank fts=None vec=4 hyb=5  Vektor avtoregressiya qachon turg‘un deb hisoblanadi?
+q28 paraphrase  overlap=0.45 rank fts=1 vec=1 hyb=1  Kuzatuvlar soni kam bo‘lsa, asimptotik jadval qiymatlari qanday xatoga olib keladi?
+q29 paraphrase  overlap=0.38 rank fts=1 vec=3 hyb=2  Smartfonda suratga olingan sahifalardan matnni ajratib olsa bo‘ladimi?
+q30 lexical     overlap=0.83 rank fts=1 vec=3 hyb=1  Skanerlangan sahifada qaysi tillar tanib olinadi?
+q31 paraphrase  overlap=0.00 rank fts=None vec=3 hyb=None  Qo‘lda yozilgan konspektni yuklasam, tizim uni o‘qiy oladimi?
+q32 paraphrase  overlap=0.33 rank fts=6 vec=1 hyb=1  Yaxshi natija uchun skanerni qanday aniqlikka sozlash tavsiya etiladi?
+q33 paraphrase  overlap=0.25 rank fts=1 vec=1 hyb=1  Avtomatik o‘qilgan matnda qaysi belgilar adashib ketishi mumkin?
+q34 paraphrase  overlap=0.33 rank fts=1 vec=None hyb=5  Hamma narsani o‘chirib, keyin qaytarib tekshiradigan sinov qanday bajariladi?
+q35 paraphrase  overlap=0.14 rank fts=5 vec=4 hyb=2  Saqlangan nusxani umumiy kod omboriga joylasa bo‘ladimi?
+q36 paraphrase  overlap=0.09 rank fts=None vec=1 hyb=3  Qayta tiklash yarim yo‘lda diskda joy qolmagani sababli to‘xtasa nima bo‘ladi?
+q37 paraphrase  overlap=0.00 rank fts=None vec=2 hyb=None  Xalqaro valyuta jamg‘armasi ko‘rsatkichlari qanday chastotada beriladi?
+q38 paraphrase  overlap=0.12 rank fts=3 vec=6 hyb=1  Jamg‘arma statistikasini sun’iy intellekt modellarini o‘rgatishga ishlatsa bo‘ladimi?
+q39 paraphrase  overlap=0.22 rank fts=1 vec=1 hyb=1  Xodimlar baholagan kelgusi yillar qiymatlari haqiqiy kuzatuvlardan qanday ajratiladi?
+q40 cyrillic_uz overlap=0.00 rank fts=None vec=1 hyb=1  Хаусман тести нима учун керак?
+q41 cyrillic_uz overlap=0.00 rank fts=None vec=1 hyb=1  Пул массаси ва нархлар ўртасидаги боғлиқликни қайси тенглама тушунтиради?
+q42 cyrillic_uz overlap=0.00 rank fts=None vec=3 hyb=3  Сканерланган ҳужжатдан матн қайси тилларда таниб олинади?
+q43 cyrillic_uz overlap=0.00 rank fts=None vec=1 hyb=1  Захира нусхадан маълумотлар базасини қандай тиклаш мумкин?
+q44 cyrillic_uz overlap=0.00 rank fts=None vec=1 hyb=1  Стандарт хатоларни нима учун кластерлаш керак?
+q45 russian     overlap=0.00 rank fts=None vec=3 hyb=3  Как выбрать между моделями с фиксированными и случайными эффектами?
+q46 russian     overlap=0.00 rank fts=None vec=1 hyb=1  Что такое уравнение обмена в количественной теории денег?
+q47 russian     overlap=0.00 rank fts=None vec=1 hyb=1  Какие существуют каналы трансмиссии денежно-кредитной политики?
+q48 russian     overlap=0.00 rank fts=None vec=6 hyb=6  Можно ли распознать рукописный текст?
+q49 russian     overlap=0.00 rank fts=None vec=1 hyb=1  Как прогнозы МВФ отделяются от фактических данных?
+q50 russian     overlap=0.00 rank fts=None vec=1 hyb=1  Сколько наблюдений нужно для теста Йохансена на коинтеграцию?
