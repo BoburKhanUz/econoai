@@ -178,6 +178,9 @@ test("SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik
   // Closing the block is remembered in this browser; reopening too.
   await page.getByTestId("siat-details").locator("summary").first().click();
   await expect(page.getByTestId("siat-details")).not.toHaveAttribute("open", "");
+  // "toggle" fires as a separate task (see below): wait until "closed" is stored, or the reload can come first
+  // and the block opens again (seen once on the CPU regression stack, 2026-12-25).
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SIAT_OPEN_KEY)).toBe("0");
   await page.reload();
   await expect(page.getByTestId("siat-details")).not.toHaveAttribute("open", "");
   await page.getByTestId("siat-details").locator("summary").first().click();
