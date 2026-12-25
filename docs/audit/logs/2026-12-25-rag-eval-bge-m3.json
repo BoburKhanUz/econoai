@@ -1,0 +1,2436 @@
+{
+ "model": "bge-m3",
+ "vectors_computed_this_run": 101,
+ "vectors_from_cache": true,
+ "chunk_chars": 1500,
+ "chunk_overlap_chars": 200,
+ "documents": {
+  "pul": {
+   "chunks": 8,
+   "embed_seconds": 327.94
+  },
+  "panel": {
+   "chunks": 9,
+   "embed_seconds": 297.73
+  },
+  "var": {
+   "chunks": 8,
+   "embed_seconds": 143.14
+  },
+  "ocr": {
+   "chunks": 9,
+   "embed_seconds": 32.78
+  },
+  "backup": {
+   "chunks": 9,
+   "embed_seconds": 36.74
+  },
+  "imf": {
+   "chunks": 9,
+   "embed_seconds": 34.52
+  }
+ },
+ "total_chunks": 52,
+ "vector_dims": [
+  1024
+ ],
+ "questions": 50,
+ "summary": {
+  "all": {
+   "n": 50,
+   "fulltext": {
+    "recall@1": 0.36,
+    "recall@3": 0.56,
+    "recall@6": 0.6,
+    "mrr@10": 0.469,
+    "empty": 11
+   },
+   "vector": {
+    "recall@1": 0.66,
+    "recall@3": 0.86,
+    "recall@6": 0.96,
+    "mrr@10": 0.76,
+    "empty": 0
+   },
+   "hybrid": {
+    "recall@1": 0.62,
+    "recall@3": 0.86,
+    "recall@6": 0.94,
+    "mrr@10": 0.745,
+    "empty": 0
+   }
+  },
+  "cyrillic_uz": {
+   "n": 5,
+   "fulltext": {
+    "recall@1": 0.0,
+    "recall@3": 0.0,
+    "recall@6": 0.0,
+    "mrr@10": 0.0,
+    "empty": 5
+   },
+   "vector": {
+    "recall@1": 0.8,
+    "recall@3": 1.0,
+    "recall@6": 1.0,
+    "mrr@10": 0.867,
+    "empty": 0
+   },
+   "hybrid": {
+    "recall@1": 0.8,
+    "recall@3": 1.0,
+    "recall@6": 1.0,
+    "mrr@10": 0.867,
+    "empty": 0
+   }
+  },
+  "lexical": {
+   "n": 8,
+   "fulltext": {
+    "recall@1": 0.75,
+    "recall@3": 1.0,
+    "recall@6": 1.0,
+    "mrr@10": 0.875,
+    "empty": 0
+   },
+   "vector": {
+    "recall@1": 0.875,
+    "recall@3": 1.0,
+    "recall@6": 1.0,
+    "mrr@10": 0.917,
+    "empty": 0
+   },
+   "hybrid": {
+    "recall@1": 0.875,
+    "recall@3": 1.0,
+    "recall@6": 1.0,
+    "mrr@10": 0.938,
+    "empty": 0
+   }
+  },
+  "paraphrase": {
+   "n": 31,
+   "fulltext": {
+    "recall@1": 0.387,
+    "recall@3": 0.645,
+    "recall@6": 0.71,
+    "mrr@10": 0.53,
+    "empty": 0
+   },
+   "vector": {
+    "recall@1": 0.581,
+    "recall@3": 0.806,
+    "recall@6": 0.935,
+    "mrr@10": 0.705,
+    "empty": 0
+   },
+   "hybrid": {
+    "recall@1": 0.516,
+    "recall@3": 0.806,
+    "recall@6": 0.903,
+    "mrr@10": 0.675,
+    "empty": 0
+   }
+  },
+  "russian": {
+   "n": 6,
+   "fulltext": {
+    "recall@1": 0.0,
+    "recall@3": 0.0,
+    "recall@6": 0.0,
+    "mrr@10": 0.0,
+    "empty": 6
+   },
+   "vector": {
+    "recall@1": 0.667,
+    "recall@3": 0.833,
+    "recall@6": 1.0,
+    "mrr@10": 0.75,
+    "empty": 0
+   },
+   "hybrid": {
+    "recall@1": 0.667,
+    "recall@3": 0.833,
+    "recall@6": 1.0,
+    "mrr@10": 0.75,
+    "empty": 0
+   }
+  }
+ },
+ "latency_ms_median": {
+  "fulltext": 2.0,
+  "hybrid": 3041.0
+ },
+ "rows": [
+  {
+   "id": "q01",
+   "type": "lexical",
+   "q": "Almashinuv tenglamasi qanday yoziladi?",
+   "doc": "pul",
+   "gold": [
+    31
+   ],
+   "overlap": 0.5,
+   "fulltext": [
+    49,
+    31,
+    47,
+    50,
+    51,
+    55,
+    66,
+    68,
+    74,
+    76
+   ],
+   "vector": [
+    31,
+    49,
+    73,
+    48,
+    34,
+    39,
+    75,
+    40,
+    59,
+    38
+   ],
+   "hybrid": [
+    49,
+    31,
+    48,
+    51,
+    50,
+    74,
+    77,
+    47,
+    66,
+    35
+   ],
+   "ms_fulltext": 3,
+   "ms_hybrid": 1614
+  },
+  {
+   "id": "q02",
+   "type": "paraphrase",
+   "q": "Muomaladagi mablag‘ hajmi bilan qimmatchilik o‘rtasidagi aloqani qaysi ayniyat izohlaydi?",
+   "doc": "pul",
+   "gold": [
+    31
+   ],
+   "overlap": 0.3,
+   "fulltext": [
+    64,
+    31,
+    34,
+    41,
+    73,
+    48,
+    52,
+    49,
+    40,
+    50
+   ],
+   "vector": [
+    31,
+    32,
+    34,
+    73,
+    36,
+    35,
+    75,
+    50,
+    33,
+    44
+   ],
+   "hybrid": [
+    31,
+    34,
+    73,
+    35,
+    50,
+    41,
+    32,
+    52,
+    40,
+    42
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 2032
+  },
+  {
+   "id": "q03",
+   "type": "paraphrase",
+   "q": "Ko‘p davlatlar tajribasida pul taklifining ko‘payishi bilan qimmatlashuv sur’ati qanchalik mos keladi?",
+   "doc": "pul",
+   "gold": [
+    32
+   ],
+   "overlap": 0.25,
+   "fulltext": [
+    31,
+    52,
+    32,
+    34,
+    50,
+    55,
+    74,
+    48,
+    33,
+    49
+   ],
+   "vector": [
+    32,
+    31,
+    35,
+    75,
+    73,
+    33,
+    42,
+    74,
+    34,
+    52
+   ],
+   "hybrid": [
+    31,
+    32,
+    52,
+    34,
+    35,
+    33,
+    74,
+    50,
+    40,
+    48
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 5077
+  },
+  {
+   "id": "q04",
+   "type": "lexical",
+   "q": "Pul-kredit siyosatining transmissiya kanallari qaysilar?",
+   "doc": "pul",
+   "gold": [
+    33
+   ],
+   "overlap": 0.83,
+   "fulltext": [
+    33,
+    31,
+    32,
+    34,
+    35,
+    30,
+    52
+   ],
+   "vector": [
+    33,
+    31,
+    34,
+    73,
+    35,
+    36,
+    32,
+    75,
+    39,
+    77
+   ],
+   "hybrid": [
+    33,
+    31,
+    34,
+    32,
+    35,
+    52,
+    30,
+    73,
+    36,
+    75
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3772
+  },
+  {
+   "id": "q05",
+   "type": "paraphrase",
+   "q": "Regulyator so‘zlariga ishonch odamlarning kelajakdagi qimmatlashuv haqidagi taxminlarini qanday shakllantiradi?",
+   "doc": "pul",
+   "gold": [
+    33
+   ],
+   "overlap": 0.1,
+   "fulltext": [
+    47,
+    33,
+    50,
+    48,
+    49,
+    74,
+    51,
+    52,
+    55,
+    35
+   ],
+   "vector": [
+    32,
+    35,
+    33,
+    31,
+    73,
+    36,
+    42,
+    34,
+    40,
+    50
+   ],
+   "hybrid": [
+    33,
+    35,
+    50,
+    49,
+    74,
+    47,
+    52,
+    48,
+    51,
+    32
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 6682
+  },
+  {
+   "id": "q06",
+   "type": "paraphrase",
+   "q": "So‘m kursining tebranishi ichki bozordagi narxlarga qaysi yo‘l bilan o‘tadi?",
+   "doc": "pul",
+   "gold": [
+    33
+   ],
+   "overlap": 0.3,
+   "fulltext": [
+    33,
+    41,
+    52,
+    49,
+    40,
+    34,
+    50,
+    56,
+    69,
+    55
+   ],
+   "vector": [
+    33,
+    31,
+    73,
+    74,
+    35,
+    34,
+    32,
+    42,
+    50,
+    75
+   ],
+   "hybrid": [
+    33,
+    34,
+    74,
+    40,
+    50,
+    35,
+    52,
+    41,
+    32,
+    73
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 7168
+  },
+  {
+   "id": "q07",
+   "type": "lexical",
+   "q": "Kengaytirilgan Dickey–Fuller testi nima uchun qo‘llanadi?",
+   "doc": "pul",
+   "gold": [
+    34
+   ],
+   "overlap": 0.71,
+   "fulltext": [
+    34,
+    49,
+    36,
+    51,
+    50,
+    47,
+    41,
+    73,
+    71,
+    66
+   ],
+   "vector": [
+    34,
+    41,
+    51,
+    35,
+    36,
+    69,
+    47,
+    52,
+    46,
+    49
+   ],
+   "hybrid": [
+    34,
+    51,
+    36,
+    41,
+    49,
+    47,
+    50,
+    73,
+    35,
+    29
+   ],
+   "ms_fulltext": 5,
+   "ms_hybrid": 7669
+  },
+  {
+   "id": "q08",
+   "type": "paraphrase",
+   "q": "Trendga ega ikki o‘zgaruvchini oddiy usulda bir-biriga regress qilsak, qanday xavf bor?",
+   "doc": "pul",
+   "gold": [
+    34
+   ],
+   "overlap": 0.31,
+   "fulltext": [
+    34,
+    55,
+    47,
+    74,
+    49,
+    48,
+    40,
+    51,
+    75,
+    61
+   ],
+   "vector": [
+    40,
+    34,
+    42,
+    51,
+    41,
+    31,
+    32,
+    43,
+    36,
+    46
+   ],
+   "hybrid": [
+    34,
+    40,
+    51,
+    47,
+    41,
+    49,
+    50,
+    42,
+    46,
+    74
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 7665
+  },
+  {
+   "id": "q09",
+   "type": "paraphrase",
+   "q": "Bir ko‘rsatkichning o‘tmishi ikkinchisini oldindan aytishga yordam bersa, bu haqiqiy sababiyat degani bo‘ladimi?",
+   "doc": "pul",
+   "gold": [
+    34
+   ],
+   "overlap": 0.25,
+   "fulltext": [
+    34,
+    49,
+    55,
+    75,
+    40,
+    47,
+    48,
+    50,
+    74,
+    66
+   ],
+   "vector": [
+    34,
+    32,
+    40,
+    36,
+    73,
+    50,
+    43,
+    53,
+    75,
+    76
+   ],
+   "hybrid": [
+    34,
+    40,
+    75,
+    50,
+    49,
+    76,
+    47,
+    32,
+    48,
+    39
+   ],
+   "ms_fulltext": 4,
+   "ms_hybrid": 7140
+  },
+  {
+   "id": "q10",
+   "type": "paraphrase",
+   "q": "Agar Markaziy bank narxlar o‘sishiga qarab muomaladagi mablag‘ni o‘zgartirsa, tahlilda qanday muammo yuzaga keladi?",
+   "doc": "pul",
+   "gold": [
+    34
+   ],
+   "overlap": 0.36,
+   "fulltext": [
+    33,
+    34,
+    31,
+    42,
+    73,
+    47,
+    40,
+    43,
+    44,
+    46
+   ],
+   "vector": [
+    34,
+    32,
+    31,
+    35,
+    73,
+    75,
+    33,
+    42,
+    44,
+    74
+   ],
+   "hybrid": [
+    34,
+    31,
+    33,
+    73,
+    42,
+    44,
+    35,
+    43,
+    36,
+    46
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3496
+  },
+  {
+   "id": "q11",
+   "type": "lexical",
+   "q": "Qaysi pul agregati va qaysi narx ko‘rsatkichi olinadi?",
+   "doc": "pul",
+   "gold": [
+    35
+   ],
+   "overlap": 1.0,
+   "fulltext": [
+    35,
+    33,
+    31,
+    42,
+    51,
+    52,
+    34,
+    46,
+    55,
+    49
+   ],
+   "vector": [
+    35,
+    31,
+    73,
+    34,
+    75,
+    32,
+    36,
+    74,
+    42,
+    46
+   ],
+   "hybrid": [
+    35,
+    31,
+    34,
+    42,
+    73,
+    33,
+    32,
+    46,
+    52,
+    75
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 2734
+  },
+  {
+   "id": "q12",
+   "type": "lexical",
+   "q": "Panel ma’lumot nima?",
+   "doc": "panel",
+   "gold": [
+    39
+   ],
+   "overlap": 1.0,
+   "fulltext": [
+    39,
+    64,
+    51,
+    74,
+    76,
+    78,
+    48,
+    65,
+    66,
+    52
+   ],
+   "vector": [
+    39,
+    38,
+    45,
+    73,
+    72,
+    60,
+    31,
+    37,
+    29,
+    76
+   ],
+   "hybrid": [
+    39,
+    38,
+    76,
+    64,
+    72,
+    45,
+    48,
+    74,
+    78,
+    73
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3669
+  },
+  {
+   "id": "q13",
+   "type": "paraphrase",
+   "q": "O‘n to‘rtta viloyatni o‘n olti yil kuzatsak, muvozanatlangan to‘plamda jami nechta yozuv bo‘ladi?",
+   "doc": "panel",
+   "gold": [
+    39
+   ],
+   "overlap": 0.27,
+   "fulltext": [
+    76,
+    39,
+    74,
+    73,
+    42,
+    61,
+    51,
+    34,
+    75,
+    48
+   ],
+   "vector": [
+    39,
+    49,
+    44,
+    51,
+    73,
+    50,
+    60,
+    62,
+    61,
+    75
+   ],
+   "hybrid": [
+    39,
+    73,
+    51,
+    61,
+    62,
+    75,
+    76,
+    49,
+    34,
+    50
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3573
+  },
+  {
+   "id": "q14",
+   "type": "paraphrase",
+   "q": "Hududning ko‘rinmaydigan doimiy xususiyati tushuntiruvchi o‘zgaruvchilarga bog‘liq bo‘lsa, qaysi baholash usuli ishonchli qoladi?",
+   "doc": "panel",
+   "gold": [
+    40
+   ],
+   "overlap": 0.38,
+   "fulltext": [
+    40,
+    34,
+    50,
+    68,
+    49,
+    48,
+    43,
+    42,
+    41,
+    32
+   ],
+   "vector": [
+    41,
+    40,
+    49,
+    34,
+    50,
+    43,
+    39,
+    51,
+    44,
+    31
+   ],
+   "hybrid": [
+    40,
+    34,
+    50,
+    49,
+    41,
+    43,
+    51,
+    35,
+    32,
+    42
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3064
+  },
+  {
+   "id": "q15",
+   "type": "paraphrase",
+   "q": "Tasodifiy effektlar farazini yumshatish uchun modelga nimani qo‘shish taklif qilingan?",
+   "doc": "panel",
+   "gold": [
+    40
+   ],
+   "overlap": 0.4,
+   "fulltext": [
+    40,
+    51,
+    76,
+    42,
+    35,
+    74,
+    41,
+    52,
+    34,
+    66
+   ],
+   "vector": [
+    40,
+    42,
+    34,
+    47,
+    41,
+    31,
+    35,
+    75,
+    52,
+    43
+   ],
+   "hybrid": [
+    40,
+    42,
+    34,
+    35,
+    41,
+    51,
+    52,
+    75,
+    74,
+    50
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 1569
+  },
+  {
+   "id": "q16",
+   "type": "lexical",
+   "q": "Hausman testi nima uchun kerak?",
+   "doc": "panel",
+   "gold": [
+    41
+   ],
+   "overlap": 0.6,
+   "fulltext": [
+    49,
+    41,
+    73,
+    51,
+    50,
+    66,
+    47,
+    34,
+    78,
+    48
+   ],
+   "vector": [
+    41,
+    44,
+    51,
+    34,
+    47,
+    46,
+    50,
+    57,
+    35,
+    55
+   ],
+   "hybrid": [
+    41,
+    51,
+    49,
+    34,
+    50,
+    47,
+    44,
+    73,
+    48,
+    39
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 2208
+  },
+  {
+   "id": "q17",
+   "type": "paraphrase",
+   "q": "Qat’iy va tasodifiy effektlar solishtirilganda ehtimollik 5 foizdan past chiqsa, qaysi variant tanlanadi?",
+   "doc": "panel",
+   "gold": [
+    41
+   ],
+   "overlap": 0.18,
+   "fulltext": [
+    51,
+    48,
+    50,
+    35,
+    52,
+    42,
+    46,
+    41,
+    74,
+    49
+   ],
+   "vector": [
+    41,
+    43,
+    40,
+    49,
+    51,
+    34,
+    47,
+    50,
+    35,
+    46
+   ],
+   "hybrid": [
+    51,
+    41,
+    50,
+    35,
+    49,
+    48,
+    52,
+    46,
+    42,
+    47
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 2717
+  },
+  {
+   "id": "q18",
+   "type": "paraphrase",
+   "q": "Bitta viloyatning yillar bo‘yicha qoldiqlari korrelyatsiyalangan bo‘lsa, xatoliklarni qanday hisoblash to‘g‘ri?",
+   "doc": "panel",
+   "gold": [
+    42
+   ],
+   "overlap": 0.18,
+   "fulltext": [
+    48,
+    49,
+    50,
+    74,
+    76,
+    72,
+    42,
+    40,
+    47,
+    79
+   ],
+   "vector": [
+    42,
+    39,
+    50,
+    36,
+    44,
+    75,
+    40,
+    34,
+    73,
+    32
+   ],
+   "hybrid": [
+    50,
+    42,
+    49,
+    48,
+    40,
+    76,
+    75,
+    39,
+    74,
+    34
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3195
+  },
+  {
+   "id": "q19",
+   "type": "paraphrase",
+   "q": "Hamma hududlarga bir paytda tushadigan makroiqtisodiy zarbalarni regressiyada qanday hisobga olamiz?",
+   "doc": "panel",
+   "gold": [
+    42
+   ],
+   "overlap": 0.18,
+   "fulltext": [
+    34,
+    47,
+    49,
+    55,
+    50,
+    48,
+    74,
+    42,
+    61,
+    75
+   ],
+   "vector": [
+    42,
+    40,
+    34,
+    75,
+    36,
+    73,
+    50,
+    76,
+    74,
+    53
+   ],
+   "hybrid": [
+    34,
+    42,
+    50,
+    75,
+    40,
+    74,
+    47,
+    49,
+    39,
+    46
+   ],
+   "ms_fulltext": 5,
+   "ms_hybrid": 1858
+  },
+  {
+   "id": "q20",
+   "type": "paraphrase",
+   "q": "x bir foiz oshganda y necha foiz o‘zgarishini to‘g‘ridan-to‘g‘ri ko‘rsatadigan koeffitsiyentni qanday olish mumkin?",
+   "doc": "panel",
+   "gold": [
+    43
+   ],
+   "overlap": 0.0,
+   "fulltext": [
+    47,
+    72,
+    34,
+    49,
+    55,
+    50,
+    48,
+    74,
+    61,
+    40
+   ],
+   "vector": [
+    43,
+    73,
+    34,
+    31,
+    75,
+    41,
+    74,
+    40,
+    32,
+    35
+   ],
+   "hybrid": [
+    34,
+    47,
+    74,
+    75,
+    43,
+    40,
+    49,
+    50,
+    48,
+    72
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3036
+  },
+  {
+   "id": "q21",
+   "type": "paraphrase",
+   "q": "Panel tahlil natijasini topshirishdan oldin nimalarni qayta ko‘rib chiqish kerak?",
+   "doc": "panel",
+   "gold": [
+    44
+   ],
+   "overlap": 0.0,
+   "fulltext": [
+    39,
+    66,
+    48,
+    68,
+    72,
+    75,
+    46,
+    71,
+    69,
+    70
+   ],
+   "vector": [
+    39,
+    34,
+    51,
+    69,
+    44,
+    68,
+    49,
+    57,
+    45,
+    46
+   ],
+   "hybrid": [
+    39,
+    68,
+    69,
+    34,
+    48,
+    46,
+    71,
+    49,
+    72,
+    76
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 2459
+  },
+  {
+   "id": "q22",
+   "type": "paraphrase",
+   "q": "Bir ko‘rsatkichdagi kutilmagan zarba boshqalariga necha davr ta’sir qilishini qaysi vosita ko‘rsatadi?",
+   "doc": "var",
+   "gold": [
+    46,
+    47
+   ],
+   "overlap": 0.83,
+   "fulltext": [
+    47,
+    48,
+    50,
+    34,
+    40,
+    39,
+    42,
+    55,
+    41,
+    61
+   ],
+   "vector": [
+    50,
+    42,
+    46,
+    39,
+    40,
+    47,
+    34,
+    51,
+    32,
+    76
+   ],
+   "hybrid": [
+    50,
+    47,
+    42,
+    39,
+    40,
+    34,
+    46,
+    41,
+    48,
+    51
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3210
+  },
+  {
+   "id": "q23",
+   "type": "lexical",
+   "q": "Johansen testida qanday deterministik qism tanlanadi?",
+   "doc": "var",
+   "gold": [
+    48,
+    50
+   ],
+   "overlap": 0.83,
+   "fulltext": [
+    50,
+    48,
+    49,
+    47,
+    74,
+    52,
+    51,
+    35,
+    53,
+    55
+   ],
+   "vector": [
+    50,
+    51,
+    47,
+    49,
+    41,
+    46,
+    48,
+    52,
+    34,
+    40
+   ],
+   "hybrid": [
+    50,
+    49,
+    47,
+    48,
+    51,
+    52,
+    46,
+    34,
+    35,
+    74
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 1780
+  },
+  {
+   "id": "q24",
+   "type": "paraphrase",
+   "q": "Zarba javoblari nega o‘zgaruvchilarni qaysi ketma-ketlikda belgilaganimizga qarab o‘zgaradi?",
+   "doc": "var",
+   "gold": [
+    50
+   ],
+   "overlap": 0.2,
+   "fulltext": [
+    50,
+    47,
+    69,
+    48,
+    35,
+    41,
+    49,
+    57,
+    43,
+    32
+   ],
+   "vector": [
+    50,
+    34,
+    43,
+    67,
+    49,
+    41,
+    44,
+    40,
+    31,
+    51
+   ],
+   "hybrid": [
+    50,
+    43,
+    49,
+    41,
+    47,
+    48,
+    35,
+    32,
+    69,
+    46
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3375
+  },
+  {
+   "id": "q25",
+   "type": "paraphrase",
+   "q": "O‘n olti yillik namoyish ma’lumotida uzoq muddatli muvozanat testini o‘tkazib bo‘ladimi?",
+   "doc": "var",
+   "gold": [
+    51
+   ],
+   "overlap": 0.3,
+   "fulltext": [
+    34,
+    51,
+    49,
+    47,
+    32,
+    71,
+    48,
+    29,
+    45,
+    73
+   ],
+   "vector": [
+    51,
+    39,
+    34,
+    47,
+    49,
+    44,
+    32,
+    50,
+    41,
+    52
+   ],
+   "hybrid": [
+    51,
+    34,
+    49,
+    47,
+    32,
+    39,
+    48,
+    73,
+    45,
+    35
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 2826
+  },
+  {
+   "id": "q26",
+   "type": "paraphrase",
+   "q": "Xatoni tuzatuvchi vektor modelini hisoblash imkoniyati bormi?",
+   "doc": "var",
+   "gold": [
+    49,
+    51
+   ],
+   "overlap": 0.14,
+   "fulltext": [
+    48,
+    49,
+    34,
+    47,
+    33,
+    75,
+    35,
+    41,
+    50
+   ],
+   "vector": [
+    61,
+    34,
+    56,
+    57,
+    46,
+    75,
+    49,
+    58,
+    60,
+    51
+   ],
+   "hybrid": [
+    34,
+    49,
+    75,
+    47,
+    50,
+    41,
+    35,
+    48,
+    61,
+    56
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3089
+  },
+  {
+   "id": "q27",
+   "type": "paraphrase",
+   "q": "Vektor avtoregressiya qachon turg‘un deb hisoblanadi?",
+   "doc": "var",
+   "gold": [
+    49
+   ],
+   "overlap": 0.17,
+   "fulltext": [
+    41,
+    34,
+    50,
+    47,
+    52,
+    60,
+    74,
+    75,
+    31,
+    79
+   ],
+   "vector": [
+    34,
+    47,
+    50,
+    49,
+    51,
+    48,
+    40,
+    46,
+    43,
+    76
+   ],
+   "hybrid": [
+    34,
+    47,
+    50,
+    41,
+    49,
+    52,
+    51,
+    40,
+    60,
+    74
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 2178
+  },
+  {
+   "id": "q28",
+   "type": "paraphrase",
+   "q": "Kuzatuvlar soni kam bo‘lsa, asimptotik jadval qiymatlari qanday xatoga olib keladi?",
+   "doc": "var",
+   "gold": [
+    51
+   ],
+   "overlap": 0.45,
+   "fulltext": [
+    51,
+    50,
+    49,
+    47,
+    48,
+    75,
+    64,
+    60,
+    72,
+    67
+   ],
+   "vector": [
+    51,
+    44,
+    49,
+    75,
+    50,
+    42,
+    47,
+    34,
+    48,
+    52
+   ],
+   "hybrid": [
+    51,
+    49,
+    50,
+    75,
+    47,
+    48,
+    34,
+    52,
+    42,
+    67
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3046
+  },
+  {
+   "id": "q29",
+   "type": "paraphrase",
+   "q": "Smartfonda suratga olingan sahifalardan matnni ajratib olsa bo‘ladimi?",
+   "doc": "ocr",
+   "gold": [
+    54,
+    57
+   ],
+   "overlap": 0.38,
+   "fulltext": [
+    54,
+    44,
+    57,
+    58,
+    77
+   ],
+   "vector": [
+    58,
+    62,
+    57,
+    55,
+    54,
+    60,
+    78,
+    56,
+    61,
+    48
+   ],
+   "hybrid": [
+    58,
+    54,
+    57,
+    44,
+    77,
+    62,
+    55,
+    60,
+    78,
+    56
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3411
+  },
+  {
+   "id": "q30",
+   "type": "lexical",
+   "q": "Skanerlangan sahifada qaysi tillar tanib olinadi?",
+   "doc": "ocr",
+   "gold": [
+    55
+   ],
+   "overlap": 0.83,
+   "fulltext": [
+    55,
+    58,
+    57,
+    35,
+    56,
+    54,
+    49,
+    46,
+    41,
+    61
+   ],
+   "vector": [
+    54,
+    60,
+    55,
+    58,
+    62,
+    61,
+    57,
+    56,
+    46,
+    70
+   ],
+   "hybrid": [
+    55,
+    58,
+    54,
+    57,
+    56,
+    62,
+    61,
+    46,
+    35,
+    74
+   ],
+   "ms_fulltext": 4,
+   "ms_hybrid": 3744
+  },
+  {
+   "id": "q31",
+   "type": "paraphrase",
+   "q": "Qo‘lda yozilgan konspektni yuklasam, tizim uni o‘qiy oladimi?",
+   "doc": "ocr",
+   "gold": [
+    57
+   ],
+   "overlap": 0.0,
+   "fulltext": [
+    48,
+    47,
+    49,
+    51,
+    52,
+    54,
+    55,
+    56,
+    61,
+    65
+   ],
+   "vector": [
+    55,
+    61,
+    57,
+    70,
+    58,
+    69,
+    62,
+    60,
+    63,
+    48
+   ],
+   "hybrid": [
+    55,
+    48,
+    61,
+    54,
+    69,
+    51,
+    56,
+    66,
+    49,
+    65
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 3672
+  },
+  {
+   "id": "q32",
+   "type": "paraphrase",
+   "q": "Yaxshi natija uchun skanerni qanday aniqlikka sozlash tavsiya etiladi?",
+   "doc": "ocr",
+   "gold": [
+    57,
+    58
+   ],
+   "overlap": 0.33,
+   "fulltext": [
+    34,
+    51,
+    49,
+    50,
+    42,
+    57,
+    29,
+    37,
+    48,
+    52
+   ],
+   "vector": [
+    57,
+    60,
+    62,
+    58,
+    61,
+    51,
+    71,
+    56,
+    54,
+    49
+   ],
+   "hybrid": [
+    57,
+    51,
+    34,
+    49,
+    50,
+    71,
+    61,
+    48,
+    55,
+    42
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 1950
+  },
+  {
+   "id": "q33",
+   "type": "paraphrase",
+   "q": "Avtomatik o‘qilgan matnda qaysi belgilar adashib ketishi mumkin?",
+   "doc": "ocr",
+   "gold": [
+    56
+   ],
+   "overlap": 0.25,
+   "fulltext": [
+    56,
+    78,
+    49,
+    68,
+    34,
+    51,
+    35,
+    32,
+    50,
+    61
+   ],
+   "vector": [
+    56,
+    60,
+    62,
+    49,
+    58,
+    54,
+    43,
+    44,
+    48,
+    55
+   ],
+   "hybrid": [
+    56,
+    49,
+    62,
+    51,
+    34,
+    61,
+    68,
+    50,
+    35,
+    40
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 2391
+  },
+  {
+   "id": "q34",
+   "type": "paraphrase",
+   "q": "Hamma narsani o‘chirib, keyin qaytarib tekshiradigan sinov qanday bajariladi?",
+   "doc": "backup",
+   "gold": [
+    66,
+    67
+   ],
+   "overlap": 0.33,
+   "fulltext": [
+    66,
+    68,
+    50,
+    74,
+    47,
+    61,
+    35,
+    79,
+    48,
+    49
+   ],
+   "vector": [
+    69,
+    34,
+    46,
+    62,
+    41,
+    55,
+    49,
+    44,
+    51,
+    50
+   ],
+   "hybrid": [
+    69,
+    50,
+    68,
+    55,
+    66,
+    49,
+    47,
+    74,
+    48,
+    35
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 2113
+  },
+  {
+   "id": "q35",
+   "type": "paraphrase",
+   "q": "Saqlangan nusxani umumiy kod omboriga joylasa bo‘ladimi?",
+   "doc": "backup",
+   "gold": [
+    65
+   ],
+   "overlap": 0.14,
+   "fulltext": [
+    66,
+    79,
+    74,
+    42,
+    65,
+    49,
+    55,
+    75,
+    69,
+    73
+   ],
+   "vector": [
+    56,
+    71,
+    61,
+    65,
+    66,
+    60,
+    55,
+    44,
+    63,
+    58
+   ],
+   "hybrid": [
+    66,
+    65,
+    55,
+    74,
+    42,
+    69,
+    79,
+    73,
+    49,
+    75
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 1948
+  },
+  {
+   "id": "q36",
+   "type": "paraphrase",
+   "q": "Qayta tiklash yarim yo‘lda diskda joy qolmagani sababli to‘xtasa nima bo‘ladi?",
+   "doc": "backup",
+   "gold": [
+    68
+   ],
+   "overlap": 0.09,
+   "fulltext": [
+    66,
+    39,
+    65,
+    42,
+    47,
+    50,
+    51,
+    55,
+    73,
+    56
+   ],
+   "vector": [
+    68,
+    66,
+    69,
+    61,
+    63,
+    71,
+    79,
+    65,
+    60,
+    70
+   ],
+   "hybrid": [
+    66,
+    65,
+    68,
+    63,
+    50,
+    71,
+    47,
+    51,
+    70,
+    42
+   ],
+   "ms_fulltext": 2,
+   "ms_hybrid": 2199
+  },
+  {
+   "id": "q37",
+   "type": "paraphrase",
+   "q": "Xalqaro valyuta jamg‘armasi ko‘rsatkichlari qanday chastotada beriladi?",
+   "doc": "imf",
+   "gold": [
+    73,
+    80
+   ],
+   "overlap": 0.0,
+   "fulltext": [
+    72,
+    55,
+    35,
+    47,
+    50,
+    51,
+    33,
+    74,
+    34,
+    48
+   ],
+   "vector": [
+    72,
+    73,
+    75,
+    80,
+    77,
+    35,
+    79,
+    74,
+    76,
+    31
+   ],
+   "hybrid": [
+    72,
+    35,
+    74,
+    47,
+    50,
+    51,
+    34,
+    33,
+    48,
+    49
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3661
+  },
+  {
+   "id": "q38",
+   "type": "paraphrase",
+   "q": "Jamg‘arma statistikasini sun’iy intellekt modellarini o‘rgatishga ishlatsa bo‘ladimi?",
+   "doc": "imf",
+   "gold": [
+    78
+   ],
+   "overlap": 0.12,
+   "fulltext": [
+    73,
+    72,
+    78
+   ],
+   "vector": [
+    46,
+    34,
+    53,
+    75,
+    36,
+    78,
+    51,
+    41,
+    40,
+    52
+   ],
+   "hybrid": [
+    78,
+    73,
+    72,
+    46,
+    34,
+    53,
+    75,
+    36,
+    51,
+    41
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3273
+  },
+  {
+   "id": "q39",
+   "type": "paraphrase",
+   "q": "Xodimlar baholagan kelgusi yillar qiymatlari haqiqiy kuzatuvlardan qanday ajratiladi?",
+   "doc": "imf",
+   "gold": [
+    76
+   ],
+   "overlap": 0.22,
+   "fulltext": [
+    76,
+    74,
+    47,
+    49,
+    50,
+    52,
+    55,
+    73,
+    62,
+    34
+   ],
+   "vector": [
+    76,
+    75,
+    32,
+    35,
+    31,
+    73,
+    39,
+    40,
+    42,
+    34
+   ],
+   "hybrid": [
+    76,
+    73,
+    74,
+    35,
+    50,
+    49,
+    34,
+    42,
+    52,
+    47
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3265
+  },
+  {
+   "id": "q40",
+   "type": "cyrillic_uz",
+   "q": "Хаусман тести нима учун керак?",
+   "doc": "panel",
+   "gold": [
+    41
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    41,
+    51,
+    44,
+    57,
+    47,
+    34,
+    37,
+    29,
+    50,
+    55
+   ],
+   "hybrid": [
+    41,
+    51,
+    44,
+    57,
+    47,
+    34,
+    29,
+    37,
+    50,
+    55
+   ],
+   "ms_fulltext": 0,
+   "ms_hybrid": 2984
+  },
+  {
+   "id": "q41",
+   "type": "cyrillic_uz",
+   "q": "Пул массаси ва нархлар ўртасидаги боғлиқликни қайси тенглама тушунтиради?",
+   "doc": "pul",
+   "gold": [
+    31
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    31,
+    32,
+    35,
+    34,
+    36,
+    30,
+    33,
+    73,
+    39,
+    45
+   ],
+   "hybrid": [
+    31,
+    32,
+    35,
+    34,
+    36,
+    30,
+    33,
+    73,
+    39,
+    45
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 2476
+  },
+  {
+   "id": "q42",
+   "type": "cyrillic_uz",
+   "q": "Сканерланган ҳужжатдан матн қайси тилларда таниб олинади?",
+   "doc": "ocr",
+   "gold": [
+    55
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    58,
+    54,
+    55,
+    60,
+    56,
+    62,
+    61,
+    57,
+    67,
+    69
+   ],
+   "hybrid": [
+    58,
+    54,
+    55,
+    60,
+    56,
+    62,
+    61,
+    57,
+    67,
+    69
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 2500
+  },
+  {
+   "id": "q43",
+   "type": "cyrillic_uz",
+   "q": "Захира нусхадан маълумотлар базасини қандай тиклаш мумкин?",
+   "doc": "backup",
+   "gold": [
+    66
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    66,
+    64,
+    68,
+    71,
+    65,
+    63,
+    74,
+    78,
+    39,
+    69
+   ],
+   "hybrid": [
+    66,
+    64,
+    68,
+    71,
+    65,
+    63,
+    74,
+    78,
+    39,
+    69
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3399
+  },
+  {
+   "id": "q44",
+   "type": "cyrillic_uz",
+   "q": "Стандарт хатоларни нима учун кластерлаш керак?",
+   "doc": "panel",
+   "gold": [
+    42
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    42,
+    50,
+    51,
+    44,
+    49,
+    34,
+    75,
+    39,
+    40,
+    41
+   ],
+   "hybrid": [
+    42,
+    50,
+    51,
+    44,
+    49,
+    34,
+    75,
+    39,
+    40,
+    41
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 1887
+  },
+  {
+   "id": "q45",
+   "type": "russian",
+   "q": "Как выбрать между моделями с фиксированными и случайными эффектами?",
+   "doc": "panel",
+   "gold": [
+    41
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    40,
+    49,
+    41,
+    50,
+    42,
+    48,
+    34,
+    51,
+    47,
+    57
+   ],
+   "hybrid": [
+    40,
+    49,
+    41,
+    50,
+    42,
+    48,
+    34,
+    51,
+    47,
+    57
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 965
+  },
+  {
+   "id": "q46",
+   "type": "russian",
+   "q": "Что такое уравнение обмена в количественной теории денег?",
+   "doc": "pul",
+   "gold": [
+    31
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    31,
+    34,
+    32,
+    35,
+    36,
+    75,
+    41,
+    73,
+    33,
+    40
+   ],
+   "hybrid": [
+    31,
+    34,
+    32,
+    35,
+    36,
+    75,
+    41,
+    73,
+    33,
+    40
+   ],
+   "ms_fulltext": 0,
+   "ms_hybrid": 3248
+  },
+  {
+   "id": "q47",
+   "type": "russian",
+   "q": "Какие существуют каналы трансмиссии денежно-кредитной политики?",
+   "doc": "pul",
+   "gold": [
+    33
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    33,
+    31,
+    73,
+    34,
+    36,
+    32,
+    35,
+    72,
+    77,
+    74
+   ],
+   "hybrid": [
+    33,
+    31,
+    73,
+    34,
+    36,
+    32,
+    35,
+    72,
+    77,
+    74
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 3578
+  },
+  {
+   "id": "q48",
+   "type": "russian",
+   "q": "Можно ли распознать рукописный текст?",
+   "doc": "ocr",
+   "gold": [
+    57
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    60,
+    55,
+    58,
+    54,
+    56,
+    57,
+    62,
+    61,
+    63,
+    70
+   ],
+   "hybrid": [
+    60,
+    55,
+    58,
+    54,
+    56,
+    57,
+    62,
+    61,
+    63,
+    70
+   ],
+   "ms_fulltext": 3,
+   "ms_hybrid": 1544
+  },
+  {
+   "id": "q49",
+   "type": "russian",
+   "q": "Как прогнозы МВФ отделяются от фактических данных?",
+   "doc": "imf",
+   "gold": [
+    76
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    76,
+    80,
+    75,
+    72,
+    79,
+    73,
+    78,
+    32,
+    77,
+    74
+   ],
+   "hybrid": [
+    76,
+    80,
+    75,
+    72,
+    79,
+    73,
+    78,
+    32,
+    77,
+    74
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 1155
+  },
+  {
+   "id": "q50",
+   "type": "russian",
+   "q": "Сколько наблюдений нужно для теста Йохансена на коинтеграцию?",
+   "doc": "var",
+   "gold": [
+    51
+   ],
+   "overlap": 0.0,
+   "fulltext": [],
+   "vector": [
+    51,
+    47,
+    46,
+    34,
+    48,
+    52,
+    49,
+    50,
+    39,
+    41
+   ],
+   "hybrid": [
+    51,
+    47,
+    46,
+    34,
+    48,
+    52,
+    49,
+    50,
+    39,
+    41
+   ],
+   "ms_fulltext": 1,
+   "ms_hybrid": 2434
+  }
+ ]
+}

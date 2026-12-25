@@ -236,8 +236,11 @@ def correlation_chart(r: AnalysisResult) -> Figure:
 IRF_MAX_PANELS = 12
 
 
-def irf_chart(r: AnalysisResult) -> Figure:
-    """One small panel per impulse → response pair: response line, asymptotic band, zero line."""
+def irf_chart(r: AnalysisResult, fevd: bool = False) -> Figure:
+    """One small panel per impulse → response pair: response line, asymptotic band, zero line.
+
+    FEVD (`fevd=True`) uses the same panels: the variance share of the response due to the shock (0–1, no
+    band), by forecast horizon."""
     pairs = [s for s in r.series if " → " in s.name]
     if not pairs:
         raise NoChart
@@ -256,26 +259,77 @@ def irf_chart(r: AnalysisResult) -> Figure:
         ax.set_facecolor(SURFACE)
         ax.grid(True, axis="y", color=GRID, linewidth=0.8)
         ax.set_axisbelow(True)
-        ax.fill_between(
-            x,
-            [_num(v) for v in s.lower or []],
-            [_num(v) for v in s.upper or []],
-            color=SERIES[0],
-            alpha=0.18,
-            linewidth=0,
-            label=f"{round(conf * 100)}% ishonch oralig‘i",
-        )
-        ax.plot(x, [_num(v) for v in s.y], color=SERIES[0], linewidth=2, label="Javob")
+        if s.lower and s.upper:
+            ax.fill_between(
+                x,
+                [_num(v) for v in s.lower],
+                [_num(v) for v in s.upper],
+                color=SERIES[0],
+                alpha=0.18,
+                linewidth=0,
+                label=f"{round(conf * 100)}% ishonch oralig‘i",
+            )
+        ax.plot(x, [_num(v) for v in s.y], color=SERIES[0], linewidth=2, label="Ulush" if fevd else "Javob")
         ax.axhline(0, color=TEXT_2, linewidth=0.8)
+        if fevd:
+            ax.set_ylim(0, 1.05)
         ax.set_title(s.name, loc="left", fontsize=9, color=TEXT)
         ax.tick_params(labelsize=8)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    axes.flat[0].legend(frameon=False, fontsize=8, loc="best")
-    title = "Impuls javoblari (ortogonallashtirilgan)"
+    if not fevd:
+        axes.flat[0].legend(frameon=False, fontsize=8, loc="best")
+    title = (
+        "Prognoz xatosi dispersiyasi ulushlari (zarba → qator)"
+        if fevd
+        else "Impuls javoblari (ortogonallashtirilgan)"
+    )
     if len(pairs) > len(shown):
         title += f" — dastlabki {len(shown)} juftlik"
     fig.suptitle(title, x=0.01, ha="left", fontsize=11, color=TEXT)
-    fig.supxlabel("Zarbadan keyingi davr", fontsize=9, color=TEXT_2)
+    fig.supxlabel("Prognoz gorizonti (davr)" if fevd else "Zarbadan keyingi davr", fontsize=9, color=TEXT_2)
+    return fig
+
+
+def did_chart(r: AnalysisResult) -> Figure:
+    """Difference-in-differences: mean outcome of the treated and control groups by period, with a line at
+    the first post-policy period (parallel trends are judged on the periods before it)."""
+    groups = [s for s in r.series if s.name in ("Tajriba guruhi", "Nazorat guruhi")]
+    if len(groups) != 2:
+        raise NoChart
+    fig, ax = _figure()
+    for s, color in zip(groups, SERIES, strict=False):
+        x = np.asarray(s.x, dtype=float)
+        y = [_num(v) for v in s.y]
+        ax.plot(x, y, color=color, linewidth=2, marker="o", markersize=3.5, label=s.name)
+        last = next((i for i in range(len(y) - 1, -1, -1) if not math.isnan(y[i])), None)
+        if last is not None:
+            ax.annotate(
+                s.name,
+                (x[last], y[last]),
+                xytext=(6, 0),
+                textcoords="offset points",
+                fontsize=8,
+                color=color,
+                va="center",
+            )
+    means = _table(r, "group_means")
+    if means is not None:
+        post = [row[0] for row in means.rows if row[1] == "keyin"]
+        if post:
+            ax.axvline(float(post[0]), color=TEXT_2, linewidth=0.9, linestyle="--")
+            ax.annotate(
+                "siyosat boshlanishi",
+                (float(post[0]), 1),
+                xycoords=("data", "axes fraction"),
+                xytext=(4, -10),
+                textcoords="offset points",
+                fontsize=8,
+                color=TEXT_2,
+            )
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.legend(frameon=False, fontsize=8, loc="best")
+    ax.set_title("Guruhlar o‘rtachasi davrlar bo‘yicha (farqlar farqi)", loc="left", fontsize=11, color=TEXT)
+    ax.set_xlabel("Davr")
     return fig
 
 
@@ -295,6 +349,10 @@ def build_figure(
         return coefficient_chart(r)
     if tool == "irf":
         return irf_chart(r)
+    if tool == "fevd":
+        return irf_chart(r, fevd=True)
+    if tool == "did":
+        return did_chart(r)
     raise NoChart
 
 
@@ -310,4 +368,4 @@ def render_chart(
 
 
 def has_chart(tool: str) -> bool:
-    return tool in {"forecast", "correlation", "ols", "panel", "irf"}
+    return tool in {"forecast", "correlation", "ols", "panel", "irf", "fevd", "did"}

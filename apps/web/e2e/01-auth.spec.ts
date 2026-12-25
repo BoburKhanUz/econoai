@@ -38,7 +38,7 @@ test("himoyalangan sahifa: kirmagan foydalanuvchi /login?next= ga, kirgach o‘s
   const { email, password } = credentials();
 
   // Every protected page keeps its own path as `next` (no "session expired" note: there was no session).
-  for (const path of ["/chat", "/search", "/documents", "/reports", "/analysis", "/admin"]) {
+  for (const path of ["/chat", "/search", "/documents", "/reports", "/analysis", "/admin", "/account"]) {
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
     await expect(page.getByTestId("login-required")).toHaveText(uz.auth.loginRequired);

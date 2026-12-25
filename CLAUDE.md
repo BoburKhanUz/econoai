@@ -68,6 +68,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - `docker compose up -d --build --wait` — ishga tushirish (worker image ~4.8 GB: Docling, uning modellari va Tesseract OCR tillari image ichida); `python3 scripts/smoke_test.py [--expect-llm]` — e2e tekshiruv
 - `docker compose exec api python -m app.cli create-user --email ...` — foydalanuvchi yaratish (`--admin`);
   `set-role --email ... --role admin|user`; admin sahifasi `/admin`, API `/api/admin/users` (`AdminUser` dependency)
+  — web orqali ham: `POST /api/admin/users`, `POST /api/admin/users/{id}/password` (vaqtinchalik parol javobda bir marta);
+  o‘z parolini o‘zgartirish `POST /api/auth/password`, sahifa `/account`
 - `docker compose exec api python -m app.cli rescan-confidential [--apply]` — detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (ADR-018)
 - LLM: model nomi faqat `.env` da (`LLM_OLLAMA_MODEL`, ...); bulut default o‘chiq (`LLM_CLOUD_ENABLED`); ADR-009
 - `docker compose down` — to‘xtatish (`-v` — ma’lumotlar bilan birga)
@@ -77,11 +79,15 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
   sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
   Vaqt qatorlari (P1): `unit_root` (ADF) va `granger` — `app/analysis/timeseries.py`; `var`, `irf`, `cointegration`
-  (Johansen) — `app/analysis/vector_ar.py` (`docs/user-guide/var-irf-kointegratsiya.md`); VECM/SVAR/FEVD yo‘q
+  (Johansen) — `app/analysis/vector_ar.py` (`docs/user-guide/var-irf-kointegratsiya.md`); VECM/SVAR yo‘q;
+  `fevd` (Cholesky, IRF tartibi) va `engle_granger` (2 qator, ikkala yo‘nalish) — o‘sha `vector_ar.py` da
+  Farqlar farqi: `did` — `app/analysis/did.py` (2×2 yoki TWFE, obyekt bo‘yicha CR1 klaster, parallel trendlar;
+  Callaway–Sant’Anna yo‘q; ADR-023, `docs/user-guide/farqlar-farqi.md`)
 - Zaxira (P1): `python3 scripts/backup.py create|verify|restore --yes|drill --yes` (`docs/user-guide/backup.md`);
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
 - Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da;
   skanerlangan PDF — Tesseract OCR (`uzb+uzb_cyrl+rus+eng`, faqat matni yo‘q sahifada; `DOCS_OCR_*`, ADR-020, `docs/user-guide/ocr.md`)
+- Hujjat embedding (ADR-022): `.env.example` da `EMBEDDING_MODEL=bge-m3` (`ollama pull bge-m3`), `EMBEDDING_NUM_GPU=0`; uzilishda FTS; eski hujjatlar — `python -m app.cli reembed-documents`; baho `scripts/eval_rag.py`, real model testlari `uv run pytest -q -m ollama`
 - SIAT (stat.uz, ADR-019): `app/datasources/siat.py` + `siat_service.py` (katalog, import, kesh + stale-if-error),
   `/api/datasets/siat*`; web — `DataSources.tsx` SIAT bloki. Faqat portalning JSON API si (HTML scraping yo‘q),
   CC BY 4.0 provenance; `siat_<id>` ma’nosi promptlarga `app/datasets/column_labels.py` orqali (web: `lib/columnLabels.ts`)

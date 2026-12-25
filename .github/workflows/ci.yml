@@ -128,7 +128,8 @@ jobs:
       - run: pip install -r spikes/requirements.txt
       - run: pytest -q spikes/03_econometrics/test_golden.py
       # Production engine (app/analysis) against NIST Longley, Grunfeld (Baltagi), R `vars` (VAR, IRF), JMulTi
-      # (VAR levels, lag search); Johansen against an independent numpy reduced-rank regression and χ²(1) quantiles.
+      # (VAR levels, lag search); Johansen against an independent numpy reduced-rank regression and χ²(1) quantiles;
+      # FEVD against R `vars` orthogonal IRFs, Engle–Granger against Stata `egranger`, DiD against numpy OLS + CR1.
       - run: pip install "uv>=0.9,<1"
       - working-directory: services/api
         run: uv sync --frozen && uv run pytest -q -p no:cacheprovider tests/unit/test_analysis_golden.py
@@ -141,6 +142,8 @@ jobs:
       # Tiny model, only to prove the plumbing end to end (local model -> SSE -> proxy -> history).
       # It says nothing about answer quality: model choice waits for Spike 5.
       CI_OLLAMA_MODEL: qwen2.5:0.5b
+      # Document embeddings (ADR-022): .env.example enables bge-m3; pulled below so the vector path runs too.
+      CI_EMBEDDING_MODEL: bge-m3
     steps:
       - uses: actions/checkout@v5
       - name: Create .env (random password, containerised Ollama with the CI model)
@@ -149,6 +152,7 @@ jobs:
               -e "s|^LLM_OLLAMA_BASE_URL=.*|LLM_OLLAMA_BASE_URL=http://ollama:11434|" \
               -e "s/^LLM_OLLAMA_MODEL=$/LLM_OLLAMA_MODEL=$CI_OLLAMA_MODEL/" \
               -e "s/^LLM_MAX_OUTPUT_TOKENS=.*/LLM_MAX_OUTPUT_TOKENS=64/" \
+              -e "s/^EMBEDDING_MODEL=.*/EMBEDDING_MODEL=$CI_EMBEDDING_MODEL/" \
               .env.example > .env
       - name: Pull registry images (retried; Docker Hub sometimes answers 502). api/web/worker are built.
         run: |
@@ -160,10 +164,11 @@ jobs:
       - run: docker compose --profile ollama up -d --build --wait --wait-timeout 300
       # Retried: a download cut short fails with "digest mismatch, file must be downloaded again"
       # (seen on 2026-12-22 at 391/397 MB); as the message says, the next attempt downloads it again.
-      - name: Pull the CI model into the Ollama container (retried)
+      - name: Pull the CI chat and embedding models into the Ollama container (retried)
         run: |
           for i in 1 2 3; do
-            docker compose exec -T ollama ollama pull "$CI_OLLAMA_MODEL" && exit 0
+            docker compose exec -T ollama ollama pull "$CI_OLLAMA_MODEL" \
+              && docker compose exec -T ollama ollama pull "$CI_EMBEDDING_MODEL" && exit 0
             echo "model pull failed (attempt $i), retrying in $((i * 15))s"; sleep $((i * 15))
           done
           exit 1

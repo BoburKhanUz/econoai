@@ -7,6 +7,7 @@ import pandas as pd
 from pydantic import BaseModel
 
 from app.analysis.descriptive import CorrelationParams, DescribeParams, correlation, describe
+from app.analysis.did import DidParams, did
 from app.analysis.forecast import ForecastParams, forecast
 from app.analysis.panel import PanelParams, panel
 from app.analysis.regression import OLSParams, ols
@@ -14,9 +15,13 @@ from app.analysis.timeseries import GrangerParams, UnitRootParams, granger, unit
 from app.analysis.types import AnalysisResult
 from app.analysis.vector_ar import (
     CointegrationParams,
+    EngleGrangerParams,
+    FevdParams,
     IrfParams,
     VarParams,
     cointegration,
+    engle_granger,
+    fevd,
     irf,
     var,
 )
@@ -27,7 +32,7 @@ class Tool:
     name: str
     params: type[BaseModel]
     run: Callable[[pd.DataFrame, BaseModel], AnalysisResult]
-    description: str  # for the LLM planner (English is fine; never shown as a result)
+    description: str  # for the LLM planner (English or Uzbek; never shown as a result)
 
 
 TOOLS: dict[str, Tool] = {
@@ -74,6 +79,28 @@ TOOLS: dict[str, Tool] = {
             CointegrationParams,
             cointegration,
             "Johansen cointegration test (trace, max-eigenvalue): long-run relation of non-stationary series",
+        ),
+        Tool(
+            "fevd",
+            FevdParams,
+            fevd,
+            "VAR prognoz xatosi dispersiyasining dekompozitsiyasi (FEVD): har bir qator o‘zgarishining "
+            "necha foizi qaysi qator zarbasi bilan tushuntiriladi, davrlar bo‘yicha",
+        ),
+        Tool(
+            "engle_granger",
+            EngleGrangerParams,
+            engle_granger,
+            "Engle–Granger ikki bosqichli kointegratsiya testi: aynan 2 ta nostatsionar qator orasida uzoq "
+            "muddatli munosabat bormi (y = a + b·x qoldiqlariga ADF)",
+        ),
+        Tool(
+            "did",
+            DidParams,
+            did,
+            "farqlar farqi (difference-in-differences): siyosat yoki islohot ta’sirini baholash — tajriba va "
+            "nazorat guruhini siyosatdan oldin va keyin solishtirish (treated = guruh belgisi 0/1, post = "
+            "keyingi davr belgisi 0/1 yoki treatment_start = boshlanish yili)",
         ),
     ]
 }

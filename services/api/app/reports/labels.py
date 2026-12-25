@@ -12,6 +12,10 @@ TOOLS = {
     "var": "VAR modeli",
     "irf": "Impuls javob funksiyalari (IRF)",
     "cointegration": "Johansen kointegratsiya testi",
+    # FEVD / Engle–Granger / farqlar farqi
+    "fevd": "Prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)",
+    "engle_granger": "Engle–Granger kointegratsiya testi",
+    "did": "Farqlar farqi (difference-in-differences)",
 }
 
 TABLES = {
@@ -43,6 +47,14 @@ TABLES = {
     "johansen_trace": "Johansen testi: trace",
     "johansen_maxeig": "Johansen testi: maksimal xos qiymat",
     "cointegrating_vectors": "Kointegratsiya vektorlari (normallashtirilgan)",
+    # FEVD / Engle–Granger / farqlar farqi
+    "fevd_summary": "Dispersiya dekompozitsiyasi: birinchi va oxirgi davr ulushlari",
+    "fevd": "Prognoz xatosi dispersiyasi ulushlari (davrlar bo‘yicha)",
+    "engle_granger": "Engle–Granger testi (ikkala yo‘nalishda)",
+    "cointegrating_regression": "Kointegratsiya regressiyasi (1-bosqich)",
+    "did_means": "Guruhlar o‘rtachasi: siyosatdan oldin va keyin (2×2)",
+    "group_means": "Guruhlar o‘rtachasi davrlar bo‘yicha (parallel trendlar)",
+    "pre_trend": "Parallel trendlar tekshiruvi (siyosatdan oldingi davrlar)",
 }
 
 COLUMNS = {
@@ -114,6 +126,21 @@ COLUMNS = {
     "eigenvalue": "Xos qiymat",
     "vector": "Vektor",
     "coefficient": "Koeffitsient",
+    # FEVD / Engle–Granger / farqlar farqi
+    "share_first": "Ulush: 1-davr",
+    "share_last": "Ulush: oxirgi davr",
+    "horizon": "Gorizont",
+    "share": "Ulush (0–1)",
+    "direction": "Yo‘nalish (bog‘liq ~ mustaqil)",
+    "group": "Guruh",
+    "pre_mean": "Oldin (o‘rtacha)",
+    "post_mean": "Keyin (o‘rtacha)",
+    "change": "O‘zgarish",
+    "phase": "Bosqich",
+    "treated_mean": "Tajriba guruhi",
+    "control_mean": "Nazorat guruhi",
+    "difference": "Farq",
+    "periods": "Davrlar soni",
 }
 
 SUMMARY = {
@@ -175,6 +202,23 @@ SUMMARY = {
     "rank_maxeig": "Kointegratsiya rangi (max-eigenvalue)",
     "deterministic": "Deterministik qism",
     "lag_diff": "VECM farq laglari",
+    # FEVD / Engle–Granger / farqlar farqi
+    "statistic": "Statistika",
+    "p_value": "p-qiymat",
+    "crit_5": "Kritik qiymat (5%)",
+    "cointegration": "Kointegratsiya",
+    "did_term": "Farqlar farqi o‘zgaruvchisi",
+    "did_coef": "Farqlar farqi bahosi (δ)",
+    "did_std_err": "δ standart xatosi",
+    "did_p_value": "δ p-qiymati",
+    "did_ci_low": "δ 95% quyi",
+    "did_ci_high": "δ 95% yuqori",
+    "fixed_effects": "Fixed effects",
+    "clusters": "Klasterlar soni",
+    "treated_entities": "Tajriba guruhidagi obyektlar",
+    "control_entities": "Nazorat guruhidagi obyektlar",
+    "pre_periods": "Siyosatdan oldingi davrlar",
+    "pre_trend_p_value": "Parallel trendlar tekshiruvi p-qiymati",
 }
 
 PARAMS = {
@@ -202,6 +246,12 @@ PARAMS = {
     "impulse": "zarba qatori",
     "response": "javob qatori",
     "det_order": "deterministik qism",
+    # FEVD / Engle–Granger / farqlar farqi
+    "treated": "tajriba guruhi belgisi",
+    "post": "keyingi davr belgisi",
+    "treatment_start": "siyosat boshlangan davr",
+    "controls": "nazorat o‘zgaruvchilari",
+    "fixed_effects": "fixed effects",
 }
 
 MONTHS = [
@@ -283,6 +333,8 @@ CHART_NAMES = {
     "ols_scatter": "Kuzatuvlar va OLS chizig‘i",
     "coefficients": "Koeffitsientlar va 95% ishonch oralig‘i",
     "irf": "Impuls javoblari va 95% ishonch oralig‘i",
+    "fevd": "Prognoz xatosi dispersiyasi ulushlari",
+    "did": "Guruhlar o‘rtachasi davrlar bo‘yicha",
 }
 PAGE = "Sahifa"
 REVIEW_LABEL = "AI yaratgan adabiyotlar sharhi (tanlangan manbalar sarlavha va annotatsiyalari asosida)"

@@ -1,0 +1,25 @@
+# python3 scripts/warm_cache.py --compose-dir <stack>   (normal network again)
+OK    search 'money supply inflation': 28 works (openalex=ok, crossref=ok, semantic_scholar=not_configured, arxiv=ok, scopus=not_configured)
+OK    crossref: 10/10 DOI cached
+OK    search 'regional investment economic growth Uzbekistan': 20 works (openalex=ok, crossref=ok, semantic_scholar=not_configured, arxiv=ok, scopus=not_configured)
+        10.5281/zenodo.6772169: crossref: bad_request
+        10.5281/zenodo.23097232: crossref: bad_request
+        10.5281/zenodo.23339263: crossref: bad_request
+        10.5281/zenodo.25591341: crossref: bad_request
+        10.5281/zenodo.24826924: crossref: bad_request
+OK    crossref: 5/10 DOI cached, 5 not registered at Crossref (search metadata is used)
+OK    topics 'regional investment economic growth Uzbekistan': stages ['trend', 'works', 'write']
+OK    siat catalogue: 3277 indicators, retrieved 2026-12-25T16:26:58.116926+00:00
+OK    siat 1299 'Yalpi ichki (hududiy) mahsulot hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-25T16:26:59.648941+00:00
+OK    siat 1326 'Asosiy kapitalga investitsiyalar hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-25T16:27:01.155168+00:00
+OK    imf catalogue: 145 indicators, 265 countries, retrieved 2026-12-25T16:27:01.829653+00:00; availability UZB: 38 indicators, retrieved 2026-12-25T16:27:02.110171+00:00
+OK    imf NGDP_RPCH 'Gross domestic product (GDP), Constant prices, Percent change': UZB 1992–2031 (actual to 2025), retrieved 2026-12-25T16:27:02.690790+00:00
+OK    imf PCPIPCH 'All Items, Consumer price index (CPI), Period average, percent change': UZB 1992–2031 (actual to 2025), retrieved 2026-12-25T16:27:03.205048+00:00
+OK    worldbank FP.CPI.TOTL.ZG (UZB, 2000–2024): 14 rows, API v2, retrieved 2026-12-25T16:27:03.366818+00:00
+OK    temporary user and its library removed (cache kept)
+RESULT: cache warmed
+
+real	0m38.274s
+user	0m0.292s
+sys	0m0.082s
+exit 0

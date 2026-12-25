@@ -19,9 +19,10 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 ## 1. Kirish
 
 1. Brauzerda platforma manzilini oching. Lokal o‘rnatishda bu <http://localhost:3000>.
-2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi:
-   `docker compose exec api python -m app.cli create-user --email ...`
+2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi — **Boshqaruv → Foydalanuvchilar** sahifasida
+   yoki terminaldan (`docker compose exec api python -m app.cli create-user --email ...`).
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
+   Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
 3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi va worker holatini ko‘rsatadi. Til modellari holati
    va **worker tekshiruvi** tugmasi faqat tizimga kirgandan keyin ko‘rinadi. Sozlanmagan yoki o‘chirilgan
    model uchun qaysi `.env` o‘zgaruvchisi kerakligi faqat administratorga ko‘rsatiladi; oddiy foydalanuvchi
@@ -38,13 +39,38 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
 - **Faolsizlantirish** — foydalanuvchi tizimdan darhol chiqariladi va qayta kira olmaydi; ma’lumotlari
   (suhbatlar, hujjatlar, tahlillar) o‘chirilmaydi. **Faollashtirish** kirishni qaytaradi;
-- **Administrator qilish / Oddiy foydalanuvchi qilish** — rolni almashtiradi.
+- **Administrator qilish / Oddiy foydalanuvchi qilish** — rolni almashtiradi;
+- **Parolni tiklash** — tasdiqlagandan so‘ng dastur yangi kuchli vaqtinchalik parol yaratadi. Eski parol
+  ishlamay qoladi, foydalanuvchining barcha seanslari darhol tugaydi va bloklash (ko‘p noto‘g‘ri urinishdan
+  keyingi 15 daqiqa) olib tashlanadi.
+
+**Foydalanuvchi qo‘shish** (jadval ustidagi forma): email, ism-familiya va rol (Foydalanuvchi yoki
+Administrator). Parol maydoni ixtiyoriy: bo‘sh qoldirilsa, dastur vaqtinchalik parol yaratadi (masalan
+`Ab3d-Ef4g-Hj5k-Mn6p` ko‘rinishida; o‘xshash belgilar — 0/O, 1/l/I — ishlatilmaydi). Bir xil email bilan
+ikkinchi foydalanuvchi yaratilmaydi («allaqachon mavjud» xabari).
+
+**Vaqtinchalik parol faqat bir marta ko‘rsatiladi.** U «Vaqtinchalik parol» blokida chiqadi, **Nusxalash**
+tugmasi uni buferga ko‘chiradi. Sahifa yangilansa yoki blok yopilsa, parolni qayta ko‘rib bo‘lmaydi: server
+uni ochiq holda saqlamaydi va jurnalga yozmaydi (faqat argon2id xeshi saqlanadi). Kerak bo‘lsa, parolni qayta
+tiklang. Parolni foydalanuvchiga xavfsiz yo‘l bilan bering va birinchi kirishdan so‘ng uni o‘zgartirishni
+so‘rang. O‘z qatoringizda tiklash tugmasi yo‘q — o‘z parolingizni «Parolni o‘zgartirish» sahifasida
+o‘zgartirasiz (API orqali o‘z parolini tiklagan administratorning faqat joriy seansi ochiq qoladi).
 
 Administrator o‘zini faolsizlantira yoki oddiy foydalanuvchiga aylantira olmaydi (oxirgi administrator
 yo‘qolib qolmasligi uchun). Oddiy foydalanuvchi bu sahifani ochsa, «faqat administrator uchun» xabari
-chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan:
+chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan (avvalgidek ishlaydi):
 - `docker compose exec api python -m app.cli create-user --email ... --admin` — administrator yaratish;
-- `docker compose exec api python -m app.cli set-role --email ... --role admin|user` — rolni o‘zgartirish.
+- `docker compose exec api python -m app.cli set-role --email ... --role admin|user` — rolni o‘zgartirish;
+- `docker compose exec api python -m app.cli set-password --email ...` — yangi parol (bloklash olib
+  tashlanadi, barcha seanslar tugaydi).
+
+**Parolni o‘zgartirish (har bir foydalanuvchi).** Chap menyuning pastidagi ismingiz ostida
+**Parolni o‘zgartirish** havolasi bor (`/account`). Joriy parolni va yangi parolni (kamida 8 belgi, ikki
+marta) kiriting. Yangi parol joriysidan farq qilishi kerak. O‘zgartirilgach, shu brauzerdagi seans ochiq
+qoladi, boshqa qurilmalardagi seanslaringiz tugaydi. Joriy parol noto‘g‘ri kiritilsa, «Joriy parol
+noto‘g‘ri» xabari chiqadi; bunday urinishlar kirish formasidagi noto‘g‘ri urinishlar bilan birga sanaladi —
+5 tadan keyin (sukut bo‘yicha) hisob 15 daqiqaga bloklanadi (ochiq seans yopilmaydi; administrator «Parolni tiklash» bilan
+bloklashni olib tashlashi mumkin).
 - `docker compose exec api python -m app.cli rescan-confidential` — dastur avtomatik «maxfiy» deb belgilagan
   ma’lumotlar to‘plamlarini tuzatilgan detektor bilan qayta tekshiradi va ro‘yxatini chiqaradi (hech narsa
   o‘zgarmaydi). Ro‘yxatni ko‘rib, zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
@@ -89,6 +115,29 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
 5. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
    ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N bet OCR» belgisi chiqadi.
    Batafsil: [ocr.md](ocr.md).
+6. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
+   va ma’no bo‘yicha (embedding, lokal `bge-m3` modeli). Ma’no bo‘yicha qidiruv savol boshqa so‘zlar bilan
+   yozilganda ham, kirill yozuvida yoki ruscha bo‘lsa ham lotin yozuvli hujjatdan mos parchani topadi.
+   50 savolli sinovda kerakli parcha javobga beriladigan 6 ta parcha ichida 50 tadan 47 savolda bor edi, faqat
+   matnli qidiruvda 30 tasida; kirill va ruscha savollarda matnli qidiruv hech narsa topmadi
+   ([ADR-022](../decisions/ADR-022-document-embeddings-default.md)).
+   - Hujjat qatorida **«faqat matnli qidiruv»** yozuvi bo‘lsa, bu hujjat uchun embedding hisoblanmagan
+     (embedding yoqilishidan oldin yuklangan yoki yuklash paytida model javob bermagan). Hujjat ishlayveradi,
+     faqat so‘z bo‘yicha qidiriladi. Administrator embeddinglarni qo‘shishi mumkin (pastga qarang).
+   - Javob ostidagi **«Faqat matnli qidiruv ishlatildi»** — embedding modeli shu savolda javob bermagan
+     (yoki tanlangan hujjatlarda embedding yo‘q). Javob baribir beriladi.
+
+**Administrator uchun (embedding).** `.env` da `EMBEDDING_MODEL=bge-m3` (yangi `.env.example` da bor) va model
+Ollama da bo‘lishi kerak: hostda `ollama pull bge-m3` (1.2 GB; compose modellarni o‘zi yuklamaydi).
+`EMBEDDING_NUM_GPU=0` — model faqat CPU da ishlaydi va 6 GB GPU chat modeliga qoladi (GPU da hali
+o‘lchanmagan; tekshirish: savol bergandan keyin `ollama ps` — `bge-m3` `100% CPU`). O‘zgartirgandan keyin
+`docker compose up -d api worker`, so‘ng oldin yuklangan hujjatlar uchun:
+- `docker compose exec api python -m app.cli reembed-documents --dry-run` — qaysi hujjatlar embeddingsiz
+  (hech narsa o‘zgarmaydi);
+- `docker compose exec api python -m app.cli reembed-documents` — ularning bo‘laklariga embedding qo‘shadi
+  (fayl qayta o‘qilmaydi, har hujjat uchun jarayon ko‘rsatiladi). Qayta ishga tushirish xavfsiz: tayyorlari
+  o‘tkazib yuboriladi. Model almashtirilsa, hujjatlar yangi model bilan qayta hisoblanadi; `--force` — hammasini
+  qayta, `--document ID` — bitta hujjat. Ollama javob bermasa, buyruq xato bilan to‘xtaydi (kod 1).
 
 ## 4. Ma’lumot tahlili (`Ma’lumot tahlili`)
 
@@ -141,7 +190,11 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
    - **Statsionarlik testi (ADF)**;
    - **Granger sababiyat testi**;
    - **VAR modeli**, **Impuls javob funksiyalari (IRF)**, **Johansen kointegratsiya testi** — bir nechta vaqt
-     qatorining o‘zaro dinamikasi: [var-irf-kointegratsiya.md](var-irf-kointegratsiya.md).
+     qatorining o‘zaro dinamikasi: [var-irf-kointegratsiya.md](var-irf-kointegratsiya.md);
+   - **Prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)** va **Engle–Granger kointegratsiya testi** (2 ta
+     qator) — o‘sha qo‘llanmada;
+   - **Farqlar farqi (difference-in-differences)** — siyosat yoki islohot ta’sirini tajriba va nazorat guruhini
+     oldin/keyin solishtirib baholash: [farqlar-farqi.md](farqlar-farqi.md).
 
    So‘ng **Hisoblash** tugmasini bosing.
    - *Panel:* «Obyekt» — hudud ustuni, «Vaqt» — yil ustuni, model — «Taqqoslash». Bu pooled, FE, RE va
@@ -166,8 +219,8 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
      statsionarligini ADF bilan tekshiradi. Qatorlar statsionar bo‘lmasa, **Birinchi farqlar bilan
      hisoblash** ni belgilang. Granger natijasi bashorat ma’nosidagi bog‘liqlik: u haqiqiy sabab-oqibatni
      isbotlamaydi. To‘liq VAR modeli, impuls javoblari (IRF) va Johansen kointegratsiya testi — alohida
-     vositalar ([var-irf-kointegratsiya.md](var-irf-kointegratsiya.md)). VECM, strukturaviy VAR (SVAR) va
-     dispersiya dekompozitsiyasi (FEVD) hisoblanmaydi.
+     vositalar ([var-irf-kointegratsiya.md](var-irf-kointegratsiya.md)), dispersiya dekompozitsiyasi (FEVD) va
+     Engle–Granger testi ham. VECM va strukturaviy VAR (SVAR) hisoblanmaydi.
 3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
@@ -185,6 +238,8 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
      - logarifm ustunidan (`ln_`, `log_`) yana logarifm olinmaydi;
      - prognozda vaqt ustuni bo‘sh bo‘lsa, yil ustuni qo‘yiladi;
      - panel ma’lumotida (obyekt × yil) OLS o‘rniga panel regressiya hisoblanadi.
+     - farqlar farqi (DiD) panel ma’lumotida obyekt yoki vaqt ustuni bo‘sh bo‘lsa, ular qo‘yiladi (standart
+       xatolar obyekt bo‘yicha klasterlanadi).
    - Real model sinovi: `docs/audit/2026-12-20-p0-ai-planning-real.md`.
    - O‘zgaruvchilar, vaqt effektlari va model turini o‘zingiz tanlashni istasangiz, vositani qo‘lda sozlang.
      So‘ng natija kartasidagi **AI sharhi** tugmasini bosing.
@@ -385,10 +440,12 @@ kerakli ma’lumot va adabiyoti (DOI havolasi bilan; DOI lar Crossref orqali tek
 usulda belgi bor:
 - **«EconoAI da hisoblanadi»** — usul platformada bor (vosita nomi yoziladi): tavsifiy statistika va korrelyatsiya,
   OLS (robust xatolar), panel FE/RE + Hausman, ARIMA/ETS prognoz, birlik ildiz testi (ADF), kointegratsiya
-  (Johansen testi; Engle–Granger usuli alohida hisoblanmaydi), VAR va Granger testi (VAR modeli va IRF — alohida
-  vositalar);
-- **«EconoAI da hozircha yo‘q»** — farqlar farqi (DiD). AI bu usulni tavsiya qilishi mumkin, lekin EconoAI uni
-  **hisoblamaydi** — uni boshqa dasturda bajarish kerak.
+  (Johansen testi — `cointegration`, ikki qator uchun Engle–Granger testi — `engle_granger`), VAR va Granger testi
+  (VAR modeli, IRF va FEVD — alohida vositalar), farqlar farqi (DiD — `did`, klassik 2×2 va ikki yo‘nalishli
+  fixed effects; [farqlar-farqi.md](farqlar-farqi.md));
+- **«EconoAI da hozircha yo‘q»** — katalogdagi barcha usullar hozir hisoblanadi; bu belgi kelajakda qo‘shiladigan,
+  lekin hali hisoblanmaydigan usullar uchun saqlanadi (AI ularni tavsiya qilishi mumkin, hisobni esa boshqa
+  dasturda bajarish kerak).
 
 AI faqat katalogdan usul tanlaydi va nega mosligini 1–2 gapda izohlaydi. Usul tavsifi va adabiyotni AI yozmaydi,
 ular katalogdan olinadi. Natijada yana 2–4 ta **tadqiqot savoli** va 2–4 ta **gipoteza** bo‘ladi. Katalogda yo‘q
@@ -483,8 +540,8 @@ yozilgandan keyin ham uzilgan bo‘lsa, oxirgi to‘liq gapgacha qisqartiriladi 
   yuborilmaydi.
 - Scopus funksiyasi API kaliti va obuna tasdiqlanmaguncha ishlamaydi.
 - **Tadqiqot yordamchisi:**
-  - Usullar katalogidagi farqlar farqi (DiD) usuli EconoAI da **hisoblanmaydi** — faqat tavsif va adabiyot
-    beriladi.
+  - Farqlar farqi (DiD) klassik 2×2 va ikki yo‘nalishli fixed effects ko‘rinishida hisoblanadi; bosqichma-bosqich
+    joriy etish uchun Callaway–Sant’Anna usuli va event-study **yo‘q** ([farqlar-farqi.md](farqlar-farqi.md)).
   - OpenAlex dagi nashrlar soni tanlangan kalit so‘zlarga bog‘liq: boshqa so‘zlar boshqa son beradi. Bu sohadagi
     barcha nashrlar soni emas, taxminiy ko‘rsatkich. Joriy yil soni to‘liq emas.
   - Mavzu takliflari faqat OpenAlex dagi eng ko‘p iqtibos olgan ishlarga tayanadi; o‘zbek tilidagi va

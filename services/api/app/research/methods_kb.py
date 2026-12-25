@@ -145,8 +145,9 @@ METHODS: dict[str, Method] = {
             "cointegration",
             "Kointegratsiya va xatoni tuzatish modeli (Engle–Granger, Johansen)",
             "Nostatsionar ko‘rsatkichlar orasida uzoq muddatli muvozanat bog‘liqligini tekshirish. EconoAI "
-            "Johansen testini (trace va max-eigenvalue, kritik qiymatlar, rang) hisoblaydi; Engle–Granger "
-            "testi va xatoni tuzatish modeli (VECM) hozircha yo‘q.",
+            "Johansen testini (trace va max-eigenvalue, kritik qiymatlar, rang; vosita cointegration) va "
+            "ikki qator uchun Engle–Granger ikki bosqichli testini (vosita engle_granger) hisoblaydi; xatoni "
+            "tuzatish modeli (ECM/VECM) hozircha yo‘q.",
             "Bir xil tartibda integrallashgan (odatda I(1)) bir nechta vaqt qatori.",
             "cointegration",
             (
@@ -167,8 +168,9 @@ METHODS: dict[str, Method] = {
             "VAR modeli va Granger sababiyat testi",
             "Bir nechta makro ko‘rsatkichning o‘zaro dinamik ta’sirini va qaysi biri boshqasini "
             "oldindan bashorat qilishini o‘rganish. EconoAI ikki qator orasidagi Granger F testini "
-            "(ikkala yo‘nalishda), 2–6 qatorli VAR modelini (lag tanlash, barqarorlik) va "
-            "ortogonallashtirilgan impuls javoblarini (IRF) hisoblaydi.",
+            "(ikkala yo‘nalishda), 2–6 qatorli VAR modelini (lag tanlash, barqarorlik), "
+            "ortogonallashtirilgan impuls javoblarini (IRF) va prognoz xatosi dispersiyasi "
+            "dekompozitsiyasini (FEVD) hisoblaydi.",
             "Statsionar (yoki farqlangan) ikki vaqt qatori, yetarlicha uzun.",
             "granger",
             (
@@ -187,10 +189,24 @@ METHODS: dict[str, Method] = {
             "difference_in_differences",
             "Farqlar farqi (difference-in-differences) — siyosat ta’sirini baholash",
             "Islohot yoki dastur ta’sirini uni qo‘llagan va qo‘llamagan guruhlarni oldin/keyin solishtirib "
-            "baholash.",
-            "Panel: guruh, vaqt va siyosat boshlangan davr belgisi.",
-            None,
+            "baholash. EconoAI klassik 2×2 va ikki yo‘nalishli fixed effects ko‘rinishini (obyekt bo‘yicha "
+            "klasterlangan standart xatolar, guruh o‘rtachalari, parallel trendlar tekshiruvi) hisoblaydi; "
+            "bosqichma-bosqich joriy etish uchun Callaway–Sant’Anna usuli hozircha yo‘q.",
+            "Panel: obyekt, vaqt, tajriba guruhi belgisi (0/1) va siyosatdan keyingi davr belgisi yoki "
+            "siyosat boshlangan yil.",
+            "did",
             (
+                MethodRef(
+                    "Bertrand, M., Duflo, E., & Mullainathan, S. (2004). How much should we trust "
+                    "differences-in-differences estimates? The Quarterly Journal of Economics, 119(1), "
+                    "249–275.",
+                    "10.1162/003355304772839588",
+                ),
+                MethodRef(
+                    "Goodman-Bacon, A. (2021). Difference-in-differences with variation in treatment timing. "
+                    "Journal of Econometrics, 225(2), 254–277.",
+                    "10.1016/j.jeconom.2021.03.014",
+                ),
                 MethodRef(
                     "Callaway, B., & Sant’Anna, P. H. C. (2021). Difference-in-differences with multiple "
                     "time periods. Journal of Econometrics, 225(2), 200–230.",

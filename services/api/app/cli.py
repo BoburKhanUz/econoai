@@ -8,6 +8,9 @@
     python -m app.cli rescan-confidential [--source worldbank] [--apply]
         (re-checks datasets the detector marked confidential; without --apply nothing is changed.
          Make a backup first: python3 scripts/backup.py create. See ADR-018.)
+    python -m app.cli reembed-documents [--document ID ...] [--force] [--dry-run]
+        (computes chunk embeddings for EMBEDDING_MODEL for parsed documents that have none or another
+         model's; idempotent, resumable; the files are not parsed again. See ADR-022.)
 
 Without --password-stdin the password is asked interactively (not echoed).
 """
@@ -44,7 +47,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     rc.add_argument("--source", help="faqat shu manba (masalan worldbank, upload)")
     rc.add_argument("--apply", action="store_true", help="o‘zgartirish (busiz faqat ro‘yxat)")
+    re_ = sub.add_parser("reembed-documents", help="hujjat bo‘laklari embeddinglarini hisoblash (ADR-022)")
+    re_.add_argument("--document", action="append", default=[], help="faqat shu hujjat (id; bir necha marta)")
+    re_.add_argument("--force", action="store_true", help="shu model bilan qilinganlarini ham qayta")
+    re_.add_argument("--dry-run", action="store_true", help="faqat ro‘yxat, hech narsa o‘zgarmaydi")
     args = parser.parse_args(argv)
+
+    if args.cmd == "reembed-documents":
+        return _reembed_documents(args.document, args.force, args.dry_run)
 
     if args.cmd == "rescan-confidential":
         return _rescan_confidential(args.source, args.apply)
@@ -161,6 +171,38 @@ def _rescan_confidential(source: str | None, apply: bool) -> int:
             "so‘ng --apply bilan qayta ishga tushiring."
         )
     return 1 if n_err else 0
+
+
+def _reembed_documents(document_ids: list[str], force: bool, dry_run: bool) -> int:
+    import uuid
+
+    from app.core.config import get_settings
+    from app.documents.reembed import reembed_documents
+    from app.documents.service import embedder_from_settings
+
+    embedder = embedder_from_settings(get_settings())
+    if embedder is None:
+        print(
+            "EMBEDDING_MODEL bo‘sh — embeddinglar o‘chirilgan. .env da EMBEDDING_MODEL=bge-m3 ni bering "
+            "(model Ollama da bo‘lishi kerak: ollama pull bge-m3), so‘ng qayta ishga tushiring.",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        ids = [uuid.UUID(x) for x in document_ids]
+    except ValueError:
+        print("Hujjat id si noto‘g‘ri (UUID kutilgan).", file=sys.stderr)
+        return 2
+    print(f"Model: {embedder.model}" + ("  [dry-run]" if dry_run else ""))
+    with get_sessionmaker()() as db:
+        report = reembed_documents(db, embedder, force=force, document_ids=ids or None, dry_run=dry_run)
+    if not dry_run:
+        print(
+            f"Jami: {report.candidates} ta hujjat; embedding qilindi: {len(report.embedded)} "
+            f"({report.chunks} bo‘lak); o‘zgargani uchun o‘tkazildi: {len(report.skipped_changed)}"
+            + ("; XATO bilan to‘xtadi" if report.error else "")
+        )
+    return 1 if report.error else 0
 
 
 if __name__ == "__main__":

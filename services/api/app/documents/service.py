@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings, get_settings
 from app.db.models import Document, DocumentChunk
 from app.documents.chunker import chunk_blocks, normalize_for_search
-from app.documents.embeddings import OllamaEmbedder, to_pgvector
+from app.documents.embeddings import EmbeddingError, OllamaEmbedder, chunk_embedding_text, to_pgvector
 from app.jobs import queue
 from app.llm.privacy import detect_sensitive
 
@@ -50,6 +50,9 @@ def embedder_from_settings(settings: Settings) -> OllamaEmbedder | None:
         settings.embedding_base_url or settings.llm_ollama_base_url,
         settings.embedding_model,
         batch_size=settings.embedding_batch_size,
+        timeout=settings.embedding_timeout_seconds,
+        query_timeout=settings.embedding_query_timeout_seconds,
+        num_gpu=int(settings.embedding_num_gpu) if settings.embedding_num_gpu else None,
     )
 
 
@@ -191,8 +194,16 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
         if embedder is None:
             embedder = embedder_from_settings(settings)
         vectors: list[list[float]] | None = None
+        embedding_error: str | None = None
         if embedder is not None:
-            vectors = embedder.embed([f"{c.heading}\n{c.content}".strip() for c in chunks])
+            try:
+                vectors = embedder.embed([chunk_embedding_text(c.heading, c.content) for c in chunks])
+            except EmbeddingError as e:
+                # The text is already parsed (Docling can take minutes): keep it searchable by full text
+                # instead of failing the document. `python -m app.cli reembed-documents` adds the vectors
+                # once the embedding model answers again (the document list shows "faqat matnli qidiruv").
+                embedding_error = str(e)[:300]
+                log.warning("documents.process: %s stored without embeddings: %s", doc.id, embedding_error)
 
         db.execute(delete(DocumentChunk).where(DocumentChunk.document_id == doc.id))
         for i, c in enumerate(chunks):
@@ -215,7 +226,7 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
                 },
             )
         doc.pages, doc.chunks, doc.ocr_pages = parsed.pages, len(chunks), ocr_pages
-        doc.embedding_model = embedder.model if embedder is not None else None
+        doc.embedding_model = embedder.model if vectors is not None else None
         doc.privacy_flags = [f.kind for f in findings]
         if findings and not doc.confidential:
             doc.confidential, doc.confidential_reason = True, "sensitive_data"
@@ -226,6 +237,7 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
             "chunks": doc.chunks,
             "ocr_pages": ocr_pages,
             "embedded": vectors is not None,
+            **({"embedding_error": embedding_error} if embedding_error else {}),
         }
     except Exception as e:
         db.rollback()
@@ -290,7 +302,7 @@ def retrieve(
             ranked[cid] = ranked.get(cid, 0.0) + 1.0 / (60 + rank)
     model_docs = [d.id for d in documents if embedder is not None and d.embedding_model == embedder.model]
     if model_docs and embedder is not None:
-        vec = to_pgvector(embedder.embed([question])[0])
+        vec = to_pgvector(embedder.embed_query(question))
         rows = db.execute(
             text(
                 "SELECT id FROM document_chunks WHERE document_id = ANY(:ids) AND embedding IS NOT NULL "

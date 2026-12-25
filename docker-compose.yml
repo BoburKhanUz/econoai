@@ -48,9 +48,14 @@ x-app-env: &app-env
   DOCS_OCR_LANGS: ${DOCS_OCR_LANGS:-uzb,uzb_cyrl,rus,eng}
   DOCS_OCR_MIN_CHARS: ${DOCS_OCR_MIN_CHARS:-20}
   DOCS_RETRIEVAL_K: ${DOCS_RETRIEVAL_K:-6}
-  # Embeddings only through the local Ollama (empty = full-text search only). Recommended: bge-m3 (ADR-010).
+  # Embeddings only through the local Ollama (empty = full-text search only). .env.example: bge-m3 (ADR-010,
+  # ADR-022). Nothing pulls models automatically: `ollama pull bge-m3` on the host (or, with `--profile ollama`,
+  # `docker compose exec ollama ollama pull bge-m3`); without the model documents stay full-text only.
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
   EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+  EMBEDDING_NUM_GPU: ${EMBEDDING_NUM_GPU:-}
+  EMBEDDING_TIMEOUT_SECONDS: ${EMBEDDING_TIMEOUT_SECONDS:-600}
+  EMBEDDING_QUERY_TIMEOUT_SECONDS: ${EMBEDDING_QUERY_TIMEOUT_SECONDS:-60}
   # Data analysis (ADR-012/013): World Bank WDI import cache in PostgreSQL (hours).
   WORLDBANK_CACHE_TTL_HOURS: ${WORLDBANK_CACHE_TTL_HOURS:-168}
 
