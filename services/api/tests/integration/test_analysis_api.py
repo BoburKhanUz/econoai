@@ -66,6 +66,9 @@ def test_tools_list_exposes_param_schemas(env):
         "var",
         "irf",
         "cointegration",
+        "fevd",
+        "engle_granger",
+        "did",
     }
     assert "max_lag" in tools["granger"]["params_schema"]["properties"]
     assert "horizon" in tools["forecast"]["params_schema"]["properties"]

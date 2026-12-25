@@ -10,6 +10,7 @@ import { guessTimeColumn, measureColumns } from "@/lib/toolDefaults";
 const t = uz.analysis;
 const f = t.fields;
 const v = uz.analysisVar;
+const mm = uz.analysisMethods;
 const TOOLS: ToolName[] = [
   "describe",
   "correlation",
@@ -21,6 +22,9 @@ const TOOLS: ToolName[] = [
   "var",
   "irf",
   "cointegration",
+  "fevd",
+  "engle_granger",
+  "did",
 ];
 const LAG_CHOICES = ["", "1", "2", "3", "4", "6", "8", "12"];
 
@@ -129,6 +133,15 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const [response, setResponse] = useState("");
   const [detOrder, setDetOrder] = useState("0");
   const [johLags, setJohLags] = useState("");
+  // Engle–Granger and difference-in-differences
+  const [egTrend, setEgTrend] = useState("c");
+  const [egLags, setEgLags] = useState("");
+  const [treated, setTreated] = useState("");
+  const [postMode, setPostMode] = useState("column");
+  const [post, setPost] = useState("");
+  const [treatmentStart, setTreatmentStart] = useState("");
+  const [controls, setControls] = useState<string[]>([]);
+  const [fixedEffects, setFixedEffects] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -155,7 +168,8 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
       case "granger":
         return { y, x: grangerX, time: time || null, max_lag: grangerLag, differences: grangerDiff };
       case "var":
-      case "irf": {
+      case "irf":
+      case "fevd": {
         const columns = varCols.filter((c) => c !== time);
         const base = {
           columns,
@@ -166,6 +180,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
           differences: varDiff,
         };
         if (tool === "var") return base;
+        if (tool === "fevd") return { ...base, horizon: irfHorizon };
         return {
           ...base,
           horizon: irfHorizon,
@@ -179,6 +194,19 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
           time: time || null,
           det_order: Number(detOrder),
           lags: johLags === "" ? null : Number(johLags),
+        };
+      case "engle_granger":
+        return { y, x: grangerX, time: time || null, trend: egTrend, lags: egLags === "" ? null : Number(egLags) };
+      case "did":
+        return {
+          y,
+          treated,
+          post: postMode === "column" ? post || null : null,
+          treatment_start: postMode === "start" && treatmentStart !== "" ? Number(treatmentStart) : null,
+          time: time || null,
+          entity: entity || null,
+          controls: controls.filter((c) => ![y, treated, post].includes(c)),
+          fixed_effects: fixedEffects,
         };
     }
   }
@@ -284,7 +312,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
           </label>
         </>
       )}
-      {(tool === "var" || tool === "irf" || tool === "cointegration") && (
+      {(tool === "var" || tool === "irf" || tool === "fevd" || tool === "cointegration") && (
         <>
           <Checks
             label={v.fields.columns}
@@ -297,7 +325,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
           <Select label={f.timeOptional} value={time} options={timeLike} labels={col} onChange={setTime} allowNone />
         </>
       )}
-      {(tool === "var" || tool === "irf") && (
+      {(tool === "var" || tool === "irf" || tool === "fevd") && (
         <>
           <Select
             label={v.fields.lags}
@@ -352,6 +380,64 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
             onChange={setResponse}
           />
           <p className="muted small">{v.fields.cholesky}</p>
+        </>
+      )}
+      {tool === "fevd" && (
+        <>
+          <label className="field">
+            {mm.fields.fevdHorizon}
+            <input type="number" min={1} max={40} value={irfHorizon} onChange={(e) => setIrfHorizon(Number(e.target.value))} />
+          </label>
+          <p className="muted small">{v.fields.cholesky}</p>
+        </>
+      )}
+      {tool === "engle_granger" && (
+        <>
+          <Select label={mm.fields.egY} value={y} options={numeric} labels={col} onChange={setY} testid="eg-y" />
+          <Select label={mm.fields.egX} value={grangerX} options={numeric.filter((c) => c !== y)} labels={col} onChange={setGrangerX} testid="eg-x" />
+          <Select label={f.timeOptional} value={time} options={timeLike} labels={col} onChange={setTime} allowNone />
+          <Select label={mm.fields.egTrend} value={egTrend} options={["c", "ct"]} labels={{ c: mm.options.egC, ct: mm.options.egCt }} onChange={setEgTrend} />
+          <Select
+            label={mm.fields.egLags}
+            value={egLags}
+            options={["", "0", "1", "2", "3", "4", "6", "8"]}
+            labels={{ "": t.options.aic }}
+            onChange={setEgLags}
+          />
+        </>
+      )}
+      {tool === "did" && (
+        <>
+          <Select label={mm.fields.didY} value={y} options={numeric} labels={col} onChange={setY} testid="did-y" />
+          <Select label={mm.fields.treated} value={treated} options={numeric.filter((c) => c !== y)} labels={col} onChange={setTreated} allowNone testid="did-treated" />
+          <Select label={f.time} value={time} options={all} labels={col} onChange={setTime} allowNone />
+          <Select
+            label={mm.fields.postMode}
+            value={postMode}
+            options={["column", "start"]}
+            labels={{ column: mm.options.postColumn, start: mm.options.postStart }}
+            onChange={setPostMode}
+          />
+          {postMode === "column" ? (
+            <Select label={mm.fields.post} value={post} options={numeric.filter((c) => c !== y && c !== treated)} labels={col} onChange={setPost} allowNone testid="did-post" />
+          ) : (
+            <label className="field">
+              {mm.fields.treatmentStart}
+              <input type="number" value={treatmentStart} onChange={(e) => setTreatmentStart(e.target.value)} data-testid="did-start" />
+            </label>
+          )}
+          <Select label={mm.fields.entityCluster} value={entity} options={all} labels={col} onChange={setEntity} allowNone />
+          <Checks
+            label={mm.fields.controls}
+            options={numeric.filter((c) => ![y, treated, post, time].includes(c))}
+            value={controls}
+            labels={col}
+            onChange={setControls}
+          />
+          <label className="check">
+            <input type="checkbox" checked={fixedEffects} onChange={(e) => setFixedEffects(e.target.checked)} />
+            {mm.fields.fixedEffects}
+          </label>
         </>
       )}
       {tool === "cointegration" && (

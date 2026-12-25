@@ -29,6 +29,8 @@ def panel() -> pd.DataFrame:
                     "x": x,
                     "z": z,
                     "y": 2 + 0.8 * x + 0.3 * z + level + rng.normal(),
+                    "tajriba": int(e < 3),
+                    "keyin": int(t >= 2015),
                 }
             )
     return pd.DataFrame(rows)
@@ -50,6 +52,20 @@ CASES = [
     ("var", {"columns": ["x", "y"], "time": "yil"}, True),
     ("irf", {"columns": ["x", "y"], "time": "yil", "horizon": 3}, True),
     ("cointegration", {"columns": ["x", "y"], "time": "yil"}, True),
+    ("fevd", {"columns": ["x", "y"], "time": "yil", "horizon": 3}, True),
+    ("engle_granger", {"y": "y", "x": "x", "time": "yil"}, True),
+    (
+        "did",
+        {
+            "y": "y",
+            "treated": "tajriba",
+            "post": "keyin",
+            "entity": "hudud",
+            "time": "yil",
+            "controls": ["z"],
+        },
+        False,
+    ),
 ]
 
 

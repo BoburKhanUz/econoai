@@ -53,8 +53,8 @@ function paramsSummary(params: Record<string, unknown>): string {
     .join(" · ");
 }
 
-/** Long step-by-step tables of the VAR tools are folded (their summary tables stay open). */
-const FOLDED_TABLES = new Set(["irf", "var_coefficients"]);
+/** Long step-by-step tables (VAR, IRF, FEVD, DiD period means) are folded (their summary tables stay open). */
+const FOLDED_TABLES = new Set(["irf", "var_coefficients", "fevd", "group_means"]);
 const FOLD_ROWS = 24;
 
 function DataTable({ table, confidence }: { table: ResultTable; confidence?: number }) {

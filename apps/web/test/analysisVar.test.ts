@@ -22,3 +22,15 @@ test("the merge never overrides an existing label", () => {
   assert.equal(uz.analysis.columnNames.lag, "Lag");
   assert.equal(uz.analysis.summaryNames.aic, "AIC");
 });
+
+test("FEVD, Engle–Granger and DiD labels join the shared maps", () => {
+  for (const tool of ["fevd", "engle_granger", "did"]) assert.ok(uz.analysis.tools[tool], tool);
+  for (const table of ["fevd_summary", "fevd", "engle_granger", "cointegrating_regression", "did_means", "group_means", "pre_trend"])
+    assert.ok(uz.analysis.tableNames[table], table);
+  for (const column of ["share", "share_first", "share_last", "horizon", "direction", "group", "pre_mean", "post_mean", "change", "phase", "treated_mean", "control_mean", "difference", "periods"])
+    assert.ok(uz.analysis.columnNames[column], column);
+  for (const key of ["did_coef", "did_std_err", "did_p_value", "did_ci_low", "did_ci_high", "cointegration", "statistic", "pre_trend_p_value"])
+    assert.ok(uz.analysis.summaryNames[key], key);
+  // existing labels are kept (the shared `analysis` map wins)
+  assert.equal(uz.analysis.columnNames.statistic, "Statistika");
+});

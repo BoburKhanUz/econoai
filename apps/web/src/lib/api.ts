@@ -331,7 +331,10 @@ export type ToolName =
   | "granger"
   | "var"
   | "irf"
-  | "cointegration";
+  | "cointegration"
+  | "fevd"
+  | "engle_granger"
+  | "did";
 
 export interface ResultTable {
   name: string;

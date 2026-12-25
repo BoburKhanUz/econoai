@@ -79,7 +79,10 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Tahlil (3-bosqich): vositalar `services/api/app/analysis/tools.py` registrida; LLM faqat vosita tanlaydi,
   sharhdagi raqamlar `app/analysis/numbers.py` bilan tekshiriladi (ADR-012, ADR-013)
   Vaqt qatorlari (P1): `unit_root` (ADF) va `granger` — `app/analysis/timeseries.py`; `var`, `irf`, `cointegration`
-  (Johansen) — `app/analysis/vector_ar.py` (`docs/user-guide/var-irf-kointegratsiya.md`); VECM/SVAR/FEVD yo‘q
+  (Johansen) — `app/analysis/vector_ar.py` (`docs/user-guide/var-irf-kointegratsiya.md`); VECM/SVAR yo‘q;
+  `fevd` (Cholesky, IRF tartibi) va `engle_granger` (2 qator, ikkala yo‘nalish) — o‘sha `vector_ar.py` da
+  Farqlar farqi: `did` — `app/analysis/did.py` (2×2 yoki TWFE, obyekt bo‘yicha CR1 klaster, parallel trendlar;
+  Callaway–Sant’Anna yo‘q; ADR-023, `docs/user-guide/farqlar-farqi.md`)
 - Zaxira (P1): `python3 scripts/backup.py create|verify|restore --yes|drill --yes` (`docs/user-guide/backup.md`);
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
 - Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da;
