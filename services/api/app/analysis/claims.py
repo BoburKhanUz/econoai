@@ -680,6 +680,65 @@ def _absent_test_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -
     return out
 
 
+# --- Johansen rank tests: the verdict for one rank --------------------------------------------------------
+# Real model, 2026-12-25 probe on this branch: «Johansen max-eigenvalue testi uchun H0: kointegratsiya rangi
+# r = 0 ga p > 0.05 bo‘lganligi sababli H0 rad etilmadi» — the table says r = 0 is rejected (statistic above
+# the 5% critical value), and an earlier sentence of the same text said so. A clause is judged only when the
+# sentence names one of the two tests and the clause names one rank and gives one verdict.
+_JOHANSEN_TESTS = {
+    "johansen_trace": ("trace", re.compile(r"(?<![\w'])(?:trace|iz\s+test\w*|iz\s+statistik\w*)")),
+    "johansen_maxeig": (
+        "max-eigenvalue",
+        re.compile(r"(?<![\w'])(?:max\w*|maksimal\w*)(?:[\s-]+(?:eigen\w*|xos\s+qiymat\w*))?"),
+    ),
+}
+_RANK = re.compile(r"(?<![\w'])r\s*(?:<=|=<|≤|=|⩽)\s*(\d+)(?!\d)|rang\w*\s+(\d+)\s+dan\s+oshmaydi")
+
+
+def _johansen_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    if r.tool != "cointegration":
+        return []
+    verdicts: dict[str, dict[int, tuple[bool, list[Any]]]] = {}
+    for t in r.tables:
+        if t.name in _JOHANSEN_TESTS:
+            rows = {}
+            for row in t.rows:
+                m = re.search(r"\d+", str(row[0]))
+                if m and row[6] is not None:
+                    rows[int(m.group())] = (str(row[6]).startswith("H0 rad etildi"), row)
+            verdicts[t.name] = rows
+    out: list[dict[str, str]] = []
+    for s, raw in sentences:
+        named = [name for name, (_, rx) in _JOHANSEN_TESTS.items() if rx.search(s) and name in verdicts]
+        ranks = list(_RANK.finditer(s))
+        if len(named) != 1 or not ranks:
+            continue
+        label = _JOHANSEN_TESTS[named[0]][0]
+        for i, m in enumerate(ranks):
+            clause = s[m.start() : ranks[i + 1].start() if i + 1 < len(ranks) else len(s)]
+            said = _verdict(clause)
+            rank = int(m.group(1) or m.group(2))
+            if said is None or _CONDITIONAL_RULE.search(clause) or rank not in verdicts[named[0]]:
+                continue
+            rejected, row = verdicts[named[0]][rank]
+            if said != rejected:  # said: True = «rad etilmadi»; it agrees when it is the opposite of rejected
+                continue
+            h0, stat, crit = row[0], row[2], row[4]
+            sign = ">" if rejected else "≤"
+            conclusion = "H0 rad etildi" if rejected else "H0 rad etilmadi"
+            out.append(
+                {
+                    "subject": f"Johansen {label} ({h0})",
+                    "claim": "H0 rad etilmadi deb yozilgan" if said else "H0 rad etildi deb yozilgan",
+                    "computed": f"statistika {stat:.4g} {sign} 5% kritik qiymat {crit:.4g}: {conclusion}",
+                    "sentence": _quote(raw),
+                    "fix": f"{label} testi uchun «H0: {h0}» bo‘yicha «{conclusion}» deb yozing.",
+                }
+            )
+            break
+    return out
+
+
 def _quote(raw: str) -> str:
     quote = " ".join(raw.split())
     return quote[:200] + ("…" if len(quote) > 200 else "")
@@ -733,6 +792,7 @@ def check_claims(
                     }
                 )
     report.contradictions += _same_h0_findings(text)  # one-sentence cases have both verdicts: skipped
+    report.contradictions += _johansen_findings(sentences, r)
     report.contradictions += _absent_test_findings(sentences, r)
     warned = _warning_finding(sentences, r)
     if warned is not None:

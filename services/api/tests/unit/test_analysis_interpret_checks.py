@@ -490,3 +490,70 @@ def test_same_h0_stated_both_ways_in_one_paragraph_is_flagged():
 )
 def test_opposite_verdicts_about_different_h0s_are_not_tied(text):
     assert same_h0(text) == []
+
+
+# --- 7. Johansen rank tests: the verdict for one rank ------------------------------------------------------
+# The tables are the computed result of the 2026-12-25 probe (IMF GDP growth and CPI, 1992–2025); the text is
+# the real model's interpretation of that result.
+JOHANSEN_ROWS = AnalysisResult(
+    tool="cointegration",
+    summary={"rank_trace": 1, "rank_maxeig": 1, "n_obs": 31},
+    tables=[
+        Table(
+            name="johansen_trace",
+            columns=["h0", "eigenvalue", "statistic", "crit_10", "crit_5", "crit_1", "conclusion"],
+            rows=[
+                ["r ≤ 0", 0.99932, 229.3128, 13.4294, 15.4943, 19.9349, "H0 rad etildi"],
+                ["r ≤ 1", 0.10426, 3.41309, 2.7055, 3.8415, 6.6349, "H0 rad etilmadi"],
+            ],
+        ),
+        Table(
+            name="johansen_maxeig",
+            columns=["h0", "eigenvalue", "statistic", "crit_10", "crit_5", "crit_1", "conclusion"],
+            rows=[
+                ["r = 0", 0.99932, 225.8997, 12.2971, 14.2639, 18.52, "H0 rad etildi"],
+                ["r = 1", 0.10426, 3.41309, 2.7055, 3.8415, 6.6349, "H0 rad etilmadi"],
+            ],
+        ),
+    ],
+)
+# real model, 2026-12-25 probe on this branch (coint #2, final text, first two paragraphs)
+JOHANSEN_PROBE_2 = (
+    "Johansen trace testi bo'yicha, H0: kointegratsiya rangi r dan oshmaydi (r <= 0) hipotezasi, p < 0.05 "
+    "bo'lganligi sababli rad etildi. Biroq, max-eigenvalue testi bo'yicha H0: kointegratsiya rangi r = 0 "
+    "hipotezasi rad etildi, shu jumladan r=1 uchun H0 rad etilmadi.\n\n"
+    "Statistik ahamiyat bo'yicha, johansen trace testi uchun H0: kointegratsiya rangi r dan oshmaydi "
+    "(r <= 0) ga p < 0.05 bo'lganligi tufayli H0 rad etildi. Ammo, Johansen max-eigenvalue testi uchun H0: "
+    "kointegratsiya rangi r = 0 ga p > 0.05 bo'lganligi sababli H0 rad etilmadi."
+)
+
+
+def johansen(text: str) -> list[dict]:
+    return [
+        c for c in check_claims(text, JOHANSEN_ROWS).contradictions if c["subject"].startswith("Johansen ")
+    ]
+
+
+def test_a_wrong_johansen_rank_verdict_is_flagged():
+    found = johansen(JOHANSEN_PROBE_2)
+    assert [(c["subject"], c["claim"]) for c in found] == [
+        ("Johansen max-eigenvalue (r = 0)", "H0 rad etilmadi deb yozilgan")
+    ]
+    assert found[0]["computed"] == "statistika 225.9 > 5% kritik qiymat 14.26: H0 rad etildi"
+    assert found[0]["fix"] == "max-eigenvalue testi uchun «H0: r = 0» bo‘yicha «H0 rad etildi» deb yozing."
+    assert len(johansen("Trace testida H0: r ≤ 1 rad etildi.")) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Trace testi bo'yicha, H0: r <= 0 rad etildi, chunki statistik qiymat 229.313, bu 5% kritik qiymat "
+        "13.4294 dan katta.",  # real model (coint #1)
+        "Max-eigenvalue testi ham shu xulosani tasdiqladi, chunki H0: r = 0 rad etildi.",  # real model
+        "Trace va max-eigenvalue testlarida H0: r = 0 rad etilmadi.",  # two tests named: not judged
+        "Agar H0: r ≤ 1 rad etilsa, trace testi ikki vektorni ko‘rsatadi.",
+        "Trace testida H0: r ≤ 2 rad etilmadi.",  # no such row
+    ],
+)
+def test_correct_or_unjudged_johansen_verdicts_pass(text):
+    assert johansen(text) == []
