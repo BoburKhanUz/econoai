@@ -201,6 +201,11 @@ qayta ishga tushiring:
 
 `EMBEDDING_MODEL` yoqilgan bo‘lsa, embedding modeli ham shu GPU xotirasidan joy oladi; bu holda
 Ollama modellarni almashtirib yuklashi mumkin (birinchi so‘rov sekinlashadi).
+Shuning uchun `.env.example` da `EMBEDDING_NUM_GPU=0`: `bge-m3` CPU da ishlaydi (ADR-022, GPU da hali
+o‘lchanmagan). Yoqish: `ollama pull bge-m3`, `.env` ga `EMBEDDING_MODEL=bge-m3` va `EMBEDDING_NUM_GPU=0`,
+`docker compose up -d api worker`, so‘ng `docker compose exec api python -m app.cli reembed-documents`.
+Hujjatga savol bergandan keyin `ollama ps`: `bge-m3` — `100% CPU`, chat modeli — `100% GPU` bo‘lishi kerak.
+Chat modeli GPU dan siqib chiqarilsa, `.env` da `EMBEDDING_MODEL=` (bo‘sh) qilib, faqat matnli qidiruvga qayting.
 
 ## 5. Namoyish kuni: modelni oldindan «isitish»
 

@@ -82,6 +82,7 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
 - Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da;
   skanerlangan PDF — Tesseract OCR (`uzb+uzb_cyrl+rus+eng`, faqat matni yo‘q sahifada; `DOCS_OCR_*`, ADR-020, `docs/user-guide/ocr.md`)
+- Hujjat embedding (ADR-022): `.env.example` da `EMBEDDING_MODEL=bge-m3` (`ollama pull bge-m3`), `EMBEDDING_NUM_GPU=0`; uzilishda FTS; eski hujjatlar — `python -m app.cli reembed-documents`; baho `scripts/eval_rag.py`, real model testlari `uv run pytest -q -m ollama`
 - SIAT (stat.uz, ADR-019): `app/datasources/siat.py` + `siat_service.py` (katalog, import, kesh + stale-if-error),
   `/api/datasets/siat*`; web — `DataSources.tsx` SIAT bloki. Faqat portalning JSON API si (HTML scraping yo‘q),
   CC BY 4.0 provenance; `siat_<id>` ma’nosi promptlarga `app/datasets/column_labels.py` orqali (web: `lib/columnLabels.ts`)

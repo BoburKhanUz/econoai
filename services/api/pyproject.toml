@@ -71,6 +71,7 @@ markers = [
     "live: calls real external APIs (OpenAlex, Crossref, arXiv, ...); run with `pytest -m live`",
     "docling: needs the `docs` extra (Docling + torch); run with `uv sync --extra docs && pytest -m docling`",
     "docx_render: needs LibreOffice (soffice); converts generated reports to PDF; run with `pytest -m docx_render`",
+    "ollama: needs a local Ollama with the embedding model; run with `EMBEDDING_MODEL=bge-m3 pytest -m ollama`",
 ]
 # Live API, Docling and LibreOffice tests are deselected by default (not skipped) and run in their own CI jobs.
-addopts = "-m 'not live and not docling and not docx_render'"
+addopts = "-m 'not live and not docling and not docx_render and not ollama'"

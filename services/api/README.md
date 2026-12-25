@@ -113,6 +113,10 @@ Natijada har bir ish faqat **bitta** manbadan olinadi (maydonlar aralashtirilmay
 - Bo‘laklar sarlavha va sahifa raqamini saqlaydi. Docling ba’zan bo‘lim nomini oddiy matn deb belgilaydi —
   qisqa, tinish belgisisiz qator sarlavha deb olinadi (`promote_headings`).
 - Qidiruv: Postgres FTS + (bo‘lsa) pgvector, RRF bilan. Embedding faqat lokal Ollama orqali (`EMBEDDING_MODEL`).
+  ADR-022: `.env.example` da `bge-m3`, `EMBEDDING_NUM_GPU=0` (CPU). Embedding modeli javob bermasa, hujjat FTS bilan
+  tayyor bo‘ladi va savol FTS bilan javoblanadi. Embeddingsiz hujjatlar: `python -m app.cli reembed-documents`.
+  Haqiqiy model bilan testlar: `EMBEDDING_MODEL=bge-m3 uv run pytest -q -m ollama`; qidiruv bahosi:
+  `EMBEDDING_MODEL=bge-m3 uv run python ../../scripts/eval_rag.py` (`docs/audit/2026-12-25-rag-eval.md`).
 - Maxfiy ma’lumot topilgan yoki belgilangan hujjat bo‘yicha javob faqat lokal modelda.
 - OCR (ADR-020, `DOCS_OCR_ENABLED=true`): avval har bir PDF sahifaning matn qatlami tekshiriladi (pypdfium2,
   sahifasiga ~1 ms). Matnli PDF avvalgidek OCR siz o‘qiladi; matn qatlami yo‘q, lekin rasmi bor sahifa (skan)

@@ -38,6 +38,9 @@ class FakeEmbedder:
             out.append([float(n.count(w)) + 0.01 for w in VOCAB])
         return out
 
+    def embed_query(self, text):
+        return self.embed([text])[0]
+
 
 def fake_parse(blocks, pages=2):
     def parse(path, ocr=False):
@@ -433,3 +436,141 @@ def test_ask_falls_back_to_fulltext_when_embedder_fails(env):
     _, events = ask(c, "Hausman testi")
     assert events[0][1]["retrieval"] == "fulltext" and events[0][1]["notes"]
     assert events[-1][1]["cited"] == [1]
+
+
+# --- embedding model unavailable, documents without vectors, re-embedding (ADR-022) ---------------------
+
+
+class DownEmbedder(FakeEmbedder):
+    def embed(self, texts):
+        from app.documents.embeddings import EmbeddingError
+
+        self.calls += 1
+        raise EmbeddingError("Ollama embed: ConnectError")
+
+
+def _dims(db, doc_id):
+    with db.bind.connect() as conn:
+        return (
+            conn.execute(
+                text(
+                    "SELECT vector_dims(embedding) FROM document_chunks WHERE document_id = :d ORDER BY ord"
+                ),
+                {"d": str(doc_id)},
+            )
+            .scalars()
+            .all()
+        )
+
+
+def test_embedding_outage_at_parse_keeps_document_searchable_by_full_text(env):
+    c = login("d1@uni.uz")
+    d = upload(c).json()
+    res = service.process_document(
+        env["db"], uuid.UUID(d["id"]), parse=fake_parse(BLOCKS), embedder=DownEmbedder()
+    )
+    assert res["embedded"] is False and "ConnectError" in res["embedding_error"] and res["chunks"] == 3
+    got = c.get(f"/api/documents/{d['id']}").json()
+    assert got["status"] == "ready" and got["error"] is None and got["embedding_model"] is None
+    assert _dims(env["db"], d["id"]) == [None, None, None]
+    doc = env["db"].get(Document, uuid.UUID(d["id"]))
+    assert service.retrieve(env["db"], [doc], "Hausman testi", 2, None)[0].heading == "Metodologiya"
+
+
+def test_ask_reports_fulltext_for_documents_without_vectors_then_hybrid_after_reembed(env):
+    from app.documents.reembed import reembed_documents
+    from tests.fakes import FakeProvider
+
+    emb = FakeEmbedder()
+    c = _client("d1@uni.uz", _runtime(FakeProvider("ollama", "local", text="ok [1]")), emb)
+    _ready_doc(env, c, embedder=None)  # parsed before embeddings were enabled
+    _, events = ask(c, "Hausman testi")
+    meta = events[0][1]
+    assert meta["retrieval"] == "fulltext" and emb.calls == 0  # the question is not embedded for nothing
+    assert any("1 ta hujjat uchun embedding hali hisoblanmagan" in n for n in meta["notes"])
+    report = reembed_documents(env["db"], emb, progress=lambda _: None)
+    assert len(report.embedded) == 1 and report.chunks == 3 and report.error is None
+    env["db"].expire_all()
+    _, events = ask(c, "Hausman testi")
+    assert events[0][1]["retrieval"] == "hybrid" and events[0][1]["notes"] == []
+
+
+def test_reembed_is_idempotent_resumable_and_handles_model_change(env):
+    from app.documents.reembed import pending_documents, reembed_documents
+
+    c = login("d1@uni.uz")
+    a = _ready_doc(env, c, embedder=None)
+    b = _ready_doc(env, c, embedder=FakeEmbedder())  # already has fake-embed vectors
+    out: list[str] = []
+    db = env["db"]
+
+    # dry run changes nothing
+    r = reembed_documents(db, FakeEmbedder(), dry_run=True, progress=out.append)
+    assert r.candidates == 1 and r.embedded == [] and _dims(db, a["id"]) == [None, None, None]
+    assert "[1/1]" in out[0] and "3 bo‘lak" in out[0]
+
+    # the embedding model is down: stops with the error, nothing half-written
+    r = reembed_documents(db, DownEmbedder(), progress=out.append)
+    assert r.error and r.embedded == [] and "XATO" in out[-1]
+    assert db.get(Document, uuid.UUID(a["id"])).embedding_model is None
+
+    emb = FakeEmbedder()
+    r = reembed_documents(db, emb, progress=out.append)
+    assert r.embedded == [uuid.UUID(a["id"])] and emb.calls == 1 and "tayyor" in out[-1]
+    assert _dims(db, a["id"]) == [4, 4, 4]
+    assert db.get(Document, uuid.UUID(a["id"])).embedding_model == "fake-embed"
+
+    # second run: nothing to do
+    r = reembed_documents(db, emb, progress=out.append)
+    assert r.candidates == 0 and emb.calls == 1 and "ish yo‘q" in out[-1]
+
+    # another configured model: both documents are pending again; --force re-embeds the same model
+    class Other(FakeEmbedder):
+        model = "other-embed"
+
+    assert len(pending_documents(db, "other-embed")) == 2
+    assert reembed_documents(db, Other(), document_ids=[uuid.UUID(b["id"])], progress=out.append).chunks == 3
+    db.expire_all()
+    assert db.get(Document, uuid.UUID(b["id"])).embedding_model == "other-embed"
+    assert len(reembed_documents(db, emb, force=True, progress=out.append).embedded) == 2
+
+
+def test_reembed_skips_a_document_reparsed_meanwhile(env):
+    from app.documents.reembed import reembed_documents
+
+    c = login("d1@uni.uz")
+    d = _ready_doc(env, c, embedder=None)
+
+    class Reparsing(FakeEmbedder):
+        def embed(self, texts):
+            # the worker replaces the chunks while the model computes
+            service.process_document(env["db"], uuid.UUID(d["id"]), parse=fake_parse(BLOCKS), embedder=None)
+            return super().embed(texts)
+
+    r = reembed_documents(env["db"], Reparsing(), progress=lambda _: None)
+    assert r.skipped_changed == [uuid.UUID(d["id"])] and r.embedded == []
+    env["db"].expire_all()
+    assert env["db"].get(Document, uuid.UUID(d["id"])).embedding_model is None
+
+
+def test_cli_reembed_documents(env, monkeypatch, capsys):
+    from app.cli import main as cli_main
+
+    c = login("d1@uni.uz")
+    d = _ready_doc(env, c, embedder=None)
+    monkeypatch.setenv("EMBEDDING_MODEL", "")
+    from app.core.config import get_settings
+
+    get_settings.cache_clear()
+    assert cli_main(["reembed-documents"]) == 2
+    assert "EMBEDDING_MODEL bo‘sh" in capsys.readouterr().err
+
+    monkeypatch.setattr(service, "embedder_from_settings", lambda s: FakeEmbedder())
+    assert cli_main(["reembed-documents", "--document", "not-a-uuid"]) == 2
+    assert cli_main(["reembed-documents", "--dry-run"]) == 0
+    assert "[dry-run]" in capsys.readouterr().out
+    assert cli_main(["reembed-documents", "--document", d["id"]]) == 0
+    out = capsys.readouterr().out
+    assert "embedding qilindi: 1 (3 bo‘lak)" in out
+    monkeypatch.setattr(service, "embedder_from_settings", lambda s: DownEmbedder())
+    assert cli_main(["reembed-documents", "--force"]) == 1
