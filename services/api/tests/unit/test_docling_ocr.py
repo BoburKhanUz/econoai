@@ -73,3 +73,16 @@ def test_text_pdf_is_not_ocrd(monkeypatch):
     parsed = parse_pdf(TEXT_PDF, ocr=True)
     assert used == [None] and parsed.ocr_pages == []
     assert "Hausman" in " ".join(b.text for b in parsed.blocks)
+
+
+def test_scan_labelled_as_one_picture_keeps_its_ocr_text():
+    # Produced by the browser fixture `apps/web/e2e/fixtures/scanned-pdf.ts` on a CI runner (our own text): the
+    # layout model labels the whole page as a picture, and Docling files the OCR words under that picture.
+    # Before the fix the document failed with "matn topilmadi" (Playwright spec 18 in CI, 2026-12-25).
+    _needs_tesseract()
+    parsed = parse_pdf(FIXTURES / "scanned_picture_page.pdf", ocr=True)
+    assert parsed.pages == 1 and parsed.ocr_pages == [1]
+    text = _norm(" ".join(b.text for b in parsed.blocks))
+    for word in ("Samarqand", "investitsiyalar", "2024", "xo'jaligiga", "Region"):
+        assert word in text, (word, text)
+    assert chunk_blocks(parsed.blocks), "the page must give at least one chunk"
