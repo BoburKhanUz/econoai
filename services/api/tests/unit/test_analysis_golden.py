@@ -465,3 +465,212 @@ def test_johansen_without_lagged_differences_is_not_used(danish):
     assert res.summary["lags"] >= 2 and res.summary["lag_diff"] >= 1
     with pytest.raises(ValidationError):
         run_tool("cointegration", danish, {"columns": DANISH, "lags": 1})
+
+
+# ---------------------------------------------------------- FEVD, Engle–Granger, difference-in-differences
+# - FEVD: the shares at horizons 1–6 are rebuilt from R `vars` orthogonalized impulse responses above
+#   (R_VARS_ORTH_IRF; FEVD_h[k, j] = Σ_{i<h} θ_i[k, j]² / Σ_j Σ_{i<h} θ_i[k, j]², Lütkepohl 2005), and
+#   at horizon 10 from a VAR(2) estimated here by numpy least squares and its MA(∞) recursion — neither uses
+#   statsmodels' VAR code.
+# - Engle–Granger: Stata `egranger` output on the simulated data of statsmodels' own test suite
+#   (statsmodels/tsa/tests/test_stattools.py::test_coint, RandomState(123)); the Stata 1% critical value
+#   −3.952043522638 differs from statsmodels' from the 4th decimal (noted there), hence its looser tolerance.
+#   The statistic is also recomputed by hand: OLS residuals and an ADF regression without deterministic terms.
+# - Difference-in-differences: no public dataset with a clear licence is used (we could not establish one for
+#   Card–Krueger's data); simulated panels with a known effect instead: a noise-free panel (the estimate must
+#   equal the effect), and a noisy one checked against an OLS with the interaction and a cluster-robust (CR1)
+#   sandwich in numpy.
+
+
+def r_vars_fevd() -> np.ndarray:
+    """[horizon − 1, response, impulse] from the R `vars` orthogonalized impulse responses."""
+    theta = np.zeros((6, 3, 3))
+    for j, imp in enumerate(R_VARS_EQS):
+        for h, responses in enumerate(R_VARS_ORTH_IRF[imp]):
+            theta[h, :, j] = responses
+    acc = np.cumsum(theta**2, axis=0)
+    return acc / acc.sum(axis=2, keepdims=True)
+
+
+def test_fevd_matches_shares_from_r_vars_impulse_responses(macro_dlog):
+    res = run_tool("fevd", macro_dlog, {"columns": R_VARS_EQS, "lags": 2, "horizon": 6})
+    ref = r_vars_fevd()
+    got = {(r["response"], r["horizon"], r["impulse"]): r["share"] for r in rows_of(res, "fevd")}
+    assert len(got) == 3 * 6 * 3
+    for i, resp in enumerate(R_VARS_EQS):
+        for h in range(1, 7):
+            for j, imp in enumerate(R_VARS_EQS):
+                assert got[(resp, h, imp)] == pytest.approx(ref[h - 1, i, j], rel=1e-7, abs=1e-14), (
+                    resp,
+                    h,
+                    imp,
+                )
+    assert res.summary["ordering"] == "realgdp → realcons → realinv" and res.summary["horizon"] == 6
+    assert any("Cholesky tartibi: realgdp → realcons → realinv" in n for n in res.notes)
+    first = {(r["response"], r["impulse"]): r for r in rows_of(res, "fevd_summary")}
+    assert first[("realgdp", "realgdp")]["share_first"] == pytest.approx(1.0)  # first in the Cholesky order
+    assert len(res.series) == 9 and res.series[0].name == "realgdp → realgdp" and res.series[0].x[0] == 1
+
+
+def numpy_var_fevd(y: np.ndarray, p: int, horizon: int) -> np.ndarray:
+    """VAR(p) with a constant by least squares; MA Φ_i = Σ_j Φ_{i−j} A_j, θ_i = Φ_i P (Cholesky factor P)."""
+    t, k = y.shape
+    x = np.column_stack([np.ones(t - p)] + [y[p - i : t - i] for i in range(1, p + 1)])
+    b = np.linalg.lstsq(x, y[p:], rcond=None)[0]
+    a = [b[1 + (i - 1) * k : 1 + i * k].T for i in range(1, p + 1)]
+    u = y[p:] - x @ b
+    chol = np.linalg.cholesky(u.T @ u / len(u))
+    phi = [np.eye(k)]
+    for i in range(1, horizon):
+        phi.append(sum(phi[i - j] @ a[j - 1] for j in range(1, min(i, p) + 1)))
+    theta = np.array([f @ chol for f in phi])
+    acc = np.cumsum(theta**2, axis=0)
+    return acc / acc.sum(axis=2, keepdims=True)
+
+
+def test_fevd_matches_numpy_ma_representation_at_long_horizons(macro_dlog):
+    res = run_tool("fevd", macro_dlog, {"columns": R_VARS_EQS, "lags": 2, "horizon": 10})
+    ref = numpy_var_fevd(macro_dlog[R_VARS_EQS].to_numpy(), 2, 10)
+    for r in rows_of(res, "fevd"):
+        i, j = R_VARS_EQS.index(r["response"]), R_VARS_EQS.index(r["impulse"])
+        assert r["share"] == pytest.approx(ref[r["horizon"] - 1, i, j], rel=1e-9, abs=1e-14)
+    total = {}
+    for r in rows_of(res, "fevd"):
+        total[(r["response"], r["horizon"])] = total.get((r["response"], r["horizon"]), 0) + r["share"]
+    assert all(v == pytest.approx(1.0, abs=1e-12) for v in total.values())
+
+
+STATA_EGRANGER = {  # trend -> [statistic, crit 1%, crit 5%, crit 10%]; y0 on y1, 4 lagged differences
+    "c": [-5.760696844656, -3.952043522638, -3.367006313729, -3.065831247948],
+    "ct": [-5.615251442239, -4.406102369132, -3.82866685109, -3.532082997903],
+}
+
+
+@pytest.fixture(scope="module")
+def egranger_data() -> pd.DataFrame:
+    rs = np.random.RandomState(123)  # legacy generator: the same stream in every numpy version
+    nobs = 200
+    unit = rs.randn(nobs).cumsum()
+    y = rs.randn(nobs, 4)
+    y[:, :2] += unit[:, None]
+    y += [1, 0, 0.5, 0]
+    y = np.round(y, 4)
+    return pd.DataFrame({"y0": y[:, 0], "y1": y[:, 1]})
+
+
+def hand_engle_granger(y: np.ndarray, x: np.ndarray, trend: str, lags: int) -> float:
+    n = len(y)
+    reg = [np.ones(n), x] + ([np.arange(1, n + 1, dtype=float)] if trend == "ct" else [])
+    z = np.column_stack(reg)
+    e = y - z @ np.linalg.lstsq(z, y, rcond=None)[0]
+    de = np.diff(e)
+    rhs = np.column_stack([e[lags:-1]] + [de[lags - i : len(de) - i] for i in range(1, lags + 1)])
+    lhs = de[lags:]
+    b = np.linalg.lstsq(rhs, lhs, rcond=None)[0]
+    u = lhs - rhs @ b
+    s2 = u @ u / (len(lhs) - rhs.shape[1])
+    se = np.sqrt(s2 * np.linalg.inv(rhs.T @ rhs)[0, 0])
+    return float(b[0] / se)
+
+
+@pytest.mark.parametrize("trend", ["c", "ct"])
+def test_engle_granger_matches_stata_egranger(egranger_data, trend):
+    res = run_tool("engle_granger", egranger_data, {"y": "y0", "x": "y1", "trend": trend, "lags": 4})
+    stat, c1, c5, c10 = STATA_EGRANGER[trend]
+    row = rows_of(res, "engle_granger")[0]
+    assert row["direction"] == "y0 ~ y1" and row["lags"] == 4
+    assert row["statistic"] == pytest.approx(stat, rel=1e-9)
+    assert row["crit_1"] == pytest.approx(c1, abs=5e-4 if trend == "c" else 6e-7)
+    assert row["crit_5"] == pytest.approx(c5, abs=6e-7)
+    assert row["crit_10"] == pytest.approx(c10, abs=6e-7)
+    y, x = egranger_data["y0"].to_numpy(), egranger_data["y1"].to_numpy()
+    assert row["statistic"] == pytest.approx(hand_engle_granger(y, x, trend, 4), rel=1e-9)
+    reverse = rows_of(res, "engle_granger")[1]
+    assert reverse["direction"] == "y1 ~ y0"
+    assert reverse["statistic"] == pytest.approx(hand_engle_granger(x, y, trend, 4), rel=1e-9)
+    # a common stochastic trend: cointegrated at any usual level
+    assert res.summary["cointegration"] == "aniqlandi" and row["conclusion"] == "H0 rad etildi"
+
+
+def did_panel(noise: float, seed: int = 11, n_entities: int = 24, n_treated: int = 10) -> pd.DataFrame:
+    """Balanced panel 2000–2009, policy from 2005 in the first n_treated entities, true effect 1.5."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for i in range(n_entities):
+        alpha = rng.normal(0, 2)
+        for t in range(2000, 2010):
+            treated, post = int(i < n_treated), int(t >= 2005)
+            z = rng.normal()
+            lam = 0.3 * (t - 2000) + 0.5 * np.sin(t)
+            y = alpha + lam + 0.8 * z + 1.5 * treated * post + noise * rng.normal()
+            rows.append({"hudud": f"H{i:02d}", "yil": t, "tajriba": treated, "keyin": post, "z": z, "y": y})
+    return pd.DataFrame(rows)
+
+
+@pytest.mark.parametrize("fixed_effects", [False, True])
+def test_did_recovers_an_exact_effect_without_noise(fixed_effects):
+    df = did_panel(noise=0.0)
+    params = {"y": "y", "treated": "tajriba", "post": "keyin", "entity": "hudud", "time": "yil"}
+    res = run_tool("did", df, {**params, "controls": ["z"], "fixed_effects": fixed_effects})
+    if fixed_effects:  # y = α_i + λ_t + 0.8 z + 1.5 D exactly
+        assert res.summary["did_coef"] == pytest.approx(1.5, abs=1e-9)
+    raw = run_tool("did", df.assign(y=df["y"] - 0.8 * df["z"]), params)  # 2×2 cell means, balanced panel
+    assert raw.summary["did_coef"] == pytest.approx(1.5, abs=1e-9)
+    assert rows_of(raw, "did_means")[2]["change"] == pytest.approx(1.5, abs=1e-9)
+
+
+def cr1(x: np.ndarray, y: np.ndarray, groups: np.ndarray):
+    """OLS and the cluster-robust CR1 covariance G/(G−1)·(N−1)/(N−K)·(X'X)⁻¹ Σ_g X_g'u_g u_g'X_g (X'X)⁻¹."""
+    from scipy import stats
+
+    n, k = x.shape
+    b = np.linalg.lstsq(x, y, rcond=None)[0]
+    u = y - x @ b
+    bread = np.linalg.inv(x.T @ x)
+    meat = np.zeros((k, k))
+    labels = np.unique(groups)
+    for g in labels:
+        s = x[groups == g].T @ u[groups == g]
+        meat += np.outer(s, s)
+    big_g = len(labels)
+    v = big_g / (big_g - 1) * (n - 1) / (n - k) * bread @ meat @ bread
+    se = np.sqrt(np.diag(v))
+    tq = stats.t.ppf(0.975, big_g - 1)
+    p = 2 * stats.t.sf(np.abs(b / se), big_g - 1)
+    return b, se, p, b - tq * se, b + tq * se
+
+
+@pytest.mark.parametrize("fixed_effects", [False, True])
+def test_did_matches_manual_ols_with_interaction_and_cluster_sandwich(fixed_effects):
+    df = did_panel(noise=1.0)
+    res = run_tool(
+        "did",
+        df,
+        {
+            "y": "y",
+            "treated": "tajriba",
+            "treatment_start": 2005,
+            "entity": "hudud",
+            "time": "yil",
+            "controls": ["z"],
+            "fixed_effects": fixed_effects,
+        },
+    )
+    d = (df["tajriba"] * (df["yil"] >= 2005)).to_numpy(float)
+    cols = [np.ones(len(df)), d, df["z"].to_numpy()]
+    if fixed_effects:
+        cols += [(df["hudud"] == h).to_numpy(float) for h in sorted(df["hudud"].unique())[1:]]
+        cols += [(df["yil"] == t).to_numpy(float) for t in sorted(df["yil"].unique())[1:]]
+    else:
+        cols += [df["tajriba"].to_numpy(float), (df["yil"] >= 2005).to_numpy(float)]
+    b, se, p, lo, hi = cr1(np.column_stack(cols), df["y"].to_numpy(), df["hudud"].to_numpy())
+    s = res.summary
+    assert s["did_coef"] == pytest.approx(b[1], rel=1e-9)
+    assert s["did_std_err"] == pytest.approx(se[1], rel=1e-9)
+    assert s["did_p_value"] == pytest.approx(p[1], rel=1e-6)
+    assert (s["did_ci_low"], s["did_ci_high"]) == pytest.approx((lo[1], hi[1]), rel=1e-9)
+    assert s["n_obs"] == 240 and s["clusters"] == 24 and s["did_term"] == "tajriba × yil ≥ 2005"
+    assert s["did_ci_low"] < 1.5 < s["did_ci_high"]  # the true effect
+    coef = {r["term"]: r for r in rows_of(res, "coefficients")}
+    assert coef["farqlar_farqi"]["coef"] == pytest.approx(b[1], rel=1e-9)
+    assert ("const" in coef) is not fixed_effects

@@ -78,12 +78,13 @@ def series_csv() -> bytes:
 
 def panel_csv() -> bytes:
     rng = np.random.default_rng(12)
-    lines = ["hudud,yil,invest,yhm"]
+    lines = ["hudud,yil,invest,yhm,tajriba"]
     for r in range(6):
         effect = rng.normal(0, 3)
         for year in range(2010, 2020):
             inv = rng.normal(20, 4)
-            lines.append(f"H{r},{year},{inv:.3f},{5 + effect + 0.7 * inv + rng.normal(0, 1):.3f}")
+            yhm = 5 + effect + 0.7 * inv + rng.normal(0, 1)
+            lines.append(f"H{r},{year},{inv:.3f},{yhm:.3f},{int(r < 3)}")
     return "\n".join(lines).encode()
 
 
@@ -189,7 +190,13 @@ def test_dataset_and_every_analysis_tool_match_the_client_types(app):
         "var": (ds, {"columns": ["x", "y", "z"], "time": "yil"}),
         "irf": (ds, {"columns": ["x", "y"], "time": "yil", "horizon": 4}),
         "cointegration": (ds, {"columns": ["x", "y"], "time": "yil"}),
+        "fevd": (ds, {"columns": ["x", "y"], "time": "yil", "horizon": 4}),
+        "engle_granger": (ds, {"y": "y", "x": "x", "time": "yil"}),
         "panel": (panel, {"y": "yhm", "x": ["invest"], "entity": "hudud", "time": "yil"}),
+        "did": (
+            panel,
+            {"y": "yhm", "treated": "tajriba", "treatment_start": 2015, "entity": "hudud", "time": "yil"},
+        ),
     }
     assert set(calls) == tool_names
     scalar = (str, int, float, bool, type(None))
