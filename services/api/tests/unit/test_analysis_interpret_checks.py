@@ -403,3 +403,21 @@ def test_named_tests_present_in_the_result_or_given_as_advice_pass(irf_result):
 
     text = "Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi (p = 0.907)."
     assert check_claims(text, ols()).contradictions == []
+
+
+JOHANSEN_AFTER_DRAFT = (  # real model, 2026-12-25 run on this branch: first draft (rewritten after a finding)
+    "Kointegratsiya vektori mavjud bo'lib, u GDP (g) ga nisbatan CPI (p) ning 0.543535 koeffitsienti bilan "
+    "bog'liqligini ko'rsatadi. ADF testlarida, CPI (p) darajadagi ma'lumotlar statsionar (p = 2.323e-09) deb "
+    "aniqlandi, ammo GDP (g) darajasi statistik jihatdan statsionar emas (p = 0.355142). Ushbu tahlil kichik "
+    "namunaga (31 kuzatuv) asoslangan va ogohlantirilgan deb qayd etilgan. Shu sababli, kointegratsiya "
+    "mavjudligi haqida qat'iy xulosa chiqarish imkoniyati cheklangan."
+)
+
+
+def test_vector_report_and_a_limited_conclusion_pass(stationary_level):
+    # «Kointegratsiya vektori mavjud» reports the table; the conclusion is limited after the stationarity
+    assert warned(JOHANSEN_AFTER_DRAFT, stationary_level) == []
+    assert warned("Kointegratsiya vektori mavjud: β1 = (1, 0.5435).", stationary_level) == []
+    # a limit without the stationarity is not the warning (probe 3a stays flagged, see above)
+    no_stationarity = "Kointegratsiya mavjud. Tanlanma kichik, kointegratsiya xulosasi cheklangan."
+    assert len(warned(no_stationarity, stationary_level)) == 1

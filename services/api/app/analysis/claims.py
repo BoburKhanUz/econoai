@@ -437,8 +437,10 @@ SELF_CONTRADICTION_FIX = (
 # without the warning (2026-12-24 probe: «uzoq muddatli muvozanat mavjud» although inflation is stationary in
 # levels, ADF p = 2.32e-09, and the note says «Statsionar qator rangni sun’iy oshiradi»).
 _UNDERMINING_NOTES = re.compile(r"darajada\s+statsionar\s+ko'rinadi|i\(2\)|rang\s+qatorlar\s+soniga\s+teng")
+# «kointegratsiya vektori mavjud» reports the computed vector table, not the conclusion (2026-12-25 run).
 _EQ_SUBJECT = (
-    r"(?:kointegrats\w*|muvozanat\w*|uzoq\s+muddatli\s+(?:munosabat|bog'liqlik|bog'lanish|aloqa)\w*)"
+    r"(?:kointegrats\w*+(?!\s+vektor)|muvozanat\w*"
+    r"|uzoq\s+muddatli\s+(?:munosabat|bog'liqlik|bog'lanish|aloqa)\w*)"
 )
 _EQ_YES = re.compile(
     _EQ_SUBJECT + r"\s+(?:\S+\s+){0,3}?(?:(?:mavjud|bor|aniqlandi|topildi|tasdiqlandi)(?![\w'])(?!\s+emas)"
@@ -452,8 +454,10 @@ _EQ_HEDGE = re.compile(
 _WARN_TOPIC = re.compile(r"statsionar|i\([12]\)|birlik\s+ildiz|(?<![\w'])rang\w*")
 _WARN_CAVEAT = re.compile(
     r"sun'iy|ishonchsiz|ishonchli\s+emas|ehtiyot|shubha|oshir|buzil|mos\s+(?:emas|kelmaydi)|bajarilma"
-    r"|noto'g'ri|cheklan|yaroqsiz|bo'lmasligi\s+mumkin|tasdiqlamaydi|asoslanmagan|zaif"
+    r"|noto'g'ri|cheklan|yaroqsiz|bo'lmasligi\s+mumkin|tasdiqlamaydi|asoslanmagan|zaif|qiyin"
 )
+_STATIONARY_MENTION = re.compile(r"statsionar|i\([12]\)|birlik\s+ildiz")
+_CONCLUSION_TOPIC = re.compile(r"kointegrats|muvozanat")
 WARNING_IGNORED = "uzoq muddatli muvozanat (kointegratsiya) bor deb yozilgan, ogohlantirish eslatilmagan"
 
 
@@ -484,6 +488,13 @@ def _warning_finding(sentences: list[tuple[str, str]], r: AnalysisResult) -> dic
         return None
     if any(_WARN_TOPIC.search(s) and _WARN_CAVEAT.search(s) for s, _ in sentences):
         return None  # the warning is stated as a limit of the conclusion somewhere in the text
+    if any(_STATIONARY_MENTION.search(s) for s, _ in sentences) and any(
+        _CONCLUSION_TOPIC.search(s) and _WARN_CAVEAT.search(s) for s, _ in sentences
+    ):
+        # the stationarity is reported and the cointegration conclusion is limited (2026-12-25 draft: «…CPI
+        # darajadagi ma'lumotlar statsionar … Shu sababli, kointegratsiya mavjudligi haqida qat'iy xulosa
+        # chiqarish imkoniyati cheklangan.»)
+        return None
     for s, raw in sentences:
         if _CONDITIONAL.search(s) or _EQ_HEDGE.search(s):
             continue
