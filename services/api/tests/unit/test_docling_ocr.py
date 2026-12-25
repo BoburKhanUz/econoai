@@ -76,7 +76,7 @@ def test_text_pdf_is_not_ocrd(monkeypatch):
 
 
 def test_scan_labelled_as_one_picture_keeps_its_ocr_text():
-    # Produced by the browser fixture `apps/web/e2e/fixtures/scanned-pdf.ts` on a CI runner (our own text): the
+    # Made by the browser fixture `apps/web/e2e/fixtures/scanned-pdf.ts` on a CI runner (our own text): the
     # layout model labels the whole page as a picture, and Docling files the OCR words under that picture.
     # Before the fix the document failed with "matn topilmadi" (Playwright spec 18 in CI, 2026-12-25).
     _needs_tesseract()
