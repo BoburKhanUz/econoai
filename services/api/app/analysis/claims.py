@@ -540,6 +540,54 @@ def _period_findings(
     return out
 
 
+# --- a test the result does not contain ---------------------------------------------------------------------
+# Real model: IRF texts with «Breusch–Pagan: H0 rad etilmadi … Jarque–Bera: H0 rad etilmadi …» (3a probe on
+# develop; again on 2026-12-25, copied from the prompt's example) although an IRF result has no diagnostics.
+# A sentence is judged only when it names the test together with a verdict or finding; advice («… testi bilan
+# tekshirish tavsiya etiladi») is not a claim. A test counts as present when its name occurs anywhere in the
+# result (tables, columns, summary, notes), so this flags only tests that were not computed at all.
+_NAMED_TESTS = {
+    "Breusch–Pagan": (r"breusch|(?<![\w'])pagan", r"breusch|pagan"),
+    "Jarque–Bera": (r"jarque|(?<![\w'])bera(?![\w'])", r"jarque"),
+    "Ljung–Box": (r"ljung", r"ljung"),
+    "Durbin–Watson": (r"durbin", r"durbin"),
+    "Hausman": (r"hausman", r"hausman"),
+    "KPSS": (r"(?<![\w'])kpss(?![\w'])", r"kpss"),
+    "ADF": (r"(?<![\w'])adf(?![\w'])|dickey", r"adf|dickey"),
+    "Granger": (r"granger", r"granger"),
+}
+_VERDICT_WORDS = re.compile(
+    _KEPT.pattern
+    + "|"
+    + _REJECTED_ANY.pattern
+    + r"|aniqlan|kuzatil|(?<![\w'])p\s*(?:-\s*qiymat\w*)?\s*[=<>≤≥]"
+)
+_ADVICE = re.compile(r"tavsiya|kerak|lozim|zarur|mumkin|qo'llash|tekshirish|o'tkazish|foydali")
+ABSENT_TEST = "natijada yo‘q test xulosasi yozilgan"
+
+
+def _absent_test_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    dump = _norm(r.model_dump_json())
+    out = []
+    for name, (mention, present) in _NAMED_TESTS.items():
+        if re.search(present, dump):
+            continue
+        for s, raw in sentences:
+            if re.search(mention, s) and _VERDICT_WORDS.search(s) and not _ADVICE.search(s):
+                out.append(
+                    {
+                        "subject": name,
+                        "claim": ABSENT_TEST,
+                        "computed": f"bu natijada {name} testi hisoblanmagan",
+                        "sentence": _quote(raw),
+                        "fix": f"{name} haqidagi gapni olib tashlang: bu natijada u hisoblanmagan. Faqat "
+                        "natijadagi testlarni eslating.",
+                    }
+                )
+                break
+    return out
+
+
 def _quote(raw: str) -> str:
     quote = " ".join(raw.split())
     return quote[:200] + ("…" if len(quote) > 200 else "")
@@ -592,6 +640,7 @@ def check_claims(
                         "fix": _fix(f, found[0], found[1]),
                     }
                 )
+    report.contradictions += _absent_test_findings(sentences, r)
     warned = _warning_finding(sentences, r)
     if warned is not None:
         report.contradictions.append(warned)

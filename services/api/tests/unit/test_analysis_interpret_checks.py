@@ -37,6 +37,12 @@ def claims_of(text: str, r: AnalysisResult, **kw) -> list[tuple[str, str]]:
     return [(c["subject"], c["claim"]) for c in check_claims(text, r, **kw).contradictions]
 
 
+def h0_claims(text: str) -> list[tuple[str, str]]:
+    """Self-contradiction findings only (the bare result here has no tables, so a named test such as
+    Breusch–Pagan is also reported as absent from the result — section 5)."""
+    return [x for x in claims_of(text, VAR) if x[0] == "H0 xulosasi"]
+
+
 # --- 1. one H0, two verdicts --------------------------------------------------------------------------------
 
 VAR_3B = (  # real model, VAR interpretation, probe 3b (develop 911c445)
@@ -48,7 +54,7 @@ VAR_3B = (  # real model, VAR interpretation, probe 3b (develop 911c445)
 
 
 def test_real_model_two_verdicts_for_one_h0_are_flagged_with_the_right_one():
-    found = check_claims(VAR_3B, VAR).contradictions
+    found = [c for c in check_claims(VAR_3B, VAR).contradictions if c["subject"] == "H0 xulosasi"]
     assert [(c["subject"], c["claim"]) for c in found] == [("H0 xulosasi", SELF_CONTRADICTION)]
     assert found[0]["sentence"].startswith("Inflyatsiya (imf_PCPIPCH)")
     assert found[0]["computed"] == "matndagi p = 8.8025e-05 < 0.05: H0 rad etiladi"
@@ -75,7 +81,7 @@ def test_real_model_two_verdicts_for_one_h0_are_flagged_with_the_right_one():
     ],
 )
 def test_verdicts_about_different_h0s_or_one_verdict_are_not_flagged(text):
-    assert claims_of(text, VAR) == []
+    assert h0_claims(text) == []
 
 
 @pytest.mark.parametrize(
@@ -83,7 +89,7 @@ def test_verdicts_about_different_h0s_or_one_verdict_are_not_flagged(text):
     ["H0 rad etilmadi, ya’ni H0 rad etildi.", "Granger testi bo‘yicha H0 rad etildi va rad etilmadi."],
 )
 def test_two_verdicts_tied_to_one_h0_are_flagged(text):
-    assert claims_of(text, VAR) == [("H0 xulosasi", SELF_CONTRADICTION)]
+    assert h0_claims(text) == [("H0 xulosasi", SELF_CONTRADICTION)]
 
 
 def test_self_contradiction_is_found_without_any_computed_fact():
@@ -103,7 +109,7 @@ def test_latex_lag_leftovers_are_read_as_plain_text():
     check = check_numbers(text, [-0.684812, -0.00423])
     assert check.unverified == [] and "-0.6848" not in check.unverified
     latex_verdicts = "ADF p = $8.8025e-05$: $H_0$ rad etilmadi, $\\text{bu natija}$ H0 rad etildi."
-    assert claims_of(latex_verdicts, VAR) == [("H0 xulosasi", SELF_CONTRADICTION)]
+    assert h0_claims(latex_verdicts) == [("H0 xulosasi", SELF_CONTRADICTION)]
 
 
 # --- 2. time unit -------------------------------------------------------------------------------------------
@@ -352,3 +358,48 @@ def test_unverified_number_gets_the_nearest_result_value_as_a_hint():
         "«2.80e-119» natijada yo‘q; natijadagi eng yaqin qiymat 2.80598e-119 — shu qiymatni yozing "
         "(yaxlitlasangiz, qoidaga ko‘ra yaxlitlang) yoki p-qiymat bo‘lsa «p < 0.001» deb yozing."
     ]
+
+
+# --- 5. a test the result does not contain ------------------------------------------------------------------
+
+IRF_AFTER_1 = (  # real model, IRF interpretation, 2026-12-25 run on this branch (before the prompt fix)
+    "Testlar natijalariga ko'ra:\nADF: H0 (birlik ildiz bor) rad etildi (p = 8.80e-05): qator statsionar.\n"
+    "Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi.\n"
+    "Jarque–Bera: H0 rad etilmadi: normallikdan chetlanish aniqlanmadi."
+)
+
+
+@pytest.fixture(scope="module")
+def irf_result() -> AnalysisResult:
+    rng = np.random.default_rng(7)
+    n = 60
+    a, b = np.zeros(n), np.zeros(n)
+    for t in range(1, n):
+        a[t] = 0.5 * a[t - 1] + rng.normal()
+        b[t] = 0.4 * a[t - 1] + 0.3 * b[t - 1] + rng.normal()
+    df = pd.DataFrame({"yil": range(1960, 1960 + n), "a": a, "b": b})
+    return run_tool("irf", df, {"columns": ["a", "b"], "time": "yil", "impulse": "a", "response": "b"})
+
+
+def test_real_model_diagnostics_absent_from_the_result_are_flagged(irf_result):
+    found = [(c["subject"], c["claim"]) for c in check_claims(IRF_AFTER_1, irf_result).contradictions]
+    # the IRF result has an ADF table (stationarity), but no Breusch–Pagan or Jarque–Bera
+    assert found == [
+        ("Breusch–Pagan", "natijada yo‘q test xulosasi yozilgan"),
+        ("Jarque–Bera", "natijada yo‘q test xulosasi yozilgan"),
+    ]
+    # IRF 3b (develop): «Jarque-Bera testi natijasi bo'yicha normallikdan chetlanish aniqlanmadi.»
+    text = (
+        "Jarque-Bera testi natijasi bo'yicha normallikdan chetlanish aniqlanmadi. Yangi boshqa "
+        "ogohlantirishlar yo'q."
+    )
+    assert [c["subject"] for c in check_claims(text, irf_result).contradictions] == ["Jarque–Bera"]
+
+
+def test_named_tests_present_in_the_result_or_given_as_advice_pass(irf_result):
+    advice = "Qoldiqlarni Breusch–Pagan va Jarque–Bera testlari bilan tekshirish tavsiya etiladi."
+    assert check_claims(advice, irf_result).contradictions == []
+    from tests.unit.test_analysis_claims import ols
+
+    text = "Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi (p = 0.907)."
+    assert check_claims(text, ols()).contradictions == []

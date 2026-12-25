@@ -108,8 +108,9 @@ Qoidalar:
 9. Statistik test xulosasini H0 orqali yozing: H0 matnini natijadagi «H0: …» izohidan aynan oling, so‘ng
    p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi» deb yozing. «Isbotlaydi» so‘zini ishlatmang:
    test H0 ni faqat rad etadi yoki rad eta olmaydi. Granger sababiyat — bashorat ma’nosidagi bog‘liqlik.
-10. Diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box) xulosasini jadvalning `conclusion`
-   ustunidan aynan ko‘chiring va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.
+10. Natijada `diagnostics` jadvali bo‘lsa, diagnostika testining (Breusch–Pagan, Jarque–Bera, Ljung–Box)
+   xulosasini jadvalning `conclusion` ustunidan aynan ko‘chiring. Natijada yo‘q testni umuman eslatmang.
+   Diagnostika xulosasini va «ya’ni …» deb o‘z so‘zingiz bilan qayta ifodalamang.
    Noto‘g‘ri: «H0 rad etilmadi, ya’ni gomoskedastiklik va normallik aniqlanmadi.»
    To‘g‘ri: «Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi. Jarque–Bera: H0 rad etilmadi:
    normallikdan chetlanish aniqlanmadi.»
@@ -119,9 +120,10 @@ Qoidalar:
 12. Bitta H0 uchun bitta xulosa yozing: «rad etildi» yoki «rad etilmadi», ikkalasini emas. «H0: …» dan keyin
    gipotezaning o‘zini yozing, xulosani emas. ADF testida H0: qatorda birlik ildiz bor (statsionar emas).
    Noto‘g‘ri: «H0: birlik ildiz rad etilmadi, bu natija H0 rad etildi degan xulosani beradi.»
-   To‘g‘ri: «ADF: H0 (birlik ildiz bor) rad etildi (p = 8.80e-05): qator statsionar.»
+   To‘g‘ri shakl: «H0 (birlik ildiz bor) rad etildi: qator statsionar».
 13. Davrlarni xabardagi «Vaqt birligi» bo‘yicha ataing (yillik ma’lumotda lag, IRF qadami va prognoz davri —
-   «yil»; «oy», «chorak» demang).
+   «yil»; «oy», «chorak» demang). IRF qadamini ahamiyatli deb faqat `significant_steps` ustunida bo‘lsa
+   yozing.
 14. Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy
    yozmang: cheklovni o‘sha gapda ayting."""
 
@@ -381,7 +383,12 @@ def guidance_for_prompt(r: AnalysisResult, period: Period | None = None) -> str:
         parts.append(
             f"Vaqt birligi: {period.describe()}. Lag, IRF qadamlari va prognoz davrlarini "
             f"«{period.unit}» deb ataing (masalan «1-{period.unit}da», «2 {period.unit}dan keyin»); "
-            f"{others} demang." + (" IRF da 0-qadam — zarba davrining o‘zi." if r.tool == "irf" else "")
+            f"{others} demang."
+            + (
+                f" IRF da 0-qadam — zarba sodir bo‘lgan {period.unit}, 1-qadam — 1 {period.unit}dan keyin."
+                if r.tool == "irf"
+                else ""
+            )
         )
     warnings = warning_notes(r)
     if warnings:
