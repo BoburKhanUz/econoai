@@ -1,0 +1,13 @@
+# cd apps/web && E2E_COMPOSE_DIR=<stack> E2E_EXPECT_LLM=1 E2E_EXPECT_CITATIONS=1 npx playwright test e2e/17-imf-import.spec.ts e2e/18-documents-ocr.spec.ts --trace off --reporter=list
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/17-imf-import.spec.ts:67:5 › IMF WEO: qidiruv → NGDP_RPCH (UZB) → import; haqiqiy ma’lumot, manba, tahlilda ochiladi (2.0s)
+  ✓  2 [chromium] › e2e/18-documents-ocr.spec.ts:27:5 › skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish; savolga [n] havolali javob (LLM) (4.5m)
+
+  2 passed (4.6m)
+
+real	4m35.369s
+user	0m4.226s
+sys	0m0.545s
+exit=0

@@ -1,0 +1,11 @@
+# python3 offline_wb_probe.py --compose-dir <stack>
+PASS  temporary user logged in
+PASS  cached World Bank import while offline (stale-if-error): HTTP 201 in 6.2 s, rows=14, endpoints=['data360'], cached=True, stale=(no flag in this API version), is_sample=False, retrieved_at=2026-12-25T16:09:18.075895+00:00 (0.25 h ago)
+INFO  report: 14 ta qator, 4 ta ustun olindi.
+INFO  report: Manba: World Bank, World Development Indicators (CC BY 4.0); API: data360; olingan: 2026-12-25; keshdan.
+INFO  report: «FP.CPI.TOTL.ZG»: so‘ralgan 2000–2024 davrida qiymati yo‘q yillar (to‘ldirilmadi) — UZB: 2000–2010.
+PASS  never-cached World Bank indicator while offline: clear error, no data: HTTP 502 in 6.1 s, detail="World Bank javob bermadi (ConnectError). Data360 zaxirasi ham: World Bank javob bermadi (ConnectError)."
+PASS  cached IMF import while offline: HTTP 201 in 9.6 s, rows=34, stale=True, is_sample=False, retrieved_at=2026-12-24T17:00:03.053481+00:00
+PASS  temporary user removed
+RESULT: 0 FAIL
+exit 0

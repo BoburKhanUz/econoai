@@ -6,7 +6,7 @@ Noutbukni va modelni tayyorlash — [namoyish-noutbuk.md](namoyish-noutbuk.md); 
 
 ## Oflayn rejim qanday ishlaydi
 
-Ilmiy qidiruv, Crossref DOI ma’lumotlari, mavzu yordamchisidagi OpenAlex trendlari va World Bank importi
+Ilmiy qidiruv, Crossref DOI ma’lumotlari, mavzu yordamchisidagi OpenAlex trendlari, World Bank, SIAT va IMF importi
 PostgreSQL keshida saqlanadi. Jonli so‘rov bajarilmasa (internet yo‘q, limit tugagan, manba javob bermadi),
 API shu so‘rovning **oxirgi haqiqiy javobini** qaytaradi — kesh muddati o‘tgan bo‘lsa ham (30 kungacha saqlanadi).
 
@@ -35,6 +35,27 @@ keshda yo‘q ko‘rsatkich (2401) aniq xato bilan qaytdi (`docs/audit/logs/2026
 Web sahifadagi ogohlantirish oflayn holatda brauzerda ko‘rilmagan. Noutbukdagi oflayn sinovda SIAT importi
 alohida bajarilmagan (namoyish ssenariylari SIAT ni `demo/` dagi fayllardan oladi).
 
+**IMF (World Economic Outlook) importi** ham shu keshdan foydalanadi: ko‘rsatkich va mamlakat ro‘yxatlari, mamlakat
+bo‘yicha mavjud ko‘rsatkichlar va har bir ko‘rsatkich fayli 7 kun saqlanadi; IMF javob bermasa oxirgi haqiqiy nusxa
+beriladi («Diqqat: IMF import paytida javob bermadi — oxirgi saqlangan nusxa ishlatildi.»). `warm_cache.py`
+namoyish ko‘rsatkichlarini keshlaydi: `NGDP_RPCH` (YaIM real o‘sishi) va `PCPIPCH` (inflyatsiya), mamlakat `UZB`.
+Kesh yozuvi **ko‘rsatkich + mamlakatlar ro‘yxati** bo‘yicha: namoyishda aynan shu mamlakatlar bilan import qiling.
+Boshqasi uchun: `python3 scripts/warm_cache.py --imf NGDP_RPCH PCPIPCH LUR --imf-countries UZB KAZ`.
+
+**World Bank importi**: kesh yozuvi **ko‘rsatkich + mamlakatlar + yillar** bo‘yicha (7 kun). `warm_cache.py`
+import formasining sukut so‘rovini keshlaydi: `FP.CPI.TOTL.ZG` (inflyatsiya), `UZB`, 2000–2024 (vaqtinchalik to‘plam
+yaratiladi va o‘chiriladi). Formadagi yillar yoki mamlakatlar o‘zgartirilsa — bu boshqa so‘rov, oflayn ishlamaydi.
+Boshqasi uchun: `python3 scripts/warm_cache.py --wb FP.CPI.TOTL.ZG NY.GDP.MKTP.KD.ZG --wb-countries UZB --wb-years 2000 2024`.
+
+Tekshirilgan: 2026-12-25 da API konteyneri tashqi tarmoqsiz ishga tushirildi va butun kesh muddati sun’iy
+o‘tkazildi (`docs/audit/logs/2026-12-25-e2e-imf-ocr/README.md`). World Bank `FP.CPI.TOTL.ZG` (UZB, 2000–2024)
+keshdan berildi (HTTP 201, 14 qator, `is_sample=false`, asl olingan vaqt bilan); keshda yo‘q `NY.GDP.MKTP.KD.ZG` —
+HTTP 502 «World Bank javob bermadi (ConnectError)…». IMF `NGDP_RPCH`+`PCPIPCH` — 34 qator, `stale=true`. Tarmoq
+qaytgach `warm_cache.py` hamma qatorda jonli `OK`. O‘sha stek versiyasida eski World Bank nusxasi faqat «keshdan»
+deb belgilanardi; endi to‘plam manbasida `stale: true` va hisobotda «Diqqat: World Bank hozir javob bermadi — oxirgi
+saqlangan nusxa ishlatildi (…)» qatori chiqadi (avtomatik testlar bilan tekshirilgan; ishlab turgan stekda hali sinalmagan).
+Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
+
 ## 1 kun oldin (internet bilan)
 
 1. `git pull`, so‘ng `docker compose up -d --build --wait`.
@@ -49,6 +70,10 @@ alohida bajarilmagan (namoyish ssenariylari SIAT ni `demo/` dagi fayllardan olad
    - **SIAT:** natijada `siat catalogue`, `siat 1299` va `siat 1326` qatorlari ham `OK` bo‘lishi kerak.
      Namoyishda boshqa SIAT ko‘rsatkichi ishlatilsa, uni qo‘shing: `python3 scripts/warm_cache.py --siat 1299 1326 <id>`.
      Kesh umumiy (akkauntga bog‘liq emas). Oflayn holatda faqat keshlangan ko‘rsatkichlar import qilinadi.
+   - **IMF:** `imf catalogue`, `imf NGDP_RPCH` va `imf PCPIPCH` qatorlari `OK`.
+   - **World Bank:** `worldbank FP.CPI.TOTL.ZG (UZB, 2000–2024)` qatori `OK`.
+   - `WARN … stale copy` — manba javob bermadi, keshdagi eski nusxa qaytdi (kesh yangilanmadi); skript `exit 1`.
+     Internetni tekshirib, qayta ishga tushiring.
 5. Namoyish akkauntini yarating (`docker compose exec api python -m app.cli create-user --email ...`) va
    shu akkaunt bilan **chuqur tadqiqotni oldindan ishga tushiring**:
    «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday ta’sir qiladi?». Natija saqlanadi va
@@ -67,6 +92,8 @@ alohida bajarilmagan (namoyish ssenariylari SIAT ni `demo/` dagi fayllardan olad
 | Ilmiy qidiruv | Qidiruv maydoni (shu sozlamalar bilan) | `regional investment economic growth Uzbekistan` |
 | Tadqiqot yordamchisi → Mavzu | Tadqiqot yo‘nalishi | `O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish` |
 | Tadqiqot yordamchisi → Mavzu | Inglizcha kalit so‘zlar (ixtiyoriy) | `regional investment economic growth Uzbekistan` |
+| Ma’lumot tahlili → IMF ko‘rsatkichlari | Mamlakatlar = `UZB`; qidiruv | `NGDP_RPCH`, `PCPIPCH` (yillar bo‘sh, prognoz belgilanmagan) |
+| Ma’lumot tahlili → World Bank | Sukut qiymatlar: inflyatsiya (`FP.CPI.TOTL.ZG`), `UZB`, 2000–2024 | — (formani o‘zgartirmang) |
 
 «So‘rov generatori (AI)» lokal model bilan oflayn ham ishlaydi, lekin u har safar biroz boshqa inglizcha
 ibora yaratishi mumkin. Oflayn bo‘lsangiz, generator natijasini ko‘rsatgandan so‘ng qidiruv maydoniga
@@ -83,10 +110,23 @@ Boshqa so‘rovlarni ham oldindan keshlash: `python3 scripts/warm_cache.py --ext
 |---|---|
 | Kirish, chat (lokal model) | Keshda yo‘q yangi qidiruv iboralari |
 | Ma’lumot tahlili: `demo/data` fayllari, panel/OLS/prognoz, grafiklar, AI sharhi | Keshlanmagan DOI ni kutubxonaga qo‘shish |
-| PDF yuklash va savol-javob (Docling modellari oldindan yuklangan bo‘lsa) | Keshlanmagan World Bank va SIAT ko‘rsatkichlari |
+| PDF yuklash va savol-javob (Docling modellari oldindan yuklangan bo‘lsa) | Keshlanmagan World Bank, SIAT va IMF ko‘rsatkichlari (yoki boshqa mamlakat/yillar bilan) |
 | Kutubxona, adabiyotlar sharhi, DOCX hisobot | Yangi chuqur tadqiqot |
 | Metodologiya, gipoteza testi, tavsiyalar | Bulutli LLM (default o‘chiq) |
-| Keshlangan qidiruv, mavzu trendlari, keshlangan SIAT ko‘rsatkichlari importi, oldindan bajarilgan chuqur tadqiqot | Scopus (kalitsiz doim `sozlanmagan`) |
+| Keshlangan qidiruv, mavzu trendlari, keshlangan SIAT, IMF va World Bank ko‘rsatkichlari importi, oldindan bajarilgan chuqur tadqiqot | Scopus (kalitsiz doim `sozlanmagan`) |
+
+## Oflayn tekshiruv ro‘yxati (namoyishdan 1 kun oldin, `warm_cache.py` dan keyin)
+
+Internetni (Wi‑Fi) o‘chiring va namoyish akkaunti bilan brauzerda tekshiring:
+
+- [ ] Ilmiy qidiruv: ikkala qat’iy so‘rov natija beradi («keshdan» belgisi bilan).
+- [ ] Tadqiqot yordamchisi → Mavzu: trend va ishlar chiqadi.
+- [ ] Ma’lumot tahlili → SIAT: 1299 va 1326 import qilinadi.
+- [ ] Ma’lumot tahlili → IMF: `UZB`, `NGDP_RPCH` va `PCPIPCH` → import; to‘plam manbasida IMF va olingan sana.
+- [ ] Ma’lumot tahlili → World Bank: sukut so‘rov (`FP.CPI.TOTL.ZG`, `UZB`, 2000–2024) → import, hisobotda «keshdan».
+- [ ] PDF yuklash va savol (oflayn Docling).
+- [ ] Wi‑Fi ni yoqing va `python3 scripts/warm_cache.py` ni qayta ishga tushiring (hamma qator `OK`).
+
 
 ## Namoyishdan 10 daqiqa oldin
 

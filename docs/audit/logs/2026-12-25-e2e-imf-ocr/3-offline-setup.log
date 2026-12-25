@@ -1,0 +1,21 @@
+# step 1: API without outside network: docker compose -f docker-compose.yml -f <2026-12-24 log folder>/offline.override.yml up -d --wait api
+ Container econoai-postgres-1 Waiting 
+ Container econoai-postgres-1 Healthy 
+ Container econoai-api-1 Healthy 
+exit 0
+# step 1b: request from inside the api container to the outside (must fail)
+blocked: api.worldbank.org ConnectError
+blocked: data360api.worldbank.org ConnectError
+blocked: api.imf.org ConnectError
+# step 2: expire every connector_cache row by 2 days
+UPDATE 305
+  source   | count | all_expired 
+-----------+-------+-------------
+ arxiv     |    79 | t
+ crossref  |   104 | t
+ imf       |     4 | t
+ openalex  |   110 | t
+ siat      |     5 | t
+ worldbank |     3 | t
+(6 rows)
+

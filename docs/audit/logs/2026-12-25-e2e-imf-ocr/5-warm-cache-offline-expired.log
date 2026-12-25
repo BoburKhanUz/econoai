@@ -1,0 +1,25 @@
+# python3 scripts/warm_cache.py --compose-dir <stack>   (API offline, cache expired)
+WARN  search 'money supply inflation': 28 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=ok/kesh, scopus=not_configured)
+OK    crossref: 10/10 DOI cached
+WARN  search 'regional investment economic growth Uzbekistan': 20 works (openalex=ok/kesh, crossref=ok/kesh, semantic_scholar=not_configured, arxiv=ok/kesh, scopus=not_configured)
+        10.5281/zenodo.6772169: crossref: unavailable
+        10.5281/zenodo.23097232: crossref: unavailable
+        10.5281/zenodo.23339263: crossref: unavailable
+        10.5281/zenodo.24826924: crossref: unavailable
+        10.5281/zenodo.24597406: crossref: unavailable
+WARN  crossref: 5/10 DOI cached
+OK    topics 'regional investment economic growth Uzbekistan': stages ['trend', 'works', 'write']
+WARN  siat catalogue: 3277 indicators, retrieved 2026-12-24T16:59:41.186331+00:00 (stale copy: portal did not answer)
+WARN  siat 1299 'Yalpi ichki (hududiy) mahsulot hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-24T16:59:42.144758+00:00 (stale copy: portal did not answer)
+WARN  siat 1326 'Asosiy kapitalga investitsiyalar hajmi (yillik)': 16 periods (2010–2025), 15 items, retrieved 2026-12-24T16:59:43.820226+00:00 (stale copy: portal did not answer)
+WARN  imf catalogue: 145 indicators, 265 countries, retrieved 2026-12-24T17:00:02.289242+00:00; availability UZB: 38 indicators, retrieved 2026-12-24T17:00:02.575813+00:00 (stale copy or missing: IMF did not answer)
+WARN  imf NGDP_RPCH 'Gross domestic product (GDP), Constant prices, Percent change': UZB 1992–2031 (actual to 2025), retrieved 2026-12-24T17:00:03.053481+00:00 (stale copy: IMF did not answer)
+WARN  imf PCPIPCH 'All Items, Consumer price index (CPI), Period average, percent change': UZB 1992–2031 (actual to 2025), retrieved 2026-12-24T17:00:03.511803+00:00 (stale copy: IMF did not answer)
+OK    worldbank FP.CPI.TOTL.ZG (UZB, 2000–2024): 14 rows, API data360, retrieved 2026-12-25T16:09:18.075895+00:00, from cache
+OK    temporary user and its library removed (cache kept)
+RESULT: 9 problem(s), see above
+
+real	1m0.011s
+user	0m0.303s
+sys	0m0.052s
+exit 1

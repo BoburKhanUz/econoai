@@ -1,0 +1,7 @@
+# step 6: normal network again: docker compose up -d --wait api
+ Container econoai-postgres-1 Healthy 
+ Container econoai-api-1 Healthy 
+exit 0
+reachable api.worldbank.org 200
+reachable api.imf.org 200
+proxy 127.0.0.1:9 entries in api env: 0
