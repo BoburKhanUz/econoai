@@ -102,6 +102,14 @@ def test_upload_stores_file_and_queues_parse_job(env):
     assert [x["id"] for x in c.get("/api/documents").json()] == [d["id"]]
 
 
+def test_stored_path_equals_the_pre_storage_layout(env):
+    """ADR-024: the Storage seam keeps STORAGE_DIR/uploads/<uuid>.<ext> and stores that path in the row."""
+    r = upload(login("d1@uni.uz"))
+    doc = env["db"].get(Document, uuid.UUID(r.json()["id"]))
+    assert doc.storage_path == str(Path(str(env["tmp"])) / "uploads" / f"{doc.id}.pdf")
+    assert Path(doc.storage_path).read_bytes() == PDF
+
+
 def test_upload_validation(env):
     c = login("d1@uni.uz")
     assert upload(c, data=b"not a pdf").status_code == 415
@@ -574,3 +582,16 @@ def test_cli_reembed_documents(env, monkeypatch, capsys):
     assert "embedding qilindi: 1 (3 bo‘lak)" in out
     monkeypatch.setattr(service, "embedder_from_settings", lambda s: DownEmbedder())
     assert cli_main(["reembed-documents", "--force"]) == 1
+
+
+def test_cli_delete_user_removes_uploaded_files(env):
+    """delete-user: the rows cascade, and the uploaded file is removed too (it used to stay on disk)."""
+    from app.cli import main as cli_main
+
+    r = upload(login("d1@uni.uz"))
+    doc = env["db"].get(Document, uuid.UUID(r.json()["id"]))
+    path = Path(doc.storage_path)
+    assert path.exists()
+    env["db"].expire_all()
+    assert cli_main(["delete-user", "--email", "d1@uni.uz"]) == 0
+    assert not path.exists()

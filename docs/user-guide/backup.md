@@ -11,6 +11,10 @@ macOS va Windows (Docker Desktop) da ishlaydi; Windows PowerShell da `python3` o
 | `files.tar` | `appdata` hajmidan yuklangan fayllar: `uploads/` (PDF, DOCX), `datasets/`. Docling model keshi (`hf-cache/`) faqat `--with-models` bilan qo‘shiladi |
 | `manifest.json` | Vaqt, git commit, Alembic versiyasi, har jadvaldagi qatorlar soni, har yuklangan faylning sha256 si, `db.dump` va `files.tar` ning hajmi va sha256 si |
 
+`files.tar` fayl omborining lokal backendi (`STORAGE_BACKEND=local`, sukut; ADR-024) uchun: fayllar `appdata`
+hajmida `uploads/` va `datasets/` papkalarida turadi. Boshqa backend (masalan S3, hozir yo‘q) qo‘shilsa, bu skript
+o‘sha backend uchun alohida moslashtirilishi kerak.
+
 Zaxirada **shaxsiy ma’lumotlar** bor: akkauntlar, parol xeshlari, yuklangan hujjatlar. Uni GitHub ga
 joylamang (`backups/` papkasi `.gitignore` da) va umumiy disklarda saqlamang. Repozitoriy public.
 

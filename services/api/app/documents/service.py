@@ -20,6 +20,7 @@ from app.documents.chunker import chunk_blocks, normalize_for_search
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder, chunk_embedding_text, to_pgvector
 from app.jobs import queue
 from app.llm.privacy import detect_sensitive
+from app.storage import get_storage
 
 log = logging.getLogger("econoai.documents")
 PDF_MIME = "application/pdf"
@@ -37,10 +38,9 @@ class DocumentError(Exception):
         self.detail = detail
 
 
-def upload_dir(settings: Settings) -> Path:
-    d = Path(settings.storage_dir) / "uploads"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+def upload_key(doc_id: uuid.UUID, ext: str) -> str:
+    """Storage key of an uploaded document (ADR-011 layout: ``<STORAGE_DIR>/uploads/<uuid>.<ext>``)."""
+    return f"uploads/{doc_id}.{ext}"
 
 
 def embedder_from_settings(settings: Settings) -> OllamaEmbedder | None:
@@ -110,8 +110,7 @@ def store_upload(
     ext, mime = detect_kind(data)
     filename = (Path(filename).name or f"hujjat.{ext}")[:300]
     doc_id = uuid.uuid4()
-    path = upload_dir(settings) / f"{doc_id}.{ext}"
-    path.write_bytes(data)
+    location = get_storage(settings).save(upload_key(doc_id, ext), data)
     doc = Document(
         id=doc_id,
         user_id=user_id,
@@ -120,7 +119,7 @@ def store_upload(
         mime=mime,
         size_bytes=len(data),
         sha256=hashlib.sha256(data).hexdigest(),
-        storage_path=str(path),
+        storage_path=location,
         confidential=confidential,
         confidential_reason="user" if confidential else None,
     )
@@ -139,7 +138,7 @@ def get_owned(db: Session, user_id: int, document_id: uuid.UUID) -> Document:
 
 
 def delete_document(db: Session, doc: Document) -> None:
-    Path(doc.storage_path).unlink(missing_ok=True)
+    get_storage().delete(doc.storage_path)
     db.delete(doc)
     db.commit()
 
@@ -166,7 +165,8 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
 
             parse = parse_pdf
         try:
-            parsed = parse(Path(doc.storage_path), ocr=settings.docs_ocr_enabled)
+            with get_storage(settings).local_path(doc.storage_path) as path:
+                parsed = parse(path, ocr=settings.docs_ocr_enabled)
         except OcrUnavailable as e:
             # A configuration problem of this installation (engine or language file missing): a retry of the
             # same job fails the same way, so the document is marked failed with the reason.
