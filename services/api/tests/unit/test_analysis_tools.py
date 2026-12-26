@@ -37,6 +37,7 @@ def test_registry_has_the_stage3_and_timeseries_tools():
         "fevd",
         "engle_granger",
         "did",
+        "profitability",
     }
 
 

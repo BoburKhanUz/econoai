@@ -84,6 +84,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
   `fevd` (Cholesky, IRF tartibi) va `engle_granger` (2 qator, ikkala yo‘nalish) — o‘sha `vector_ar.py` da
   Farqlar farqi: `did` — `app/analysis/did.py` (2×2 yoki TWFE, obyekt bo‘yicha CR1 klaster, parallel trendlar;
   Callaway–Sant’Anna yo‘q; ADR-023, `docs/user-guide/farqlar-farqi.md`)
+  Foyda va rentabellik: `profitability` — `app/analysis/profitability.py` (xo‘jalik/korxona; ADR-025,
+  `docs/user-guide/foyda-rentabellik.md`)
 - Zaxira (P1): `python3 scripts/backup.py create|verify|restore --yes|drill --yes` (`docs/user-guide/backup.md`);
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
 - Hujjatlar: PDF va DOCX (tur mazmunidan aniqlanadi, `app/documents/service.py` `detect_kind`), Docling worker da;

@@ -11,6 +11,7 @@ const t = uz.analysis;
 const f = t.fields;
 const v = uz.analysisVar;
 const mm = uz.analysisMethods;
+const pf = uz.analysisProfit;
 const TOOLS: ToolName[] = [
   "describe",
   "correlation",
@@ -25,6 +26,7 @@ const TOOLS: ToolName[] = [
   "fevd",
   "engle_granger",
   "did",
+  "profitability",
 ];
 const LAG_CHOICES = ["", "1", "2", "3", "4", "6", "8", "12"];
 
@@ -142,6 +144,13 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const [treatmentStart, setTreatmentStart] = useState("");
   const [controls, setControls] = useState<string[]>([]);
   const [fixedEffects, setFixedEffects] = useState(false);
+  // profitability: revenue and cost columns, optional product/period/area/output, fixed costs for break-even
+  const [revenue, setRevenue] = useState("");
+  const [costs, setCosts] = useState<string[]>([]);
+  const [group, setGroup] = useState("");
+  const [area, setArea] = useState("");
+  const [output, setOutput] = useState("");
+  const [fixedCosts, setFixedCosts] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -208,6 +217,18 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
           controls: controls.filter((c) => ![y, treated, post].includes(c)),
           fixed_effects: fixedEffects,
         };
+      case "profitability": {
+        const picked = costs.filter((c) => c !== revenue);
+        return {
+          revenue,
+          costs: picked,
+          group: group || null,
+          time: time || null,
+          area: area || null,
+          output: output || null,
+          fixed_costs: output ? fixedCosts.filter((c) => picked.includes(c)) : [],
+        };
+      }
     }
   }
 
@@ -438,6 +459,20 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
             <input type="checkbox" checked={fixedEffects} onChange={(e) => setFixedEffects(e.target.checked)} />
             {mm.fields.fixedEffects}
           </label>
+        </>
+      )}
+      {tool === "profitability" && (
+        <>
+          <Select label={pf.fields.revenue} value={revenue} options={numeric} labels={col} onChange={setRevenue} allowNone testid="profit-revenue" />
+          <Checks label={pf.fields.costs} options={numeric.filter((c) => c !== revenue)} value={costs} labels={col} onChange={setCosts} testid="profit-costs" />
+          <p className="muted small">{pf.fields.hint}</p>
+          <Select label={pf.fields.group} value={group} options={all.filter((c) => c !== revenue && !costs.includes(c))} labels={col} onChange={setGroup} allowNone testid="profit-group" />
+          <Select label={pf.fields.time} value={time} options={all.filter((c) => c !== revenue && !costs.includes(c))} labels={col} onChange={setTime} allowNone />
+          <Select label={pf.fields.area} value={area} options={numeric.filter((c) => c !== revenue && !costs.includes(c))} labels={col} onChange={setArea} allowNone />
+          <Select label={pf.fields.output} value={output} options={numeric.filter((c) => c !== revenue && !costs.includes(c))} labels={col} onChange={setOutput} allowNone testid="profit-output" />
+          {output && costs.length > 1 && (
+            <Checks label={pf.fields.fixedCosts} options={costs.filter((c) => c !== revenue)} value={fixedCosts} labels={col} onChange={setFixedCosts} testid="profit-fixed" />
+          )}
         </>
       )}
       {tool === "cointegration" && (

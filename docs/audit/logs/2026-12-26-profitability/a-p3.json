@@ -1,0 +1,11 @@
+{
+  "case": "p3",
+  "question": "Ekinlar bo‘yicha zararsizlik nuqtasi qancha? Ijara — doimiy xarajat, qolganlari o‘zgaruvchan.",
+  "errors": [
+    {
+      "code": "plan_failed",
+      "message": "AI mos tahlil rejasini tuza olmadi (Doimiy xarajatlar (fixed_costs) xarajatlar (costs) ichidan tanlanadi: ijara.). Vositani qo‘lda tanlab ko‘ring."
+    }
+  ],
+  "seconds": 21.1
+}

@@ -19,6 +19,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
+from matplotlib.patches import Patch  # noqa: E402
 from matplotlib.ticker import MaxNLocator  # noqa: E402
 
 from app.analysis.types import AnalysisResult, Table  # noqa: E402
@@ -333,6 +334,102 @@ def did_chart(r: AnalysisResult) -> Figure:
     return fig
 
 
+LOSS = "#dc3c3d"  # the red pole of the diverging scale: a loss, always also signed and labelled
+
+
+def _signed_bars(ax: Any, labels: list[str], values: list[float], horizontal: bool) -> None:
+    colors = [LOSS if v < 0 else SERIES[0] for v in values]
+    pos = np.arange(len(labels))
+    bars = (ax.barh if horizontal else ax.bar)(pos, values, color=colors, edgecolor=SURFACE, linewidth=2)
+    for bar, v in zip(bars, values, strict=True):
+        text = f"{v:,.0f}".replace(",", " ") if abs(v) >= 100 else f"{v:.3g}"
+        if horizontal:
+            ax.annotate(
+                text,
+                (v, bar.get_y() + bar.get_height() / 2),
+                xytext=(4 if v >= 0 else -4, 0),
+                textcoords="offset points",
+                ha="left" if v >= 0 else "right",
+                va="center",
+                fontsize=8,
+                color=TEXT,
+            )
+        else:
+            ax.annotate(
+                text,
+                (bar.get_x() + bar.get_width() / 2, v),
+                xytext=(0, 3 if v >= 0 else -3),
+                textcoords="offset points",
+                ha="center",
+                va="bottom" if v >= 0 else "top",
+                fontsize=8,
+                color=TEXT,
+            )
+    if horizontal:
+        ax.set_yticks(pos, labels)
+        ax.invert_yaxis()
+        ax.axvline(0, color=TEXT_2, linewidth=1)
+    else:
+        ticks = _tick_positions(len(labels))
+        ax.set_xticks([pos[i] for i in ticks], [labels[i] for i in ticks])
+        ax.axhline(0, color=TEXT_2, linewidth=1)
+    if any(v < 0 for v in values):
+        ax.legend(
+            handles=[Patch(color=SERIES[0], label="Foyda"), Patch(color=LOSS, label="Zarar")],
+            frameon=False,
+            fontsize=8,
+            loc="best",
+        )
+
+
+def profitability_chart(r: AnalysisResult) -> Figure:
+    """Profit (loss) by product/crop, else by period, else the cost structure (shares of total costs)."""
+    by_group = _table(r, "profitability_by_group")
+    by_period = _table(r, "profitability_by_period")
+    for table, title, horizontal in (
+        (by_group, "Foyda (zarar) mahsulotlar bo‘yicha", True),
+        (by_period, "Foyda (zarar) davrlar bo‘yicha", False),
+    ):
+        if table is None:
+            continue
+        rows = [row for row in table.rows if row[3] is not None]
+        if not rows:
+            continue
+        labels = [str(row[0]) for row in rows]
+        height = max(2.6, 0.5 * len(rows) + 1.4) if horizontal else 4.2
+        fig, ax = _figure(height=height)
+        if horizontal:
+            ax.grid(False)
+            ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+        _signed_bars(ax, labels, [float(row[3]) for row in rows], horizontal)
+        ax.set_title(title, loc="left", fontsize=11, color=TEXT)
+        return fig
+    structure = _table(r, "cost_structure")
+    if structure is None or len(structure.rows) < 2:
+        raise NoChart
+    rows = [row for row in structure.rows if row[2] is not None]
+    fig, ax = _figure(height=max(2.6, 0.5 * len(rows) + 1.4))
+    ax.grid(False)
+    ax.grid(True, axis="x", color=GRID, linewidth=0.8)
+    pos = np.arange(len(rows))
+    bars = ax.barh(pos, [float(row[2]) for row in rows], color=SERIES[0], edgecolor=SURFACE, linewidth=2)
+    for bar, row in zip(bars, rows, strict=True):
+        ax.annotate(
+            f"{float(row[2]):.1f}%",
+            (bar.get_width(), bar.get_y() + bar.get_height() / 2),
+            xytext=(4, 0),
+            textcoords="offset points",
+            va="center",
+            fontsize=8,
+            color=TEXT,
+        )
+    ax.set_yticks(pos, [str(row[0]) for row in rows])
+    ax.invert_yaxis()
+    ax.set_xlabel("Jami xarajatdagi ulush, %")
+    ax.set_title("Xarajatlar tarkibi", loc="left", fontsize=11, color=TEXT)
+    return fig
+
+
 def build_figure(
     tool: str, result: dict[str, Any], params: dict[str, Any], load_frame: Callable[[], pd.DataFrame]
 ) -> Figure:
@@ -353,6 +450,8 @@ def build_figure(
         return irf_chart(r, fevd=True)
     if tool == "did":
         return did_chart(r)
+    if tool == "profitability":
+        return profitability_chart(r)
     raise NoChart
 
 
@@ -368,4 +467,4 @@ def render_chart(
 
 
 def has_chart(tool: str) -> bool:
-    return tool in {"forecast", "correlation", "ols", "panel", "irf", "fevd", "did"}
+    return tool in {"forecast", "correlation", "ols", "panel", "irf", "fevd", "did", "profitability"}

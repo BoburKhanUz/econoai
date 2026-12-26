@@ -10,6 +10,7 @@ from app.analysis.descriptive import CorrelationParams, DescribeParams, correlat
 from app.analysis.did import DidParams, did
 from app.analysis.forecast import ForecastParams, forecast
 from app.analysis.panel import PanelParams, panel
+from app.analysis.profitability import ProfitabilityParams, profitability
 from app.analysis.regression import OLSParams, ols
 from app.analysis.timeseries import GrangerParams, UnitRootParams, granger, unit_root
 from app.analysis.types import AnalysisResult
@@ -101,6 +102,17 @@ TOOLS: dict[str, Tool] = {
             "farqlar farqi (difference-in-differences): siyosat yoki islohot ta’sirini baholash — tajriba va "
             "nazorat guruhini siyosatdan oldin va keyin solishtirish (treated = guruh belgisi 0/1, post = "
             "keyingi davr belgisi 0/1 yoki treatment_start = boshlanish yili)",
+        ),
+        Tool(
+            "profitability",
+            ProfitabilityParams,
+            profitability,
+            "korxona yoki xo‘jalik foydasi, zarari va rentabelligi (%), mahsulot/ekin (group) va yil "
+            "(time) kesimida, xarajatlar tarkibi, zararsizlik nuqtasi. revenue — pul ko‘rinishidagi "
+            "daromad (tushum, sotuv) ustuni, hosil yoki hajm EMAS; costs — BARCHA pul xarajati ustunlari "
+            "ro‘yxati; area — maydon (ga); output — hosil yoki hajm (t, dona); fixed_costs — costs "
+            "ichidagi doimiy xarajatlar ro‘yxati (ijara, amortizatsiya), output bilan. Savolda foyda, "
+            "zarar, rentabellik, tannarx yoki xarajat tarkibi so‘ralsa — shu vosita",
         ),
     ]
 }

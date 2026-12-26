@@ -1,0 +1,279 @@
+{
+  "case": "p1",
+  "question": "Xo‘jaligimning foydasi va rentabelligi qanday? Qaysi ekin zarar ko‘ryapti?",
+  "plan": {
+    "tool": "profitability",
+    "params": {
+      "revenue": "hosil_t",
+      "costs": [
+        "urug",
+        "ogit",
+        "ish_haqi",
+        "ijara"
+      ],
+      "group": "ekin",
+      "time": null,
+      "area": null,
+      "output": null,
+      "fixed_costs": []
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "profitability",
+    "n_obs": 16,
+    "notes": [
+      "Pul birligi — ustunlardagi birlik (so‘m, ming so‘m va h.k.): dastur uni o‘zgartirmaydi. Rentabellik foizda: xarajat rentabelligi = foyda / jami xarajat × 100, sotish rentabelligi = foyda / daromad × 100.",
+      "Jami xarajat = «urug» + «ogit» + «ish_haqi» + «ijara».",
+      "Zarar ko‘rgan (ekin): «sabzavot» (-1 037 322), «bog‘» (-1 133 423), «bug‘doy» (-1 737 552), «paxta» (-2 000 253).",
+      "Eng katta xarajat moddasi — «ish_haqi»: jami xarajatning 39.55%."
+    ],
+    "series": [
+      {
+        "x": [
+          "sabzavot",
+          "bog‘",
+          "bug‘doy",
+          "paxta"
+        ],
+        "y": [
+          -1037322.0,
+          -1133423.0,
+          -1737552.0,
+          -2000253.0
+        ],
+        "name": "profit_by_group",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "profitability_by_group",
+        "rows": [
+          [
+            "sabzavot",
+            1020.0,
+            1038342.0,
+            -1037322.0,
+            -99.90176647000699,
+            -101698.23529411765
+          ],
+          [
+            "bog‘",
+            510.0,
+            1133933.0,
+            -1133423.0,
+            -99.95502379770234,
+            -222239.80392156864
+          ],
+          [
+            "bug‘doy",
+            812.0,
+            1738364.0,
+            -1737552.0,
+            -99.95328941464503,
+            -213984.236453202
+          ],
+          [
+            "paxta",
+            336.0,
+            2000589.0,
+            -2000253.0,
+            -99.98320494614336,
+            -595313.3928571428
+          ]
+        ],
+        "columns": [
+          "item",
+          "revenue",
+          "costs",
+          "profit",
+          "cost_profitability_pct",
+          "sales_profitability_pct"
+        ]
+      },
+      {
+        "name": "cost_structure",
+        "rows": [
+          [
+            "ish_haqi",
+            2337954.0,
+            39.55107128332725
+          ],
+          [
+            "ogit",
+            2182093.0,
+            36.91437718186475
+          ],
+          [
+            "urug",
+            935181.0,
+            15.820418363155675
+          ],
+          [
+            "ijara",
+            456000.0,
+            7.714133171652319
+          ]
+        ],
+        "columns": [
+          "cost",
+          "amount",
+          "share_pct"
+        ]
+      },
+      {
+        "name": "cost_structure_by_group",
+        "rows": [
+          [
+            "bug‘doy",
+            "urug",
+            265091.0,
+            15.249452933907973
+          ],
+          [
+            "bug‘doy",
+            "ogit",
+            618546.0,
+            35.582076020902406
+          ],
+          [
+            "bug‘doy",
+            "ish_haqi",
+            662727.0,
+            38.123603572094225
+          ],
+          [
+            "bug‘doy",
+            "ijara",
+            192000.0,
+            11.044867473095394
+          ],
+          [
+            "paxta",
+            "urug",
+            318272.0,
+            15.90891482458416
+          ],
+          [
+            "paxta",
+            "ogit",
+            742636.0,
+            37.120867904402154
+          ],
+          [
+            "paxta",
+            "ish_haqi",
+            795681.0,
+            39.772337046739736
+          ],
+          [
+            "paxta",
+            "ijara",
+            144000.0,
+            7.197880224273952
+          ],
+          [
+            "sabzavot",
+            "urug",
+            169773.0,
+            16.35039322304212
+          ],
+          [
+            "sabzavot",
+            "ogit",
+            396137.0,
+            38.15091752043161
+          ],
+          [
+            "sabzavot",
+            "ish_haqi",
+            424432.0,
+            40.87593490391412
+          ],
+          [
+            "sabzavot",
+            "ijara",
+            48000.0,
+            4.622754352612144
+          ],
+          [
+            "bog‘",
+            "urug",
+            182045.0,
+            16.054299504468077
+          ],
+          [
+            "bog‘",
+            "ogit",
+            424774.0,
+            37.46023795056674
+          ],
+          [
+            "bog‘",
+            "ish_haqi",
+            455114.0,
+            40.13588104411813
+          ],
+          [
+            "bog‘",
+            "ijara",
+            72000.0,
+            6.3495815008470515
+          ]
+        ],
+        "columns": [
+          "item",
+          "cost",
+          "amount",
+          "share_pct"
+        ]
+      }
+    ],
+    "summary": {
+      "rows": 16,
+      "groups": 4,
+      "costs_total": 5911228.0,
+      "loss_groups": 4,
+      "profit_total": -5908550.0,
+      "revenue_total": 2678.0,
+      "cost_profitability_pct": -99.95469638457524,
+      "sales_profitability_pct": -220632.93502613893
+    },
+    "dropped_rows": 0
+  },
+  "done": {
+    "run_id": 5,
+    "text": "Umumiy natijalarga ko‘ra, jamlanma foydasi -5908550, shu bilan birga jami daromad 2678.0 ga teng bo‘lgan. Xarajat rentabelligi -99.95% va sotish rentabelligi -220633% deb hisoblandi. To‘rtta turdagi ekinlarning barchasi zarar ko‘rsatgan. Zarar ko‘rgan ekinlar: sabzavot (-1037322), bog‘ (-1133423), bug‘doy (-1737552) va paxta (-2000253). Xarajatlarning eng katta ulushini \"ish_haqi\" tashkil etib, bu jami xarajatning 39.55% ni egallaydi.",
+    "check": {
+      "checked": 9,
+      "verified": [
+        "5908550",
+        "2678.0",
+        "99.95",
+        "220633",
+        "1037322",
+        "1133423",
+        "1737552",
+        "2000253",
+        "39.55"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 0,
+    "rewrite_kept": null,
+    "rewrite_error": null,
+    "first_check": null,
+    "latency_ms": 86354
+  },
+  "seconds": 121.7
+}

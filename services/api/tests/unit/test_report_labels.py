@@ -66,6 +66,7 @@ CASES = [
         },
         False,
     ),
+    ("profitability", {"revenue": "y", "costs": ["x"], "group": "hudud", "time": "yil"}, False),
 ]
 
 

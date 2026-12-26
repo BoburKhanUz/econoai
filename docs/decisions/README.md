@@ -29,3 +29,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [022](ADR-022-document-embeddings-default.md) | Hujjat qidiruvida `bge-m3` embedding yangi o‘rnatishlarda yoqiladi (50 savolli baho: top-6 da 0.94 / FTS 0.60), CPU da (`EMBEDDING_NUM_GPU=0`), uzilishda FTS, `reembed-documents` | Qabul qilingan |
 | [023](ADR-023-fevd-engle-granger-did.md) | FEVD, Engle–Granger testi va farqlar farqi (DiD): alohida vositalar, CR1 klaster xatolari, TWFE dummy lar bilan (B modul) | Qabul qilingan |
 | [024](ADR-024-storage-interface.md) | Fayl ombori interfeysi `Storage` (`app/storage/`): MVP da `LocalStorage` (joylashuv va zaxira o‘zgarmagan), `STORAGE_BACKEND=local`; S3-mos backend keyin, kafolatlari bilan | Qabul qilingan |
+| [025](ADR-025-profitability.md) | Foyda va rentabellik tahlili `profitability`: yig‘indilar nisbati, xarajatlar tarkibi, zararsizlik nuqtasi (oxirgi davr), foyda/zarar xulosasi tekshiruvi (B modul, mikro tahlil) | Qabul qilingan |

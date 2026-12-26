@@ -200,7 +200,10 @@ o‘lchanmagan; tekshirish: savol bergandan keyin `ollama ps` — `bge-m3` `100%
    - **Prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)** va **Engle–Granger kointegratsiya testi** (2 ta
      qator) — o‘sha qo‘llanmada;
    - **Farqlar farqi (difference-in-differences)** — siyosat yoki islohot ta’sirini tajriba va nazorat guruhini
-     oldin/keyin solishtirib baholash: [farqlar-farqi.md](farqlar-farqi.md).
+     oldin/keyin solishtirib baholash: [farqlar-farqi.md](farqlar-farqi.md);
+   - **Foyda va rentabellik tahlili** — xo‘jalik yoki korxona foydasi, zarari, rentabelligi, 1 gektar va
+     1 birlik hisobiga ko‘rsatkichlar, xarajatlar tarkibi, zararsizlik nuqtasi:
+     [foyda-rentabellik.md](foyda-rentabellik.md).
 
    So‘ng **Hisoblash** tugmasini bosing.
    - *Panel:* «Obyekt» — hudud ustuni, «Vaqt» — yil ustuni, model — «Taqqoslash». Bu pooled, FE, RE va

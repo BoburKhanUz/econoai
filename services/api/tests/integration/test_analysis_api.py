@@ -69,7 +69,9 @@ def test_tools_list_exposes_param_schemas(env):
         "fevd",
         "engle_granger",
         "did",
+        "profitability",
     }
+    assert "fixed_costs" in tools["profitability"]["params_schema"]["properties"]
     assert "max_lag" in tools["granger"]["params_schema"]["properties"]
     assert "horizon" in tools["forecast"]["params_schema"]["properties"]
 

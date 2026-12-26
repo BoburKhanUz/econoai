@@ -64,9 +64,21 @@ def labels_for_prompt(labels: dict[str, str], used: list[str] | None = None) -> 
 
 
 def used_columns(params: dict[str, Any]) -> list[str]:
-    """Column names a tool call refers to (y, x, columns, entity, time, value), in order."""
+    """Column names a tool call refers to (y, x, columns, entity, time, value, profitability roles)."""
     out: list[str] = []
-    for key in ("y", "x", "columns", "value", "entity", "time"):
+    for key in (
+        "y",
+        "x",
+        "columns",
+        "value",
+        "entity",
+        "time",
+        "revenue",
+        "costs",
+        "group",
+        "area",
+        "output",
+    ):
         v = params.get(key)
         if isinstance(v, str):
             out.append(v)

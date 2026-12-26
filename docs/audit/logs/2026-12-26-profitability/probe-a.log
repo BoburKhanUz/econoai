@@ -1,0 +1,4 @@
+[a p1] 121.7 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[a p2] 35.9 s tool=None rewrites=None kept=None first: unverified=None contradictions=0 | final: unverified=None contradictions=0 errors=[{'code': 'plan_failed', 'message': 'AI mos tahlil rejasini tuza olmadi (Parametrlar noto‘g‘ri: «fixed_costs» — noto‘g‘ri qiymat.). Vositani qo‘lda tanlab ko‘ring.'}]
+[a p3] 21.1 s tool=None rewrites=None kept=None first: unverified=None contradictions=0 | final: unverified=None contradictions=0 errors=[{'code': 'plan_failed', 'message': 'AI mos tahlil rejasini tuza olmadi (Doimiy xarajatlar (fixed_costs) xarajatlar (costs) ichidan tanlanadi: ijara.). Vositani qo‘lda tanlab ko‘ring.'}]
+[a p4] 108.7 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
