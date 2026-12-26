@@ -30,7 +30,9 @@
    - `local_path(location)` — kontekst menejeri, haqiqiy fayl yo‘lini beradi (Docling, pypdfium2 yo‘l talab
      qiladi);
    - `delete(location)` — fayl yo‘q bo‘lsa xato emas (idempotent);
-   - `exists(location) -> bool`.
+   - `exists(location) -> bool`;
+   - `list_files(prefix) -> list[StoredFile]` — prefiks (`uploads`, `datasets`) ostidagi fayllar: `save` qaytargan
+     joylashuv, hajm, o‘zgartirilgan vaqt (UTC). Faqat yetim fayllarni tozalash uchun (pastda, qo‘shimcha).
 4. **`LocalStorage` eski xatti-harakatni aynan saqlaydi**: joylashuv = `str(Path(STORAGE_DIR) / key)` — avvalgi
    formula bilan bir xil (nisbiy `./data` da ham); papka `save` da yaratiladi; `local_path` faylning o‘zini
    beradi (nusxasiz); CSV baytlari avvalgi `frame.to_csv(path)` bilan bir xil (UTF-8, `os.linesep`). O‘qish va
@@ -69,4 +71,23 @@
   bilan o‘chirar, fayllar esa omborda qolardi (maxfiy belgilanganlari ham). Endi fayl joylari avval yig‘iladi,
   foydalanuvchi o‘chirilib commit qilingach, har biri `get_storage().delete(...)` bilan o‘chiriladi (web da
   foydalanuvchini o‘chirish endpointi yo‘q). Testlar: `test_cli_delete_user_removes_*`.
+
+## Qo‘shimcha (2026-12-26): yetim fayllarni tozalash
+Tuzatishdan oldin o‘chirilgan foydalanuvchilarning fayllari omborda qolgan (namoyish stekida 10 PDF va 89 to‘plam
+fayli). Yuklash fayl yozilgandan keyin, qator commit qilinishidan oldin xato bersa ham fayl qoladi.
+`python -m app.cli cleanup-orphan-files [--apply] [--min-age-hours 24]` (`app/storage/orphans.py`):
+- Faqat `uploads/` va `datasets/` ko‘riladi (`backup.py` `DATA_DIRS` bilan bir xil); `hf-cache` va boshqa
+  papkalarga tegilmaydi. Hech bir `documents.storage_path`, `datasets.data_path`, `datasets.original_path`
+  ko‘rsatmaydigan fayl — yetim. Nisbiy (`./data`) va absolyut STORAGE_DIR bir faylni bildirsa, mos deb olinadi.
+- **Sukut bo‘yicha faqat ro‘yxat** (dry-run); `--apply` bilan o‘chiriladi. Avval `backup.py create`.
+- `--min-age-hours` (sukut 24) dan yangi fayllarga tegilmaydi: yuklash avval faylni yozadi, qatorni keyin
+  commit qiladi, demak yangi «qatorsiz» fayl hali yuklanayotgan bo‘lishi mumkin. Fayllar ro‘yxati bazadan oldin
+  olinadi, o‘chirishdan oldin qatorlar yana bir bor o‘qiladi.
+- Bazada fayl joylari bor-u, ularning birortasi omborda topilmasa — to‘xtaydi (chiqish kodi 2), hech narsa
+  o‘chirilmaydi: bu STORAGE_DIR yoki baza noto‘g‘ri sozlanganiga o‘xshaydi, yetim fayllarga emas.
+- Bazada birorta ham fayl qatori bo‘lmasa, hamma fayl yetim hisoblanadi. Bu to‘g‘ri holat bo‘lishi mumkin (barcha
+  foydalanuvchilar o‘chirilgan — namoyish stekida aynan shunday), lekin noto‘g‘ri yoki bo‘sh `DATABASE_URL` ham
+  xuddi shunday ko‘rinadi. Shuning uchun `--apply` bilan birga `--allow-empty-db` ham talab qilinadi.
+- S3 backend uchun `list_files` — `ListObjectsV2` (prefiks bo‘yicha), joylashuv `s3://<bucket>/<key>`.
+- Testlar: `tests/integration/test_orphan_files.py`, `tests/unit/test_storage.py::test_list_files_*`.
 - Sinalmagan: S3 backend (yozilmagan).

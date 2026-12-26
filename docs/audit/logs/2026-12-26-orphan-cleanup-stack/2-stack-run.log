@@ -1,0 +1,51 @@
+# 2026-12-26T06:28:05Z code: c7178ff (api image rebuilt from it)
+
+## 1. dry-run (yetim fayllar ro‘yxati; faqat qisqa natija)
+exit=0
+Rejim: dry-run (hech narsa o‘chirilmaydi)
+Diqqat: bazada birorta ham fayl qatori yo‘q — omborning hamma fayli yetim hisoblanadi. DATABASE_URL to‘g‘ri ekaniga ishonch hosil qiling; o‘chirish uchun --apply bilan birga --allow-empty-db kerak.
+Ko‘rildi: 99 ta fayl; bazada 0 ta fayl joyi, ulardan omborda topildi: 0; yetim: 99 (1511351 bayt); 24 soatdan yangi, qatori yo‘q (tegilmaydi): 0.
+O‘chirish uchun avval zaxira oling (python3 scripts/backup.py create), so‘ng --apply bilan qayta ishga tushiring.
+
+## 2. --apply WITHOUT --allow-empty-db (bazada fayl qatori yo‘q) — rad etilishi kerak
+Rejim: --apply (o‘chiriladi)
+Ko‘rildi: 99 ta fayl; bazada 0 ta fayl joyi, ulardan omborda topildi: 0; yetim: 99 (1511351 bayt); 24 soatdan yangi, qatori yo‘q (tegilmaydi): 0.
+Diqqat: bazada birorta ham fayl qatori yo‘q — omborning hamma fayli yetim hisoblanadi. DATABASE_URL to‘g‘ri ekaniga ishonch hosil qiling; o‘chirish uchun --apply bilan birga --allow-empty-db kerak.
+exit=2
+
+## 3. haqiqiy foydalanuvchi va yuklangan to‘plam (qatori bor fayl saqlanishi kerak)
+Foydalanuvchi yaratildi: orphan-probe@example.invalid (id=…, rol=user)
+login 200
+dataset upload 201
+
+## 4. dry-run endi: bazada fayl qatorlari bor, ular omborda topiladi
+Rejim: dry-run (hech narsa o‘chirilmaydi)
+Ko‘rildi: 101 ta fayl; bazada 2 ta fayl joyi, ulardan omborda topildi: 2; yetim: 99 (1511351 bayt); 24 soatdan yangi, qatori yo‘q (tegilmaydi): 0.
+O‘chirish uchun avval zaxira oling (python3 scripts/backup.py create), so‘ng --apply bilan qayta ishga tushiring.
+
+## 5. zaxira (avval zaxira — qoida)
+  db.dump    — PostgreSQL (pg_dump -Fc)
+  files.tar  — /data: uploads datasets
+  manifest   — 14 tables, 593 rows, 101 files, Alembic 0011
+
+## 6. --apply
+Rejim: --apply (o‘chiriladi)
+Ko‘rildi: 101 ta fayl; bazada 2 ta fayl joyi, ulardan omborda topildi: 2; yetim: 99 (1511351 bayt); 24 soatdan yangi, qatori yo‘q (tegilmaydi): 0.
+O‘chirildi: 99 ta fayl; o‘chirib bo‘lmadi: 0.
+exit=0
+
+## 7. qayta dry-run (idempotent: yetim 0)
+Rejim: dry-run (hech narsa o‘chirilmaydi)
+Ko‘rildi: 2 ta fayl; bazada 2 ta fayl joyi, ulardan omborda topildi: 2; yetim: 0 (0 bayt); 24 soatdan yangi, qatori yo‘q (tegilmaydi): 0.
+exit=0
+
+## 8. qatori bor to‘plam hali ham o‘qiladi (API orqali preview)
+dataset get 200 preview rows: 2
+
+## 9. vaqtinchalik foydalanuvchini o‘chirish (fayllari bilan)
+Foydalanuvchi o‘chirildi: orphan-probe@example.invalid (fayllar: 2)
+
+## 10. yakuniy dry-run
+Rejim: dry-run (hech narsa o‘chirilmaydi)
+Ko‘rildi: 0 ta fayl; bazada 0 ta fayl joyi, ulardan omborda topildi: 0; yetim: 0 (0 bayt); 24 soatdan yangi, qatori yo‘q (tegilmaydi): 0.
+exit=0

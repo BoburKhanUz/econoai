@@ -511,9 +511,12 @@ demo `--expect-llm --deep --render` 66 PASS / 0 WARN / 0 FAIL (3199 s; chuqur ta
 Playwright (LLM + havolalar) **38/38**. Loglar: `logs/2026-12-26-regress-466eae3/README.md`.
 
 **Hali ochiq:** P0-3 (MS Word), P0-4 (`main`, foydalanuvchi ruxsati bilan), P0-5 (repetitsiya); GPU noutbukda
-`bge-m3` (VRAM) va yangi vositalar sinalmagan; haqiqiy skaner skani sinalmagan; eski `delete-user` qoldirgan yetim
-fayllarni tozalash vositasi yo‘q (stek hajmida 10 PDF va 89 to‘plam fayli, eng yangisi 2026-12-22); sharhda kasrni
+`bge-m3` (VRAM) va yangi vositalar sinalmagan; haqiqiy skaner skani sinalmagan; sharhda kasrni
 foiz qilib yozish va IRF qiymatlari avtomatik tekshirilmaydi.
+
+*Yangilanish:* eski `delete-user` qoldirgan yetim fayllar uchun `python -m app.cli cleanup-orphan-files` qo‘shildi
+(sukut dry-run; ADR-024 qo‘shimchasi). Namoyish stekidagi 99 ta yetim fayl (10 PDF, 89 to‘plam fayli) zaxiradan
+keyin o‘chirildi: `logs/2026-12-26-orphan-cleanup-stack/README.md`.
 
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 

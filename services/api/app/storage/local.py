@@ -12,10 +12,11 @@ corpus files); only `save` is confined to the root.
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
-from app.storage.base import validate_key
+from app.storage.base import StoredFile, validate_key
 
 
 class LocalStorage:
@@ -45,3 +46,16 @@ class LocalStorage:
 
     def exists(self, location: str) -> bool:
         return Path(location).is_file()
+
+    def list_files(self, prefix: str) -> list[StoredFile]:
+        """Regular files under ``<root>/<prefix>`` (recursive; symlinks are not followed or listed)."""
+        base = self.path_for(prefix)
+        if not base.is_dir():
+            return []
+        found = []
+        for path in sorted(base.rglob("*")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            st = path.stat()
+            found.append(StoredFile(str(path), st.st_size, datetime.fromtimestamp(st.st_mtime, UTC)))
+        return found
