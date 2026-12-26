@@ -498,6 +498,23 @@ keshda yo‘q ko‘rsatkich — aniq xato.
 `bge-m3` (VRAM) va yangi vositalar sinalmagan; haqiqiy skaner skani sinalmagan; FEVD / Engle–Granger / DiD sharhlari
 uchun alohida tekshiruv yo‘q (ishlanmoqda); ADR-007 dagi `Storage` interfeysi yo‘q (ishlanmoqda).
 
+### 15.4. Holat yangilanishi (2026-12-26, `develop` = `466eae3`)
+
+| PR | Nima | Avtomatik test | Haqiqiy stek va model |
+|---|---|---|---|
+| #79 | Hujjatlar holati (15.3); World Bank stale belgisi stekda | — | `logs/2026-12-26-wb-stale-stack/README.md` |
+| #80 | `Storage` interfeysi (ADR-024, `STORAGE_BACKEND=local`); `delete-user` endi foydalanuvchi fayllarini ham o‘chiradi (avval diskda qolardi) | storage unit testlari, 2 ta CLI testi | smoke 82 PASS, `backup_check.py` PASSED: `logs/2026-12-26-storage-stack/` |
+| #81 | Sharh tekshiruvlari: Engle–Granger xulosasi, DiD δ ishorasi/ahamiyati/CI/oldingi trend, FEVD juftligi/davri/ulushi, VAR koeffitsienti ahamiyati, imkonsiz p-qiymat | 83 unit test | probe (har vosita 2 ta sharh): develop o‘tkazib yuborgan FEVD va DiD xatolari endi topiladi; `2026-12-26-claims-new-tools.md` |
+
+**Regressiya `466eae3` (CPU, `gemma4:e4b`, `bge-m3`):** smoke `--expect-llm` 82 PASS, ALL PASSED, `retrieval=hybrid`;
+demo `--expect-llm --deep --render` 66 PASS / 0 WARN / 0 FAIL (3199 s; chuqur tadqiqot 1973 s, 4 bo‘lim, 20 manba);
+Playwright (LLM + havolalar) **38/38**. Loglar: `logs/2026-12-26-regress-466eae3/README.md`.
+
+**Hali ochiq:** P0-3 (MS Word), P0-4 (`main`, foydalanuvchi ruxsati bilan), P0-5 (repetitsiya); GPU noutbukda
+`bge-m3` (VRAM) va yangi vositalar sinalmagan; haqiqiy skaner skani sinalmagan; eski `delete-user` qoldirgan yetim
+fayllarni tozalash vositasi yo‘q (stek hajmida 10 PDF va 89 to‘plam fayli, eng yangisi 2026-12-22); sharhda kasrni
+foiz qilib yozish va IRF qiymatlari avtomatik tekshirilmaydi.
+
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 
 | Davr | Ish | Natija mezoni |
