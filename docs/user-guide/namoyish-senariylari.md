@@ -1,10 +1,13 @@
 # Namoyish senariylari (MVP, 2027-01-17)
 
-To‘rtta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
+Beshta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
 1–4-senariylar qabul sinovidan (3 marta ketma-ket) o‘tgan — CPU da va RTX 3060 noutbukda (`--deep --render`,
 3/3: 142, 127, 158 s). Wi‑Fi o‘chiq holatda (`--deep` siz) bir marta o‘tdi, 50 s (pastga qarang).
 Ma’lumotlar haqiqiy: SIAT (Statistika agentligi, CC BY 4.0). O‘quv PDF lari namoyish uchun yozilgan va shunday
-belgilangan (qarang: [demo/README.md](../../demo/README.md)).
+belgilangan. Yagona istisno — 5-senariydagi xo‘jalik: u **namuna** (o‘ylab topilgan) va shunday belgilangan
+(qarang: [demo/README.md](../../demo/README.md)).
+
+Bitta senariyni alohida ishga tushirish: `--only 5` (vergul bilan bir nechta; 3-senariy 1- va 2-ni ham bajaradi).
 
 **Avtomatik tekshiruv.** Barcha senariylar brauzersiz, API orqali bajariladi. Har bir takror yangi vaqtinchalik
 foydalanuvchi bilan ishlaydi va oxirida hammasini o‘chiradi:
@@ -214,6 +217,52 @@ dasturdan yoki OpenAlex dan, har bir da’vo manbaga yoki [R] ga bog‘langan, t
 
 **Ko‘rsatiladigan nuqta:** AI taklif qiladi (mavzu, usul, gipoteza, matn), dastur hisoblaydi va tekshiradi
 (nashrlar soni, koeffitsiyent, p-qiymat, xulosa, iqtiboslar).
+
+---
+
+## 5-senariy. Xo‘jalik: foyda, zarar va rentabellik (namuna ma’lumot)
+
+> **Holat:** `scripts/demo_scenarios.py --only 5 --expect-llm --repeat 3` lokal `gemma4:e4b` (CPU) bilan compose
+> stekida 2026-12-26 da 3/3 marta o‘tdi (435 s, 234 s, 376 s; 42 PASS, 0 FAIL). Har uchala takrorda AI
+> savoldan o‘zi foyda va rentabellik vositasini tanladi, daromad «tushum» va 5 ta xarajat ustunini oldi. 1 WARN —
+> tavsiyalardagi bitta band [R] siz yozilgan (model xatosi, tekshiruvchi to‘g‘ri belgilagan). Log:
+> `docs/audit/logs/2026-12-26-demo-farm-x3.log`. GPU noutbukda va brauzerda (qo‘lda) sinalmagan.
+
+**Fayl:** `demo/data/namuna_xojalik_2021_2024.xlsx` — **namuna**, haqiqiy xo‘jalik emas. Buni tomoshabinlarga
+aytib o‘ting. 4 ekin × 2021–2024, ming so‘m.
+
+1. **Ma’lumot tahlili** → faylni yuklang. Fayl nomi va «Manba» varag‘ida «namuna» belgisi bor.
+2. AI yordamchisiga yozing (vosita va ustunlarni tanlamang — AI o‘zi tanlaydi):
+   «Xo‘jaligimning foydasi va rentabelligi qanday? Qaysi ekin zarar ko‘ryapti? Xo‘jalikni rivojlantirish
+   uchun nimalarga e’tibor berish kerak?»
+
+   Natija:
+   - AI rejasi: **Foyda va rentabellik tahlili**; daromad — `tushum`, xarajatlar — 5 ta ustun, mahsulot — `ekin`;
+   - jami: daromad 9 401 050, xarajat 7 314 000, foyda 2 087 050; xarajat rentabelligi 28.54%, sotish
+     rentabelligi 22.20%;
+   - zarar ko‘rgan ekin — paxta (−28 498); grafikda qizil ustun;
+   - eng katta xarajat moddasi — ish haqi (31.97%);
+   - AI sharhi, ostida raqam va xulosa tekshiruvi.
+3. Vositani qo‘lda tanlang (**Foyda va rentabellik tahlili**) va zararsizlik nuqtasini ko‘rsating:
+   - daromad `tushum`; xarajatlar — 5 ta ustun; mahsulot `ekin`; yil `yil`; maydon `maydon_ga`;
+     hajm `hosil_t`; doimiy xarajat `ijara`.
+
+   Natija (oxirgi yil, 2024): bug‘doy 43.3 t (haqiqiy 212 t), sabzavot 12.8 t, bog‘ 8.9 t. Paxtada zararsizlik
+   nuqtasi **yo‘q**: narx (7500) birlik o‘zgaruvchan xarajatidan (≈8000) past — har bir tonna zarar keltiradi.
+   Birinchi va oxirgi yil solishtiruvi: daromad +20.26%, xarajat +17.89% — xarajat sekinroq o‘sgan.
+4. **Tadqiqot yordamchisi → Tavsiyalar**: tahlil natijasi — 2-qadamdagi run; masala: «Xo‘jalik foydasini
+   oshirish va zararni kamaytirish uchun nima qilish kerak?». Manba tanlanmasa, tavsiya faqat [R] ga tayanadi.
+
+**Ko‘rsatiladigan nuqta:** foydalanuvchi oddiy savol yozadi; AI vosita va ustunlarni tanlaydi, natijani
+tushuntiradi va maslahat beradi. Har bir raqamni esa dastur hisoblaydi va sharhdagi raqamlarni tekshiradi.
+
+**Muammo bo‘lsa:**
+
+| Holat | Nima qilish kerak |
+|---|---|
+| AI boshqa vosita yoki ustun tanladi | 3-qadamdagidek vositani qo‘lda tanlang — hisob AI siz ishlaydi |
+| Sharhda sariq raqam yoki ziddiyat belgisi | Yashirmang: tekshiruv ishlayapti. Dastur bir marta avtomatik qayta yozdiradi |
+| Lokal model sekin | Savolni namoyishdan oldin bir marta berib qo‘ying (natija saqlanadi) |
 
 ---
 

@@ -1,0 +1,92 @@
+=== Takrorlash 1/3 ===
+  PASS  [1] temporary user logged in
+Senariy 5 — Xo‘jalik: foyda va rentabellik (namuna ma’lumot)
+  PASS  dataset uploaded: namuna_xojalik_2021_2024.xlsx (16 rows)
+  PASS  sample farm: 16 rows, 4 crops × 2021–2024
+  PASS  profitability computed (plan -> result)
+  PASS  AI chose the profitability tool from the question alone
+  INFO  AI plan: {"revenue": "tushum", "costs": ["urug", "ogit", "yoqilgi", "ish_haqi", "ijara"], "group": "ekin", "time": null, "area": null, "output": null, "fixed_costs": []}
+  PASS  revenue = «tushum» and all five cost columns
+  PASS  profit = revenue − costs = 2087050
+  PASS  loss-making crop found: paxta
+  INFO  xarajat rentabelligi 28.54%, sotish rentabelligi 22.20%; zarar: ['paxta']
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 6 numbers, unverified=[]; Jami foyda 2087050, jami daromad esa 9401050 ni tashkil etadi. Umuman olganda, xarajat rentabelligi 28.54% ga, sotish rentabelligi esa 22.20% ga teng. Zarar ko'rgan yagona ekin turi - paxta, uning foydasi -28498 ni tashkil etadi. Barcha xar
+  INFO  AI interpretation claim check: 0 sentences about tests/coefficients, contradictions=0
+  PASS  break-even by crop (last year, rent fixed): 3 crops, none for paxta (price < variable cost)
+  INFO  zararsizlik nuqtasi, t: bug‘doy 43.3 (haqiqiy 212.0), paxta yo‘q (narx 7500 < o‘zgaruvchan xarajat 8000), sabzavot 12.8 (haqiqiy 270.0), bog‘ 8.9 (haqiqiy 142.5)
+  PASS  profit (loss) chart (SVG) served
+  PASS  recommendations: based on profitability run #475 [R] and 0 saved works [n]
+  PASS  recommendations streamed with [R]/[n] evidence
+  INFO  recommendations (gemma4:e4b): uses_result=True; ## Asosiy xulosa Xo‘jalik umumiy daromadi 9 401 050, jami xarajatlari esa 7 314 000 ni tashkil etmoqda, natijada umumiy foyda 2 087 050 ko‘rsatilgan [R]. Xo‘jalikning umumiy xarajat rentabelligi 28.54%, sotish rentabelligi esa 22.20% ni tas
+  INFO  recommendations: first draft failed the check (uncited_paragraphs=0 invalid=[] unverified_numbers=['2021', '2024'] contradictions=0); rewritten once, rewrite kept
+  INFO  recommendations check: ok=True cited=[] invalid=[] uncited_paragraphs=0 unverified_numbers=[] contradictions=0
+  PASS  [1] uploads and temporary user removed
+=== 1/3 passed in 435 s ===
+=== Takrorlash 2/3 ===
+  PASS  [2] temporary user logged in
+Senariy 5 — Xo‘jalik: foyda va rentabellik (namuna ma’lumot)
+  PASS  dataset uploaded: namuna_xojalik_2021_2024.xlsx (16 rows)
+  PASS  sample farm: 16 rows, 4 crops × 2021–2024
+  PASS  profitability computed (plan -> result)
+  PASS  AI chose the profitability tool from the question alone
+  INFO  AI plan: {"revenue": "tushum", "costs": ["urug", "ogit", "yoqilgi", "ish_haqi", "ijara"], "group": "ekin", "time": null, "area": null, "output": null, "fixed_costs": []}
+  PASS  revenue = «tushum» and all five cost columns
+  PASS  profit = revenue − costs = 2087050
+  PASS  loss-making crop found: paxta
+  INFO  xarajat rentabelligi 28.54%, sotish rentabelligi 22.20%; zarar: ['paxta']
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 6 numbers, unverified=[]; Xo‘jalikning umumiy foydasi 2087050, jami daromadi esa 9401050. Umuman olganda, xarajat rentabelligi 28.54%, sotish rentabelligi esa 22.20%. Jadvalga ko‘ra, paxta ekin turi zarar ko‘rsatdi, u -28498 darajasidagi zarar bilan. Eng katta xaraj
+  INFO  AI interpretation claim check: 0 sentences about tests/coefficients, contradictions=0
+  PASS  break-even by crop (last year, rent fixed): 3 crops, none for paxta (price < variable cost)
+  INFO  zararsizlik nuqtasi, t: bug‘doy 43.3 (haqiqiy 212.0), paxta yo‘q (narx 7500 < o‘zgaruvchan xarajat 8000), sabzavot 12.8 (haqiqiy 270.0), bog‘ 8.9 (haqiqiy 142.5)
+  PASS  profit (loss) chart (SVG) served
+  PASS  recommendations: based on profitability run #477 [R] and 0 saved works [n]
+  PASS  recommendations streamed with [R]/[n] evidence
+  INFO  recommendations (gemma4:e4b): uses_result=True; ## Asosiy xulosa Umumiy jihatdan, namuna xo'jalikning jami foydasi 2087050 bo'lib, bu jami daromadning 22.2002% ni tashkil etadi [R]. Biroq, ekinlar bo'yicha tahlil natijalariga ko'ra, "paxta" ekin turi zararni ko'rmoqda, uning foydasi -284
+  INFO  recommendations check: ok=True cited=[] invalid=[] uncited_paragraphs=0 unverified_numbers=[] contradictions=0
+  PASS  [2] uploads and temporary user removed
+=== 2/3 passed in 234 s ===
+=== Takrorlash 3/3 ===
+  PASS  [3] temporary user logged in
+Senariy 5 — Xo‘jalik: foyda va rentabellik (namuna ma’lumot)
+  PASS  dataset uploaded: namuna_xojalik_2021_2024.xlsx (16 rows)
+  PASS  sample farm: 16 rows, 4 crops × 2021–2024
+  PASS  profitability computed (plan -> result)
+  PASS  AI chose the profitability tool from the question alone
+  INFO  AI plan: {"revenue": "tushum", "costs": ["urug", "ogit", "yoqilgi", "ish_haqi", "ijara"], "group": "ekin", "time": null, "area": null, "output": null, "fixed_costs": []}
+  PASS  revenue = «tushum» and all five cost columns
+  PASS  profit = revenue − costs = 2087050
+  PASS  loss-making crop found: paxta
+  INFO  xarajat rentabelligi 28.54%, sotish rentabelligi 22.20%; zarar: ['paxta']
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 7 numbers, unverified=[]; Umumiy jihatdan, xo'jalikning jami foydasi 2087050, umumiy daromadi esa 9401050. Xarajatlarga nisbatan rentabellik 28.54%, sotish daromadiga nisbatan esa 22.20% ni tashkil etadi. Sizda 1 ta ekin zarar ko'rmoqda, bu esa "paxta" ekinidir. Pax
+  INFO  AI interpretation claim check: 0 sentences about tests/coefficients, contradictions=0
+  PASS  break-even by crop (last year, rent fixed): 3 crops, none for paxta (price < variable cost)
+  INFO  zararsizlik nuqtasi, t: bug‘doy 43.3 (haqiqiy 212.0), paxta yo‘q (narx 7500 < o‘zgaruvchan xarajat 8000), sabzavot 12.8 (haqiqiy 270.0), bog‘ 8.9 (haqiqiy 142.5)
+  PASS  profit (loss) chart (SVG) served
+  PASS  recommendations: based on profitability run #479 [R] and 0 saved works [n]
+  PASS  recommendations streamed with [R]/[n] evidence
+  INFO  recommendations (gemma4:e4b): uses_result=True; ## Asosiy xulosa Xo'jalik miqyosidagi umumiy foyda 2 087 050, jami daromad esa 9 401 050 ni tashkil etadi, shu bilan sotish rentabelligi foizi 22.20% ni tashkil qiladi [R]. Tahlil natijasi shuni ko‘rsatadiki, paxta ekin turi zarar ko‘rmoqda
+  INFO  recommendations: first draft failed the check (uncited_paragraphs=1 invalid=[] unverified_numbers=[] contradictions=0); rewritten once, rewrite kept
+  INFO  recommendations check: ok=False cited=[] invalid=[] uncited_paragraphs=1 unverified_numbers=[] contradictions=0
+  WARN  recommendations: the program's check flagged the AI text (citations, numbers or claims); shown as such
+  INFO  recommendations flag: paragraph without citation: «4. **Ekinlar bo‘yicha xarajatlar samaradorligini tahlil qilish:** Bog‘ va sabzav…»
+  INFO  recommendations full text (209 words):
+        | ## Asosiy xulosa
+        | 
+        | Xo'jalik miqyosidagi umumiy foyda 2 087 050, jami daromad esa 9 401 050 ni tashkil etadi, shu bilan sotish rentabelligi foizi 22.20% ni tashkil qiladi [R]. Tahlil natijasi shuni ko‘rsatadiki, paxta ekin turi zarar ko‘rmoqda, uning foydasi -28 498 ni tashkil etadi [R]. Eng katta xarajat moddasi "ish_haqi" bo‘lib, u jami xarajatlarning 31.97% ni tashkil etadi [R].
+        | 
+        | ## Tavsiyalar
+        | 
+        | 1. **Zararni ko‘rayotgan ekinlarga e'tibor qaratish:** Paxta ekin turida zarar kuzatilmoqda (-28 498) [R]. Foyda va zararni kamaytirish maqsadida, paxta ekish hajmini kamaytirish yoki uning ishlab chiqarish texnologiyasini qayta ko‘rib chiqish tavsiya etiladi.
+        | 2. **Foyda yuqori bo‘lgan ekinlarga e'tibor qaratish:** Bog‘ va sabzavot ekin turlari yuqori rentabellikka ega. Bog‘ning sotish rentabelligi foizi 36.30% [R], sabzavotning esa 36.68% [R]. Xo'jalikni rivojlantirish uchun ushbu ekinlar ekish hajmini oshirish tavsiya etiladi.
+        | 3. **Xarajatlar strukturasini optimallashtirish:** Jami xarajatlarning eng katta qismi "ish_haqi" (31.97%)ni tashkil etadi [R]. Foyda va rentabellikni oshirish yo'lida mehnat xarajatlarining samaradorligini baholash va optimallashtirish zarur.
+        | 4. **Ekinlar bo‘yicha xarajatlar samaradorligini tahlil qilish:** Bog‘ va sabzavot ekinlariga oid xarajatlar (masalan, "ish_haqi" va "ogit") nisbatini tahlil qilish orqali resurslar samaradorligini baholash mumkin.
+        | 
+        | ## Cheklovlar
+        | 
+        | Bu tavsiyalar faqat taqdim etilgan "namuna_xojalik_2021_2024" hisoblash natijalariga asoslanadi [R]. Mavjud ma'lumotlar narxlar o'zgarishlari, bozor talabi va iqlim sharoitlari kabi boshqa muhim omillarni hisobga olmaydi [R].
+  PASS  [3] uploads and temporary user removed
+=== 3/3 passed in 376 s ===
+RESULT: all 3 repetitions passed (435 s, 234 s, 376 s); 1 warning(s): recommendations: the program's check flagged the AI text (citations, numbers or claims); shown as such
