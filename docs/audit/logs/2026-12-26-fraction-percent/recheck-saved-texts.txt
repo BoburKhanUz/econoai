@@ -1,0 +1,5 @@
+2026-12-26-claims-new-tools/after-fevd2.json [first] Bu degani, 1-yilda YaIM prognoz xatosining 0.0% ulushi investitsiya zarbasidan, 10-yilda esa 0.006917% ulushi investitsiya zarbasidan tushuntiriladi.
+    -> natijada 0.00691662 — bu kasr (0–1), foizda 0.6917% | «0.006917%» o‘rniga «0.6917%» yoki «0.00691662 ulush» deb yozing.
+2026-12-26-claims-new-tools/after-fevd2.json [final] Bu degani, 1-yilda YaIM prognoz xatosining 0.0% ulushi investitsiya zarbasidan, 10-yilda esa 0.006917% ulushi investitsiya zarbasidan tushuntiriladi.
+    -> natijada 0.00691662 — bu kasr (0–1), foizda 0.6917% | «0.006917%» o‘rniga «0.6917%» yoki «0.00691662 ulush» deb yozing.
+texts: 42; with a fraction-as-percent finding: 2

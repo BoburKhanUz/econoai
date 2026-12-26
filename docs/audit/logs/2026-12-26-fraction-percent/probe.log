@@ -1,0 +1,8 @@
+[frac-a fevd1] 166.8 s tool=fevd rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[frac-a fevd2] 511.0 s tool=fevd rewrites=1 kept=False first: unverified=[] contradictions=1 | final: unverified=[] contradictions=1 errors=None
+    first - FEVD (ln_yaim → ln_investitsiya): ulush boshqa zarba va qator juftligiga tegishli («0.851911») | FEVD jadvalida ko‘rishicha, YaIM zarbasi investitsiya o‘zgarishiga ta’sir qilishda 1-yilda 0.851911 ulushga ega bo‘ladi.
+    final - FEVD (ln_yaim → ln_investitsiya): ulush boshqa zarba va qator juftligiga tegishli («0.851911») | FEVD jadvalida ko‘rishicha, YaIM zarbasi investitsiya o‘zgarishiga ta’sir qilishda 1-yilda 0.851911 ulushga ega bo‘ladi.
+[frac-b fevd1] 180.3 s tool=fevd rewrites=1 kept=True first: unverified=[] contradictions=2 | final: unverified=[] contradictions=0 errors=None
+    first - FEVD (1-davr): ulush boshqa davrga tegishli («0.0381871») | 1-yilda investitsiya zarbasi prognoz xatosi dispersiyasining 0.0381871 ulushini tushuntiradi.
+    first - FEVD (1-davr): ulush boshqa davrga tegishli («0.239268») | 1-yilda iste'mol zarbasi prognoz xatosi dispersiyasining 0.239268 ulushini tushuntiradi.
+[frac-b fevd2] 171.4 s tool=fevd rewrites=1 kept=True first: unverified=['16.60'] contradictions=0 | final: unverified=[] contradictions=0 errors=None

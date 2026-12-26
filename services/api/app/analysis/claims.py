@@ -26,7 +26,14 @@ from typing import Any
 
 from app.analysis.diagnostics import ALPHA, H1_WORDING, TEST_FINDINGS
 from app.analysis.did import DID_TERM
-from app.analysis.numbers import extract_numbers, impossible_probabilities, normalize_latex, shown_matches
+from app.analysis.numbers import (
+    allowed_from_texts,
+    extract_numbers,
+    fractions_as_percent,
+    impossible_probabilities,
+    normalize_latex,
+    shown_matches,
+)
 from app.analysis.periods import Period
 from app.analysis.types import AnalysisResult, result_numbers
 
@@ -835,6 +842,49 @@ def _probability_findings(text: str, r: AnalysisResult) -> list[dict[str, str]]:
     return out
 
 
+# --- a fraction (share, R²) written as a percentage (numbers.fractions_as_percent) --------------------------
+FRACTION_AS_PERCENT = "kasr (ulush) foiz belgisi bilan yozilgan"
+_FRACTION_SUMMARY = re.compile(r"^(?:adj_)?r_squared$|^r2(?:_|$)")
+_SHARE_COLUMNS = {"share", "share_first", "share_last"}
+
+
+def result_fractions(r: AnalysisResult) -> list[float]:
+    """Numbers of the result that are fractions by definition: FEVD shares and R² values."""
+    out = [
+        float(v)
+        for k, v in r.summary.items()
+        if _FRACTION_SUMMARY.search(k) and isinstance(v, int | float) and not isinstance(v, bool)
+    ]
+    for t in r.tables:
+        if not t.name.startswith("fevd"):
+            continue
+        for i, col in enumerate(t.columns):
+            if col in _SHARE_COLUMNS:
+                out += [float(row[i]) for row in t.rows if isinstance(row[i], int | float)]
+    return [v for v in out if v == v and 0 < abs(v) <= 1]
+
+
+def _fraction_percent_findings(text: str, r: AnalysisResult, contexts: Iterable[str]) -> list[dict[str, str]]:
+    out = []
+    for slip in fractions_as_percent(
+        text, result_fractions(r), result_numbers(r), allowed_from_texts(contexts)
+    ):
+        written = re.compile(r"(?<![\d.,])" + re.escape(slip.token) + r"\s*(?:%|foiz)", re.IGNORECASE)
+        raw = next((s for s in _SENTENCE.split(text) if written.search(s)), slip.token)
+        f = slip.fraction
+        percent = f"{f * 100:.4g}%"
+        out.append(
+            {
+                "subject": "ulush" if r.tool == "fevd" else "R²",
+                "claim": FRACTION_AS_PERCENT,
+                "computed": f"natijada {f:.6g} — bu kasr (0–1), foizda {percent}",
+                "sentence": _quote(raw),
+                "fix": f"«{slip.token}%» o‘rniga «{percent}» yoki «{f:.6g} ulush» deb yozing.",
+            }
+        )
+    return out
+
+
 # --- Engle–Granger: the cointegration verdict ---------------------------------------------------------------
 # The tool tests both directions (y ~ x, the main one, and x ~ y). A sentence is judged against one row:
 # - the row whose p-value the sentence writes (at the shown rounding); a sentence whose p-value is in neither
@@ -1520,6 +1570,7 @@ def check_claims(
 ) -> ClaimCheck:
     """`period`: the time unit of the analysed data (the text must not call annual steps months or quarters);
     `contexts`: the question and labels shown to the model (a unit word used there is not flagged)."""
+    contexts = list(contexts)
     facts = _test_facts(r) + _coef_facts(r) + _state_facts(r)
     preferred = r.summary.get("preferred_model")
     chosen = _MODELS.get(str(preferred)) if preferred else None
@@ -1582,6 +1633,7 @@ def check_claims(
     report.contradictions += _fevd_period_findings(sentences, r)
     report.contradictions += _var_findings(sentences, r)
     report.contradictions += _probability_findings(text or "", r)
+    report.contradictions += _fraction_percent_findings(text or "", r, contexts)
     warned = _warning_finding(sentences, r)
     if warned is not None:
         report.contradictions.append(warned)

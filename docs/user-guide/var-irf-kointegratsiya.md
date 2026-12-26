@@ -117,6 +117,10 @@ AI yordamchida savol yozish kifoya, masalan: «Investitsiyadagi zarba YHM ga qan
   - **VAR koeffitsienti:** tenglama («X uchun», «X tenglamasida» yoki «o‘zining»), qator va lag («(t-1)», «1
     yil oldingi») aniq bo‘lgan gapdagi 5% ahamiyat xulosasi.
   - **p-qiymat:** minus bilan yozilgan (masalan «-0.0095 darajasida ahamiyatli») yoki 1 dan katta p-qiymat.
+  - **Kasr foiz deb yozilgan:** FEVD ulushi yoki R² (0 dan 1 gacha kasr) «%» yoki «foiz» bilan yozilgan bo‘lsa
+    (masalan, ulush 0.006917 «0.006917% ulushi» deb — aslida 0.69%). Bir xil raqam natijada boshqa ma’noda ham
+    bo‘lsa (foizda o‘lchangan o‘zgaruvchi, boshqa ulushning foizi) yoki savolda yozilgan bo‘lsa, gap
+    tekshirilmaydi. Bitta qiymatli raqamlar («0.8%») va an’anaviy darajalar («1%», «0.1%») ham tekshirilmaydi.
 
   IRF qiymati, FEVD dagi barqarorlik gaplari va yuqoridagi shakllarga tushmaydigan gaplar avtomatik
   tekshirilmaydi, faqat raqamlarning o‘zi tekshiriladi. Ularni jadvaldan o‘zingiz solishtiring.

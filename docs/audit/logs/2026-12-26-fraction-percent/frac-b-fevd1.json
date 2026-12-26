@@ -1,0 +1,1048 @@
+{
+  "case": "fevd1",
+  "question": "YaIM prognoz xatosi dispersiyasining qancha qismi investitsiya va iste’mol zarbalari bilan tushuntiriladi?",
+  "plan": {
+    "tool": "fevd",
+    "params": {
+      "columns": [
+        "ln_yaim",
+        "ln_investitsiya",
+        "ln_istemol"
+      ],
+      "time": "yil",
+      "lags": 1,
+      "max_lag": 1,
+      "criterion": "aic",
+      "differences": true,
+      "horizon": 10
+    },
+    "source": "llm",
+    "attempts": 2,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local",
+    "adjustments": [
+      "darajada nostatsionar qator («ln_yaim» ADF p = 0.138, «ln_investitsiya» ADF p = 0.480, «ln_istemol» ADF p = 0.183): VAR birinchi farqlar bilan hisoblandi (uzoq muddatli bog‘liqlik uchun — kointegratsiya testi)"
+    ]
+  },
+  "result": {
+    "tool": "fevd",
+    "n_obs": 49,
+    "notes": [
+      "Prognoz xatosi dispersiyasining dekompozitsiyasi (FEVD) VAR(1) asosida: har bir qatorning h davr oldingi prognoz xatosi dispersiyasining qancha ulushi har bir qatorning ortogonallashtirilgan zarbasiga to‘g‘ri kelishi. Har bir javob qatori va davr uchun ulushlar yig‘indisi 1 ga teng.",
+      "Cholesky tartibi: ln_yaim → ln_investitsiya → ln_istemol. Natija ustunlar tartibiga bog‘liq: birinchi qatorning 1-davrdagi prognoz xatosi to‘liq o‘z zarbasiga to‘g‘ri keladi; tartibni o‘zgartirsangiz ulushlar o‘zgaradi.",
+      "1-davr — zarba davri (IRF ning 0-qadami); oxirgi davr 10. Ulushlar uchun ishonch oralig‘i hisoblanmaydi.",
+      "Barqarorlik: xarakteristik ildizlarning barchasi modul bo‘yicha 1 dan kichik (eng kattasi 0.5544) — VAR barqaror.",
+      "Lag soni qo‘lda berildi: 1. Jadvaldagi mezonlar solishtirish uchun.",
+      "Qatorlar 1-farqlarda modellashtirildi. Agar ular kointegratsiyalangan bo‘lsa, farqlardagi VAR uzoq muddatli bog‘liqlikni hisobga olmaydi — Johansen testini (kointegratsiya) ko‘ring; VECM bu versiyada yo‘q.",
+      "Dekompozitsiya 1-farqlar prognoz xatosi uchun, darajalar uchun emas."
+    ],
+    "series": [
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          1.0,
+          0.7846711468192465,
+          0.7355946253878427,
+          0.7242047942431523,
+          0.7228987019358638,
+          0.7228215067032486,
+          0.7226900946210741,
+          0.7225896783234277,
+          0.7225523201503242,
+          0.7225447076300965
+        ],
+        "name": "ln_yaim → ln_yaim",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.0,
+          0.03509062829506446,
+          0.033181539471603745,
+          0.03539941006089741,
+          0.03737271324698605,
+          0.03806708935911491,
+          0.038184341532259844,
+          0.03818483169620328,
+          0.038184141279493704,
+          0.03818705050022729
+        ],
+        "name": "ln_investitsiya → ln_yaim",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.0,
+          0.18023822488568886,
+          0.23122383514055334,
+          0.24039579569595002,
+          0.23972858481714981,
+          0.23911140393763605,
+          0.23912556384666564,
+          0.23922548998036877,
+          0.23926353857018165,
+          0.23926824186967593
+        ],
+        "name": "ln_istemol → ln_yaim",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.7783558805517926,
+          0.5747185339274508,
+          0.5422453004281037,
+          0.5396012421095417,
+          0.5406958707912591,
+          0.5409334116661704,
+          0.5408018792614501,
+          0.5407138511223119,
+          0.5406928697850784,
+          0.5406926064724691
+        ],
+        "name": "ln_yaim → ln_investitsiya",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.22164411944820742,
+          0.17532413690612383,
+          0.16844057646020996,
+          0.16966808971153574,
+          0.17082130939279475,
+          0.17105209714159347,
+          0.17101844739926522,
+          0.17099029469452473,
+          0.17098656012919394,
+          0.17098846061676432
+        ],
+        "name": "ln_investitsiya → ln_investitsiya",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.0,
+          0.24995732916642535,
+          0.2893141231116863,
+          0.29073066817892246,
+          0.28848281981594603,
+          0.2880144911922361,
+          0.2881796733392845,
+          0.2882958541831633,
+          0.2883205700857276,
+          0.28831893291076655
+        ],
+        "name": "ln_istemol → ln_investitsiya",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.7381906395131747,
+          0.572170772084762,
+          0.533822603564867,
+          0.529510290426249,
+          0.5305724931654531,
+          0.5309447849606994,
+          0.530852275976251,
+          0.5307618521153266,
+          0.5307363556167985,
+          0.5307350138216508
+        ],
+        "name": "ln_yaim → ln_istemol",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.06926189686145638,
+          0.06257197324532983,
+          0.06066495740915368,
+          0.06419117633833764,
+          0.0663686737943738,
+          0.06695739521409659,
+          0.06701213199132597,
+          0.06700086713538804,
+          0.06700147455489375,
+          0.06700544294625682
+        ],
+        "name": "ln_investitsiya → ln_istemol",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.19254746362536898,
+          0.36525725466990805,
+          0.40551243902597905,
+          0.40629853323541304,
+          0.4030588330401728,
+          0.40209781982520365,
+          0.4021355920324227,
+          0.40223728074928494,
+          0.4022621698283073,
+          0.402259543232092
+        ],
+        "name": "ln_istemol → ln_istemol",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "fevd_summary",
+        "rows": [
+          [
+            "ln_yaim",
+            "ln_yaim",
+            1.0,
+            0.7225447076300965
+          ],
+          [
+            "ln_yaim",
+            "ln_investitsiya",
+            0.0,
+            0.03818705050022729
+          ],
+          [
+            "ln_yaim",
+            "ln_istemol",
+            0.0,
+            0.23926824186967593
+          ],
+          [
+            "ln_investitsiya",
+            "ln_yaim",
+            0.7783558805517926,
+            0.5406926064724691
+          ],
+          [
+            "ln_investitsiya",
+            "ln_investitsiya",
+            0.22164411944820742,
+            0.17098846061676432
+          ],
+          [
+            "ln_investitsiya",
+            "ln_istemol",
+            0.0,
+            0.28831893291076655
+          ],
+          [
+            "ln_istemol",
+            "ln_yaim",
+            0.7381906395131747,
+            0.5307350138216508
+          ],
+          [
+            "ln_istemol",
+            "ln_investitsiya",
+            0.06926189686145638,
+            0.06700544294625682
+          ],
+          [
+            "ln_istemol",
+            "ln_istemol",
+            0.19254746362536898,
+            0.402259543232092
+          ]
+        ],
+        "columns": [
+          "response",
+          "impulse",
+          "share_first",
+          "share_last"
+        ]
+      },
+      {
+        "name": "fevd",
+        "rows": [
+          [
+            "ln_yaim",
+            1,
+            "ln_yaim",
+            1.0
+          ],
+          [
+            "ln_yaim",
+            1,
+            "ln_investitsiya",
+            0.0
+          ],
+          [
+            "ln_yaim",
+            1,
+            "ln_istemol",
+            0.0
+          ],
+          [
+            "ln_yaim",
+            2,
+            "ln_yaim",
+            0.7846711468192465
+          ],
+          [
+            "ln_yaim",
+            2,
+            "ln_investitsiya",
+            0.03509062829506446
+          ],
+          [
+            "ln_yaim",
+            2,
+            "ln_istemol",
+            0.18023822488568886
+          ],
+          [
+            "ln_yaim",
+            3,
+            "ln_yaim",
+            0.7355946253878427
+          ],
+          [
+            "ln_yaim",
+            3,
+            "ln_investitsiya",
+            0.033181539471603745
+          ],
+          [
+            "ln_yaim",
+            3,
+            "ln_istemol",
+            0.23122383514055334
+          ],
+          [
+            "ln_yaim",
+            4,
+            "ln_yaim",
+            0.7242047942431523
+          ],
+          [
+            "ln_yaim",
+            4,
+            "ln_investitsiya",
+            0.03539941006089741
+          ],
+          [
+            "ln_yaim",
+            4,
+            "ln_istemol",
+            0.24039579569595002
+          ],
+          [
+            "ln_yaim",
+            5,
+            "ln_yaim",
+            0.7228987019358638
+          ],
+          [
+            "ln_yaim",
+            5,
+            "ln_investitsiya",
+            0.03737271324698605
+          ],
+          [
+            "ln_yaim",
+            5,
+            "ln_istemol",
+            0.23972858481714981
+          ],
+          [
+            "ln_yaim",
+            6,
+            "ln_yaim",
+            0.7228215067032486
+          ],
+          [
+            "ln_yaim",
+            6,
+            "ln_investitsiya",
+            0.03806708935911491
+          ],
+          [
+            "ln_yaim",
+            6,
+            "ln_istemol",
+            0.23911140393763605
+          ],
+          [
+            "ln_yaim",
+            7,
+            "ln_yaim",
+            0.7226900946210741
+          ],
+          [
+            "ln_yaim",
+            7,
+            "ln_investitsiya",
+            0.038184341532259844
+          ],
+          [
+            "ln_yaim",
+            7,
+            "ln_istemol",
+            0.23912556384666564
+          ],
+          [
+            "ln_yaim",
+            8,
+            "ln_yaim",
+            0.7225896783234277
+          ],
+          [
+            "ln_yaim",
+            8,
+            "ln_investitsiya",
+            0.03818483169620328
+          ],
+          [
+            "ln_yaim",
+            8,
+            "ln_istemol",
+            0.23922548998036877
+          ],
+          [
+            "ln_yaim",
+            9,
+            "ln_yaim",
+            0.7225523201503242
+          ],
+          [
+            "ln_yaim",
+            9,
+            "ln_investitsiya",
+            0.038184141279493704
+          ],
+          [
+            "ln_yaim",
+            9,
+            "ln_istemol",
+            0.23926353857018165
+          ],
+          [
+            "ln_yaim",
+            10,
+            "ln_yaim",
+            0.7225447076300965
+          ],
+          [
+            "ln_yaim",
+            10,
+            "ln_investitsiya",
+            0.03818705050022729
+          ],
+          [
+            "ln_yaim",
+            10,
+            "ln_istemol",
+            0.23926824186967593
+          ],
+          [
+            "ln_investitsiya",
+            1,
+            "ln_yaim",
+            0.7783558805517926
+          ],
+          [
+            "ln_investitsiya",
+            1,
+            "ln_investitsiya",
+            0.22164411944820742
+          ],
+          [
+            "ln_investitsiya",
+            1,
+            "ln_istemol",
+            0.0
+          ],
+          [
+            "ln_investitsiya",
+            2,
+            "ln_yaim",
+            0.5747185339274508
+          ],
+          [
+            "ln_investitsiya",
+            2,
+            "ln_investitsiya",
+            0.17532413690612383
+          ],
+          [
+            "ln_investitsiya",
+            2,
+            "ln_istemol",
+            0.24995732916642535
+          ],
+          [
+            "ln_investitsiya",
+            3,
+            "ln_yaim",
+            0.5422453004281037
+          ],
+          [
+            "ln_investitsiya",
+            3,
+            "ln_investitsiya",
+            0.16844057646020996
+          ],
+          [
+            "ln_investitsiya",
+            3,
+            "ln_istemol",
+            0.2893141231116863
+          ],
+          [
+            "ln_investitsiya",
+            4,
+            "ln_yaim",
+            0.5396012421095417
+          ],
+          [
+            "ln_investitsiya",
+            4,
+            "ln_investitsiya",
+            0.16966808971153574
+          ],
+          [
+            "ln_investitsiya",
+            4,
+            "ln_istemol",
+            0.29073066817892246
+          ],
+          [
+            "ln_investitsiya",
+            5,
+            "ln_yaim",
+            0.5406958707912591
+          ],
+          [
+            "ln_investitsiya",
+            5,
+            "ln_investitsiya",
+            0.17082130939279475
+          ],
+          [
+            "ln_investitsiya",
+            5,
+            "ln_istemol",
+            0.28848281981594603
+          ],
+          [
+            "ln_investitsiya",
+            6,
+            "ln_yaim",
+            0.5409334116661704
+          ],
+          [
+            "ln_investitsiya",
+            6,
+            "ln_investitsiya",
+            0.17105209714159347
+          ],
+          [
+            "ln_investitsiya",
+            6,
+            "ln_istemol",
+            0.2880144911922361
+          ],
+          [
+            "ln_investitsiya",
+            7,
+            "ln_yaim",
+            0.5408018792614501
+          ],
+          [
+            "ln_investitsiya",
+            7,
+            "ln_investitsiya",
+            0.17101844739926522
+          ],
+          [
+            "ln_investitsiya",
+            7,
+            "ln_istemol",
+            0.2881796733392845
+          ],
+          [
+            "ln_investitsiya",
+            8,
+            "ln_yaim",
+            0.5407138511223119
+          ],
+          [
+            "ln_investitsiya",
+            8,
+            "ln_investitsiya",
+            0.17099029469452473
+          ],
+          [
+            "ln_investitsiya",
+            8,
+            "ln_istemol",
+            0.2882958541831633
+          ],
+          [
+            "ln_investitsiya",
+            9,
+            "ln_yaim",
+            0.5406928697850784
+          ],
+          [
+            "ln_investitsiya",
+            9,
+            "ln_investitsiya",
+            0.17098656012919394
+          ],
+          [
+            "ln_investitsiya",
+            9,
+            "ln_istemol",
+            0.2883205700857276
+          ],
+          [
+            "ln_investitsiya",
+            10,
+            "ln_yaim",
+            0.5406926064724691
+          ],
+          [
+            "ln_investitsiya",
+            10,
+            "ln_investitsiya",
+            0.17098846061676432
+          ],
+          [
+            "ln_investitsiya",
+            10,
+            "ln_istemol",
+            0.28831893291076655
+          ],
+          [
+            "ln_istemol",
+            1,
+            "ln_yaim",
+            0.7381906395131747
+          ],
+          [
+            "ln_istemol",
+            1,
+            "ln_investitsiya",
+            0.06926189686145638
+          ],
+          [
+            "ln_istemol",
+            1,
+            "ln_istemol",
+            0.19254746362536898
+          ],
+          [
+            "ln_istemol",
+            2,
+            "ln_yaim",
+            0.572170772084762
+          ],
+          [
+            "ln_istemol",
+            2,
+            "ln_investitsiya",
+            0.06257197324532983
+          ],
+          [
+            "ln_istemol",
+            2,
+            "ln_istemol",
+            0.36525725466990805
+          ],
+          [
+            "ln_istemol",
+            3,
+            "ln_yaim",
+            0.533822603564867
+          ],
+          [
+            "ln_istemol",
+            3,
+            "ln_investitsiya",
+            0.06066495740915368
+          ],
+          [
+            "ln_istemol",
+            3,
+            "ln_istemol",
+            0.40551243902597905
+          ],
+          [
+            "ln_istemol",
+            4,
+            "ln_yaim",
+            0.529510290426249
+          ],
+          [
+            "ln_istemol",
+            4,
+            "ln_investitsiya",
+            0.06419117633833764
+          ],
+          [
+            "ln_istemol",
+            4,
+            "ln_istemol",
+            0.40629853323541304
+          ],
+          [
+            "ln_istemol",
+            5,
+            "ln_yaim",
+            0.5305724931654531
+          ],
+          [
+            "ln_istemol",
+            5,
+            "ln_investitsiya",
+            0.0663686737943738
+          ],
+          [
+            "ln_istemol",
+            5,
+            "ln_istemol",
+            0.4030588330401728
+          ],
+          [
+            "ln_istemol",
+            6,
+            "ln_yaim",
+            0.5309447849606994
+          ],
+          [
+            "ln_istemol",
+            6,
+            "ln_investitsiya",
+            0.06695739521409659
+          ],
+          [
+            "ln_istemol",
+            6,
+            "ln_istemol",
+            0.40209781982520365
+          ],
+          [
+            "ln_istemol",
+            7,
+            "ln_yaim",
+            0.530852275976251
+          ],
+          [
+            "ln_istemol",
+            7,
+            "ln_investitsiya",
+            0.06701213199132597
+          ],
+          [
+            "ln_istemol",
+            7,
+            "ln_istemol",
+            0.4021355920324227
+          ],
+          [
+            "ln_istemol",
+            8,
+            "ln_yaim",
+            0.5307618521153266
+          ],
+          [
+            "ln_istemol",
+            8,
+            "ln_investitsiya",
+            0.06700086713538804
+          ],
+          [
+            "ln_istemol",
+            8,
+            "ln_istemol",
+            0.40223728074928494
+          ],
+          [
+            "ln_istemol",
+            9,
+            "ln_yaim",
+            0.5307363556167985
+          ],
+          [
+            "ln_istemol",
+            9,
+            "ln_investitsiya",
+            0.06700147455489375
+          ],
+          [
+            "ln_istemol",
+            9,
+            "ln_istemol",
+            0.4022621698283073
+          ],
+          [
+            "ln_istemol",
+            10,
+            "ln_yaim",
+            0.5307350138216508
+          ],
+          [
+            "ln_istemol",
+            10,
+            "ln_investitsiya",
+            0.06700544294625682
+          ],
+          [
+            "ln_istemol",
+            10,
+            "ln_istemol",
+            0.402259543232092
+          ]
+        ],
+        "columns": [
+          "response",
+          "horizon",
+          "impulse",
+          "share"
+        ]
+      },
+      {
+        "name": "lag_selection",
+        "rows": [
+          [
+            0,
+            -23.734217816042158,
+            -23.618392083504773,
+            -23.690273694678293,
+            ""
+          ],
+          [
+            1,
+            -24.32838714803277,
+            -23.86508421788323,
+            -24.152610662577313,
+            "AIC, BIC, HQIC"
+          ]
+        ],
+        "columns": [
+          "lag",
+          "aic",
+          "bic",
+          "hqic",
+          "chosen_by"
+        ]
+      },
+      {
+        "name": "stationarity",
+        "rows": [
+          [
+            "ln_yaim",
+            "1-farq",
+            0.0007233132961953712,
+            "statsionar"
+          ],
+          [
+            "ln_investitsiya",
+            "1-farq",
+            1.3220110897801337e-05,
+            "statsionar"
+          ],
+          [
+            "ln_istemol",
+            "1-farq",
+            0.0012062223851277427,
+            "statsionar"
+          ]
+        ],
+        "columns": [
+          "column",
+          "series",
+          "adf_p_value",
+          "conclusion"
+        ]
+      }
+    ],
+    "summary": {
+      "lags": 1,
+      "n_obs": 49,
+      "series": "1-farq",
+      "horizon": 10,
+      "ordering": "ln_yaim → ln_investitsiya → ln_istemol",
+      "equations": 3,
+      "stability": "barqaror",
+      "max_modulus": 0.554399701207054,
+      "lag_selection": "qo‘lda (1)",
+      "max_lag_tested": 1
+    },
+    "dropped_rows": 0
+  },
+  "rewrite_problems": [
+    "Bu gap hisob natijasiga zid: «1-yilda investitsiya zarbasi prognoz xatosi dispersiyasining 0.0381871 ulushini tushuntiradi.». Unda «FEVD (1-davr)» haqida «ulush boshqa davrga tegishli («0.0381871»)» deyilgan, hisob natijasida esa: 0.0381871 — 10-davrdagi ulush (ln_investitsiya zarbasi → ln_yaim); 1-davrda bunday ulush yo‘q. Gapni hisob natijasiga mos qilib tuzating. Ulushni o‘z davri bilan yozing: «10-davrda ln_investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining 0.03819 qismini tushuntiradi»; 1-davrda esa ln_investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining 0 qismini tushuntiradi.",
+    "Bu gap hisob natijasiga zid: «1-yilda iste'mol zarbasi prognoz xatosi dispersiyasining 0.239268 ulushini tushuntiradi.». Unda «FEVD (1-davr)» haqida «ulush boshqa davrga tegishli («0.239268»)» deyilgan, hisob natijasida esa: 0.239268 — 10-davrdagi ulush (ln_istemol zarbasi → ln_yaim); 1-davrda bunday ulush yo‘q. Gapni hisob natijasiga mos qilib tuzating. Ulushni o‘z davri bilan yozing: «10-davrda ln_istemol zarbasi ln_yaim prognoz xatosi dispersiyasining 0.2393 qismini tushuntiradi»; 1-davrda esa ln_istemol zarbasi ln_yaim prognoz xatosi dispersiyasining 0 qismini tushuntiradi."
+  ],
+  "first_text": "Investitsiya va iste'mol zarbalari ta'sirida prognoz xatosi dispersiyasining qanday o'zgarishi quyidagi natijalarda ko'rsatilgan. 1-yilda investitsiya zarbasi prognoz xatosi dispersiyasining 0.0381871 ulushini tushuntiradi. 1-yilda iste'mol zarbasi prognoz xatosi dispersiyasining 0.239268 ulushini tushuntiradi. Prognoz muddati oshib borayotgan sari, deb hisoblanayotgan qiymatlar uchun zarbalarning ulushlari deyarli o'zgarmaydi. Masalan, 10-yilda investitsiya zarbasi 0.0381871 ulushni, iste'mol zarbasi esa 0.239268 ulushni tushuntiradi. Ushbu tahlil VAR(1) modeliga asoslangan prognoz xatosi dispersiyasining dekompozitsiyasidir va barcha ulushlar yig'indisi 1 ga teng.",
+  "done": {
+    "run_id": 3,
+    "text": "Investitsiya va iste'mol zarbalari ta'sirida prognoz xatosi dispersiyasining qanday o'zgarishi quyidagi natijalarda ko'rsatilgan. 1-yilda investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining 0.0 ulushini, iste'mol zarbasi esa 0.0 ulushini tushuntiradi. Prognoz muddati oshib borayotgan sari, zarbalarning ulushlari o'zgarib boradi. Masalan, 10-yilda investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining 0.038 ulushini, iste'mol zarbasi esa 0.239 ulushni tushuntiradi. Umumiy tahlilda, prognoz muddati 10 yilgacha bo'lgan davrda, ln_yaim prognoz xatosi dispersiyasi uchun eng katta ta'sir iste'mol zarbasidan kelib chiqmoqda. Bu dekompozitsiya VAR(1) modeliga asoslangan bo'lib, barcha yillarda zarbalarning ulushlari yig'indisi 1 ga teng.",
+    "check": {
+      "checked": 9,
+      "verified": [
+        "1",
+        "0.0",
+        "10",
+        "0.038",
+        "0.239"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 1,
+    "rewrite_kept": true,
+    "rewrite_error": null,
+    "first_check": {
+      "checked": 9,
+      "verified": [
+        "1",
+        "0.0381871",
+        "0.239268",
+        "10"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": [
+          {
+            "subject": "FEVD (1-davr)",
+            "claim": "ulush boshqa davrga tegishli («0.0381871»)",
+            "computed": "0.0381871 — 10-davrdagi ulush (ln_investitsiya zarbasi → ln_yaim); 1-davrda bunday ulush yo‘q",
+            "sentence": "1-yilda investitsiya zarbasi prognoz xatosi dispersiyasining 0.0381871 ulushini tushuntiradi.",
+            "fix": "Ulushni o‘z davri bilan yozing: «10-davrda ln_investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining 0.03819 qismini tushuntiradi»; 1-davrda esa ln_investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining 0 qismini tushuntiradi."
+          },
+          {
+            "subject": "FEVD (1-davr)",
+            "claim": "ulush boshqa davrga tegishli («0.239268»)",
+            "computed": "0.239268 — 10-davrdagi ulush (ln_istemol zarbasi → ln_yaim); 1-davrda bunday ulush yo‘q",
+            "sentence": "1-yilda iste'mol zarbasi prognoz xatosi dispersiyasining 0.239268 ulushini tushuntiradi.",
+            "fix": "Ulushni o‘z davri bilan yozing: «10-davrda ln_istemol zarbasi ln_yaim prognoz xatosi dispersiyasining 0.2393 qismini tushuntiradi»; 1-davrda esa ln_istemol zarbasi ln_yaim prognoz xatosi dispersiyasining 0 qismini tushuntiradi."
+          }
+        ]
+      }
+    },
+    "latency_ms": 150454
+  },
+  "seconds": 180.3
+}
