@@ -1565,6 +1565,83 @@ def _quote(raw: str) -> str:
     return quote[:200] + ("…" if len(quote) > 200 else "")
 
 
+# --- profitability: a product, period or the whole farm called profitable or loss-making against its sign --
+PROFIT_VERDICT = "foyda yoki zarar xulosasi natijaga zid"
+_LOSS_WORD = re.compile(r"(?<![\w'])zarar(?!siz)[\w']*")  # «zararsizlik nuqtasi» is the break-even point
+_GAIN_WORD = re.compile(r"foyda\s+(?:keltir|ko'r|ol)[\w']*|(?<![\w'])(?:foydali|daromadli)(?![\w'])")
+# Negated, conditional or advice sentences are not judged («zarar ko'rmagan», «zarar bo'lmasligi uchun»).
+_PROFIT_SKIP = re.compile(
+    r"(?<![\w'])(?:yo'q|emas|agar|uchun|kerak|mumkin|ehtimol|tavsiya)(?![\w'])|\w+ma(?:gan|ydi|di|slik)\b"
+)
+_TOTAL_WORD = re.compile(r"(?<![\w'])(?:xo'jalik|korxona|jami|umum)")
+
+
+def _profit_rows(r: AnalysisResult, name: str, keys: int) -> dict[tuple, float]:
+    table = next((t for t in r.tables if t.name == name), None)
+    if table is None or "profit" not in table.columns:
+        return {}
+    k = table.columns.index("profit")
+    return {
+        tuple(_norm(str(v)) for v in row[:keys]): float(row[k])
+        for row in table.rows
+        if isinstance(row[k], int | float)
+    }
+
+
+def _mentioned(sentence: str, names: set[str]) -> list[str]:
+    def rx(name: str) -> str:
+        if name.isdigit():
+            return rf"(?<!\d){re.escape(name)}(?!\d)"
+        return rf"(?<![\w']){re.escape(name)}[\w']*"
+
+    return [n for n in names if re.search(rx(n), sentence)]
+
+
+def _profit_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    """A sentence that calls exactly one product (or period, or the whole farm) profitable or loss-making
+    against the sign of its computed profit. A sentence with both verdicts, a negation, a condition or advice,
+    or two products is not judged."""
+    if r.tool != "profitability":
+        return []
+    items = _profit_rows(r, "profitability_by_group", 1)
+    periods = _profit_rows(r, "profitability_by_period", 1)
+    pairs = _profit_rows(r, "profitability_by_group_period", 2)
+    total = r.summary.get("profit_total")
+    out: list[dict[str, str]] = []
+    for sentence, raw in sentences:
+        loss, gain = bool(_LOSS_WORD.search(sentence)), bool(_GAIN_WORD.search(sentence))
+        if loss == gain or _PROFIT_SKIP.search(sentence):
+            continue
+        item = _mentioned(sentence, {k[0] for k in items})
+        when = _mentioned(sentence, {k[0] for k in periods})
+        if len(item) > 1 or len(when) > 1:
+            continue
+        if item and when:
+            key, profit = f"«{item[0]}», {when[0]}", pairs.get((item[0], when[0]))
+        elif item:
+            key, profit = f"«{item[0]}»", items.get((item[0],))
+        elif when:
+            key, profit = f"{when[0]}-davr", periods.get((when[0],))
+        elif _TOTAL_WORD.search(sentence) and isinstance(total, int | float):
+            key, profit = "jami", float(total)
+        else:
+            continue
+        if profit is None or profit == 0 or (profit < 0) == loss:
+            continue
+        said, actual = ("zarar", "foyda") if loss else ("foyda", "zarar")
+        value = f"{profit:.6g}"
+        out.append(
+            {
+                "subject": f"foyda (zarar): {key}",
+                "claim": PROFIT_VERDICT,
+                "computed": f"{key} bo‘yicha natijada {actual}: foyda (zarar) = {value}",
+                "sentence": _quote(raw),
+                "fix": f"{key} bo‘yicha «{said}» emas, «{actual}» deb yozing (foyda (zarar) = {value}).",
+            }
+        )
+    return out
+
+
 def check_claims(
     text: str, r: AnalysisResult, *, period: Period | None = None, contexts: Iterable[str] = ()
 ) -> ClaimCheck:
@@ -1634,6 +1711,7 @@ def check_claims(
     report.contradictions += _var_findings(sentences, r)
     report.contradictions += _probability_findings(text or "", r)
     report.contradictions += _fraction_percent_findings(text or "", r, contexts)
+    report.contradictions += _profit_findings(sentences, r)
     warned = _warning_finding(sentences, r)
     if warned is not None:
         report.contradictions.append(warned)

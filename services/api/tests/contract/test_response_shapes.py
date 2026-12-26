@@ -197,6 +197,10 @@ def test_dataset_and_every_analysis_tool_match_the_client_types(app):
             panel,
             {"y": "yhm", "treated": "tajriba", "treatment_start": 2015, "entity": "hudud", "time": "yil"},
         ),
+        "profitability": (
+            panel,
+            {"revenue": "yhm", "costs": ["invest"], "group": "hudud", "time": "yil"},
+        ),
     }
     assert set(calls) == tool_names
     scalar = (str, int, float, bool, type(None))

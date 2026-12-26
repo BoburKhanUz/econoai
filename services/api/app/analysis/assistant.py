@@ -37,6 +37,8 @@ from app.analysis.claims import check_claims, undermining_notes, warning_notes
 from app.analysis.did import DidParams, param_problem
 from app.analysis.numbers import check_numbers, nearest
 from app.analysis.periods import Period, analysed_columns, detect_period
+from app.analysis.profitability import ProfitabilityParams
+from app.analysis.profitability import param_problem as profitability_problem
 from app.analysis.structure import Structure, describe_uz, detect_structure, is_log_column
 from app.analysis.timeseries import granger_level_unit_roots
 from app.analysis.tools import TOOLS
@@ -82,6 +84,12 @@ COLUMN_FIELDS = (
     "treated",
     "post",
     "controls",
+    "revenue",
+    "costs",
+    "group",
+    "area",
+    "output",
+    "fixed_costs",
 )
 
 PLAN_PROMPT = """Siz EconoAI tahlil rejalashtiruvchisisiz. Foydalanuvchi savoli uchun quyidagi vositalardan
@@ -179,6 +187,14 @@ RULE_DID = (
     "H0 ni rad etgan bo‘lsa, «parallel trendlar bajarilgan» demang. δ ning ishorasi va p-qiymatini "
     "`did_coef` va `did_p_value` dan oling."
 )
+RULE_PROFITABILITY = (
+    "Foyda, rentabellik, 1 gektar va 1 birlik hisobiga ko‘rsatkichlarni jadvaldan aynan oling: ularni "
+    "o‘zingiz qayta hisoblamang va qo‘shmang. `*_pct` ustunlari allaqachon foizda: «%» qo‘shib "
+    "yozing, 100 ga ko‘paytirmang. Foyda "
+    "manfiy bo‘lsa — bu zarar: «zarar» deb yozing, «foyda keltirdi» demang. Tavsiyani faqat natijadagi "
+    "raqamlarga bog‘lang (qaysi mahsulot yoki davr zarar ko‘rgan, qaysi xarajat moddasi ulushi katta); "
+    "natijada yo‘q narx, hosildorlik yoki me’yorni o‘ylab topmang."
+)
 RULE_WARNINGS = (
     "Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy "
     "yozmang: cheklovni o‘sha gapda ayting."
@@ -203,7 +219,12 @@ def interpret_rules(r: AnalysisResult | None = None, period: Period | None = Non
         rules.append(RULE_PERIOD)
     if r is None or r.tool == "irf":
         rules.append(RULE_IRF)
-    for tool, rule in (("fevd", RULE_FEVD), ("engle_granger", RULE_ENGLE_GRANGER), ("did", RULE_DID)):
+    for tool, rule in (
+        ("fevd", RULE_FEVD),
+        ("engle_granger", RULE_ENGLE_GRANGER),
+        ("did", RULE_DID),
+        ("profitability", RULE_PROFITABILITY),
+    ):
         if r is None or r.tool == tool:
             rules.append(rule)
     if r is None or warning_notes(r):
@@ -236,6 +257,7 @@ TOOL_LABELS_UZ = {
     "fevd": "prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)",
     "engle_granger": "Engle–Granger kointegratsiya testi",
     "did": "farqlar farqi (difference-in-differences)",
+    "profitability": "foyda va rentabellik tahlili",
 }
 
 
@@ -360,6 +382,8 @@ def tool_rule_problem(tool: str, params: dict[str, Any]) -> str | None:
                 return f"«{f}» = «{params[f]}» tanlangan qatorlar (columns) orasida bo‘lishi kerak."
     if tool == "did":
         return param_problem(DidParams.model_validate(params))
+    if tool == "profitability":
+        return profitability_problem(ProfitabilityParams.model_validate(params))
     return None
 
 

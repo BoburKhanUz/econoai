@@ -334,7 +334,8 @@ export type ToolName =
   | "cointegration"
   | "fevd"
   | "engle_granger"
-  | "did";
+  | "did"
+  | "profitability";
 
 export interface ResultTable {
   name: string;

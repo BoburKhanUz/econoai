@@ -144,6 +144,9 @@ def _chart_name(tool: str, params: dict[str, Any]) -> str:
         return L.CHART_NAMES["ols_scatter" if len(params.get("x", [])) == 1 else "coefficients"]
     if tool == "panel":
         return L.CHART_NAMES["coefficients"]
+    if tool == "profitability":
+        key = "group" if params.get("group") else "period" if params.get("time") else "costs"
+        return L.CHART_NAMES[f"profitability_{key}"]
     return L.CHART_NAMES.get(tool, L.TOOLS.get(tool, tool))
 
 

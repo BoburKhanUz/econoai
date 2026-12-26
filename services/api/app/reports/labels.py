@@ -16,6 +16,8 @@ TOOLS = {
     "fevd": "Prognoz xatosi dispersiyasi dekompozitsiyasi (FEVD)",
     "engle_granger": "Engle–Granger kointegratsiya testi",
     "did": "Farqlar farqi (difference-in-differences)",
+    # foyda va rentabellik (ADR-025)
+    "profitability": "Foyda va rentabellik tahlili",
 }
 
 TABLES = {
@@ -55,6 +57,13 @@ TABLES = {
     "did_means": "Guruhlar o‘rtachasi: siyosatdan oldin va keyin (2×2)",
     "group_means": "Guruhlar o‘rtachasi davrlar bo‘yicha (parallel trendlar)",
     "pre_trend": "Parallel trendlar tekshiruvi (siyosatdan oldingi davrlar)",
+    # foyda va rentabellik
+    "profitability_by_group": "Foyda va rentabellik mahsulotlar (bo‘limlar) bo‘yicha",
+    "profitability_by_period": "Foyda va rentabellik davrlar bo‘yicha",
+    "profitability_by_group_period": "Foyda va rentabellik: mahsulot va davr bo‘yicha",
+    "cost_structure": "Xarajatlar tarkibi",
+    "cost_structure_by_group": "Xarajatlar tarkibi mahsulotlar (bo‘limlar) bo‘yicha",
+    "break_even": "Zararsizlik nuqtasi",
 }
 
 COLUMNS = {
@@ -141,6 +150,34 @@ COLUMNS = {
     "control_mean": "Nazorat guruhi",
     "difference": "Farq",
     "periods": "Davrlar soni",
+    # foyda va rentabellik
+    "item": "Mahsulot / bo‘lim",
+    "revenue": "Daromad (tushum)",
+    "costs": "Jami xarajat",
+    "profit": "Foyda (zarar)",
+    "cost_profitability_pct": "Xarajat rentabelligi, %",
+    "sales_profitability_pct": "Sotish rentabelligi, %",
+    "area": "Maydon, ga",
+    "revenue_per_ha": "Daromad 1 ga hisobiga",
+    "costs_per_ha": "Xarajat 1 ga hisobiga",
+    "profit_per_ha": "Foyda 1 ga hisobiga",
+    "output": "Ishlab chiqarish hajmi",
+    "unit_cost": "Tannarx (1 birlik)",
+    "price": "O‘rtacha narx (1 birlik)",
+    "profit_per_unit": "Foyda 1 birlik hisobiga",
+    "profit_change": "Foyda o‘zgarishi",
+    "revenue_growth_pct": "Daromad o‘sishi, %",
+    "costs_growth_pct": "Xarajat o‘sishi, %",
+    "cost": "Xarajat moddasi",
+    "amount": "Summa",
+    "share_pct": "Ulush, %",
+    "level": "Mahsulot / jami",
+    "fixed_costs": "Doimiy xarajatlar",
+    "variable_cost_per_unit": "O‘zgaruvchan xarajat (1 birlik)",
+    "contribution_margin_per_unit": "Marjinal daromad (1 birlik)",
+    "break_even_output": "Zararsizlik hajmi",
+    "actual_output": "Haqiqiy hajm",
+    "safety_margin_pct": "Moliyaviy mustahkamlik zaxirasi, %",
 }
 
 SUMMARY = {
@@ -219,6 +256,19 @@ SUMMARY = {
     "control_entities": "Nazorat guruhidagi obyektlar",
     "pre_periods": "Siyosatdan oldingi davrlar",
     "pre_trend_p_value": "Parallel trendlar tekshiruvi p-qiymati",
+    # foyda va rentabellik
+    "revenue_total": "Jami daromad",
+    "costs_total": "Jami xarajat",
+    "profit_total": "Jami foyda (zarar)",
+    "cost_profitability_pct": "Xarajat rentabelligi, %",
+    "sales_profitability_pct": "Sotish rentabelligi, %",
+    "area_total": "Jami maydon, ga",
+    "profit_per_ha": "Foyda 1 ga hisobiga",
+    "unit_cost": "Tannarx (1 birlik)",
+    "price": "O‘rtacha narx (1 birlik)",
+    "groups": "Mahsulotlar (bo‘limlar) soni",
+    "loss_groups": "Zarar ko‘rgan mahsulotlar",
+    "loss_periods": "Zarar bilan yakunlangan davrlar",
 }
 
 PARAMS = {
@@ -335,6 +385,10 @@ CHART_NAMES = {
     "irf": "Impuls javoblari va 95% ishonch oralig‘i",
     "fevd": "Prognoz xatosi dispersiyasi ulushlari",
     "did": "Guruhlar o‘rtachasi davrlar bo‘yicha",
+    # foyda va rentabellik
+    "profitability_group": "Foyda (zarar) mahsulotlar bo‘yicha",
+    "profitability_period": "Foyda (zarar) davrlar bo‘yicha",
+    "profitability_costs": "Xarajatlar tarkibi",
 }
 PAGE = "Sahifa"
 REVIEW_LABEL = "AI yaratgan adabiyotlar sharhi (tanlangan manbalar sarlavha va annotatsiyalari asosida)"
