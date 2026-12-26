@@ -1,0 +1,4 @@
+[b p1] 110.6 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[b p2] 140.9 s tool=profitability rewrites=1 kept=True first: unverified=['0.013'] contradictions=0 | final: unverified=['1.18e-16'] contradictions=0 errors=None
+[b p3] 113.8 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[b p4] 111.6 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None

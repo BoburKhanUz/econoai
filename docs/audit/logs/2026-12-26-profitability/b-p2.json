@@ -1,0 +1,387 @@
+{
+  "case": "p2",
+  "question": "Har bir ekin bo‘yicha 1 gektar hisobiga foyda va xarajatlar tarkibini hisoblang. Xo‘jalikni rivojlantirish uchun nimalarga e’tibor berish kerak?",
+  "plan": {
+    "tool": "profitability",
+    "params": {
+      "revenue": "tushum",
+      "costs": [
+        "urug",
+        "ogit",
+        "yoqilgi",
+        "ish_haqi",
+        "ijara"
+      ],
+      "group": "ekin",
+      "time": null,
+      "area": "maydon_ga",
+      "output": "hosil_t",
+      "fixed_costs": []
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "profitability",
+    "n_obs": 16,
+    "notes": [
+      "Pul birligi — ustunlardagi birlik (so‘m, ming so‘m va h.k.): dastur uni o‘zgartirmaydi. Rentabellik foizda: xarajat rentabelligi = foyda / jami xarajat × 100, sotish rentabelligi = foyda / daromad × 100.",
+      "Jami xarajat = «urug» + «ogit» + «yoqilgi» + «ish_haqi» + «ijara».",
+      "Zarar ko‘rgan (ekin): «paxta» (-28 498).",
+      "Eng katta xarajat moddasi — «ish_haqi»: jami xarajatning 31.97%."
+    ],
+    "series": [
+      {
+        "x": [
+          "bog‘",
+          "sabzavot",
+          "bug‘doy",
+          "paxta"
+        ],
+        "y": [
+          801749.0,
+          748999.0,
+          564800.0,
+          -28498.0
+        ],
+        "name": "profit_by_group",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "profitability_by_group",
+        "rows": [
+          [
+            "bog‘",
+            2208750.0,
+            1407001.0,
+            801749.0,
+            56.982830857973795,
+            36.298766270514996,
+            60.0,
+            36812.5,
+            23450.016666666666,
+            13362.483333333334,
+            510.0,
+            2758.8254901960786,
+            4330.882352941177,
+            1572.056862745098
+          ],
+          [
+            "sabzavot",
+            2042000.0,
+            1293001.0,
+            748999.0,
+            57.92717871061198,
+            36.67967678746327,
+            40.0,
+            51050.0,
+            32325.025,
+            18724.975,
+            1020.0,
+            1267.6480392156864,
+            2001.9607843137255,
+            734.3127450980393
+          ],
+          [
+            "bug‘doy",
+            2700800.0,
+            2136000.0,
+            564800.0,
+            26.44194756554307,
+            20.912322274881518,
+            160.0,
+            16880.0,
+            13350.0,
+            3530.0,
+            812.0,
+            2630.541871921182,
+            3326.1083743842364,
+            695.5665024630542
+          ],
+          [
+            "paxta",
+            2449500.0,
+            2477998.0,
+            -28498.0,
+            -1.150041283326298,
+            -1.1634211063482343,
+            120.0,
+            20412.5,
+            20649.983333333334,
+            -237.48333333333332,
+            336.0,
+            7374.994047619048,
+            7290.178571428572,
+            -84.81547619047619
+          ]
+        ],
+        "columns": [
+          "item",
+          "revenue",
+          "costs",
+          "profit",
+          "cost_profitability_pct",
+          "sales_profitability_pct",
+          "area",
+          "revenue_per_ha",
+          "costs_per_ha",
+          "profit_per_ha",
+          "output",
+          "unit_cost",
+          "price",
+          "profit_per_unit"
+        ]
+      },
+      {
+        "name": "cost_structure",
+        "rows": [
+          [
+            "ish_haqi",
+            2337954.0,
+            31.965463494667762
+          ],
+          [
+            "ogit",
+            2182093.0,
+            29.834468143286845
+          ],
+          [
+            "yoqilgi",
+            1402772.0,
+            19.179272627837022
+          ],
+          [
+            "urug",
+            935181.0,
+            12.786177194421658
+          ],
+          [
+            "ijara",
+            456000.0,
+            6.234618539786711
+          ]
+        ],
+        "columns": [
+          "cost",
+          "amount",
+          "share_pct"
+        ]
+      },
+      {
+        "name": "cost_structure_by_group",
+        "rows": [
+          [
+            "bug‘doy",
+            "urug",
+            265091.0,
+            12.41062734082397
+          ],
+          [
+            "bug‘doy",
+            "ogit",
+            618546.0,
+            28.95814606741573
+          ],
+          [
+            "bug‘doy",
+            "yoqilgi",
+            397636.0,
+            18.615917602996255
+          ],
+          [
+            "bug‘doy",
+            "ish_haqi",
+            662727.0,
+            31.026544943820223
+          ],
+          [
+            "bug‘doy",
+            "ijara",
+            192000.0,
+            8.98876404494382
+          ],
+          [
+            "paxta",
+            "urug",
+            318272.0,
+            12.843916742467105
+          ],
+          [
+            "paxta",
+            "ogit",
+            742636.0,
+            29.96919287263347
+          ],
+          [
+            "paxta",
+            "yoqilgi",
+            477409.0,
+            19.265915468858328
+          ],
+          [
+            "paxta",
+            "ish_haqi",
+            795681.0,
+            32.10983221132543
+          ],
+          [
+            "paxta",
+            "ijara",
+            144000.0,
+            5.811142704715662
+          ],
+          [
+            "sabzavot",
+            "urug",
+            169773.0,
+            13.130152258196242
+          ],
+          [
+            "sabzavot",
+            "ogit",
+            396137.0,
+            30.637021935791232
+          ],
+          [
+            "sabzavot",
+            "yoqilgi",
+            254659.0,
+            19.695189717564023
+          ],
+          [
+            "sabzavot",
+            "ish_haqi",
+            424432.0,
+            32.82534197576027
+          ],
+          [
+            "sabzavot",
+            "ijara",
+            48000.0,
+            3.7122941126882343
+          ],
+          [
+            "bog‘",
+            "urug",
+            182045.0,
+            12.938512481512095
+          ],
+          [
+            "bog‘",
+            "ogit",
+            424774.0,
+            30.19002829422296
+          ],
+          [
+            "bog‘",
+            "yoqilgi",
+            273068.0,
+            19.407804258845587
+          ],
+          [
+            "bog‘",
+            "ish_haqi",
+            455114.0,
+            32.34638781351257
+          ],
+          [
+            "bog‘",
+            "ijara",
+            72000.0,
+            5.117267151906786
+          ]
+        ],
+        "columns": [
+          "item",
+          "cost",
+          "amount",
+          "share_pct"
+        ]
+      }
+    ],
+    "summary": {
+      "rows": 16,
+      "price": 3510.4742345033605,
+      "groups": 4,
+      "unit_cost": 2731.142643764003,
+      "area_total": 380.0,
+      "costs_total": 7314000.0,
+      "loss_groups": 1,
+      "profit_total": 2087050.0,
+      "profit_per_ha": 5492.236842105263,
+      "revenue_total": 9401050.0,
+      "cost_profitability_pct": 28.53500136724091,
+      "sales_profitability_pct": 22.200179767153667
+    },
+    "dropped_rows": 0
+  },
+  "rewrite_problems": [
+    "Bu raqamlar berilgan ma’lumotlarda yo‘q: 0.013. Ularni olib tashlang yoki berilgan aniq raqamni aynan o‘sha ko‘rinishda yozing."
+  ],
+  "first_text": "Bog‘ uchun 1 gektar hisobiga foyda 13362.5, xarajat 23450; sabzavot uchun foyda 18725, xarajat 32325; bug‘doy uchun foyda 3530, xarajat 2630.54; paxta uchun zarar -84.8155, xarajat 7290.18. Umumiy foyda 5492.24, bu 28.54% xarajat rentabelli sug‘urtalanishini bildiradi. Statistik tahlil bo‘yicha, H0: Foyda/Xarajat bog‘liq emas, p = 0.013, natijada H0 rad etildi. O‘z tahlilimizda paxta zarar ko‘rgani ($ -28 498) va \"ish_haqi\" ning jami xarajatning 31.97% ni tashkil etib turgani ta'kidlanadi.",
+  "done": {
+    "run_id": 8,
+    "text": "Bog‘ uchun 1 gektar hisobiga foyda 13362.5, xarajat 23450; sabzavot uchun foyda 18725, xarajat 32325; bug‘doy uchun foyda 3530, xarajat 2630.54; paxta uchun zarar -84.8155, xarajat 7290.18. Umumiy foyda 5492.24, bu 28.54% xarajat rentabelli sug‘urtalanishini bildiradi. Statistika tahlili H0: Foyda/Xarajat bog‘liq emas, p = 1.18e-16, natijada H0 rad etildi. O‘z tahlilimizda paxta zarar ko‘rgani ($ -28 498) va \"ish_haqi\" ning jami xarajatning 31.97% ni tashkil etib turgani ta'kidlanadi.",
+    "check": {
+      "checked": 14,
+      "verified": [
+        "1",
+        "13362.5",
+        "23450",
+        "18725",
+        "32325",
+        "3530",
+        "2630.54",
+        "84.8155",
+        "7290.18",
+        "5492.24",
+        "28.54",
+        "28 498",
+        "31.97"
+      ],
+      "unverified": [
+        "1.18e-16"
+      ],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 1,
+    "rewrite_kept": true,
+    "rewrite_error": null,
+    "first_check": {
+      "checked": 14,
+      "verified": [
+        "1",
+        "13362.5",
+        "23450",
+        "18725",
+        "32325",
+        "3530",
+        "2630.54",
+        "84.8155",
+        "7290.18",
+        "5492.24",
+        "28.54",
+        "28 498",
+        "31.97"
+      ],
+      "unverified": [
+        "0.013"
+      ],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "latency_ms": 119913
+  },
+  "seconds": 140.9
+}

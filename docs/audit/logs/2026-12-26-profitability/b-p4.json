@@ -1,0 +1,233 @@
+{
+  "case": "p4",
+  "question": "Yillar bo‘yicha xo‘jalik foydasi qanday o‘zgargan, xarajatlar daromaddan tezroq o‘syaptimi?",
+  "plan": {
+    "tool": "profitability",
+    "params": {
+      "revenue": "tushum",
+      "costs": [
+        "urug",
+        "ogit",
+        "yoqilgi",
+        "ish_haqi",
+        "ijara"
+      ],
+      "group": null,
+      "time": "yil",
+      "area": null,
+      "output": null,
+      "fixed_costs": []
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "profitability",
+    "n_obs": 16,
+    "notes": [
+      "Pul birligi — ustunlardagi birlik (so‘m, ming so‘m va h.k.): dastur uni o‘zgartirmaydi. Rentabellik foizda: xarajat rentabelligi = foyda / jami xarajat × 100, sotish rentabelligi = foyda / daromad × 100.",
+      "Jami xarajat = «urug» + «ogit» + «yoqilgi» + «ish_haqi» + «ijara».",
+      "Eng katta xarajat moddasi — «ish_haqi»: jami xarajatning 31.97%."
+    ],
+    "series": [
+      {
+        "x": [
+          2021,
+          2022,
+          2023,
+          2024
+        ],
+        "y": [
+          2160000.0,
+          2361700.0,
+          2281650.0,
+          2597700.0
+        ],
+        "name": "revenue_by_period",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          2021,
+          2022,
+          2023,
+          2024
+        ],
+        "y": [
+          1674002.0,
+          1778501.0,
+          1887998.0,
+          1973499.0
+        ],
+        "name": "costs_by_period",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          2021,
+          2022,
+          2023,
+          2024
+        ],
+        "y": [
+          485998.0,
+          583199.0,
+          393652.0,
+          624201.0
+        ],
+        "name": "profit_by_period",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "profitability_by_period",
+        "rows": [
+          [
+            2021,
+            2160000.0,
+            1674002.0,
+            485998.0,
+            29.03210390429641,
+            22.499907407407406,
+            null,
+            null,
+            null
+          ],
+          [
+            2022,
+            2361700.0,
+            1778501.0,
+            583199.0,
+            32.7916037157134,
+            24.694033958589152,
+            97201.0,
+            9.337962962962964,
+            6.242465660136607
+          ],
+          [
+            2023,
+            2281650.0,
+            1887998.0,
+            393652.0,
+            20.85023395151902,
+            17.252952906887558,
+            -189547.0,
+            -3.3895075581149174,
+            6.156701626819439
+          ],
+          [
+            2024,
+            2597700.0,
+            1973499.0,
+            624201.0,
+            31.62915207963115,
+            24.02898718096778,
+            230549.0,
+            13.851817763460653,
+            4.528659458325698
+          ]
+        ],
+        "columns": [
+          "period",
+          "revenue",
+          "costs",
+          "profit",
+          "cost_profitability_pct",
+          "sales_profitability_pct",
+          "profit_change",
+          "revenue_growth_pct",
+          "costs_growth_pct"
+        ]
+      },
+      {
+        "name": "cost_structure",
+        "rows": [
+          [
+            "ish_haqi",
+            2337954.0,
+            31.965463494667762
+          ],
+          [
+            "ogit",
+            2182093.0,
+            29.834468143286845
+          ],
+          [
+            "yoqilgi",
+            1402772.0,
+            19.179272627837022
+          ],
+          [
+            "urug",
+            935181.0,
+            12.786177194421658
+          ],
+          [
+            "ijara",
+            456000.0,
+            6.234618539786711
+          ]
+        ],
+        "columns": [
+          "cost",
+          "amount",
+          "share_pct"
+        ]
+      }
+    ],
+    "summary": {
+      "rows": 16,
+      "periods": 4,
+      "costs_total": 7314000.0,
+      "loss_periods": 0,
+      "profit_total": 2087050.0,
+      "revenue_total": 9401050.0,
+      "cost_profitability_pct": 28.53500136724091,
+      "sales_profitability_pct": 22.200179767153667
+    },
+    "dropped_rows": 0
+  },
+  "done": {
+    "run_id": 10,
+    "text": "Xo‘jalik foydasi 2021-yildan 2024-yilgacha o‘zgarish ko‘rsatgan. Umuman olganda, 2021-yil 485998, 2022-yil 583199, 2023-yil 393652 va 2024-yil 624201 bo‘lgan. Xarajatlar daromadga nisbatan o‘sish tempining o‘zgarishi kuzatiladi: 2022-yilda xarajatlar 6.24247% o‘sgan, ammo 2023-yilda -3.38951% ga kamaygan, shu bilan birga daromad -3.38951% ga kamaygan. 2024-yilda esa daromad 13.8518% ga, xarajatlar esa 4.52866% ga o‘sgan. Umumiy xarajatlar 7314000, umumiy daromad esa 9401050 ga yetgan. Xarajat rentabelligi o‘rtacha 28.535% ni tashkil etadi. Eng katta xarajat moddasi «ish_haqi» bo‘lib, u jami xarajatning 31.9655% ni tashkil etadi.",
+    "check": {
+      "checked": 22,
+      "verified": [
+        "2021",
+        "2024",
+        "485998",
+        "2022",
+        "583199",
+        "2023",
+        "393652",
+        "624201",
+        "6.24247",
+        "3.38951",
+        "13.8518",
+        "4.52866",
+        "7314000",
+        "9401050",
+        "28.535",
+        "31.9655"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 0,
+    "rewrite_kept": null,
+    "rewrite_error": null,
+    "first_check": null,
+    "latency_ms": 95527
+  },
+  "seconds": 111.6
+}

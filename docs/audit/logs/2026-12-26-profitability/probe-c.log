@@ -1,0 +1,8 @@
+[c p1] 348.5 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[c p2] 172.3 s tool=profitability rewrites=1 kept=True first: unverified=[] contradictions=4 | final: unverified=[] contradictions=0 errors=None
+    first - ko‘rsatkich: «18725»: raqam boshqa ko‘rsatkichga tegishli | Sabzavot uchun 1 gektar hisobiga daromad 51050.0, xarajat 18725, foyda 32325.
+    first - ko‘rsatkich: «32325»: raqam boshqa ko‘rsatkichga tegishli | Sabzavot uchun 1 gektar hisobiga daromad 51050.0, xarajat 18725, foyda 32325.
+    first - ko‘rsatkich: «3530»: raqam boshqa ko‘rsatkichga tegishli | Bug‘doy uchun 1 gektar hisobiga daromad 16880.0, xarajat 3530, foyda 3530.0.
+    first - ko‘rsatkich: «7290.18»: raqam boshqa ko‘rsatkichga tegishli | Paxta uchun 1 gektar hisobiga daromad 20412.5, xarajat 7290.18, foyda -237.483, ya'ni zarar ko'rdi.
+[c p3] 101.7 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[c p4] 100.3 s tool=profitability rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None

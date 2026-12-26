@@ -1,0 +1,307 @@
+{
+  "case": "p1",
+  "question": "Xo‘jaligimning foydasi va rentabelligi qanday? Qaysi ekin zarar ko‘ryapti?",
+  "plan": {
+    "tool": "profitability",
+    "params": {
+      "revenue": "tushum",
+      "costs": [
+        "urug",
+        "ogit",
+        "yoqilgi",
+        "ish_haqi",
+        "ijara"
+      ],
+      "group": "ekin",
+      "time": null,
+      "area": null,
+      "output": null,
+      "fixed_costs": []
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "profitability",
+    "n_obs": 16,
+    "notes": [
+      "Pul birligi — ustunlardagi birlik (so‘m, ming so‘m va h.k.): dastur uni o‘zgartirmaydi. Rentabellik foizda: xarajat rentabelligi = foyda / jami xarajat × 100, sotish rentabelligi = foyda / daromad × 100.",
+      "Jami xarajat = «urug» + «ogit» + «yoqilgi» + «ish_haqi» + «ijara».",
+      "Zarar ko‘rgan (ekin): «paxta» (-28 498).",
+      "Eng katta xarajat moddasi — «ish_haqi»: jami xarajatning 31.97%."
+    ],
+    "series": [
+      {
+        "x": [
+          "bog‘",
+          "sabzavot",
+          "bug‘doy",
+          "paxta"
+        ],
+        "y": [
+          801749.0,
+          748999.0,
+          564800.0,
+          -28498.0
+        ],
+        "name": "profit_by_group",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "profitability_by_group",
+        "rows": [
+          [
+            "bog‘",
+            2208750.0,
+            1407001.0,
+            801749.0,
+            56.982830857973795,
+            36.298766270514996
+          ],
+          [
+            "sabzavot",
+            2042000.0,
+            1293001.0,
+            748999.0,
+            57.92717871061198,
+            36.67967678746327
+          ],
+          [
+            "bug‘doy",
+            2700800.0,
+            2136000.0,
+            564800.0,
+            26.44194756554307,
+            20.912322274881518
+          ],
+          [
+            "paxta",
+            2449500.0,
+            2477998.0,
+            -28498.0,
+            -1.150041283326298,
+            -1.1634211063482343
+          ]
+        ],
+        "columns": [
+          "item",
+          "revenue",
+          "costs",
+          "profit",
+          "cost_profitability_pct",
+          "sales_profitability_pct"
+        ]
+      },
+      {
+        "name": "cost_structure",
+        "rows": [
+          [
+            "ish_haqi",
+            2337954.0,
+            31.965463494667762
+          ],
+          [
+            "ogit",
+            2182093.0,
+            29.834468143286845
+          ],
+          [
+            "yoqilgi",
+            1402772.0,
+            19.179272627837022
+          ],
+          [
+            "urug",
+            935181.0,
+            12.786177194421658
+          ],
+          [
+            "ijara",
+            456000.0,
+            6.234618539786711
+          ]
+        ],
+        "columns": [
+          "cost",
+          "amount",
+          "share_pct"
+        ]
+      },
+      {
+        "name": "cost_structure_by_group",
+        "rows": [
+          [
+            "bug‘doy",
+            "urug",
+            265091.0,
+            12.41062734082397
+          ],
+          [
+            "bug‘doy",
+            "ogit",
+            618546.0,
+            28.95814606741573
+          ],
+          [
+            "bug‘doy",
+            "yoqilgi",
+            397636.0,
+            18.615917602996255
+          ],
+          [
+            "bug‘doy",
+            "ish_haqi",
+            662727.0,
+            31.026544943820223
+          ],
+          [
+            "bug‘doy",
+            "ijara",
+            192000.0,
+            8.98876404494382
+          ],
+          [
+            "paxta",
+            "urug",
+            318272.0,
+            12.843916742467105
+          ],
+          [
+            "paxta",
+            "ogit",
+            742636.0,
+            29.96919287263347
+          ],
+          [
+            "paxta",
+            "yoqilgi",
+            477409.0,
+            19.265915468858328
+          ],
+          [
+            "paxta",
+            "ish_haqi",
+            795681.0,
+            32.10983221132543
+          ],
+          [
+            "paxta",
+            "ijara",
+            144000.0,
+            5.811142704715662
+          ],
+          [
+            "sabzavot",
+            "urug",
+            169773.0,
+            13.130152258196242
+          ],
+          [
+            "sabzavot",
+            "ogit",
+            396137.0,
+            30.637021935791232
+          ],
+          [
+            "sabzavot",
+            "yoqilgi",
+            254659.0,
+            19.695189717564023
+          ],
+          [
+            "sabzavot",
+            "ish_haqi",
+            424432.0,
+            32.82534197576027
+          ],
+          [
+            "sabzavot",
+            "ijara",
+            48000.0,
+            3.7122941126882343
+          ],
+          [
+            "bog‘",
+            "urug",
+            182045.0,
+            12.938512481512095
+          ],
+          [
+            "bog‘",
+            "ogit",
+            424774.0,
+            30.19002829422296
+          ],
+          [
+            "bog‘",
+            "yoqilgi",
+            273068.0,
+            19.407804258845587
+          ],
+          [
+            "bog‘",
+            "ish_haqi",
+            455114.0,
+            32.34638781351257
+          ],
+          [
+            "bog‘",
+            "ijara",
+            72000.0,
+            5.117267151906786
+          ]
+        ],
+        "columns": [
+          "item",
+          "cost",
+          "amount",
+          "share_pct"
+        ]
+      }
+    ],
+    "summary": {
+      "rows": 16,
+      "groups": 4,
+      "costs_total": 7314000.0,
+      "loss_groups": 1,
+      "profit_total": 2087050.0,
+      "revenue_total": 9401050.0,
+      "cost_profitability_pct": 28.53500136724091,
+      "sales_profitability_pct": 22.200179767153667
+    },
+    "dropped_rows": 0
+  },
+  "done": {
+    "run_id": 7,
+    "text": "Umumiy foyda 2087050, jami daromad 9401050 va jami xarajat 7314000 ni tashkil etadi. Xarajat rentabelligi 28.54%, sotish rentabelligi 22.20% ni tashkil etadi. Taxlif qilingan mahsulotlar orasida paxta zarar ko‘rmoqda, uning foydasi -28498. Bog‘ va sabzavot mahsulotlari ijobiy foyda keltirgan. Eng katta xarajat moddasi ish_haqi bo‘lib, u jami xarajatning 31.97% ni tashkil etadi. Zarar ko‘rgan ekin uchun ogohlantirish bor. Test natijalari bo‘yicha H0: \"bog‘, sabzavot, bug‘doy, paxta mahsulotlarining ijobiy foydasi bor\" uchun H0 rad etildi.",
+    "check": {
+      "checked": 7,
+      "verified": [
+        "2087050",
+        "9401050",
+        "7314000",
+        "28.54",
+        "22.20",
+        "28498",
+        "31.97"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 0,
+    "rewrite_kept": null,
+    "rewrite_error": null,
+    "first_check": null,
+    "latency_ms": 76319
+  },
+  "seconds": 110.6
+}

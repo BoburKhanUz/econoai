@@ -1,0 +1,11 @@
+{
+  "case": "p2",
+  "question": "Har bir ekin bo‘yicha 1 gektar hisobiga foyda va xarajatlar tarkibini hisoblang. Xo‘jalikni rivojlantirish uchun nimalarga e’tibor berish kerak?",
+  "errors": [
+    {
+      "code": "plan_failed",
+      "message": "AI mos tahlil rejasini tuza olmadi (Parametrlar noto‘g‘ri: «fixed_costs» — noto‘g‘ri qiymat.). Vositani qo‘lda tanlab ko‘ring."
+    }
+  ],
+  "seconds": 35.9
+}
