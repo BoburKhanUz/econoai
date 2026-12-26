@@ -104,9 +104,22 @@ AI yordamchida savol yozish kifoya, masalan: «Investitsiyadagi zarba YHM ga qan
   deb atash (vaqt birligi vaqt ustunidan aniqlanadi va AI ga aytiladi); Johansen natijasida «darajada statsionar
   ko‘rinadi», I(2) yoki to‘liq rang ogohlantirishi bo‘la turib, ogohlantirishni cheklov sifatida aytmasdan «uzoq
   muddatli muvozanat (kointegratsiya) bor» deyish; natijada yo‘q testni (Breusch–Pagan, Jarque–Bera va h.k.)
-  natija sifatida aytish. FEVD natijasidagi barqarorlik va Engle–Granger xulosasi haqidagi gaplar, alohida VAR
-  koeffitsienti, IRF qiymati yoki FEVD ulushi haqidagi gaplar avtomatik tekshirilmaydi (raqamlarning o‘zi
-  tekshiriladi) — ularni jadvaldan o‘zingiz solishtiring.
+  natija sifatida aytish. Yana quyidagilar ham belgilanadi:
+  - **Engle–Granger:** kointegratsiya bor/yo‘q yoki «H0 rad etildi/etilmadi» deyish jadval qatoriga zid bo‘lsa.
+    Qator gapdagi p-qiymat, yo‘nalish («y ~ x», «teskari yo‘nalish») yoki ikki yo‘nalish xulosasi bir xilligi
+    bo‘yicha tanlanadi. Ikki yo‘nalish xulosasi har xil bo‘lib, gap qaysi yo‘nalish haqida ekani noma’lum bo‘lsa,
+    gap tekshirilmaydi. Kointegratsiya regressiyasi koeffitsiyentlarini «ahamiyatli/ahamiyatsiz» deyish ham
+    belgilanadi: ularning standart xatosi hisoblanmaydi.
+  - **FEVD:** ulush noto‘g‘ri zarba/qator juftligiga yoki noto‘g‘ri davrga yozilgan bo‘lsa (masalan, 10-davr
+    ulushi «birinchi yilda» deb). Gapda zarba («X zarbasi») va qator («Y o‘zgarishining», «Y prognoz xatosi»)
+    aniq aytilgan bo‘lishi kerak. Ulushni «faqat qisman» yoki «katta qismi» deyish jadvalga zid bo‘lsa ham,
+    aytilgan davrdagi «eng katta ulush» boshqa zarbaga tegishli bo‘lsa ham belgilanadi.
+  - **VAR koeffitsienti:** tenglama («X uchun», «X tenglamasida» yoki «o‘zining»), qator va lag («(t-1)», «1
+    yil oldingi») aniq bo‘lgan gapdagi 5% ahamiyat xulosasi.
+  - **p-qiymat:** minus bilan yozilgan (masalan «-0.0095 darajasida ahamiyatli») yoki 1 dan katta p-qiymat.
+
+  IRF qiymati, FEVD dagi barqarorlik gaplari va yuqoridagi shakllarga tushmaydigan gaplar avtomatik
+  tekshirilmaydi, faqat raqamlarning o‘zi tekshiriladi. Ularni jadvaldan o‘zingiz solishtiring.
 - AI uchun natijaning har bir jadvalidan faqat dastlabki 40 qator yuboriladi. Shuning uchun IRF va FEVD da avval
   qisqacha jadval beriladi. DOCX hisobotda jadvallarning dastlabki 60 qatori bo‘ladi (qolgani soni yoziladi).
 

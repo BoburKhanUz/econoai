@@ -5,8 +5,9 @@ A number in the text is *verified* when it equals, after the rounding the text i
 - a number written in the question, the parameters, column names or the result's own text (model name, notes);
 - a conventional significance level (0.001, 0.01, 0.05, 0.1) or a small whole number 0–10 (counts, ordinals).
 Signs are ignored (comparison is on absolute values), so a sign mistake is not caught here — the number
-itself still exists in the result. Anything else (e.g. a difference or ratio the LLM computed itself, or an
-invented value) is reported as *unverified* and shown to the user as such.
+itself still exists in the result; `impossible_probabilities` finds the one sign mistake that is always wrong,
+a p-value written negative (or above 1). Anything else (e.g. a difference or ratio the LLM computed itself, or
+an invented value) is reported as *unverified* and shown to the user as such.
 """
 
 import re
@@ -168,3 +169,78 @@ def nearest(token: str, result_values: Iterable[float]) -> float | None:
                 if rel <= NEAREST_MAX_REL and (best is None or rel < best[0]):
                     best = (rel, a)
     return best[1] if best else None
+
+
+# --- probabilities that cannot be (a negative p-value, p > 1) -----------------------------------------------
+# Real model, 2026-12-25 VAR run (docs/audit/logs/2026-12-25-interpret-checks/after-var-1.json): «… o'tgan 1
+# yilgi qiymati ham -0.00953993 darajasida ahamiyatli bog'liqlikni ko'rsatadi» and «… -0.019285 darajasida
+# ahamiyatli bo'ladi» — both are p-values of the result, written with a minus. The number check passed them
+# (signs are ignored). A number is an impossible probability when
+# - it is written as a p-value («p = -0.0095», «p-qiymati -0.0095», «p < 1.3») and is negative or above 1; or
+# - it is written with a minus, its absolute value is one of the result's p-values (`p_values`) at the shown
+#   rounding, and no value of the result (`signed_values`) is that negative number (so a negative coefficient
+#   that happens to equal a p-value is not flagged).
+# A minus counts only as a sign: attached to the number and not after a letter, digit or «)» («x(t-1)»,
+# «2010-2015», «0.1-0.3»; «testi – 0.907» is a dash). The second rule needs at least two significant digits
+# («-0.1» may be a rounded difference that happens to round like a p-value).
+_MINUS = "-\u2212\u2013"
+MIN_SIGNIFICANT = 2
+_SIGNED_NUM = re.compile(
+    r"(?<![\w.,)])([" + _MINUS + r"])((?:\d+(?:[.,]\d+)?[eE][-+\u2212]?\d+)|\d+(?:[.,]\d+)?)(?![\w.,]?\d)"
+)
+_P_PREFIX = re.compile(
+    r"(?<![\w'’‘ʻ])p(?:\s*[-\u2013]?\s*(?:qiymat|value)\w*)?\s*(?:=|<|>|≤|≥|<=|>=|:)?\s*$", re.IGNORECASE
+)
+_P_WRITTEN = re.compile(
+    r"(?<![\w'’‘ʻ])p(?:\s*[-\u2013]?\s*(?:qiymat|value)\w*)?\s*(?:=|<|>|≤|≥|<=|>=|:)?\s*"
+    r"((?:\d+(?:[.,]\d+)?[eE][-+\u2212]?\d+)|\d+(?:[.,]\d+)?)(?![\w.,]?\d)(?!\s*%)",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class ImpossibleProbability:
+    token: str  # as written, with its sign
+    reason: str  # "negative" | "above_one"
+    value: float  # the absolute value (the p-value the text most likely meant, for "negative")
+
+
+def _significant_digits(token: str) -> int:
+    mantissa = re.split(r"[eE]", token)[0]
+    return len(re.sub(r"[.,]", "", mantissa).lstrip("0"))
+
+
+def shown_matches(token: str, values: Iterable[float]) -> bool:
+    return any(_matches(v, d, values) for v, d in _parse(token))
+
+
+def impossible_probabilities(
+    text: str, p_values: Iterable[float], signed_values: Iterable[float]
+) -> list[ImpossibleProbability]:
+    text = normalize_latex(text or "")
+    p_values = [abs(v) for v in p_values]
+    signed = list(signed_values)
+    negatives = [-v for v in signed if v < 0]  # absolute values that the result has as negative numbers
+    out: list[ImpossibleProbability] = []
+    seen: set[str] = set()
+    for m in _SIGNED_NUM.finditer(text):
+        token = m.group(2)
+        before = text[max(0, m.start() - 30) : m.start()]
+        as_p = bool(_P_PREFIX.search(before))
+        if not as_p and (
+            _significant_digits(token) < MIN_SIGNIFICANT
+            or not shown_matches(token, p_values)
+            or shown_matches(token, negatives)
+        ):
+            continue
+        written = m.group(0).strip()
+        if written not in seen:
+            seen.add(written)
+            value = _parse(token)[0][0] if _parse(token) else 0.0
+            out.append(ImpossibleProbability(written, "negative", value))
+    for m in _P_WRITTEN.finditer(text):
+        cands = _parse(m.group(1))
+        if cands and all(v > 1 for v, _ in cands) and m.group(1) not in seen:
+            seen.add(m.group(1))
+            out.append(ImpossibleProbability(m.group(1), "above_one", cands[0][0]))
+    return out

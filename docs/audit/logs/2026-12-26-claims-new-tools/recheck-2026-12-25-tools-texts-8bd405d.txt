@@ -1,0 +1,14 @@
+==== 0 fevd checked 0
+==== 1 fevd checked 0
+    Breusch–Pagan | natijada yo‘q test xulosasi yozilgan | Statistik testlar (Breusch–Pagan, Jarque–Bera) natijalari bo'yicha: Breusch–Pagan: H0 rad etilmadi: 
+    Jarque–Bera | natijada yo‘q test xulosasi yozilgan | Statistik testlar (Breusch–Pagan, Jarque–Bera) natijalari bo'yicha: Breusch–Pagan: H0 rad etilmadi: 
+    FEVD (ln_investitsiya → ln_yaim) | ulush boshqa zarba va qator juftligiga tegishli («16.74») | Investitsiya zarbasi YaIM o'zgarishining taxminan 16.74 foizini tushuntiradi.
+    FEVD (ln_yaim → ln_investitsiya) | ulush boshqa zarba va qator juftligiga tegishli («14.81») | "ln_yaim" zarbasi esa "ln_investitsiya" o'zgarishining taxminan 14.81 foizini tushuntiradi.
+==== 2 engle_granger checked 0
+    Breusch–Pagan | natijada yo‘q test xulosasi yozilgan | Diagnostika testlari natijasida Breusch–Pagan: H0 rad etilmadi: geteroskedastiklik aniqlanmadi.
+    Jarque–Bera | natijada yo‘q test xulosasi yozilgan | Jarque–Bera: H0 rad etilmadi: normallikdan chetlanish aniqlanmadi.
+==== 3 engle_granger checked 0
+    Kointegratsiya regressiyasi | koeffitsiyent ahamiyati haqida yozilgan, lekin bu regressiyada u hisoblanmagan | Ushbu natijalarda statistik ahamiyatga ega bo'lgan koeffitsientlar yo'q.
+==== 4 did checked 1
+==== 5 did checked 4
+    Parallel trendlar (oldingi davr testi) | H0 rad etildi | H0: oldingi davrlarda trendlar bir xil, rad etildi.

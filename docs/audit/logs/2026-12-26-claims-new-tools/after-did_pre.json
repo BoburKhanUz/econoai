@@ -1,0 +1,319 @@
+{
+  "case": "did_pre",
+  "question": "2015 yilda tajriba hududlarida boshlangan islohot bandlikka qanday ta’sir qildi? Farqlar farqi usulida baholang va parallel trendlar shartini tekshiring.",
+  "plan": {
+    "tool": "did",
+    "params": {
+      "y": "bandlik",
+      "treated": "tajriba",
+      "post": null,
+      "treatment_start": 2015.0,
+      "time": "yil",
+      "entity": "hudud",
+      "controls": [],
+      "fixed_effects": true
+    },
+    "source": "llm",
+    "attempts": 2,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "did",
+    "n_obs": 240,
+    "notes": [
+      "Model: ikki yo‘nalishli fixed effects (obyekt va davr effektlari, dummy o‘zgaruvchilar bilan) va farqlar_farqi = tajriba × yil ≥ 2015.",
+      "Farqlar farqi bahosi δ = 3.851 (p = 2.749e-11): 5% darajada ahamiyatli — siyosatdan keyin tajriba guruhida natija nazorat guruhiga nisbatan shuncha o‘zgargan.",
+      "δ ni siyosatning sababiy ta’siri deb talqin qilish parallel trendlar farazi bajarilganda o‘rinli: siyosat bo‘lmaganda ikki guruh natijasi bir xil sur’atda o‘zgargan bo‘lardi. Bu farazni isbotlab bo‘lmaydi; davrlar bo‘yicha o‘rtachalar jadvali va grafigida oldingi davrlarni solishtiring.",
+      "Jadvaldagi 2×2 o‘rtachalar — nazorat o‘zgaruvchilarisiz xom o‘rtachalar; ularning farqlar farqi δ ga faqat nazorat o‘zgaruvchilari va fixed effects bo‘lmaganda teng.",
+      "tajriba, yil ≥ 2015 fixed effects ga singib ketdi (obyekt yoki davr ichida o‘zgarmaydi), shuning uchun alohida koeffitsienti yo‘q.",
+      "Standart xatolar obyektlar («hudud») bo‘yicha klasterlangan (CR1, t taqsimoti G − 1 erkinlik darajasi bilan): obyekt ichidagi avtokorrelyatsiya va geteroskedastiklikka chidamli.",
+      "Parallel trendlar tekshiruvi: siyosatdan oldingi davrlarda tajriba guruhining nazorat guruhiga nisbatan qo‘shimcha chiziqli trendi baholandi. H0: oldingi davrlarda trendlar bir xil. H0 rad etildi — parallel trendlar farazi shubhali, δ ni ehtiyotkorlik bilan talqin qiling."
+    ],
+    "series": [
+      {
+        "x": [
+          2010,
+          2011,
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021
+        ],
+        "y": [
+          52.341422321132264,
+          53.954953075500974,
+          54.385291007158315,
+          55.992811927352115,
+          56.86256022999435,
+          60.17176990844796,
+          59.89875802351207,
+          60.505471268846435,
+          60.875522638800504,
+          61.11699621449803,
+          61.72154590108609,
+          62.072886250147306
+        ],
+        "name": "Tajriba guruhi",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          2010,
+          2011,
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021
+        ],
+        "y": [
+          52.57463517232558,
+          53.42917206072196,
+          53.61701430422426,
+          54.04766764563163,
+          54.42762680215224,
+          55.170817739031634,
+          55.06592150320904,
+          55.43450136820936,
+          55.9541131003476,
+          56.37093428184763,
+          56.77602739334774,
+          57.0166921749211
+        ],
+        "name": "Nazorat guruhi",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "coefficients",
+        "rows": [
+          [
+            "farqlar_farqi",
+            3.850950148272657,
+            0.28149304477217646,
+            13.680445111492485,
+            2.7485041135999702e-11,
+            3.2617784344158567,
+            4.440121862129457
+          ]
+        ],
+        "columns": [
+          "term",
+          "coef",
+          "std_err",
+          "t",
+          "p_value",
+          "ci_low",
+          "ci_high"
+        ]
+      },
+      {
+        "name": "did_means",
+        "rows": [
+          [
+            "Tajriba guruhi",
+            54.70740771222761,
+            60.908992886476916,
+            6.20158517424931
+          ],
+          [
+            "Nazorat guruhi",
+            53.61922319701114,
+            55.96985822298773,
+            2.350635025976594
+          ],
+          [
+            "Farq (tajriba − nazorat)",
+            1.0881845152164686,
+            4.939134663489185,
+            3.850950148272716
+          ]
+        ],
+        "columns": [
+          "group",
+          "pre_mean",
+          "post_mean",
+          "change"
+        ]
+      },
+      {
+        "name": "group_means",
+        "rows": [
+          [
+            2010,
+            "oldin",
+            52.341422321132264,
+            52.57463517232558,
+            -0.23321285119331492
+          ],
+          [
+            2011,
+            "oldin",
+            53.954953075500974,
+            53.42917206072196,
+            0.5257810147790138
+          ],
+          [
+            2012,
+            "oldin",
+            54.385291007158315,
+            53.61701430422426,
+            0.7682767029340525
+          ],
+          [
+            2013,
+            "oldin",
+            55.992811927352115,
+            54.04766764563163,
+            1.9451442817204878
+          ],
+          [
+            2014,
+            "oldin",
+            56.86256022999435,
+            54.42762680215224,
+            2.434933427842111
+          ],
+          [
+            2015,
+            "keyin",
+            60.17176990844796,
+            55.170817739031634,
+            5.00095216941633
+          ],
+          [
+            2016,
+            "keyin",
+            59.89875802351207,
+            55.06592150320904,
+            4.832836520303033
+          ],
+          [
+            2017,
+            "keyin",
+            60.505471268846435,
+            55.43450136820936,
+            5.070969900637074
+          ],
+          [
+            2018,
+            "keyin",
+            60.875522638800504,
+            55.9541131003476,
+            4.921409538452906
+          ],
+          [
+            2019,
+            "keyin",
+            61.11699621449803,
+            56.37093428184763,
+            4.746061932650399
+          ],
+          [
+            2020,
+            "keyin",
+            61.72154590108609,
+            56.77602739334774,
+            4.945518507738349
+          ],
+          [
+            2021,
+            "keyin",
+            62.072886250147306,
+            57.0166921749211,
+            5.056194075226209
+          ]
+        ],
+        "columns": [
+          "period",
+          "phase",
+          "treated_mean",
+          "control_mean",
+          "difference"
+        ]
+      },
+      {
+        "name": "pre_trend",
+        "rows": [
+          [
+            "Oldingi davrlarda farqli chiziqli trend",
+            0.6755655825012346,
+            0.12414784118349621,
+            2.993592809945262e-05,
+            5,
+            "H0 rad etildi: trendlar farq qiladi"
+          ]
+        ],
+        "columns": [
+          "test",
+          "coef",
+          "std_err",
+          "p_value",
+          "periods",
+          "conclusion"
+        ]
+      }
+    ],
+    "summary": {
+      "alpha": 0.05,
+      "n_obs": 240,
+      "periods": 12,
+      "clusters": 20,
+      "cov_type": "klaster (obyekt)",
+      "did_coef": 3.850950148272657,
+      "did_term": "tajriba × yil ≥ 2015",
+      "r_squared": 0.9315620678157088,
+      "confidence": 0.95,
+      "did_ci_low": 3.2617784344158567,
+      "did_ci_high": 4.440121862129457,
+      "did_p_value": 2.7485041135999702e-11,
+      "did_std_err": 0.28149304477217646,
+      "pre_periods": 5,
+      "fixed_effects": "obyekt va vaqt",
+      "control_entities": 12,
+      "treated_entities": 8,
+      "pre_trend_p_value": 2.993592809945262e-05
+    },
+    "dropped_rows": 0
+  },
+  "done": {
+    "run_id": 14,
+    "text": "Tajriba hududlarida 2015 yildan boshlangan islohot bandlikka ijobiy ta'sir ko'rsatgan. Farqlar farqi modeliga ko'ra, islohotdan keyin tajriba guruhida bandlik natijasi nazorat guruhiga nisbatan 3.851 birlikga oshgan. Bu natija 5% darajada statistik jihatdan ahamiyatga ega (p = 2.749e-11). Shunga qaramay, parallel trendlar tekshiruvi natijasi shuni ko'rsatdiki, oldingi davrlarda trendlar bir xil emas edi (H0 rad etildi). Shu sababli, ushbu siyosiy ta'sirning sababiy ta'sirini ehtiyotkorlik bilan talqin qilish kerak. Modelda obyekt va vaqt effektlari hisobga olingan va standart xatolar hududlar bo'yicha klasterlangan.",
+    "check": {
+      "checked": 4,
+      "verified": [
+        "2015",
+        "3.851",
+        "5",
+        "2.749e-11"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 2,
+        "contradictions": []
+      }
+    },
+    "rewrites": 0,
+    "rewrite_kept": null,
+    "rewrite_error": null,
+    "first_check": null,
+    "latency_ms": 84930
+  },
+  "seconds": 120.1
+}

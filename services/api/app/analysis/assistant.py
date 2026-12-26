@@ -8,11 +8,12 @@ The LLM never produces a number of its own (rule 10):
    (`numbers.check_numbers`), and its sentences about test verdicts and coefficient significance are compared
    with the result (`claims.check_claims`; also: two verdicts for one H0, a period unit other than the data's
    time unit from `periods.detect_period`, a Johansen conclusion stated without the warning that undermines
-   it — the time unit and the warnings are also given to the model next to the result). If the check finds a
-   problem, the concrete list (with a correction for each finding) is sent back to the model once (N-3,
-   `app.research.rewrite`: `rewrite` event, then the new text); the rewrite is kept only when it has no more
-   problems than the draft. The final text and its check are what the user sees and what
-   is stored; problems that remain are reported, never hidden.
+   it, the Engle–Granger/DiD/FEVD/VAR claims and negative p-values of `claims.py` — the time unit and the
+   warnings are also given to the model next to the result). If the check finds a problem, the concrete list
+   (with a correction for each finding) is sent back to the model once (N-3, `app.research.rewrite`:
+   `rewrite` event, then the new text); the rewrite is kept only when it has no more problems than the draft.
+   The final text and its check are what the user sees and what is stored; problems that remain are reported,
+   never hidden.
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes every call local-only.
 Tools stay usable without any LLM (manual /api/analysis/runs).
 """
@@ -159,6 +160,24 @@ RULE_PERIOD = (
 RULE_IRF = (
     "IRF qadamini ahamiyatli deb faqat `irf_summary` jadvalining `significant_steps` ustunida bo‘lsa yozing."
 )
+# 2026-12-25/26 real-model texts on the PR #76 tools (docs/audit/2026-12-26-claims-new-tools.md): FEVD shares
+# quoted for the wrong shock/series pair or period, significance of Engle–Granger regression coefficients that
+# have no standard errors, a DiD pre-trend verdict opposite to the table.
+RULE_FEVD = (
+    "FEVD jadvalida `response` — prognoz xatosi tushuntiriladigan qator, `impulse` — zarba, `horizon` — "
+    "davr. «X zarbasi Y ning … ulushini tushuntiradi» deb yozsangiz, ulushni response = Y, impulse = X va "
+    "o‘sha davr qatoridan oling; 1-davr — zarba davri."
+)
+RULE_ENGLE_GRANGER = (
+    "Kointegratsiya regressiyasi (`cointegrating_regression`) koeffitsiyentlarining standart xatosi va "
+    "p-qiymati yo‘q: ularni «ahamiyatli» yoki «ahamiyatsiz» demang. Kointegratsiya xulosasini "
+    "`engle_granger` jadvalining `conclusion` ustunidan oling (birinchi qator — asosiy yo‘nalish)."
+)
+RULE_DID = (
+    "Parallel trendlar testi (`pre_trend`) xulosasini uning `conclusion` ustunidan aynan ko‘chiring; test "
+    "H0 ni rad etgan bo‘lsa, «parallel trendlar bajarilgan» demang. δ ning ishorasi va p-qiymatini "
+    "`did_coef` va `did_p_value` dan oling."
+)
 RULE_WARNINGS = (
     "Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy "
     "yozmang: cheklovni o‘sha gapda ayting."
@@ -183,6 +202,9 @@ def interpret_rules(r: AnalysisResult | None = None, period: Period | None = Non
         rules.append(RULE_PERIOD)
     if r is None or r.tool == "irf":
         rules.append(RULE_IRF)
+    for tool, rule in (("fevd", RULE_FEVD), ("engle_granger", RULE_ENGLE_GRANGER), ("did", RULE_DID)):
+        if r is None or r.tool == tool:
+            rules.append(rule)
     if r is None or warning_notes(r):
         rules.append(RULE_WARNINGS)
     return rules
