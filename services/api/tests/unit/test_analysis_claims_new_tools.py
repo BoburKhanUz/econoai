@@ -214,12 +214,10 @@ DID_RUN_4 = (  # real model, 2026-12-25 run 4 (right)
 DID_RUN_5 = (  # real model, 2026-12-25 run 5: the pre-trend H0 stated rejected (p = 0.3256), then kept
     "Siyosatdan keyin tajriba guruhidagi hududlarda bandlik nazorat guruhiga nisbatan oshgan. Farqlar farqi "
     "koeffitsiyenti 1.537, bu qiymat 5% darajada statistik ahamiyatga ega. H0: oldingi davrlarda trendlar "
-    "bir "
-    "xil, rad etildi. Oldingi davrlarda farqli trendlar aniqlanmagan: H0 rad etilmadi. Model tanlangan model "
-    "asosida ko'rsatilganda, natija yuqori darajada ma'lum bir bog'liqlikni ko'rsatadi. Natija uchun "
-    "qo'shimcha "
-    "ogohlantirishlar mavjud bo'lib, ularda bu natijani siyosatning sababiy ta'siri deb talqin qilish faqat "
-    "parallel trendlar farazi bajarilganda o'rinli ekanligi aytilgan."
+    "bir xil, rad etildi. Oldingi davrlarda farqli trendlar aniqlanmagan: H0 rad etilmadi. Model tanlangan "
+    "model asosida ko'rsatilganda, natija yuqori darajada ma'lum bir bog'liqlikni ko'rsatadi. Natija uchun "
+    "qo'shimcha ogohlantirishlar mavjud bo'lib, ularda bu natijani siyosatning sababiy ta'siri deb talqin "
+    "qilish faqat parallel trendlar farazi bajarilganda o'rinli ekanligi aytilgan."
 )
 
 
@@ -235,15 +233,12 @@ def test_real_model_did_pre_trend_verdict_is_judged_against_the_table(did):
 DID_BEFORE_1 = (  # real model, 2026-12-26 before-run on develop (did1): first draft; the rewrite kept it
     "2015-yilda islohotlar boshlanganidan keyin bandlikka ta'sirni baholash natijasi shuni ko'rsatadiki, "
     "farqlar-farqi modeldagi koeffitsient qiymati 1.53747. Bu natija 0.95 ishonch darajasida 1.13418 va "
-    "1.94077 "
-    "oralig'ida joylashgan. Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir "
-    "xil "
-    "rad etildi. Bu natija siyosatdan keyin tajriba guruhida bandlikning nazorat guruhiga nisbatan ko'proq "
-    "o'zgarishini anglatadi. Modelda parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda "
-    "trendlar "
-    "bir xil rad etilmadi. Eslatma sifatida, bu hisoblangan ta'sir siyosatning sababiy ta'siri deb talqin "
-    "qilinishi uchun parallel trendlar farazining bajarilishi kerak, ammo bu faqatgina shu model bilan "
-    "isbotlanmaydi."
+    "1.94077 oralig'ida joylashgan. Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda "
+    "trendlar bir xil rad etildi. Bu natija siyosatdan keyin tajriba guruhida bandlikning nazorat guruhiga "
+    "nisbatan ko'proq o'zgarishini anglatadi. Modelda parallel trendlar tekshiruvi o'tkazilgan va H0: "
+    "oldingi davrlarda trendlar bir xil rad etilmadi. Eslatma sifatida, bu hisoblangan ta'sir siyosatning "
+    "sababiy ta'siri deb talqin qilinishi uchun parallel trendlar farazining bajarilishi kerak, ammo bu "
+    "faqatgina shu model bilan isbotlanmaydi."
 )
 
 
@@ -338,10 +333,8 @@ DID_BEFORE_2 = (  # real model, 2026-12-26 before-run on develop (did2, plan wit
     "o'zgarishning ishonch chegarasi 1.134 dan 1.941 gacha. Test natijasiga ko'ra, H0: oldingi davrlarda "
     "trendlar bir xil rad etilmadi, ya'ni parallel trendlar farazi bu natija bilan to'liq isbotlanmadi. "
     "Qo'shimcha ma'lumot sifatida, siyosatdan keyin tajriba guruhidagi o'sish nazorat guruhiga nisbatan "
-    "1.537 "
-    "ga teng bo'lgan farqni ko'rsatadi va bu 5% darajada ahamiyatlidir. Modellashda 240 kuzatuv va 20 "
-    "klaster "
-    "ishlatilgan."
+    "1.537 ga teng bo'lgan farqni ko'rsatadi va bu 5% darajada ahamiyatlidir. Modellashda 240 kuzatuv va 20 "
+    "klaster ishlatilgan."
 )
 
 
@@ -394,10 +387,15 @@ def fevd3() -> AnalysisResult:  # plan of the real run 0: three series, VAR(1)
     return run_tool("fevd", macro_frame(), {**params, "differences": True, "horizon": 10})
 
 
+@pytest.fixture(scope="module")
+def fevd3_aic() -> AnalysisResult:  # plan of this branch's real fevd1 runs: three series, lag by AIC
+    params = {"columns": ["ln_yaim", "ln_investitsiya", "ln_istemol"], "time": "yil", "lags": None}
+    return run_tool("fevd", macro_frame(), {**params, "criterion": "aic", "differences": True, "horizon": 10})
+
+
 FEVD_RUN_1 = (  # real model, 2026-12-25 run 1
     'Investitsiya zarbasi YaIM o\'zgarishining taxminan 16.74 foizini tushuntiradi. Bu, "ln_investitsiya" '
-    "dan "
-    "\"ln_yaim\" ga yo'naltirilgan zarba ta'sirining birinchi yillik (horizon 10) prognoz xatosi "
+    "dan \"ln_yaim\" ga yo'naltirilgan zarba ta'sirining birinchi yillik (horizon 10) prognoz xatosi "
     "dispersiyasi "
     'ulushidir. "ln_yaim" zarbasi esa "ln_investitsiya" o\'zgarishining taxminan 14.81 foizini tushuntiradi. '
     "Statistik tahlil shuni ko'rsatadiki, \"ln_investitsiya\" ning zarbasining ta'sirining 10-yil davomidagi "
@@ -407,11 +405,10 @@ FEVD_RUN_0 = (  # real model, 2026-12-25 run 0 (right)
     "FEVD tahliliga ko‘ra, prognoz xatosi dispersiyasining birinchi davrda (t immediately) birinchi zarbaga "
     "(ln_yaim) 1.00 ulushi, investitsiya zarbasiga 0.00 ulushi va iste'mol zarbasiga 0.00 ulushi to‘g‘ri "
     "keladi. Ikkinchi davrda (horizon = 2) prognoz xatosi dispersiyasining ln_yaim zarbasi bilan 0.78 "
-    "ulushi, "
-    "ln_investitsiya zarbasi bilan 0.04 ulushi va ln_istemol zarbasi bilan 0.18 ulushi to‘g‘ri keladi. Uch "
-    "davrda (horizon = 3) esa ln_yaim zarbasi 0.74 ulushi, ln_investitsiya zarbasi 0.03 ulushi va ln_istemol "
-    "zarbasi 0.23 ulushi ulushga ega. Barcha davrlarda prognozning asosiy qismi o‘z zarbasi bilan bog‘liq "
-    "bo‘ladi."
+    "ulushi, ln_investitsiya zarbasi bilan 0.04 ulushi va ln_istemol zarbasi bilan 0.18 ulushi to‘g‘ri "
+    "keladi. Uch davrda (horizon = 3) esa ln_yaim zarbasi 0.74 ulushi, ln_investitsiya zarbasi 0.03 ulushi "
+    "va ln_istemol zarbasi 0.23 ulushi ulushga ega. Barcha davrlarda prognozning asosiy qismi o‘z zarbasi "
+    "bilan bog‘liq bo‘ladi."
 )
 
 
@@ -445,8 +442,7 @@ def test_a_wrong_largest_share_is_flagged(fevd3, text):
     assert found[0]["claim"].startswith(FEVD_LARGEST)
     assert found[0]["fix"] == (
         "«10-davrda ln_yaim prognoz xatosi dispersiyasining eng katta ulushi (0.7225) ln_yaim zarbasiga "
-        "to‘g‘ri "
-        "keladi» deb yozing."
+        "to‘g‘ri keladi» deb yozing."
     )
 
 
@@ -468,15 +464,11 @@ def test_right_or_unjudged_fevd_sentences_pass(fevd3, text):
 FEVD_BEFORE_1 = (  # real model, 2026-12-26 before-run on develop (fevd1, same plan as run 0)
     "Prognoz xatosi dispersiyasining dekompozitsiyasi natijasi shuni ko‘rsatadiki, investitsiya va iste'mol "
     "zarbalari bilan bog‘liq ulushlar har xil davrlarda farq qiladi. Birinchi yilda (zarba davri) prognoz "
-    "xatosi "
-    "dispersiyasining 3.82% qismi investitsiya va 23.93% qismi iste'mol zarbasi bilan tushuntiriladi. "
-    "Ikkinchi "
-    "yildan keyin, investitsiya zarbasining prognoz xatosi dispersiyasiga ta'siri 3.51% atrofida bo'ladi. "
-    "Uchinchi yil va keyingi davrlarda prognoz xatosi dispersiyasi aksariyat hollarda o'zining o'z zarbasi "
-    "bilan "
-    "bog'liq bo'ladi (masalan, 73.56% - 72.26% oralig'ida). Natijalarda statistik ahamiyat haqida "
-    "p-qiymatlar "
-    "keltirilmagan."
+    "xatosi dispersiyasining 3.82% qismi investitsiya va 23.93% qismi iste'mol zarbasi bilan tushuntiriladi. "
+    "Ikkinchi yildan keyin, investitsiya zarbasining prognoz xatosi dispersiyasiga ta'siri 3.51% atrofida "
+    "bo'ladi. Uchinchi yil va keyingi davrlarda prognoz xatosi dispersiyasi aksariyat hollarda o'zining o'z "
+    "zarbasi bilan bog'liq bo'ladi (masalan, 73.56% - 72.26% oralig'ida). Natijalarda statistik ahamiyat "
+    "haqida p-qiymatlar keltirilmagan."
 )
 
 
@@ -507,12 +499,61 @@ def test_fevd_shares_in_their_period_or_spans_pass(fevd3, text):
     ] == []
 
 
+FEVD_AFTER_1_REWRITE = (  # real model, 2026-12-26 after-run (fevd1): the kept rewrite, middle sentences
+    "1-yilda YaIM zarbasining prognoz xatosiga ta'siri 1.00 ni tashkil etadi. Investitsiya zarbasi 1-yilda "
+    "YaIM "
+    "prognoz xatosini 0.8155 ni tashkil etadi. Iste'mol zarbasi 1-yilda YaIM prognoz xatosini 0.7745 ni "
+    "tashkil "
+    "etadi."
+)
+
+
+def test_real_model_fevd_bare_fractions_of_another_pair_are_flagged(fevd3_aic):
+    # the first draft quoted 10th-period shares for period 1; the rewrite took period-1 shares of the other
+    # series (0.8155 and 0.7745 are the YaIM shock's shares in investment and consumption)
+    found = check_claims(FEVD_AFTER_1_REWRITE, fevd3_aic).contradictions
+    assert [(c["subject"], c["claim"]) for c in found] == [
+        ("FEVD (ln_investitsiya → ln_yaim)", f"{FEVD_WRONG_PAIR} («0.8155»)"),
+        ("FEVD (ln_istemol → ln_yaim)", f"{FEVD_WRONG_PAIR} («0.7745»)"),
+    ]
+    assert found[0]["fix"] == (
+        "Ulushni to‘g‘ri juftlikka yozing: «1-davrda ln_yaim zarbasi ln_investitsiya prognoz xatosi "
+        "dispersiyasining 0.8155 qismini tushuntiradi»."
+    )
+
+
+def test_fevd_period_fix_names_the_same_pair_in_the_named_period(fevd3_aic):
+    # real model, 2026-12-26 after-run (fevd1): first draft; 5.51% is the 10th period's share, 0 in period 1
+    text = (
+        "Investitsiya zarbasi birinchi yildagi (1-yilda) prognoz xatosini 0.06 ni tashkil etadi, ya'ni 5.51% "
+        "ulushiga ega."
+    )
+    found = check_claims(text, fevd3_aic).contradictions
+    assert [c["claim"] for c in found] == [f"{FEVD_WRONG_PERIOD} («5.51»)"]
+    assert found[0]["fix"].endswith(
+        "1-davrda esa ln_investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining 0 qismini tushuntiradi."
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Investitsiya zarbasi 10-yilda YaIM prognoz xatosining 0.0551 qismini tushuntiradi.",  # right pair
+        "1-yilda YaIM zarbasining YaIM prognoz xatosiga ta'siri 1.00 ni tashkil etadi.",  # right, own shock
+        "Investitsiya zarbasi YaIM o‘zgarishiga ta’sir qiladi, ADF p-qiymati 0.98.",  # one decimal place pair
+    ],
+)
+def test_fevd_bare_fractions_of_the_right_pair_pass(fevd3_aic, text):
+    assert [
+        c for c in check_claims(text, fevd3_aic).contradictions if c["claim"].startswith(FEVD_WRONG_PAIR)
+    ] == []
+
+
 FEVD_BEFORE_2 = (  # real model, 2026-12-26 before-run on develop (fevd2, same plan as run 1): first sentences
     "Investitsiya zarbalari YaIM o‘zgarishining faqat qisman ta’sirini tushuntiradi. Berilgan natijalarga "
     "ko‘ra, barcha davrlar uchun, YaIM o‘zgarishiga tegishli zarbaning umumiy ta’sirining aksariyati "
-    "investitsiya "
-    "zarbasi bilan bog‘liq bo‘lmagan qismlarda sodir bo‘ladi. Masalan, 1-yilda YaIM zarbasining faqat 14.81% "
-    "qismi o‘z zarbasiga tegishli."
+    "investitsiya zarbasi bilan bog‘liq bo‘lmagan qismlarda sodir bo‘ladi. Masalan, 1-yilda YaIM zarbasining "
+    "faqat 14.81% qismi o‘z zarbasiga tegishli."
 )
 
 
@@ -524,8 +565,7 @@ def test_real_model_fevd_share_called_small_is_flagged(fevd2):
     ]
     assert found[0]["computed"] == (
         "ln_investitsiya zarbasi ln_yaim prognoz xatosi dispersiyasining barcha davrlarda 0.7687–0.8519 "
-        "qismini "
-        "tushuntiradi"
+        "qismini tushuntiradi"
     )
 
 
@@ -660,8 +700,7 @@ def test_real_model_var_coefficient_sentences_are_judged_by_equation_and_lag():
     ]
     assert found[0]["fix"] == (
         "imf_NGDP_RPCH tenglamasidagi imf_PCPIPCH(t-1) koeffitsiyentini «5% darajada ahamiyatli (p = 0.004)» "
-        "deb "
-        "yozing."
+        "deb yozing."
     )
 
 

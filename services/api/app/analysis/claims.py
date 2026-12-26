@@ -1162,12 +1162,20 @@ def _horizons(plain: str) -> set[int]:
     return found | {_ORDINAL[m.group(1)] for m in _ORDINAL_HORIZON.finditer(plain)}
 
 
-def _shares_quoted(raw: str) -> list:
-    """Numbers of a sentence written as shares, shown with at least two decimals."""
+def _shares_quoted(raw: str, fractions: bool = False) -> list:
+    """Numbers of a sentence written as shares, shown with at least two decimals.
+
+    With `fractions` (the sentence names a shock and a series), a fraction 0 < x ≤ 1 counts without a
+    share word: «Investitsiya zarbasi 1-yilda YaIM prognoz xatosini 0.8155 ni tashkil etadi.» (real model,
+    2026-12-26 after-run, fevd1 rewrite: 0.8155 is the YaIM shock's share in investment).
+    """
     text = normalize_latex(raw)
     out = []
     for n in extract_numbers(text):
         if max(d for _, d in n.candidates) < 2:
+            continue
+        if fractions and 0 < n.candidates[0][0] <= 1:
+            out.append(n)
             continue
         for m in re.finditer(re.escape(n.token), text):
             if _SHARE_AFTER.match(text, m.end()) or _SHARE_BEFORE.search(_norm(text[: m.start()])):
@@ -1298,7 +1306,7 @@ def _fevd_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[
             for imp, v in row.items()
             if (resp, imp) != (response, shock) and 0.001 < v < 0.999
         }
-        for n in _shares_quoted(raw):
+        for n in _shares_quoted(raw, fractions=True):
             if shown_matches(n.token, pair):
                 continue
             hit = [k for k, v in others.items() if shown_matches(n.token, [v])]
@@ -1374,9 +1382,12 @@ def _fevd_period_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -
     if r.tool != "fevd" or table is None:
         return []
     by_h: dict[int, list[tuple[str, str, float]]] = {}
+    every: dict[tuple[int, str, str], float] = {}
     for resp, h, imp, share in table.rows:
-        if isinstance(share, int | float) and 0.001 < share < 0.999:
-            by_h.setdefault(int(h), []).append((str(resp), str(imp), float(share)))
+        if isinstance(share, int | float):
+            every[(int(h), str(resp), str(imp))] = float(share)
+            if 0.001 < share < 0.999:
+                by_h.setdefault(int(h), []).append((str(resp), str(imp), float(share)))
     out: list[dict[str, str]] = []
     for s, raw in sentences:
         plain = s.replace("'", "")
@@ -1400,6 +1411,15 @@ def _fevd_period_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -
             if not hits:
                 continue
             _, k, resp, imp, v = min(hits)
+            # The same pair's share in the named period: «take the table's share for period 1» alone made the
+            # model copy another pair's share (real model, 2026-12-26 after-run, fevd1 rewrite).
+            here = every.get((h, resp, imp))
+            right = (
+                f"{h}-davrda esa {imp} zarbasi {resp} prognoz xatosi dispersiyasining {here:.4g} qismini "
+                "tushuntiradi"
+                if here is not None
+                else f"{h}-davr uchun jadvaldagi ulushni oling"
+            )
             out.append(
                 {
                     "subject": f"FEVD ({h}-davr)",
@@ -1408,8 +1428,7 @@ def _fevd_period_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -
                     "ulush yo‘q",
                     "sentence": _quote(raw),
                     "fix": f"Ulushni o‘z davri bilan yozing: «{k}-davrda {imp} zarbasi {resp} prognoz xatosi "
-                    f"dispersiyasining {v:.4g} qismini tushuntiradi»; {h}-davr uchun jadvaldagi ulushni "
-                    "oling.",
+                    f"dispersiyasining {v:.4g} qismini tushuntiradi»; {right}.",
                 }
             )
             break
