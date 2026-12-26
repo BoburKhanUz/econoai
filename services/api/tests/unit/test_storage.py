@@ -125,3 +125,18 @@ def test_unknown_backend_is_refused_by_configuration(monkeypatch):
     monkeypatch.setenv("STORAGE_BACKEND", "s3")
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_list_files_lists_regular_files_under_a_prefix(tmp_path):
+    s = LocalStorage(tmp_path)
+    assert s.list_files("uploads") == []  # missing folder: nothing, no error
+    a = s.save("uploads/a.pdf", b"%PDF-1")
+    b = s.save("uploads/sub/b.pdf", b"%PDF-22")
+    s.save("datasets/c.csv", b"x")
+    (tmp_path / "uploads" / "link.pdf").symlink_to(tmp_path / "datasets" / "c.csv")
+    found = s.list_files("uploads")
+    assert [f.location for f in found] == [a, b]  # same strings `save` returned; the symlink is skipped
+    assert [f.size for f in found] == [6, 7]
+    assert all(f.modified.tzinfo is not None for f in found)
+    with pytest.raises(StorageError):
+        s.list_files("../etc")

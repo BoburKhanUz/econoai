@@ -1,6 +1,8 @@
 """The `Storage` protocol (ADR-024). Small on purpose: what documents and datasets need, nothing more."""
 
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO, Protocol, runtime_checkable
 
@@ -16,6 +18,15 @@ def validate_key(key: str) -> str:
     return key
 
 
+@dataclass(frozen=True)
+class StoredFile:
+    """A file found by `Storage.list_files`: its location (as `save` returns it), size and mtime."""
+
+    location: str
+    size: int
+    modified: datetime  # timezone-aware (UTC)
+
+
 @runtime_checkable
 class Storage(Protocol):
     """Where user files live.
@@ -29,6 +40,8 @@ class Storage(Protocol):
       is read-only for the caller.
     - ``delete(location)`` removes the file; a missing file is not an error (idempotent).
     - ``exists(location)`` tells whether the file is there.
+    - ``list_files(prefix)`` lists the files under a key prefix (``uploads``), each with the location ``save``
+      would have returned for it. Used only by the orphan-file cleanup (`app/storage/orphans.py`).
     """
 
     def save(self, key: str, data: bytes) -> str: ...
@@ -40,3 +53,5 @@ class Storage(Protocol):
     def delete(self, location: str) -> None: ...
 
     def exists(self, location: str) -> bool: ...
+
+    def list_files(self, prefix: str) -> list[StoredFile]: ...

@@ -11,6 +11,9 @@
     python -m app.cli reembed-documents [--document ID ...] [--force] [--dry-run]
         (computes chunk embeddings for EMBEDDING_MODEL for parsed documents that have none or another
          model's; idempotent, resumable; the files are not parsed again. See ADR-022.)
+    python -m app.cli cleanup-orphan-files [--apply] [--min-age-hours 24]
+        (files under uploads/ and datasets/ that no document or dataset row points to, e.g. left by
+         delete-user before ADR-024; without --apply nothing is deleted. Make a backup first.)
 
 Without --password-stdin the password is asked interactively (not echoed).
 """
@@ -51,7 +54,18 @@ def main(argv: list[str] | None = None) -> int:
     re_.add_argument("--document", action="append", default=[], help="faqat shu hujjat (id; bir necha marta)")
     re_.add_argument("--force", action="store_true", help="shu model bilan qilinganlarini ham qayta")
     re_.add_argument("--dry-run", action="store_true", help="faqat ro‘yxat, hech narsa o‘zgarmaydi")
+    co = sub.add_parser("cleanup-orphan-files", help="bazada qatori yo‘q fayllar (ADR-024)")
+    co.add_argument("--apply", action="store_true", help="o‘chirish (busiz faqat ro‘yxat)")
+    co.add_argument(
+        "--min-age-hours",
+        type=float,
+        default=24.0,
+        help="shundan yangi fayllarga tegilmaydi (yuklanayotgan bo‘lishi mumkin); sukut 24",
+    )
     args = parser.parse_args(argv)
+
+    if args.cmd == "cleanup-orphan-files":
+        return _cleanup_orphan_files(args.apply, args.min_age_hours)
 
     if args.cmd == "reembed-documents":
         return _reembed_documents(args.document, args.force, args.dry_run)
@@ -185,6 +199,52 @@ def _rescan_confidential(source: str | None, apply: bool) -> int:
             "so‘ng --apply bilan qayta ishga tushiring."
         )
     return 1 if n_err else 0
+
+
+def _cleanup_orphan_files(apply: bool, min_age_hours: float) -> int:
+    from datetime import timedelta
+
+    from app.storage import get_storage
+    from app.storage.orphans import CleanupRefused, delete_orphans, find_orphans
+
+    if min_age_hours < 0:
+        print("--min-age-hours manfiy bo‘lmasligi kerak", file=sys.stderr)
+        return 2
+    storage = get_storage()
+    with get_sessionmaker()() as db:
+        scan = find_orphans(db, storage, min_age=timedelta(hours=min_age_hours))
+        print("Rejim: " + ("--apply (o‘chiriladi)" if apply else "dry-run (hech narsa o‘chirilmaydi)"))
+        for f in scan.orphans:
+            print(f"yetim  {f.location}  {f.size} bayt  {f.modified:%Y-%m-%d %H:%M} UTC")
+        print(
+            f"Ko‘rildi: {scan.scanned} ta fayl; bazada {scan.referenced} ta fayl joyi, "
+            f"ulardan omborda topildi: {scan.referenced_present}; "
+            f"yetim: {len(scan.orphans)} ({scan.orphan_bytes} bayt); "
+            f"{min_age_hours:g} soatdan yangi, qatori yo‘q (tegilmaydi): {len(scan.recent)}."
+        )
+        if scan.looks_misconfigured:
+            print(
+                "To‘xtatildi: bazadagi fayl joylarining birortasi ham omborda yo‘q. STORAGE_DIR yoki baza "
+                "noto‘g‘ri bo‘lishi mumkin — hech narsa o‘chirilmaydi.",
+                file=sys.stderr,
+            )
+            return 2
+        if not apply:
+            if scan.orphans:
+                print(
+                    "O‘chirish uchun avval zaxira oling (python3 scripts/backup.py create), "
+                    "so‘ng --apply bilan qayta ishga tushiring."
+                )
+            return 0
+        try:
+            deleted, failed = delete_orphans(db, storage, scan)
+        except CleanupRefused as e:  # pragma: no cover - looks_misconfigured is checked above
+            print(f"To‘xtatildi: {e}", file=sys.stderr)
+            return 2
+    for location, error in failed:
+        print(f"o‘chirib bo‘lmadi  {location}  [{error}]", file=sys.stderr)
+    print(f"O‘chirildi: {deleted} ta fayl; o‘chirib bo‘lmadi: {len(failed)}.")
+    return 1 if failed else 0
 
 
 def _reembed_documents(document_ids: list[str], force: bool, dry_run: bool) -> int:

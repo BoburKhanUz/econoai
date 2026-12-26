@@ -76,6 +76,11 @@ bloklashni olib tashlashi mumkin).
   o‘zgarmaydi). Ro‘yxatni ko‘rib, zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
   ishga tushirilsa, endi hech narsa topilmagan to‘plamlardan belgi olib tashlanadi. Foydalanuvchi o‘zi qo‘ygan
   «maxfiy» belgisiga tegilmaydi (ADR-018).
+- `docker compose exec api python -m app.cli cleanup-orphan-files` — bazada hech bir hujjat yoki to‘plam
+  ko‘rsatmaydigan fayllarni (masalan, eski versiyada o‘chirilgan foydalanuvchilardan qolganlar) ro‘yxatini
+  chiqaradi; hech narsa o‘chirilmaydi. Zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
+  o‘chiriladi. 24 soatdan yangi fayllarga tegilmaydi (`--min-age-hours` bilan o‘zgartiriladi). Agar bazadagi
+  fayllarning birortasi ham omborda topilmasa, buyruq hech narsa o‘chirmasdan to‘xtaydi (ADR-024).
 
 AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» belgisi bilan ko‘rsatiladi.
 Dastur hisoblagan natijalar esa «Σ Hisoblangan natija» belgili alohida ramkada. Qorong‘i rejim qurilmaning

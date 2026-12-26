@@ -7,8 +7,8 @@ Callers name a file by a *key* relative to the storage root (``uploads/<uuid>.pd
 keep pointing at their file.
 """
 
-from app.storage.base import Storage, StorageError, validate_key
+from app.storage.base import Storage, StorageError, StoredFile, validate_key
 from app.storage.factory import get_storage
 from app.storage.local import LocalStorage
 
-__all__ = ["LocalStorage", "Storage", "StorageError", "get_storage", "validate_key"]
+__all__ = ["LocalStorage", "Storage", "StorageError", "StoredFile", "get_storage", "validate_key"]
