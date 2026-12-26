@@ -423,6 +423,64 @@ def test_real_model_fevd_shares_quoted_for_the_wrong_pair_are_flagged(fevd2):
     )
 
 
+# Real model, 2026-12-26 fraction-percent probe (frac-b fevd2, docs/audit/logs/2026-12-26-fraction-percent/):
+# two shocks, one series in each sentence; 7.38%, 16.59% and 16.74% are the YaIM shock's shares in investment.
+FEVD_TWO_SHOCKS = (
+    "2-yilda investitsiya zarbasi YaIM prognoz xatosi dispersiyasining 7.38% ulushini tashkil etadi, "
+    "YaIM zarbasi esa 20.89% ulushini tashkil etadi. 5-yilda investitsiya zarbasi YaIM prognoz xatosi "
+    "dispersiyasining 16.59% ulushini tashkil etadi, YaIM zarbasi esa 23.00% ulushini tashkil etadi. "
+    "10-yilda investitsiya zarbasi YaIM prognoz xatosi dispersiyasining 16.74% ulushini tashkil etadi, "
+    "YaIM zarbasi esa 23.13% ulushini tashkil etadi."
+)
+
+
+@pytest.fixture(scope="module")
+def fevd2_aic() -> AnalysisResult:  # plan of the real frac-b fevd2 run
+    params = {"columns": ["ln_investitsiya", "ln_yaim"], "time": "yil", "lags": None, "criterion": "aic"}
+    return run_tool("fevd", macro_frame(), {**params, "differences": True, "horizon": 10})
+
+
+def test_real_model_two_shock_sentences_wrong_pair_is_flagged(fevd2_aic):
+    found = check_claims(FEVD_TWO_SHOCKS, fevd2_aic).contradictions
+    assert [(c["subject"], c["claim"]) for c in found] == [
+        ("FEVD (ln_investitsiya → ln_yaim)", f"{FEVD_WRONG_PAIR} («{t}»)") for t in ("7.38", "16.59", "16.74")
+    ]
+    assert found[0]["computed"].startswith("7.38 — ln_yaim zarbasining ln_investitsiya prognoz xatosi")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # right shares for both shocks
+        "2-yilda investitsiya zarbasi YaIM prognoz xatosi dispersiyasining 79.11% ulushini tashkil etadi, "
+        "YaIM zarbasi esa 20.89% ulushini tashkil etadi.",
+        # shares written before their shocks: whose share is which is not read
+        "2-yilda YaIM prognoz xatosi dispersiyasining 7.38% qismini investitsiya zarbasi, 20.89% qismini "
+        "YaIM zarbasi tushuntiradi.",
+    ],
+)
+def test_two_shock_sentences_right_or_unread_pass(fevd2_aic, text):
+    assert claims_of(text, fevd2_aic) == []
+
+
+def test_two_shock_sentence_second_clause_is_judged(fevd2_aic):
+    text = (
+        "2-yilda investitsiya zarbasi YaIM prognoz xatosi dispersiyasining 79.11% ulushini tashkil etadi; "
+        "YaIM zarbasi esa 7.38% ulushini tashkil etadi."
+    )
+    assert claims_of(text, fevd2_aic) == [("FEVD (ln_yaim → ln_yaim)", f"{FEVD_WRONG_PAIR} («7.38»)")]
+
+
+def test_real_model_coordinated_shocks_are_not_given_one_shock(fevd3_aic):
+    # real model, 2026-12-26 two-shock probe (t2 fevd1, first text): 0.05 is the investment shock's share;
+    # with only «iste’mol» read as the shock it was flagged as another pair's share
+    text = (
+        "Beshinchi yildan boshlab (5-yildan keyin) YaIM prognoz xatosi dispersiyasiga investitsiya va "
+        "iste'mol zarbalarining ulushlari taxminan 0.05% va 0.19% atrofida saqlanadi."
+    )
+    assert not [c for c in check_claims(text, fevd3_aic).contradictions if c["subject"].startswith("FEVD")]
+
+
 def test_real_model_fevd_text_with_right_shares_passes(fevd3):
     assert claims_of(FEVD_RUN_0, fevd3) == []
 

@@ -1269,19 +1269,44 @@ def _column_mentions(columns: list[str]) -> dict[str, re.Pattern[str]]:
     return out
 
 
+_COORDINATED = re.compile(r"\W*(?:\(\S*\)\s*)?(?:,\s*|\s+va\s+|\s+hamda\s+)")
+
+
+def _classified(plain: str, mentions: dict[str, re.Pattern[str]]) -> list[tuple[int, int, str, str]]:
+    """(start, end, column, kind) of each series named in a text, in order: kind «shock» when «zarba» follows,
+    «response» when «prognoz xatosi» or «o‘zgarishi» follows, else ""."""
+    found = []
+    for col, rx in mentions.items():
+        for m in rx.finditer(plain):
+            after = plain[m.end() : m.end() + 40]
+            kind = (
+                "shock" if _SHOCK_AFTER.search(after) else "response" if _RESPONSE_AFTER.search(after) else ""
+            )
+            found.append((m.start(), m.end(), col, kind))
+    found.sort()
+    # «investitsiya va iste’mol zarbalarining ulushlari 0.05% va 0.19%»: both series are shocks (real model,
+    # 2026-12-26 two-shock probe t2 fevd1 — with only «iste’mol» read as the shock, 0.05 was given to it).
+    for i in range(len(found) - 2, -1, -1):
+        start, end, col, kind = found[i]
+        nxt = found[i + 1]
+        if not kind and nxt[3] == "shock" and _COORDINATED.fullmatch(plain[end : nxt[0]]):
+            found[i] = (start, end, col, "shock")
+    return found
+
+
+def _role_sets(plain: str, mentions: dict[str, re.Pattern[str]]) -> tuple[set[str], set[str]]:
+    """(shocks, responses) named in a text; a series without either word is neither."""
+    found = _classified(plain, mentions)
+    shocks = {col for *_, col, kind in found if kind == "shock"}
+    responses = {col for *_, col, kind in found if kind == "response"}
+    return shocks, responses
+
+
 def _fevd_roles(plain: str, mentions: dict[str, re.Pattern[str]]) -> tuple[str, str] | None:
     """(shock, response) when the sentence names exactly one of each («X zarbasi Y o‘zgarishining …», «Y
     prognoz xatosining … o‘z zarbasi»). A series without either word is neither («investitsiya va iste’mol
     zarbasi»: both are shocks, 2026-12-26 before-run)."""
-    shocks, responses, named = set(), set(), set()
-    for col, rx in mentions.items():
-        for m in rx.finditer(plain):
-            named.add(col)
-            after = plain[m.end() : m.end() + 40]
-            if _SHOCK_AFTER.search(after):
-                shocks.add(col)
-            elif _RESPONSE_AFTER.search(after):
-                responses.add(col)
+    shocks, responses = _role_sets(plain, mentions)
     if len(responses) != 1:
         return None
     response = next(iter(responses))
@@ -1299,6 +1324,63 @@ def _fevd_roles(plain: str, mentions: dict[str, re.Pattern[str]]) -> tuple[str, 
 # of 0 or 1 (fixed by the Cholesky order in the 1st period) and numbers shown with fewer than two decimals are
 # skipped.
 FEVD_WRONG_PAIR = "ulush boshqa zarba va qator juftligiga tegishli"
+
+
+# Two shocks in one sentence, one series. Real model, 2026-12-26 fraction-percent probe (frac-b fevd2):
+# «2-yilda investitsiya zarbasi YaIM prognoz xatosi dispersiyasining 7.38% ulushini tashkil etadi, YaIM
+# zarbasi esa 20.89% ulushini tashkil etadi.» — 7.38% is the YaIM shock's share in investment; the
+# investment shock explains 0.79 of YaIM. The sentence is split at «, » and «;»: a clause is judged only
+# when it names exactly one shock and that shock comes before the clause's shares, so a share is never
+# given to a shock written after it.
+_CLAUSE_SPLIT = re.compile(r"[;,]\s+")
+
+
+def _clause_shocks(plain: str, mentions: dict[str, re.Pattern[str]], response: str) -> list[tuple[str, str]]:
+    """(clause after its shock, shock) for each clause that names one shock before its numbers."""
+    out = []
+    for clause in _CLAUSE_SPLIT.split(plain):
+        found = [
+            (start, end, col) for start, end, col, kind in _classified(clause, mentions) if kind == "shock"
+        ]
+        own = _OWN_SHOCK.search(clause)
+        if own:
+            found.append((own.start(), own.end(), response))
+        if len({col for _, _, col in found}) != 1:
+            continue
+        start, end, shock = min(found)
+        if _shares_quoted(clause[:start], fractions=True):
+            continue  # a share before the shock: whose share it is cannot be read («2-yilda» is no share)
+        out.append((clause[end:], shock))
+    return out
+
+
+def _wrong_pair(
+    token: str, x: float, shock: str, response: str, shares: dict[tuple[str, int], dict[str, float]], raw: str
+) -> dict[str, str] | None:
+    """A finding when the share is no period's share of (shock, response) but some other pair's."""
+    pair = [row[shock] for (resp, _), row in shares.items() if resp == response and shock in row]
+    if not pair or shown_matches(token, pair):
+        return None
+    others = {
+        (resp, h, imp): v
+        for (resp, h), row in shares.items()
+        for imp, v in row.items()
+        if (resp, imp) != (response, shock) and 0.001 < v < 0.999
+    }
+    hit = [k for k, v in others.items() if shown_matches(token, [v])]
+    if not hit:
+        return None
+    key = min(hit, key=lambda k: min(abs(others[k] - x), abs(others[k] * 100 - x)))  # nearest period
+    resp, h, imp = key
+    return {
+        "subject": f"FEVD ({shock} → {response})",
+        "claim": f"{FEVD_WRONG_PAIR} («{token}»)",
+        "computed": f"{token} — {imp} zarbasining {resp} prognoz xatosi dispersiyasidagi ulushi "
+        f"({h}-davr); {shock} zarbasining {response} dagi ulushi {min(pair):.4g}–{max(pair):.4g}",
+        "sentence": _quote(raw),
+        "fix": f"Ulushni to‘g‘ri juftlikka yozing: «{h}-davrda {imp} zarbasi {resp} prognoz xatosi "
+        f"dispersiyasining {others[key]:.4g} qismini tushuntiradi».",
+    }
 
 
 def _fevd_size(
@@ -1348,38 +1430,22 @@ def _fevd_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[
         plain = s.replace("'", "")
         roles = _fevd_roles(plain, mentions)
         if roles is None:
+            shocks, responses = _role_sets(plain, mentions)
+            if len(responses) == 1 and (len(shocks) >= 2 or (shocks and _OWN_SHOCK.search(plain))):
+                response = next(iter(responses))
+                for clause, shock in _clause_shocks(plain, mentions, response):
+                    for n in _shares_quoted(clause, fractions=True):
+                        found = _wrong_pair(n.token, n.candidates[0][0], shock, response, shares, raw)
+                        if found:
+                            out.append(found)
+                            break
             continue
         shock, response = roles
-        pair = [row[shock] for (resp, _), row in shares.items() if resp == response and shock in row]
-        others = {
-            (resp, h, imp): v
-            for (resp, h), row in shares.items()
-            for imp, v in row.items()
-            if (resp, imp) != (response, shock) and 0.001 < v < 0.999
-        }
         for n in _shares_quoted(raw, fractions=True):
-            if shown_matches(n.token, pair):
-                continue
-            hit = [k for k, v in others.items() if shown_matches(n.token, [v])]
-            if not hit:
-                continue
-            x = n.candidates[0][0]
-            key = min(hit, key=lambda k: min(abs(others[k] - x), abs(others[k] * 100 - x)))  # nearest period
-            resp, h, imp = key
-            out.append(
-                {
-                    "subject": f"FEVD ({shock} → {response})",
-                    "claim": f"{FEVD_WRONG_PAIR} («{n.token}»)",
-                    "computed": f"{n.token} — {imp} zarbasining {resp} prognoz xatosi dispersiyasidagi "
-                    "ulushi "
-                    f"({h}-davr); {shock} zarbasining {response} dagi ulushi {min(pair):.4g}–{max(pair):.4g}",
-                    "sentence": _quote(raw),
-                    "fix": f"Ulushni to‘g‘ri juftlikka yozing: «{h}-davrda {imp} zarbasi {resp} prognoz "
-                    "xatosi "
-                    f"dispersiyasining {others[key]:.4g} qismini tushuntiradi».",
-                }
-            )
-            break
+            found = _wrong_pair(n.token, n.candidates[0][0], shock, response, shares, raw)
+            if found:
+                out.append(found)
+                break
         size = _fevd_size(plain, shares, shock, response)
         if size is not None:
             out.append(

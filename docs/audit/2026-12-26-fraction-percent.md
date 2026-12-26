@@ -69,7 +69,8 @@ To‘liq backend to‘plami: 1299 passed.
   aniqlash ehtiyotkor»).
 - Gaplar alohida yozilsa, uchala foiz ham «ulush boshqa zarba va qator juftligiga tegishli» deb belgilanadi
   (lokal tekshirildi).
-- Bu — juftlik tekshiruvining cheklovi, bu PR doirasidan tashqarida.
+- Bu — juftlik tekshiruvining cheklovi, bu PR doirasidan tashqarida. **Keyin tuzatildi:**
+  [`2026-12-26-fevd-two-shocks.md`](2026-12-26-fevd-two-shocks.md).
 
 ## Qolgan cheklovlar
 - Faqat FEVD ulushlari va R² «kasr» deb olinadi. Boshqa 0–1 qiymatlar tekshirilmaydi: p-qiymat (masalan
