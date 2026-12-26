@@ -158,7 +158,9 @@ tools-agent matnlari: `recheck-2026-12-25-tools-texts-8bd405d.txt`.
 - **Engle–Granger statsionarlik ogohlantirishi.** Ogohlantirish Johansen’dagi kabi «xulosani cheklamasdan
   kointegratsiya bor» qoidasiga ulanmagan. Hozir faqat jadval xulosasi tekshiriladi.
 - **FEVD qator/zarbani aniqlash ehtiyotkor.** Gapda zarba va qator aniq aytilmasa (masalan faqat «investitsiya
-  va iste’mol»), gap tekshirilmaydi. Noto‘g‘ri belgidan qochish uchun shunday qilingan.
+  va iste’mol»), gap tekshirilmaydi. Noto‘g‘ri belgidan qochish uchun shunday qilingan. Bir gapda bitta qator
+  va ikki zarba bo‘lsa, gap endi bo‘laklab tekshiriladi:
+  [`2026-12-26-fevd-two-shocks.md`](2026-12-26-fevd-two-shocks.md).
 - **VAR koeffitsiyenti** faqat tenglama, qator va lag aniq bo‘lgan gaplarda tekshiriladi. «Barcha lag
   koeffitsiyentlari ahamiyatsiz» kabi umumiy gaplar tekshirilmaydi.
 - **IRF qiymati va ortiqcha da’volar** («10 yilgacha ta’sir qiladi», «barcha davrlarda … atrofida»)

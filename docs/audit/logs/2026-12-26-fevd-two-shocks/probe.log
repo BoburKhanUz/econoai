@@ -1,0 +1,14 @@
+[t1 fevd2] 300.1 s tool=fevd rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[t1 fevd1] 191.2 s tool=fevd rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[t2 fevd2] 583.3 s tool=fevd rewrites=1 kept=True first: unverified=['0.73'] contradictions=3 | final: unverified=[] contradictions=0 errors=None
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | Birinchi yilda investitsiya zarbasi YaIMning 0.0 ulushini tushuntiradi, ammo ikkinchi yildan boshlab bu ulush 0.73% ga yetib boradi va 10-yilda 0.17% bo'lib qoladi.
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | YaIM zarbasining investitsiya o'sishiga ta'sirini ko'rsak, ikkinchi yildan boshlab bu ta'sir 0.79% dan boshlanib, 10-yilda 0.77% ga tushib qoladi.
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | YaIM zarbasining investitsiya o'sishiga ta'sirini ko'rsak, ikkinchi yildan boshlab bu ta'sir 0.79% dan boshlanib, 10-yilda 0.77% ga tushib qoladi.
+[t2 fevd1] 621.8 s tool=fevd rewrites=1 kept=True first: unverified=[] contradictions=7 | final: unverified=[] contradictions=0 errors=None
+    first - FEVD (ln_istemol → ln_yaim): ulush boshqa zarba va qator juftligiga tegishli («0.05») | * Beshinchi yildan boshlab (5-yildan keyin) YaIM prognoz xatosi dispersiyasiga investitsiya va iste'mol zarbalarining ulushlari taxminan 0.05% va 0.19% atrofida saqlanadi.
+    first - FEVD (1-davr): ulush boshqa davrga tegishli («0.20») | * Birinchi yilda (1-yilda) YaIM prognoz xatosi dispersiyasining 0.0% qismi investitsiya zarbasiga, va 0.20% qismi iste'mol zarbasiga bog'liq.
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | * Birinchi yilda (1-yilda) YaIM prognoz xatosi dispersiyasining 0.0% qismi investitsiya zarbasiga, va 0.20% qismi iste'mol zarbasiga bog'liq.
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | * Ikkinchi yilda (2-yilda) YaIM prognoz xatosi dispersiyasining 0.04% qismi investitsiya zarbasiga, va 0.14% qismi iste'mol zarbasiga bog'liq.
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | * Uchinchi yilda (3-yilda) YaIM prognoz xatosi dispersiyasining 0.06% qismi investitsiya zarbasiga, va 0.18% qismi iste'mol zarbasiga bog'liq.
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | * Beshinchi yildan boshlab (5-yildan keyin) YaIM prognoz xatosi dispersiyasiga investitsiya va iste'mol zarbalarining ulushlari taxminan 0.05% va 0.19% atrofida saqlanadi.
+    first - ulush: kasr (ulush) foiz belgisi bilan yozilgan | Umumiy holda, barcha prognoz davrlari uchun YaIM prognoz xatosi dispersiyasining katta qismi o'zining o'z zarbasi (0.74% dan boshlab) bilan tushuntiriladi.
