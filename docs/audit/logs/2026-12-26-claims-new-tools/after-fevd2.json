@@ -1,0 +1,556 @@
+{
+  "case": "fevd2",
+  "question": "Investitsiya zarbalari YaIM o‘zgarishining necha foizini tushuntiradi? Dispersiya dekompozitsiyasini hisoblang.",
+  "plan": {
+    "tool": "fevd",
+    "params": {
+      "columns": [
+        "ln_yaim",
+        "ln_investitsiya"
+      ],
+      "time": "yil",
+      "lags": 1,
+      "max_lag": 1,
+      "criterion": "aic",
+      "differences": true,
+      "horizon": 10
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local",
+    "adjustments": [
+      "darajada nostatsionar qator («ln_yaim» ADF p = 0.138, «ln_investitsiya» ADF p = 0.480): VAR birinchi farqlar bilan hisoblandi (uzoq muddatli bog‘liqlik uchun — kointegratsiya testi)"
+    ]
+  },
+  "result": {
+    "tool": "fevd",
+    "n_obs": 49,
+    "notes": [
+      "Prognoz xatosi dispersiyasining dekompozitsiyasi (FEVD) VAR(1) asosida: har bir qatorning h davr oldingi prognoz xatosi dispersiyasining qancha ulushi har bir qatorning ortogonallashtirilgan zarbasiga to‘g‘ri kelishi. Har bir javob qatori va davr uchun ulushlar yig‘indisi 1 ga teng.",
+      "Cholesky tartibi: ln_yaim → ln_investitsiya. Natija ustunlar tartibiga bog‘liq: birinchi qatorning 1-davrdagi prognoz xatosi to‘liq o‘z zarbasiga to‘g‘ri keladi; tartibni o‘zgartirsangiz ulushlar o‘zgaradi.",
+      "1-davr — zarba davri (IRF ning 0-qadami); oxirgi davr 10. Ulushlar uchun ishonch oralig‘i hisoblanmaydi.",
+      "Barqarorlik: xarakteristik ildizlarning barchasi modul bo‘yicha 1 dan kichik (eng kattasi 0.4210) — VAR barqaror.",
+      "Lag soni qo‘lda berildi: 1. Jadvaldagi mezonlar solishtirish uchun.",
+      "Qatorlar 1-farqlarda modellashtirildi. Agar ular kointegratsiyalangan bo‘lsa, farqlardagi VAR uzoq muddatli bog‘liqlikni hisobga olmaydi — Johansen testini (kointegratsiya) ko‘ring; VECM bu versiyada yo‘q.",
+      "Dekompozitsiya 1-farqlar prognoz xatosi uchun, darajalar uchun emas."
+    ],
+    "series": [
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.9999999999999999,
+          0.994758316850207,
+          0.9934038500310562,
+          0.9931413142385965,
+          0.9930936982467307,
+          0.9930852074642851,
+          0.9930837000268102,
+          0.9930834327004029,
+          0.9930833853068137,
+          0.993083376905143
+        ],
+        "name": "ln_yaim → ln_yaim",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.0,
+          0.005241683149792913,
+          0.006596149968943705,
+          0.006858685761403348,
+          0.0069063017532692665,
+          0.006914792535714794,
+          0.006916299973189557,
+          0.006916567299597017,
+          0.00691661469318625,
+          0.006916623094856919
+        ],
+        "name": "ln_investitsiya → ln_yaim",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.8349989324940387,
+          0.8394838541846312,
+          0.8397883046322991,
+          0.8398137620734856,
+          0.839816928169731,
+          0.8398174287200275,
+          0.8398175147474549,
+          0.8398175298773314,
+          0.8398175325540671,
+          0.8398175330283352
+        ],
+        "name": "ln_yaim → ln_investitsiya",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "y": [
+          0.16500106750596133,
+          0.16051614581536872,
+          0.16021169536770086,
+          0.1601862379265143,
+          0.16018307183026897,
+          0.1601825712799725,
+          0.16018248525254503,
+          0.16018247012266865,
+          0.16018246744593295,
+          0.1601824669716649
+        ],
+        "name": "ln_investitsiya → ln_investitsiya",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "fevd_summary",
+        "rows": [
+          [
+            "ln_yaim",
+            "ln_yaim",
+            0.9999999999999999,
+            0.993083376905143
+          ],
+          [
+            "ln_yaim",
+            "ln_investitsiya",
+            0.0,
+            0.006916623094856919
+          ],
+          [
+            "ln_investitsiya",
+            "ln_yaim",
+            0.8349989324940387,
+            0.8398175330283352
+          ],
+          [
+            "ln_investitsiya",
+            "ln_investitsiya",
+            0.16500106750596133,
+            0.1601824669716649
+          ]
+        ],
+        "columns": [
+          "response",
+          "impulse",
+          "share_first",
+          "share_last"
+        ]
+      },
+      {
+        "name": "fevd",
+        "rows": [
+          [
+            "ln_yaim",
+            1,
+            "ln_yaim",
+            0.9999999999999999
+          ],
+          [
+            "ln_yaim",
+            1,
+            "ln_investitsiya",
+            0.0
+          ],
+          [
+            "ln_yaim",
+            2,
+            "ln_yaim",
+            0.994758316850207
+          ],
+          [
+            "ln_yaim",
+            2,
+            "ln_investitsiya",
+            0.005241683149792913
+          ],
+          [
+            "ln_yaim",
+            3,
+            "ln_yaim",
+            0.9934038500310562
+          ],
+          [
+            "ln_yaim",
+            3,
+            "ln_investitsiya",
+            0.006596149968943705
+          ],
+          [
+            "ln_yaim",
+            4,
+            "ln_yaim",
+            0.9931413142385965
+          ],
+          [
+            "ln_yaim",
+            4,
+            "ln_investitsiya",
+            0.006858685761403348
+          ],
+          [
+            "ln_yaim",
+            5,
+            "ln_yaim",
+            0.9930936982467307
+          ],
+          [
+            "ln_yaim",
+            5,
+            "ln_investitsiya",
+            0.0069063017532692665
+          ],
+          [
+            "ln_yaim",
+            6,
+            "ln_yaim",
+            0.9930852074642851
+          ],
+          [
+            "ln_yaim",
+            6,
+            "ln_investitsiya",
+            0.006914792535714794
+          ],
+          [
+            "ln_yaim",
+            7,
+            "ln_yaim",
+            0.9930837000268102
+          ],
+          [
+            "ln_yaim",
+            7,
+            "ln_investitsiya",
+            0.006916299973189557
+          ],
+          [
+            "ln_yaim",
+            8,
+            "ln_yaim",
+            0.9930834327004029
+          ],
+          [
+            "ln_yaim",
+            8,
+            "ln_investitsiya",
+            0.006916567299597017
+          ],
+          [
+            "ln_yaim",
+            9,
+            "ln_yaim",
+            0.9930833853068137
+          ],
+          [
+            "ln_yaim",
+            9,
+            "ln_investitsiya",
+            0.00691661469318625
+          ],
+          [
+            "ln_yaim",
+            10,
+            "ln_yaim",
+            0.993083376905143
+          ],
+          [
+            "ln_yaim",
+            10,
+            "ln_investitsiya",
+            0.006916623094856919
+          ],
+          [
+            "ln_investitsiya",
+            1,
+            "ln_yaim",
+            0.8349989324940387
+          ],
+          [
+            "ln_investitsiya",
+            1,
+            "ln_investitsiya",
+            0.16500106750596133
+          ],
+          [
+            "ln_investitsiya",
+            2,
+            "ln_yaim",
+            0.8394838541846312
+          ],
+          [
+            "ln_investitsiya",
+            2,
+            "ln_investitsiya",
+            0.16051614581536872
+          ],
+          [
+            "ln_investitsiya",
+            3,
+            "ln_yaim",
+            0.8397883046322991
+          ],
+          [
+            "ln_investitsiya",
+            3,
+            "ln_investitsiya",
+            0.16021169536770086
+          ],
+          [
+            "ln_investitsiya",
+            4,
+            "ln_yaim",
+            0.8398137620734856
+          ],
+          [
+            "ln_investitsiya",
+            4,
+            "ln_investitsiya",
+            0.1601862379265143
+          ],
+          [
+            "ln_investitsiya",
+            5,
+            "ln_yaim",
+            0.839816928169731
+          ],
+          [
+            "ln_investitsiya",
+            5,
+            "ln_investitsiya",
+            0.16018307183026897
+          ],
+          [
+            "ln_investitsiya",
+            6,
+            "ln_yaim",
+            0.8398174287200275
+          ],
+          [
+            "ln_investitsiya",
+            6,
+            "ln_investitsiya",
+            0.1601825712799725
+          ],
+          [
+            "ln_investitsiya",
+            7,
+            "ln_yaim",
+            0.8398175147474549
+          ],
+          [
+            "ln_investitsiya",
+            7,
+            "ln_investitsiya",
+            0.16018248525254503
+          ],
+          [
+            "ln_investitsiya",
+            8,
+            "ln_yaim",
+            0.8398175298773314
+          ],
+          [
+            "ln_investitsiya",
+            8,
+            "ln_investitsiya",
+            0.16018247012266865
+          ],
+          [
+            "ln_investitsiya",
+            9,
+            "ln_yaim",
+            0.8398175325540671
+          ],
+          [
+            "ln_investitsiya",
+            9,
+            "ln_investitsiya",
+            0.16018246744593295
+          ],
+          [
+            "ln_investitsiya",
+            10,
+            "ln_yaim",
+            0.8398175330283352
+          ],
+          [
+            "ln_investitsiya",
+            10,
+            "ln_investitsiya",
+            0.1601824669716649
+          ]
+        ],
+        "columns": [
+          "response",
+          "horizon",
+          "impulse",
+          "share"
+        ]
+      },
+      {
+        "name": "lag_selection",
+        "rows": [
+          [
+            0,
+            -13.976268884670713,
+            -13.89905172964579,
+            -13.946972803761469,
+            "BIC"
+          ],
+          [
+            1,
+            -14.04784493161266,
+            -13.81619346653789,
+            -13.959956688884931,
+            "AIC, HQIC"
+          ]
+        ],
+        "columns": [
+          "lag",
+          "aic",
+          "bic",
+          "hqic",
+          "chosen_by"
+        ]
+      },
+      {
+        "name": "stationarity",
+        "rows": [
+          [
+            "ln_yaim",
+            "1-farq",
+            0.0007233132961953712,
+            "statsionar"
+          ],
+          [
+            "ln_investitsiya",
+            "1-farq",
+            1.3220110897801337e-05,
+            "statsionar"
+          ]
+        ],
+        "columns": [
+          "column",
+          "series",
+          "adf_p_value",
+          "conclusion"
+        ]
+      }
+    ],
+    "summary": {
+      "lags": 1,
+      "n_obs": 49,
+      "series": "1-farq",
+      "horizon": 10,
+      "ordering": "ln_yaim → ln_investitsiya",
+      "equations": 2,
+      "stability": "barqaror",
+      "max_modulus": 0.42103448844149427,
+      "lag_selection": "qo‘lda (1)",
+      "max_lag_tested": 1
+    },
+    "dropped_rows": 0
+  },
+  "rewrite_problems": [
+    "Bu raqamlar berilgan ma’lumotlarda yo‘q: 0.835000. Ularni olib tashlang yoki berilgan aniq raqamni aynan o‘sha ko‘rinishda yozing.",
+    "«0.835000» natijada yo‘q; natijadagi eng yaqin qiymat 0.834999 — shu qiymatni yozing (yaxlitlasangiz, qoidaga ko‘ra yaxlitlang) yoki p-qiymat bo‘lsa «p < 0.001» deb yozing."
+  ],
+  "first_text": "Investitsiya zarbalarining YaIM o‘zgarishiga ta’sirini ko‘rish uchun dispersiya dekompozitsiyasi (FEVD) natijalari tahlil qilindi. Natijalarga ko‘ra, YaIM (ln_yaim) ning prognoz xatosi dispersiyasining 10 yilgacha bo‘lgan davrlar uchun tahlili o‘tkazilgan. YaIM ning prognoz xatosi orasida investitsiya zarbasining ulushi (share) quyidagi qiymatlarga teng: 1-yilda 0.0 va 10-yilda 0.00691662. Bu degani, 1-yilda YaIM prognoz xatosining 0.0% ulushi investitsiya zarbasidan, 10-yilda esa 0.006917% ulushi investitsiya zarbasidan tushuntiriladi. Xuddi shu tarzda, investitsiya (ln_investitsiya) ning prognoz xatosiga YaIM ning zarbasi taxminan 0.835000 ulushi bilan ta'sir qiladi. Barcha prognoz davrlar uchun, YaIM prognoz xatosining investitsiya zarbasi bilan bog'liqligi juda kichikdir, ya'ni har bir davrda ulush 0.006917 atrofida turibdi. Bu tahlilning asosiy maqsadi prognoz xatolarining qismlariga ajratish bo‘lgani uchun, natijalar prognoz xatosi uchun berilgan. Bu VAR barqarorligi yaxshi hisoblanadi, chunki maksimal modul 0.421034.",
+  "done": {
+    "run_id": 9,
+    "text": "Investitsiya zarbalarining YaIM o‘zgarishiga ta’sirini ko‘rish uchun dispersiya dekompozitsiyasi (FEVD) natijalari tahlil qilindi. Natijalarga ko‘ra, YaIM (ln_yaim) ning prognoz xatosi dispersiyasining 10 yilgacha bo‘lgan davrlar uchun tahlili o‘tkazilgan. YaIM ning prognoz xatosi orasida investitsiya zarbasining ulushi (share) quyidagi qiymatlar bilan aniqlangan: 1-yilda 0.0 va 10-yilda 0.006917. Bu degani, 1-yilda YaIM prognoz xatosining 0.0% ulushi investitsiya zarbasidan, 10-yilda esa 0.006917% ulushi investitsiya zarbasidan tushuntiriladi. Xuddi shu tarzda, investitsiya (ln_investitsiya) ning prognoz xatosiga YaIM ning zarbasi 0.834999 ulushi bilan ta'sir qiladi. Barcha prognoz davrlar uchun, YaIM prognoz xatosining investitsiya zarbasi bilan bog'liqligi juda kichikdir, ya'ni har bir davrda ulush 0.006917 atrofida turibdi. Bu tahlil prognoz xatolarining qismlariga ajratilishi sababli, natijalar prognoz xatosi uchun berilgan. Bu VAR barqarorligi yaxshi hisoblanadi, chunki maksimal modul 0.4210.",
+    "check": {
+      "checked": 12,
+      "verified": [
+        "10",
+        "1",
+        "0.0",
+        "0.006917",
+        "0.834999",
+        "0.4210"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 1,
+    "rewrite_kept": true,
+    "rewrite_error": null,
+    "first_check": {
+      "checked": 12,
+      "verified": [
+        "10",
+        "1",
+        "0.0",
+        "0.00691662",
+        "0.006917",
+        "0.421034"
+      ],
+      "unverified": [
+        "0.835000"
+      ],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "latency_ms": 225589
+  },
+  "seconds": 249.2
+}

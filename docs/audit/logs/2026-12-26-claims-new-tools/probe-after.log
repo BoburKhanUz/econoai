@@ -1,0 +1,12 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+[after fevd1] 172.4 s tool=fevd rewrites=1 kept=True first: unverified=[] contradictions=2 | final: unverified=[] contradictions=0 errors=None
+    first - FEVD (1-davr): ulush boshqa davrga tegishli («5.51») | Investitsiya zarbasi birinchi yildagi (1-yilda) prognoz xatosini 0.06 ni tashkil etadi, ya'ni 5.51% ulushiga ega.
+    first - FEVD (1-davr): ulush boshqa davrga tegishli («20.06») | Iste'mol zarbasi 1-yilda 0.20 ni tashkil etadi, ya'ni 20.06% ulushiga ega.
+[after fevd2] 249.2 s tool=fevd rewrites=1 kept=True first: unverified=['0.835000'] contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[after eg1] 110.9 s tool=engle_granger rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[after eg2] 98.0 s tool=engle_granger rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[after did1] 133.0 s tool=did rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[after did2] 111.3 s tool=did rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[after did_pre] 120.1 s tool=did rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+exit 0

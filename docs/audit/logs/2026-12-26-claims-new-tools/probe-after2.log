@@ -1,0 +1,5 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+[after2 fevd1] 317.2 s tool=fevd rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[after2 fevd2] 147.5 s tool=fevd rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+exit 0

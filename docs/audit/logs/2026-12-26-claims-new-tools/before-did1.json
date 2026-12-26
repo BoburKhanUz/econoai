@@ -1,0 +1,382 @@
+{
+  "case": "did1",
+  "question": "2015 yilda tajriba hududlarida boshlangan islohot bandlikka qanday ta’sir qildi? Farqlar farqi usulida baholang.",
+  "plan": {
+    "tool": "did",
+    "params": {
+      "y": "bandlik",
+      "treated": "tajriba",
+      "post": null,
+      "treatment_start": 2015.0,
+      "time": "yil",
+      "entity": "hudud",
+      "controls": [],
+      "fixed_effects": false
+    },
+    "source": "llm",
+    "attempts": 2,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "did",
+    "n_obs": 240,
+    "notes": [
+      "Model: y = a + b·tajriba + c·(yil ≥ 2015) + δ·farqlar_farqi, farqlar_farqi = tajriba × yil ≥ 2015 (OLS).",
+      "Farqlar farqi bahosi δ = 1.537 (p = 1.742e-07): 5% darajada ahamiyatli — siyosatdan keyin tajriba guruhida natija nazorat guruhiga nisbatan shuncha o‘zgargan.",
+      "δ ni siyosatning sababiy ta’siri deb talqin qilish parallel trendlar farazi bajarilganda o‘rinli: siyosat bo‘lmaganda ikki guruh natijasi bir xil sur’atda o‘zgargan bo‘lardi. Bu farazni isbotlab bo‘lmaydi; davrlar bo‘yicha o‘rtachalar jadvali va grafigida oldingi davrlarni solishtiring.",
+      "Jadvaldagi 2×2 o‘rtachalar — nazorat o‘zgaruvchilarisiz xom o‘rtachalar; ularning farqlar farqi δ ga faqat nazorat o‘zgaruvchilari va fixed effects bo‘lmaganda teng.",
+      "Standart xatolar obyektlar («hudud») bo‘yicha klasterlangan (CR1, t taqsimoti G − 1 erkinlik darajasi bilan): obyekt ichidagi avtokorrelyatsiya va geteroskedastiklikka chidamli.",
+      "Parallel trendlar tekshiruvi: siyosatdan oldingi davrlarda tajriba guruhining nazorat guruhiga nisbatan qo‘shimcha chiziqli trendi baholandi. H0: oldingi davrlarda trendlar bir xil. H0 rad etilmadi — lekin bu parallel trendlarni isbotlamaydi (test kuchi past bo‘lishi mumkin)."
+    ],
+    "series": [
+      {
+        "x": [
+          2010,
+          2011,
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021
+        ],
+        "y": [
+          51.88842895593133,
+          52.92872897216901,
+          53.44194503988621,
+          54.12962937236435,
+          54.55235788588706,
+          56.134213681795295,
+          56.76702600218522,
+          57.496650244261716,
+          57.3593177503389,
+          58.247672858893125,
+          58.45884230821339,
+          58.67103351969128
+        ],
+        "name": "Tajriba guruhi",
+        "lower": null,
+        "upper": null
+      },
+      {
+        "x": [
+          2010,
+          2011,
+          2012,
+          2013,
+          2014,
+          2015,
+          2016,
+          2017,
+          2018,
+          2019,
+          2020,
+          2021
+        ],
+        "y": [
+          52.526546399045486,
+          53.271353552977445,
+          53.82967089476359,
+          54.27035064965193,
+          54.77920445425527,
+          55.396900736490615,
+          55.6415787946251,
+          56.29444268582673,
+          55.88049109707267,
+          57.079903579440014,
+          56.945130563902126,
+          57.564451711759524
+        ],
+        "name": "Nazorat guruhi",
+        "lower": null,
+        "upper": null
+      }
+    ],
+    "tables": [
+      {
+        "name": "coefficients",
+        "rows": [
+          [
+            "const",
+            53.73542519013876,
+            0.3891890126096963,
+            138.07025236868157,
+            5.485220897404435e-30,
+            52.92084322503525,
+            54.55000715524228
+          ],
+          [
+            "farqlar_farqi",
+            1.5374724586428703,
+            0.19268611515610354,
+            7.979155412403721,
+            1.7421360249587224e-07,
+            1.1341757846706562,
+            1.9407691326150844
+          ],
+          [
+            "tajriba",
+            -0.3472071448911609,
+            0.6054907834102741,
+            -0.5734309330616136,
+            0.5730783963972237,
+            -1.6145139192913958,
+            0.920099629509074
+          ],
+          [
+            "yil ≥ 2015",
+            2.6649889768779413,
+            0.15003090030900437,
+            17.762933978194607,
+            2.719183135010418e-13,
+            2.3509706936266603,
+            2.9790072601292223
+          ]
+        ],
+        "columns": [
+          "term",
+          "coef",
+          "std_err",
+          "t",
+          "p_value",
+          "ci_low",
+          "ci_high"
+        ]
+      },
+      {
+        "name": "did_means",
+        "rows": [
+          [
+            "Tajriba guruhi",
+            53.3882180452476,
+            57.590679480768415,
+            4.202461435520817
+          ],
+          [
+            "Nazorat guruhi",
+            53.73542519013874,
+            56.400414167016685,
+            2.664988976877943
+          ],
+          [
+            "Farq (tajriba − nazorat)",
+            -0.34720714489114357,
+            1.1902653137517305,
+            1.537472458642874
+          ]
+        ],
+        "columns": [
+          "group",
+          "pre_mean",
+          "post_mean",
+          "change"
+        ]
+      },
+      {
+        "name": "group_means",
+        "rows": [
+          [
+            2010,
+            "oldin",
+            51.88842895593133,
+            52.526546399045486,
+            -0.6381174431141545
+          ],
+          [
+            2011,
+            "oldin",
+            52.92872897216901,
+            53.271353552977445,
+            -0.34262458080843317
+          ],
+          [
+            2012,
+            "oldin",
+            53.44194503988621,
+            53.82967089476359,
+            -0.387725854877381
+          ],
+          [
+            2013,
+            "oldin",
+            54.12962937236435,
+            54.27035064965193,
+            -0.14072127728758232
+          ],
+          [
+            2014,
+            "oldin",
+            54.55235788588706,
+            54.77920445425527,
+            -0.2268465683682095
+          ],
+          [
+            2015,
+            "keyin",
+            56.134213681795295,
+            55.396900736490615,
+            0.7373129453046801
+          ],
+          [
+            2016,
+            "keyin",
+            56.76702600218522,
+            55.6415787946251,
+            1.1254472075601214
+          ],
+          [
+            2017,
+            "keyin",
+            57.496650244261716,
+            56.29444268582673,
+            1.202207558434985
+          ],
+          [
+            2018,
+            "keyin",
+            57.3593177503389,
+            55.88049109707267,
+            1.478826653266232
+          ],
+          [
+            2019,
+            "keyin",
+            58.247672858893125,
+            57.079903579440014,
+            1.1677692794531112
+          ],
+          [
+            2020,
+            "keyin",
+            58.45884230821339,
+            56.945130563902126,
+            1.5137117443112658
+          ],
+          [
+            2021,
+            "keyin",
+            58.67103351969128,
+            57.564451711759524,
+            1.1065818079317538
+          ]
+        ],
+        "columns": [
+          "period",
+          "phase",
+          "treated_mean",
+          "control_mean",
+          "difference"
+        ]
+      },
+      {
+        "name": "pre_trend",
+        "rows": [
+          [
+            "Oldingi davrlarda farqli chiziqli trend",
+            0.10244450530127386,
+            0.10151048636947645,
+            0.32555855739944917,
+            5,
+            "H0 rad etilmadi: farqli trend aniqlanmadi"
+          ]
+        ],
+        "columns": [
+          "test",
+          "coef",
+          "std_err",
+          "p_value",
+          "periods",
+          "conclusion"
+        ]
+      }
+    ],
+    "summary": {
+      "alpha": 0.05,
+      "n_obs": 240,
+      "periods": 12,
+      "clusters": 20,
+      "cov_type": "klaster (obyekt)",
+      "did_coef": 1.5374724586428703,
+      "did_term": "tajriba × yil ≥ 2015",
+      "r_squared": 0.46569736544706364,
+      "confidence": 0.95,
+      "did_ci_low": 1.1341757846706562,
+      "did_ci_high": 1.9407691326150844,
+      "did_p_value": 1.7421360249587224e-07,
+      "did_std_err": 0.19268611515610354,
+      "pre_periods": 5,
+      "fixed_effects": "yo‘q",
+      "control_entities": 12,
+      "treated_entities": 8,
+      "pre_trend_p_value": 0.32555855739944917
+    },
+    "dropped_rows": 0
+  },
+  "rewrite_problems": [
+    "Bu gap hisob natijasiga zid: «Modelda parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda trendlar bir xil rad etilmadi.». Unda «H0 xulosasi» haqida «bitta H0 uchun ikki gapda ham «rad etildi», ham «rad etilmadi» deb yozilgan» deyilgan, hisob natijasida esa: birinchi gap: «Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir xil rad etildi.». Gapni hisob natijasiga mos qilib tuzating. Bitta H0 uchun bitta xulosa yozing: p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi». «H0: …» dan keyin xulosani emas, gipotezaning o‘zini yozing (ADF testida H0: qatorda birlik ildiz bor)."
+  ],
+  "first_text": "2015-yilda islohotlar boshlanganidan keyin bandlikka ta'sirni baholash natijasi shuni ko'rsatadiki, farqlar-farqi modeldagi koeffitsient qiymati 1.53747. Bu natija 0.95 ishonch darajasida 1.13418 va 1.94077 oralig'ida joylashgan. Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir xil rad etildi. Bu natija siyosatdan keyin tajriba guruhida bandlikning nazorat guruhiga nisbatan ko'proq o'zgarishini anglatadi. Modelda parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda trendlar bir xil rad etilmadi. Eslatma sifatida, bu hisoblangan ta'sir siyosatning sababiy ta'siri deb talqin qilinishi uchun parallel trendlar farazining bajarilishi kerak, ammo bu faqatgina shu model bilan isbotlanmaydi.",
+  "done": {
+    "run_id": 5,
+    "text": "2015-yilda islohotlar boshlanganidan keyin bandlikka ta'sirni baholash natijasi shuni ko'rsatadiki, farqlar-farqi modeldagi koeffitsient qiymati 1.53747. Bu natija 0.95 ishonch darajasida 1.13418 va 1.94077 oralig'ida joylashgan. Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir xil rad etildi. Bu natija siyosatdan keyin tajriba guruhida bandlikning nazorat guruhiga nisbatan ko'proq o'zgarishini anglatadi. Parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda trendlar bir xil rad etilmadi. Eslatma sifatida, bu hisoblangan ta'sir siyosatning sababiy ta'siri deb talqin qilinishi uchun parallel trendlar farazining bajarilishi kerak, ammo bu faqatgina shu model bilan isbotlanmaydi.",
+    "check": {
+      "checked": 6,
+      "verified": [
+        "2015",
+        "1.53747",
+        "0.95",
+        "1.13418",
+        "1.94077",
+        "1.742e-07"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 1,
+        "contradictions": [
+          {
+            "subject": "H0 xulosasi",
+            "claim": "bitta H0 uchun ikki gapda ham «rad etildi», ham «rad etilmadi» deb yozilgan",
+            "computed": "birinchi gap: «Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir xil rad etildi.»",
+            "sentence": "Parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda trendlar bir xil rad etilmadi.",
+            "fix": "Bitta H0 uchun bitta xulosa yozing: p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi». «H0: …» dan keyin xulosani emas, gipotezaning o‘zini yozing (ADF testida H0: qatorda birlik ildiz bor)."
+          }
+        ]
+      }
+    },
+    "rewrites": 1,
+    "rewrite_kept": true,
+    "rewrite_error": null,
+    "first_check": {
+      "checked": 6,
+      "verified": [
+        "2015",
+        "1.53747",
+        "0.95",
+        "1.13418",
+        "1.94077",
+        "1.742e-07"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 1,
+        "contradictions": [
+          {
+            "subject": "H0 xulosasi",
+            "claim": "bitta H0 uchun ikki gapda ham «rad etildi», ham «rad etilmadi» deb yozilgan",
+            "computed": "birinchi gap: «Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir xil rad etildi.»",
+            "sentence": "Modelda parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda trendlar bir xil rad etilmadi.",
+            "fix": "Bitta H0 uchun bitta xulosa yozing: p < 0.05 bo‘lsa «H0 rad etildi», aks holda «H0 rad etilmadi». «H0: …» dan keyin xulosani emas, gipotezaning o‘zini yozing (ADF testida H0: qatorda birlik ildiz bor)."
+          }
+        ]
+      }
+    },
+    "latency_ms": 259683
+  },
+  "seconds": 426.0
+}

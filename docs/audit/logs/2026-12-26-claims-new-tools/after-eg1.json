@@ -1,0 +1,155 @@
+{
+  "case": "eg1",
+  "question": "ln_istemol va ln_yaim o‘rtasida Engle–Granger usulida kointegratsiya bormi?",
+  "plan": {
+    "tool": "engle_granger",
+    "params": {
+      "y": "ln_yaim",
+      "x": "ln_istemol",
+      "time": "yil",
+      "trend": "c",
+      "lags": null
+    },
+    "source": "llm",
+    "attempts": 1,
+    "provider": "ollama",
+    "model": "gemma4:e4b",
+    "locality": "local"
+  },
+  "result": {
+    "tool": "engle_granger",
+    "n_obs": 51,
+    "notes": [
+      "Engle–Granger ikki bosqichli testi: 1) kointegratsiya regressiyasi ln_yaim = α + β·ln_istemol (OLS); 2) uning qoldiqlariga deterministik qismsiz ADF testi. H0: kointegratsiya yo‘q (qoldiqlarda birlik ildiz bor). p < 0.05 bo‘lsa H0 rad etiladi.",
+      "ln_yaim ~ ln_istemol yo‘nalishida H0 rad etilmadi (p = 0.1729): kointegratsiya aniqlanmadi.",
+      "p-qiymat — MacKinnon (1994) asimptotik taqsimotidan, kritik qiymatlar — MacKinnon (2010) chekli tanlanma jadvalidan (statsmodels, Stata egranger bilan bir xil). Oddiy ADF kritik qiymatlari bu yerda yaramaydi: qoldiqlar baholangan regressiyadan olingan.",
+      "Qoldiqlar ADF testidagi farq laglari AIC bo‘yicha: 0 (0…10 oralig‘ida).",
+      "Kointegratsiya regressiyasi koeffitsientlari uzoq muddatli munosabat shaklini ko‘rsatadi; ularning standart xatolari va t-testlari bu regressiyada noto‘g‘ri, shuning uchun ko‘rsatilmaydi. Xatoni tuzatish modeli (ECM) bu vositada baholanmaydi."
+    ],
+    "series": [],
+    "tables": [
+      {
+        "name": "engle_granger",
+        "rows": [
+          [
+            "ln_yaim ~ ln_istemol",
+            -2.7776811359520948,
+            0.1728894607391549,
+            0,
+            -4.1288888,
+            -3.4610611999999996,
+            -3.130362,
+            "H0 rad etilmadi"
+          ],
+          [
+            "ln_istemol ~ ln_yaim",
+            -2.7441987966077503,
+            0.1840860964155589,
+            0,
+            -4.1288888,
+            -3.4610611999999996,
+            -3.130362,
+            "H0 rad etilmadi"
+          ]
+        ],
+        "columns": [
+          "direction",
+          "statistic",
+          "p_value",
+          "lags",
+          "crit_1",
+          "crit_5",
+          "crit_10",
+          "conclusion"
+        ]
+      },
+      {
+        "name": "cointegrating_regression",
+        "rows": [
+          [
+            "ln_istemol",
+            0.9292820574945537
+          ],
+          [
+            "const",
+            1.0104608094695138
+          ]
+        ],
+        "columns": [
+          "term",
+          "coef"
+        ]
+      },
+      {
+        "name": "stationarity",
+        "rows": [
+          [
+            "ln_yaim",
+            "daraja",
+            0.13787951267505016,
+            "birlik ildiz rad etilmadi"
+          ],
+          [
+            "ln_yaim",
+            "1-farq",
+            0.0007233132961953712,
+            "statsionar"
+          ],
+          [
+            "ln_istemol",
+            "daraja",
+            0.18276188890761574,
+            "birlik ildiz rad etilmadi"
+          ],
+          [
+            "ln_istemol",
+            "1-farq",
+            0.0012062223851277427,
+            "statsionar"
+          ]
+        ],
+        "columns": [
+          "column",
+          "series",
+          "adf_p_value",
+          "conclusion"
+        ]
+      }
+    ],
+    "summary": {
+      "lags": 0,
+      "alpha": 0.05,
+      "n_obs": 51,
+      "crit_5": -3.4610611999999996,
+      "p_value": 0.1728894607391549,
+      "statistic": -2.7776811359520948,
+      "cointegration": "aniqlanmadi",
+      "deterministic": "konstanta",
+      "lag_selection": "AIC"
+    },
+    "dropped_rows": 0
+  },
+  "done": {
+    "run_id": 10,
+    "text": "ln_istemol va ln_yaim o'rtasida kointegratsiya aniqlanmadi. Birinchi sinov ($ln\\_yaim \\sim ln\\_istemol$) uchun p-qiymati 0.1729 va H0: kointegratsiya yo'q (qoldiqlarda birlik ildiz bor) gipotezasi H0 rad etilmadi. Ikkinchi sinov ($ln\\_istemol \\sim ln\\_yaim$) uchun p-qiymati 0.1841 va shu xil H0 rad etilmadi. Bu natija kointegratsiya mavjud emasligini bildiradi. Stationaritetni tekshirish natijalariga ko'ra, $ln\\_yaim$ va $ln\\_istemol$ ham 1-farqda statsionar hisoblanadi. ADF testida $ln\\_yaim$ va $ln\\_istemol$ qatorlari o'zlarining darajasida birlik ildiz bor (H0 rad etilmadi), ammo 1-farqda statsionar. Kointegratsiya regressiyasi natijasi bo'yicha, bu munosabat uzoq muddatli bog'liqlikni ko'rsatishi mumkin. Ushbu natijalar asosida, ikkala o'zgaruvchi orasidagi kointegratsiya mavjud emas deb xulosa qilinadi.",
+    "check": {
+      "checked": 4,
+      "verified": [
+        "0.1729",
+        "0.1841",
+        "1"
+      ],
+      "unverified": [],
+      "claims": {
+        "checked": 0,
+        "contradictions": []
+      }
+    },
+    "rewrites": 0,
+    "rewrite_kept": null,
+    "rewrite_error": null,
+    "first_check": null,
+    "latency_ms": 96746
+  },
+  "seconds": 110.9
+}

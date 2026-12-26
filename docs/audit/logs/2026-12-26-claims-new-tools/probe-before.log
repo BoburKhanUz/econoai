@@ -1,0 +1,24 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, init: pgvector extension, jobs queue, worker heartbeats
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, auth: users and server-side sessions
+INFO  [alembic.runtime.migration] Running upgrade 0002 -> 0003, chat: conversations and messages
+INFO  [alembic.runtime.migration] Running upgrade 0003 -> 0004, connector_cache: cached academic search responses
+INFO  [alembic.runtime.migration] Running upgrade 0004 -> 0005, documents and document_chunks (pgvector embeddings, full-text search)
+INFO  [alembic.runtime.migration] Running upgrade 0005 -> 0006, datasets and analysis_runs (stage 3)
+INFO  [alembic.runtime.migration] Running upgrade 0006 -> 0007, saved_works reference library (stage 4)
+INFO  [alembic.runtime.migration] Running upgrade 0007 -> 0008, research_runs: deep research runs (S5-4, ADR-016)
+INFO  [alembic.runtime.migration] Running upgrade 0008 -> 0009, datasets.source: allow 'siat' (SIAT connector imports, ADR-019)
+INFO  [alembic.runtime.migration] Running upgrade 0009 -> 0010, datasets.source: allow 'imf' (IMF WEO connector imports, ADR-021)
+INFO  [alembic.runtime.migration] Running upgrade 0010 -> 0011, documents.ocr_pages: how many pages were read by OCR (scanned PDFs, ADR-020)
+[before fevd1] 612.5 s tool=fevd rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[before fevd2] 740.8 s tool=fevd rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[before eg1] 216.0 s tool=engle_granger rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[before eg2] 288.5 s tool=engle_granger rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+[before did1] 426.0 s tool=did rewrites=1 kept=True first: unverified=[] contradictions=1 | final: unverified=[] contradictions=1 errors=None
+    first - H0 xulosasi: bitta H0 uchun ikki gapda ham «rad etildi», ham «rad etilmadi» deb yozilgan | Modelda parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda trendlar bir xil rad etilmadi.
+    final - H0 xulosasi: bitta H0 uchun ikki gapda ham «rad etildi», ham «rad etilmadi» deb yozilgan | Parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda trendlar bir xil rad etilmadi.
+[before did2] 1145.9 s tool=did rewrites=1 kept=True first: unverified=[] contradictions=1 | final: unverified=[] contradictions=0 errors=None
+    first - tajriba: ahamiyatli | Qo'shimcha ma'lumot sifatida, siyosatdan keyin tajriba guruhidagi o'sish nazorat guruhiga nisbatan 1.537 ga teng bo'lgan farqni ko'rsatadi va bu 5% darajada ahamiyatlidir.
+[before did_pre] 141.0 s tool=did rewrites=0 kept=None first: unverified=None contradictions=0 | final: unverified=[] contradictions=0 errors=None
+exit 0

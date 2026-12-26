@@ -1,0 +1,28 @@
+after-did1.json final 0
+after-did2.json final 0
+after-did_pre.json final 0
+after-eg1.json final 0
+after-eg2.json final 0
+after-fevd1.json first 2
+     FEVD (1-davr) | ulush boshqa davrga tegishli («5.51») | Investitsiya zarbasi birinchi yildagi (1-yilda) prognoz xatosini 0.06 ni tashkil etadi, ya'ni 5.51% ulushiga ega.
+     FEVD (1-davr) | ulush boshqa davrga tegishli («20.06») | Iste'mol zarbasi 1-yilda 0.20 ni tashkil etadi, ya'ni 20.06% ulushiga ega.
+after-fevd1.json final 2
+     FEVD (ln_investitsiya → ln_yaim) | ulush boshqa zarba va qator juftligiga tegishli («0.8155») | Investitsiya zarbasi 1-yilda YaIM prognoz xatosini 0.8155 ni tashkil etadi.
+     FEVD (ln_istemol → ln_yaim) | ulush boshqa zarba va qator juftligiga tegishli («0.7745») | Iste'mol zarbasi 1-yilda YaIM prognoz xatosini 0.7745 ni tashkil etadi.
+after-fevd2.json first 0
+after-fevd2.json final 0
+after2-fevd1.json final 0
+after2-fevd2.json final 0
+before-did1.json first 1
+     Parallel trendlar (oldingi davr testi) | H0 rad etildi | Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir xil rad etildi.
+before-did1.json final 1
+     Parallel trendlar (oldingi davr testi) | H0 rad etildi | Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir xil rad etildi.
+before-did2.json first 0
+before-did2.json final 0
+before-did_pre.json final 0
+before-eg1.json final 0
+before-eg2.json final 0
+before-fevd1.json final 1
+     FEVD (1-davr) | ulush boshqa davrga tegishli («3.82») | Birinchi yilda (zarba davri) prognoz xatosi dispersiyasining 3.82% qismi investitsiya va 23.93% qismi iste'mol zarbasi b
+before-fevd2.json final 1
+     FEVD (ln_investitsiya → ln_yaim) | ulush hajmi teskari yozilgan (kichik qism deb yozilgan) | Investitsiya zarbalari YaIM o‘zgarishining faqat qisman ta’sirini tushuntiradi.
