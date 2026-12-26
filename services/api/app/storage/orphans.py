@@ -12,7 +12,9 @@ Safety rules:
   orphans: an upload writes its file first and commits its row afterwards (ADR-024 "Yozish butunligi"),
   so a fresh file without a row may be an upload in progress.
 - `delete_orphans` refuses to run when the database references files but none of them is in the store:
-  that looks like a wrong STORAGE_DIR or database, not like orphans.
+  that looks like a wrong STORAGE_DIR or database, not like orphans. When the database references no file
+  at all, every file is an orphan; that is legitimate (all users deleted) but is also what a wrong or freshly
+  restored-empty DATABASE_URL looks like, so it needs an explicit `allow_empty_db`.
 """
 
 import os
@@ -63,6 +65,11 @@ class OrphanScan:
         """Rows point to files, yet none of them is in this store: wrong STORAGE_DIR or database."""
         return self.referenced > 0 and self.referenced_present == 0 and bool(self.orphans)
 
+    @property
+    def database_has_no_files(self) -> bool:
+        """No row points to any file, so every listed file is an orphan."""
+        return self.referenced == 0 and bool(self.orphans)
+
 
 def find_orphans(
     db: Session, storage: Storage, *, min_age: timedelta = DEFAULT_MIN_AGE, now: datetime | None = None
@@ -87,11 +94,15 @@ class CleanupRefused(RuntimeError):
     pass
 
 
-def delete_orphans(db: Session, storage: Storage, scan: OrphanScan) -> tuple[int, list[tuple[str, str]]]:
+def delete_orphans(
+    db: Session, storage: Storage, scan: OrphanScan, *, allow_empty_db: bool = False
+) -> tuple[int, list[tuple[str, str]]]:
     """Delete the files of `scan.orphans`. Each file is checked against the database once more right before
     it is deleted (a row may have appeared since the scan). Returns (deleted, [(location, error), ...])."""
     if scan.looks_misconfigured:
         raise CleanupRefused("database rows point to files, but none of them is in this store")
+    if scan.database_has_no_files and not allow_empty_db:
+        raise CleanupRefused("the database references no file; allow_empty_db deletes every file")
     deleted, failed = 0, []
     refs = {_same(loc) for loc in referenced_locations(db)}
     for f in scan.orphans:

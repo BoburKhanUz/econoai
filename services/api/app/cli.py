@@ -11,9 +11,10 @@
     python -m app.cli reembed-documents [--document ID ...] [--force] [--dry-run]
         (computes chunk embeddings for EMBEDDING_MODEL for parsed documents that have none or another
          model's; idempotent, resumable; the files are not parsed again. See ADR-022.)
-    python -m app.cli cleanup-orphan-files [--apply] [--min-age-hours 24]
+    python -m app.cli cleanup-orphan-files [--apply [--allow-empty-db]] [--min-age-hours 24]
         (files under uploads/ and datasets/ that no document or dataset row points to, e.g. left by
-         delete-user before ADR-024; without --apply nothing is deleted. Make a backup first.)
+         delete-user before ADR-024; without --apply nothing is deleted. Make a backup first. If the
+         database references no file at all, --apply also needs --allow-empty-db.)
 
 Without --password-stdin the password is asked interactively (not echoed).
 """
@@ -57,6 +58,11 @@ def main(argv: list[str] | None = None) -> int:
     co = sub.add_parser("cleanup-orphan-files", help="bazada qatori yo‘q fayllar (ADR-024)")
     co.add_argument("--apply", action="store_true", help="o‘chirish (busiz faqat ro‘yxat)")
     co.add_argument(
+        "--allow-empty-db",
+        action="store_true",
+        help="bazada birorta fayl qatori bo‘lmasa ham o‘chirish (hamma fayl yetim bo‘ladi)",
+    )
+    co.add_argument(
         "--min-age-hours",
         type=float,
         default=24.0,
@@ -65,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "cleanup-orphan-files":
-        return _cleanup_orphan_files(args.apply, args.min_age_hours)
+        return _cleanup_orphan_files(args.apply, args.min_age_hours, args.allow_empty_db)
 
     if args.cmd == "reembed-documents":
         return _reembed_documents(args.document, args.force, args.dry_run)
@@ -201,7 +207,7 @@ def _rescan_confidential(source: str | None, apply: bool) -> int:
     return 1 if n_err else 0
 
 
-def _cleanup_orphan_files(apply: bool, min_age_hours: float) -> int:
+def _cleanup_orphan_files(apply: bool, min_age_hours: float, allow_empty_db: bool = False) -> int:
     from datetime import timedelta
 
     from app.storage import get_storage
@@ -229,6 +235,15 @@ def _cleanup_orphan_files(apply: bool, min_age_hours: float) -> int:
                 file=sys.stderr,
             )
             return 2
+        if scan.database_has_no_files:
+            print(
+                "Diqqat: bazada birorta ham fayl qatori yo‘q — omborning hamma fayli yetim hisoblanadi. "
+                "DATABASE_URL to‘g‘ri ekaniga ishonch hosil qiling; o‘chirish uchun --apply bilan birga "
+                "--allow-empty-db kerak.",
+                file=sys.stderr,
+            )
+            if apply and not allow_empty_db:
+                return 2
         if not apply:
             if scan.orphans:
                 print(
@@ -237,8 +252,8 @@ def _cleanup_orphan_files(apply: bool, min_age_hours: float) -> int:
                 )
             return 0
         try:
-            deleted, failed = delete_orphans(db, storage, scan)
-        except CleanupRefused as e:  # pragma: no cover - looks_misconfigured is checked above
+            deleted, failed = delete_orphans(db, storage, scan, allow_empty_db=allow_empty_db)
+        except CleanupRefused as e:  # pragma: no cover - both refusals are checked above
             print(f"To‘xtatildi: {e}", file=sys.stderr)
             return 2
     for location, error in failed:

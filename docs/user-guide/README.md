@@ -80,7 +80,8 @@ bloklashni olib tashlashi mumkin).
   ko‘rsatmaydigan fayllarni (masalan, eski versiyada o‘chirilgan foydalanuvchilardan qolganlar) ro‘yxatini
   chiqaradi; hech narsa o‘chirilmaydi. Zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
   o‘chiriladi. 24 soatdan yangi fayllarga tegilmaydi (`--min-age-hours` bilan o‘zgartiriladi). Agar bazadagi
-  fayllarning birortasi ham omborda topilmasa, buyruq hech narsa o‘chirmasdan to‘xtaydi (ADR-024).
+  fayllarning birortasi ham omborda topilmasa, buyruq hech narsa o‘chirmasdan to‘xtaydi. Bazada birorta ham fayl
+  qatori bo‘lmasa (hamma fayl yetim), `--apply` bilan birga `--allow-empty-db` ham kerak (ADR-024).
 
 AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» belgisi bilan ko‘rsatiladi.
 Dastur hisoblagan natijalar esa «Σ Hisoblangan natija» belgili alohida ramkada. Qorong‘i rejim qurilmaning

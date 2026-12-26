@@ -85,6 +85,9 @@ fayli). Yuklash fayl yozilgandan keyin, qator commit qilinishidan oldin xato ber
   olinadi, o‘chirishdan oldin qatorlar yana bir bor o‘qiladi.
 - Bazada fayl joylari bor-u, ularning birortasi omborda topilmasa — to‘xtaydi (chiqish kodi 2), hech narsa
   o‘chirilmaydi: bu STORAGE_DIR yoki baza noto‘g‘ri sozlanganiga o‘xshaydi, yetim fayllarga emas.
+- Bazada birorta ham fayl qatori bo‘lmasa, hamma fayl yetim hisoblanadi. Bu to‘g‘ri holat bo‘lishi mumkin (barcha
+  foydalanuvchilar o‘chirilgan — namoyish stekida aynan shunday), lekin noto‘g‘ri yoki bo‘sh `DATABASE_URL` ham
+  xuddi shunday ko‘rinadi. Shuning uchun `--apply` bilan birga `--allow-empty-db` ham talab qilinadi.
 - S3 backend uchun `list_files` — `ListObjectsV2` (prefiks bo‘yicha), joylashuv `s3://<bucket>/<key>`.
 - Testlar: `tests/integration/test_orphan_files.py`, `tests/unit/test_storage.py::test_list_files_*`.
 - Sinalmagan: S3 backend (yozilmagan).

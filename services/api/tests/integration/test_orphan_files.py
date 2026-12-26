@@ -146,3 +146,20 @@ def test_row_created_after_the_scan_keeps_its_file(store):
 
 def test_negative_min_age_is_rejected(store):
     assert cli_main(["cleanup-orphan-files", "--min-age-hours", "-1"]) == 2
+
+
+def test_empty_database_needs_allow_empty_db(env, capsys):  # noqa: F811 - the imported fixture
+    """No row points to any file (all users deleted — or a wrong DATABASE_URL): --apply alone refuses."""
+    root = env["tmp"]
+    files = [_stray(root, f"uploads/{uuid.uuid4()}.pdf"), _stray(root, f"datasets/{uuid.uuid4()}.csv")]
+    assert cli_main(["cleanup-orphan-files"]) == 0  # dry-run lists them and warns
+    out = capsys.readouterr()
+    assert "yetim: 2" in out.out and "--allow-empty-db" in out.err
+    assert cli_main(["cleanup-orphan-files", "--apply"]) == 2
+    assert all(p.exists() for p in files)
+    scan = find_orphans(env["db"], LocalStorage(root))
+    with pytest.raises(CleanupRefused):
+        delete_orphans(env["db"], LocalStorage(root), scan)
+    assert all(p.exists() for p in files)
+    assert cli_main(["cleanup-orphan-files", "--apply", "--allow-empty-db"]) == 0
+    assert not any(p.exists() for p in files)
