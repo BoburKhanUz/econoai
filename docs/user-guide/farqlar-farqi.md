@@ -78,9 +78,19 @@ fixed effects uchun obyekt/vaqt yo‘q) AI rejasini tekshirishda aniqlanadi va A
   event-study (har bir davr uchun alohida effekt) va sintetik nazorat **yo‘q** — dastur faqat ogohlantiradi.
 - Obyekt sonlari ko‘p bo‘lsa (yuzlab) fixed effects dummy lari bilan hisob sekinlashadi; MVP ma’lumotlari
   (hududlar, 10–30 yil) uchun bu muammo emas.
-- **AI sharhi tekshiruvi.** Raqamlar barcha jadvallar bilan solishtiriladi; `farqlar_farqi` va nazorat
-  o‘zgaruvchilari koeffitsiyentining 5% darajadagi ahamiyati haqidagi gaplar tekshiriladi. Parallel trendlar
-  tekshiruvi xulosasi haqidagi gaplar avtomatik tekshirilmaydi — jadvaldan solishtiring.
+- **AI sharhi tekshiruvi.** Raqamlar barcha jadvallar bilan solishtiriladi. Quyidagi gaplar natija bilan
+  solishtiriladi; xato topilsa, AI ga matnni bir marta avtomatik qayta yozdiradi:
+  - δ (`farqlar_farqi`; matnda «farqlar farqi», «δ», «ATT», «siyosat/islohot ta’siri») va nazorat
+    o‘zgaruvchilari koeffitsiyentining 5% darajadagi ahamiyati;
+  - δ ning yo‘nalishi: «… nazorat guruhiga nisbatan oshgan/kamaygan», «δ musbat/manfiy»;
+  - ahamiyatsiz δ uchun cheklovsiz «oshgan» deyish, ahamiyatli δ uchun «ta’sir aniqlanmadi» deyish;
+  - «ishonch oralig‘i nolni o‘z ichiga oladi / olmaydi»;
+  - parallel trendlar testining H0 xulosasi. Test H0 ni rad etgan bo‘lsa, cheklovsiz «parallel trendlar sharti
+    bajarilgan» yoki «farqli trend aniqlanmadi» deyish ham xato hisoblanadi.
+
+  Guruh ustuni oddiy so‘z bo‘lsa (masalan `tajriba`), uning koeffitsiyenti faqat «tajriba koeffitsiyenti …»
+  deb atalganda tekshiriladi: «tajriba guruhida …» gapi guruh haqida, koeffitsiyent haqida emas. Bir guruhning
+  xom o‘zgarishi («tajriba guruhida bandlik oshgan») va shartli gaplar tekshirilmaydi.
 
 ## Tekshiruv (golden testlar)
 
