@@ -157,8 +157,7 @@ def test_a_wrong_eg_verdict_is_flagged_with_the_row_and_a_fix(eg, text, claim):
         "Agar p < 0.05 bo‘lsa, kointegratsiya mavjud deb xulosa qilinadi.",  # the rule
         "H0: kointegratsiya yo‘q (qoldiqlarda birlik ildiz bor).",  # the H0 wording
         "Kointegratsiya regressiyasi koeffitsientlarining standart xatolari bu regressiyada noto‘g‘ri, "
-        "shuning "
-        "uchun ularning ahamiyati ko‘rsatilmaydi.",  # the note itself
+        "shuning uchun ularning ahamiyati ko‘rsatilmaydi.",  # the note itself
         "ln_istemol koeffitsienti 0.9293: uzoq muddatli munosabat shaklini ko‘rsatadi.",
     ],
 )
@@ -257,6 +256,7 @@ def test_real_model_pre_trend_verdict_with_the_effect_p_value_is_named_not_the_r
         "Parallel trendlar sharti bajarilgan.",
         "Oldingi davrlarda farqli trend aniqlanmadi, shuning uchun δ siyosat ta’sirini ko‘rsatadi.",
         "Parallel trendlar testi bo‘yicha H0 rad etilmadi.",
+        "Bundan tashqari, paralel trendlar testi natijasida H0 rad etilmadi.",  # spelling of after-run did1
     ],
 )
 def test_parallel_trends_stated_against_a_rejecting_pre_trend_test_are_flagged(did_pre, text):
@@ -269,8 +269,7 @@ def test_parallel_trends_stated_against_a_rejecting_pre_trend_test_are_flagged(d
     "text",
     [
         "Parallel trendlar testi H0 ni rad etdi: oldingi davrlarda trendlar farq qiladi, shuning uchun "
-        "parallel "
-        "trendlar farazi shubhali.",
+        "parallel trendlar farazi shubhali.",
         "δ ni sababiy ta’sir deb talqin qilish parallel trendlar farazi bajarilganda o‘rinli.",  # the note
         "Parallel trendlar sharti bajarilgan bo‘lishi mumkin, lekin test buni rad etadi.",  # hedged
         "Parallel trendlar farazini isbotlab bo‘lmaydi.",
@@ -501,10 +500,8 @@ def test_fevd_shares_in_their_period_or_spans_pass(fevd3, text):
 
 FEVD_AFTER_1_REWRITE = (  # real model, 2026-12-26 after-run (fevd1): the kept rewrite, middle sentences
     "1-yilda YaIM zarbasining prognoz xatosiga ta'siri 1.00 ni tashkil etadi. Investitsiya zarbasi 1-yilda "
-    "YaIM "
-    "prognoz xatosini 0.8155 ni tashkil etadi. Iste'mol zarbasi 1-yilda YaIM prognoz xatosini 0.7745 ni "
-    "tashkil "
-    "etadi."
+    "YaIM prognoz xatosini 0.8155 ni tashkil etadi. Iste'mol zarbasi 1-yilda YaIM prognoz xatosini 0.7745 ni "
+    "tashkil etadi."
 )
 
 
@@ -656,8 +653,7 @@ def test_result_p_values_reads_tables_and_summary(did):
 # real model, 2026-12-25 VAR run (after-v2-var-1): four coefficient sentences, all right in that run
 VAR_V2 = [
     "Koeffitsiyentlarga e’tibor bersak, GDP (imf_NGDP_RPCH) uchun CPI (imf_PCPIPCH) ning 1 yil oldingi "
-    "qiymati "
-    "(t-1) 5% darajada ahamiyatsiz.",
+    "qiymati (t-1) 5% darajada ahamiyatsiz.",
     "CPI (imf_PCPIPCH) uchun GDP (imf_NGDP_RPCH) ning 1 yil oldingi qiymati (t-1) 5% darajada ahamiyatsiz.",
     "GDP (imf_NGDP_RPCH) ning o‘ziga xos oldingi qiymati (t-1) 5% darajada ahamiyatli.",
     "CPI (imf_PCPIPCH) ning o‘ziga xos oldingi qiymati (t-1) 5% darajada juda ahamiyatli.",
@@ -712,8 +708,7 @@ def test_real_model_var_coefficient_sentences_are_judged_by_equation_and_lag():
         "darajasida juda ahamiyatli.",
         # real model (after-var-2): which column is the equation? not judged
         "YaIM real o'sishi (imf_NGDP_RPCH) ning Inflyatsiya (imf_PCPIPCH) ning oldingi qiymatiga ta'siri "
-        "(t-1) 5% "
-        "darajada ahamiyatsiz (p = 0.0095).",
+        "(t-1) 5% darajada ahamiyatsiz (p = 0.0095).",
         "imf_PCPIPCH(t-1) va imf_PCPIPCH(t-2) koeffitsientlari 5% darajada ahamiyatli.",  # two lags
         "Agar imf_PCPIPCH uchun (t-2) koeffitsienti ahamiyatsiz bo‘lsa, lagni kamaytirish mumkin.",
     ],

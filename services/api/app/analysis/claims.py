@@ -180,7 +180,7 @@ def _test_facts(r: AnalysisResult) -> list[_Fact]:
 # «parallel trendlar sharti bajarilgan» is the H0 finding, «farqli trend aniqlandi» the H1 finding.
 PRE_TREND = "Parallel trendlar (oldingi davr testi)"
 _PRE_TREND_MENTION = re.compile(
-    r"parallel\s+trend\w*|trendlar\w*\s+bir\s+xil|farqli\s+(?:chiziqli\s+)?trend\w*|pre[\s-]?trend\w*"
+    r"paral+el\s+trend\w*|trendlar\w*\s+bir\s+xil|farqli\s+(?:chiziqli\s+)?trend\w*|pre[\s-]?trend\w*"
     r"|oldingi\s+(?:davr\w*\s+)?trend\w*"
 )
 _PRE_TREND_H1 = re.compile(r"trendlar\w*\s+(?:bir\s+xil\s+emas|farq\s+qiladi|har\s+xil)")
