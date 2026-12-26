@@ -102,6 +102,14 @@ def test_upload_stores_file_and_queues_parse_job(env):
     assert [x["id"] for x in c.get("/api/documents").json()] == [d["id"]]
 
 
+def test_stored_path_equals_the_pre_storage_layout(env):
+    """ADR-024: the Storage seam keeps STORAGE_DIR/uploads/<uuid>.<ext> and stores that path in the row."""
+    r = upload(login("d1@uni.uz"))
+    doc = env["db"].get(Document, uuid.UUID(r.json()["id"]))
+    assert doc.storage_path == str(Path(str(env["tmp"])) / "uploads" / f"{doc.id}.pdf")
+    assert Path(doc.storage_path).read_bytes() == PDF
+
+
 def test_upload_validation(env):
     c = login("d1@uni.uz")
     assert upload(c, data=b"not a pdf").status_code == 415

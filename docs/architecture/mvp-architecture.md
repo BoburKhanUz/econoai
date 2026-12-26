@@ -138,7 +138,7 @@ econoai/
 │   │   ├── core/                      # config (pydantic-settings), auth, logging, errors
 │   │   ├── db/                        # SQLAlchemy modellar, Alembic migratsiyalar
 │   │   ├── jobs/                      # Postgres navbati (ADR-004)
-│   │   ├── storage/                   # Storage interfeysi: LocalStorage (S3Storage keyin)
+│   │   ├── storage/                   # Storage interfeysi (ADR-024): LocalStorage; S3Storage keyin
 │   │   ├── llm/                       # ADR-002: provider interfeysi, adapterlar, routing, promptlar/uz
 │   │   ├── connectors/
 │   │   │   ├── academic/              # base.py, openalex.py, crossref.py, semantic_scholar.py, arxiv.py, scopus.py
@@ -402,6 +402,11 @@ Amalda (Alembic `0001`–`0008`): `jobs`, `worker_heartbeats`, `users`, `user_se
 **Lokal (namoyish):** `docker compose up -d --build --wait` → `http://localhost:3000` ✅ ishlaydi. Ollama hostda native (GPU uchun qulayroq) yoki `--profile ollama` (faqat CPU).
 **Server (keyin):** xuddi shu compose + `--profile server` (Caddy, HTTPS — ⏳ hali qo‘shilmagan), `.env` farqi bilan. Kodda lokalga xos yo‘l yoki host yozilmaydi.
 Zaxira: `pg_dump` + fayl ombori nusxasi skripti.
+**Fayl ombori (ADR-024):** yuklangan hujjatlar va ma’lumotlar to‘plami fayllari faqat `app/storage/` dagi `Storage`
+interfeysi orqali yoziladi, o‘qiladi va o‘chiriladi (`get_storage()`; `STORAGE_BACKEND=local`, sukut). `LocalStorage`
+— `STORAGE_DIR/uploads/<uuid>.<ext>`, `STORAGE_DIR/datasets/<uuid>.csv` va `<uuid>.orig<ext>` (avvalgi joylashuv;
+bazada to‘liq yo‘l saqlanadi). S3-mos backend keyin shu interfeys bilan ulanadi; uning kafolatlari (Docling uchun
+vaqtinchalik lokal nusxa, o‘chirish, zaxira) ADR-024 da. Hozir S3 yo‘q.
 
 ## 14. Test strategiyasi
 | Daraja | Nima | CI |

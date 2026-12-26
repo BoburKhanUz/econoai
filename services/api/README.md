@@ -108,7 +108,8 @@ Natijada har bir ish faqat **bitta** manbadan olinadi (maydonlar aralashtirilmay
 `sources` ro‘yxatiga qo‘shiladi. Qidiruv matnida shaxsiy ma’lumot bo‘lsa, so‘rov tashqariga yuborilmaydi (422).
 
 ## Hujjatlar (ADR-011)
-- PDF `STORAGE_DIR/uploads/` ga saqlanadi; `parse_document` vazifasi worker da Docling bilan ishlaydi.
+- PDF `STORAGE_DIR/uploads/` ga saqlanadi (fayllar faqat `app/storage/` `Storage` interfeysi orqali, ADR-024);
+  `parse_document` vazifasi worker da Docling bilan ishlaydi.
   Docling faqat `docs` extra da: `uv sync --extra docs` (CPU torch, ~1.7 GB).
 - Bo‘laklar sarlavha va sahifa raqamini saqlaydi. Docling ba’zan bo‘lim nomini oddiy matn deb belgilaydi —
   qisqa, tinish belgisisiz qator sarlavha deb olinadi (`promote_headings`).
