@@ -5,11 +5,14 @@ into a wrong sentence. This check reads the sentences that name a computed test 
 the claim with the computation:
 
 - test verdict: «H0 rad etildi» / «H0 rad etilmadi» against the computed conclusion (diagnostics table,
-  Hausman test);
+  Hausman test, the DiD pre-trend test);
 - inverted H0: the alternative hypothesis written as H0 (seen on the real model: «gomoskedastik emasligi
   haqidagi H0» for Breusch–Pagan, whose H0 is homoskedasticity);
 - coefficient significance: a coefficient with p ≥ 0.05 described as an established effect («ijobiy ta’sir
-  kuzatiladi») or as «ahamiyatli», and a coefficient with p < 0.05 described as «ahamiyatsiz».
+  kuzatiladi») or as «ahamiyatli», and a coefficient with p < 0.05 described as «ahamiyatsiz»;
+- tool-specific (sections below): Johansen ranks and warnings, the Engle–Granger verdict and its coefficients
+  without standard errors, the DiD effect (sign, confidence interval) and parallel trends, FEVD shares
+  (largest share, wrong pair, wrong period), one VAR lag coefficient; a p-value written negative or above 1.
 
 Only sentences that name the test or the variable are judged, and only by fixed word patterns: a sentence the
 patterns do not understand is left alone (no finding), so the check can miss a wrong sentence but should not
@@ -22,8 +25,10 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.analysis.diagnostics import ALPHA, H1_WORDING, TEST_FINDINGS
+from app.analysis.did import DID_TERM
+from app.analysis.numbers import extract_numbers, impossible_probabilities, normalize_latex, shown_matches
 from app.analysis.periods import Period
-from app.analysis.types import AnalysisResult
+from app.analysis.types import AnalysisResult, result_numbers
 
 _APOSTROPHES = str.maketrans({c: "'" for c in "‘’ʻʼ`´"})
 
@@ -72,7 +77,8 @@ _MODELS = {
 }
 _EFFECT = re.compile(
     r"(?:ijobiy|salbiy|musbat|manfiy|kuchli|sezilarli)\s+(?:\w+\s+){0,2}?"
-    r"(?:ta'sir|bog'liqlik|bog'lanish|aloqa)\w*\s+(?:\w+\s+)?(?:(?:kuzatil|aniqlan|ko'rsat|tasdiqlan|isbotlan)(?!ma)|mavjud|bor\b)"
+    r"(?:ta'sir|bog'liqlik|bog'lanish|aloqa)\w*\s+(?:\w+\s+)?(?:(?:kuzatil|aniqlan|ko'rsat|tasdiqlan"
+    r"|isbotlan)(?!ma)|mavjud|bor\b)"
     r"|\b(?:oshiradi|kamaytiradi|ta'sir\s+qiladi|ta'sir\s+ko'rsatadi)\b"
 )
 # Words that make an effect sentence about an insignificant coefficient a hedged one (not a claim).
@@ -82,7 +88,8 @@ _HEDGE = re.compile(
     r"|rad\s+etilma|\w+ma(?:ydi|di|gan)\b"
 )
 # A finding followed by these words is not stated as a finding («avtokorrelyatsiya bor bo‘lishi mumkin»).
-_FINDING_HEDGE = re.compile(r"^\W*(?:\w+\s+){0,2}?(?:mumkin|ehtimol|deb\s+(?:aytib|xulosa))")
+# («bo'lishi mumkin»: a word may carry the apostrophe.)
+_FINDING_HEDGE = re.compile(r"^\W*(?:[\w']+\s+){0,2}?(?:mumkin|ehtimol|deb\s+(?:aytib|xulosa))")
 WRONG_FINDING = "test xulosasi teskari ifodalangan"
 _SENTENCE = re.compile(r"(?<=[.!?])\s+|\n+")
 _INTERCEPT = {"const", "intercept", "_cons"}
@@ -158,7 +165,39 @@ def _test_facts(r: AnalysisResult) -> list[_Fact]:
         elif t.name == "hausman" and t.rows and t.rows[0][2] is not None:
             p = float(t.rows[0][2])
             facts.append(_Fact("test", "Hausman", _words_pattern(["Hausman"]), p < ALPHA, p))
+        elif t.name == "pre_trend" and t.rows and isinstance(t.rows[0][3], int | float):
+            p = float(t.rows[0][3])
+            facts.append(
+                _Fact("test", PRE_TREND, _PRE_TREND_MENTION, p < ALPHA, p, _PRE_TREND_H1, _PRE_TREND_FINDINGS)
+            )
     return facts
+
+
+# DiD pre-period test (`did.py` `pre_trend`: H0 — the trends of both groups were the same before the policy).
+# Real model, 2026-12-25 (tools branch planner check, run 5): «H0: oldingi davrlarda trendlar bir xil, rad
+# etildi.» with p = 0.3256 (not rejected); the next sentence said «… H0 rad etilmadi» and the paragraph rule
+# missed the pair. The test is named by the parallel trends, «trendlar bir xil» or the differential trend;
+# «parallel trendlar sharti bajarilgan» is the H0 finding, «farqli trend aniqlandi» the H1 finding.
+PRE_TREND = "Parallel trendlar (oldingi davr testi)"
+_PRE_TREND_MENTION = re.compile(
+    r"parallel\s+trend\w*|trendlar\w*\s+bir\s+xil|farqli\s+(?:chiziqli\s+)?trend\w*|pre[\s-]?trend\w*"
+    r"|oldingi\s+(?:davr\w*\s+)?trend\w*"
+)
+_PRE_TREND_H1 = re.compile(r"trendlar\w*\s+(?:bir\s+xil\s+emas|farq\s+qiladi|har\s+xil)")
+_PRE_TREND_FINDINGS = (
+    re.compile(
+        r"trendlar\w*\s+(?:\S+\s+){0,2}?farq\s+qil(?:adi|gan|ishi)(?![\w'])"
+        r"|farqli\s+(?:chiziqli\s+)?trend\w*\s+(?:\S+\s+){0,2}?(?:aniqlandi|mavjud|bor"
+        r"|kuzatildi)(?![\w'])(?!\s+emas)"
+        r"|parallel\s+trend\w*\s+(?:\S+\s+){0,3}?(?:bajarilma|buzil)\w*"
+    ),
+    re.compile(
+        r"parallel\s+trend\w*\s+(?:\S+\s+){0,3}?(?:bajarilgan|bajariladi|bajarildi|tasdiqlan(?:di|gan)"
+        r"|saqlan(?:gan|adi|di)|isbotlan(?:di|gan))(?![\w'])"
+        r"|farqli\s+(?:chiziqli\s+)?trend\w*\s+(?:\S+\s+){0,2}?(?:aniqlanmadi|aniqlanmagan|yo'q|kuzatilmadi"
+        r"|mavjud\s+emas)(?![\w'])"
+    ),
+)
 
 
 def _coef_facts(r: AnalysisResult) -> list[_Fact]:
@@ -177,6 +216,12 @@ def _coef_facts(r: AnalysisResult) -> list[_Fact]:
         if stem != term and len(stem) >= 5 and stems.count(stem) == 1:
             words.append(stem.replace("_", " "))
         alts = [re.escape(_norm(w)) + r"\w*" for w in dict.fromkeys(words)]
+        if r.tool == "did" and term == DID_TERM:
+            alts.append(_DID_ALIASES)
+        elif r.tool == "did" and re.fullmatch(r"[^\W\d_]+", term):
+            # a group or period column named by a plain word («tajriba», «keyin») is everyday Uzbek: the
+            # term is meant only when its coefficient is named («tajriba koeffitsiyenti …»)
+            alts = [a + r"\s+(?:\S+\s+)?koeffits" for a in alts]
         mention = re.compile(r"(?<![\w])(?:" + "|".join(alts) + r")")
         value = float(coef) if isinstance(coef, int | float) else None
         facts.append(_Fact("coef", term, mention, float(p) < ALPHA, float(p), value=value))
@@ -376,6 +421,13 @@ def _fix(f: _Fact, claim: str, computed: str) -> str:
         if claim == INVERTED:
             return "H0 matnini natijadagi «H0: …» izohidan aynan oling."
         verdict = "H0 rad etildi" if f.rejected else "H0 rad etilmadi"
+        if f.label == PRE_TREND:
+            return f"Oldingi davr trend testi uchun «{verdict} (p = {f.p:.4g})» deb yozing: " + (
+                "oldingi davrlarda trendlar farq qiladi — parallel trendlar farazi shubhali, δ ni "
+                "ehtiyotkorlik bilan talqin qiling."
+                if f.rejected
+                else "farqli trend aniqlanmadi, lekin bu parallel trendlarni isbotlamaydi."
+            )
         return f"«{f.label}» uchun «{verdict}» deb yozing."
     return f"Hisob natijasidagi holatni yozing: {computed}."
 
@@ -528,7 +580,8 @@ _EQ_SUBJECT = (
 )
 _EQ_YES = re.compile(
     _EQ_SUBJECT + r"\s+(?:\S+\s+){0,3}?(?:(?:mavjud|bor|aniqlandi|topildi|tasdiqlandi)(?![\w'])(?!\s+emas)"
-    r"|(?:mavjudlig|borlig)\w*\s+(?:\S+\s+){0,2}?(?:ko'rsat|aniqlan|tasdiqlan|bildir|isbotla|dalolat)(?!ma)\w*)"
+    r"|(?:mavjudlig|borlig)\w*\s+(?:\S+\s+){0,2}?(?:ko'rsat|aniqlan|tasdiqlan|bildir|isbotla"
+    r"|dalolat)(?!ma)\w*)"
     r"|kointegratsiyalangan(?![\w'])(?!\s+emas)"
 )
 _EQ_HEDGE = re.compile(
@@ -742,6 +795,690 @@ def _johansen_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> l
     return out
 
 
+# --- a p-value written negative or above 1 ------------------------------------------------------------------
+IMPOSSIBLE_P = {
+    "negative": "p-qiymat manfiy yozilgan",
+    "above_one": "p-qiymat 1 dan katta yozilgan",
+}
+
+
+def result_p_values(r: AnalysisResult) -> list[float]:
+    """Every p-value of a result: table columns and summary keys named «…p_value…»."""
+    out = [float(v) for k, v in r.summary.items() if "p_value" in k and isinstance(v, int | float)]
+    for t in r.tables:
+        for i, col in enumerate(t.columns):
+            if "p_value" in col:
+                out += [float(row[i]) for row in t.rows if isinstance(row[i], int | float)]
+    return [v for v in out if v == v]
+
+
+def _probability_findings(text: str, r: AnalysisResult) -> list[dict[str, str]]:
+    out = []
+    for slip in impossible_probabilities(text, result_p_values(r), result_numbers(r)):
+        raw = next((s for s in _SENTENCE.split(text) if slip.token in s), slip.token)
+        if slip.reason == "negative":
+            computed = "p-qiymat manfiy bo‘lmaydi (0 ≤ p ≤ 1)"
+            fix = f"«{slip.token}» o‘rniga «{slip.value:.6g}» deb yozing: p-qiymat minus bilan yozilmaydi."
+        else:
+            computed = "p-qiymat 0 va 1 orasida bo‘ladi"
+            fix = f"«{slip.token}» ni p-qiymat deb yozmang: natijadagi p-qiymatni aynan ko‘chiring."
+        out.append(
+            {
+                "subject": "p-qiymat",
+                "claim": IMPOSSIBLE_P[slip.reason],
+                "computed": computed,
+                "sentence": _quote(raw),
+                "fix": fix,
+            }
+        )
+    return out
+
+
+# --- Engle–Granger: the cointegration verdict ---------------------------------------------------------------
+# The tool tests both directions (y ~ x, the main one, and x ~ y). A sentence is judged against one row:
+# - the row whose p-value the sentence writes (at the shown rounding); a sentence whose p-value is in neither
+#   row speaks of another test (the ADF of the levels) and is left alone;
+# - else the row whose direction («ln_yaim ~ ln_istemol») it writes; «teskari»/«ikkinchi yo‘nalish» → x ~ y;
+# - else, when both directions agree, either; when they disagree, the sentence is not judged.
+# Claims: an H0 verdict (only with the row's p-value or without words about stationarity, whose ADF verdicts
+# share the sentence) and an unhedged «kointegratsiya / uzoq muddatli munosabat bor (yo‘q)». No real-model
+# text has stated a wrong Engle–Granger verdict yet (2026-12-25: 2 texts, both right); the check is there for
+# the case the Johansen texts showed (2026-12-25 coint #2: a verdict opposite to the table).
+_EG_MENTION = re.compile(
+    r"kointegrats\w*|engle\W{0,3}granger|uzoq\s+muddat\w*\s+(?:munosabat|muvozanat|bog'liqlik|bog'lanish"
+    r"|aloqa)"
+    r"|birga\s+harakatlan\w*"
+)
+_EG_NO = re.compile(
+    r"(?:kointegrats\w*+(?!\s+vektor)|muvozanat\w*|uzoq\s+muddatli\s+(?:munosabat|bog'liqlik|bog'lanish"
+    r"|aloqa)\w*)"
+    r"\s+(?:\S+\s+){0,3}?(?:yo'q(?:lig\w*)?|aniqlanmadi|topilmadi|kuzatilmadi|tasdiqlanmadi"
+    r"|mavjud\s+emas)(?![\w'])"
+    r"|kointegratsiyalanmagan|kointegratsiyalashmagan"
+)
+_EG_STATIONARITY = re.compile(r"statsionar|birlik\s+ildiz|(?<![\w'])adf(?![\w'])|daraja\w*|farq\w*")
+_EG_REVERSE = re.compile(r"teskari|ikkinchi\s+yo'nalish")
+_EG_HEDGE = re.compile(r"mumkin|ehtimol|shubha|ishonchsiz|ishonchli\s+emas|(?<![\w'])agar(?![\w'])")
+
+
+@dataclass
+class _EgRow:
+    label: str
+    stat: float
+    p: float
+    crit5: float
+    rejected: bool
+
+    def computed(self) -> str:
+        sign = "<" if self.stat < self.crit5 else "≥"
+        verdict = (
+            "H0 rad etildi — kointegratsiya aniqlandi"
+            if self.rejected
+            else ("H0 rad etilmadi — kointegratsiya aniqlanmadi")
+        )
+        return f"{self.label}: ADF statistika {self.stat:.4g} {sign} 5% kritik qiymat {self.crit5:.4g}, " + (
+            f"p = {self.p:.4g}: {verdict}"
+        )
+
+    def fix(self) -> str:
+        verdict = (
+            "H0 rad etildi: kointegratsiya aniqlandi"
+            if self.rejected
+            else ("H0 rad etilmadi: kointegratsiya aniqlanmadi")
+        )
+        return f"Engle–Granger ({self.label}) uchun «{verdict} (p = {self.p:.4g})» deb yozing."
+
+
+def _eg_rows(r: AnalysisResult) -> list[_EgRow]:
+    table = next((t for t in r.tables if t.name == "engle_granger"), None)
+    rows = []
+    for row in table.rows if table else []:
+        label, stat, p, crit5 = str(row[0]), row[1], row[2], row[5]
+        if all(isinstance(v, int | float) for v in (stat, p, crit5)):
+            rows.append(_EgRow(label, float(stat), float(p), float(crit5), float(p) < ALPHA))
+    return rows
+
+
+def _eg_row(s: str, rows: list[_EgRow]) -> tuple[_EgRow | None, bool]:
+    """The row a sentence speaks of and whether it named it by its p-value (None: not judged)."""
+    ps = [m.group(1) for m in _P_VALUE.finditer(s)]
+    if ps:
+        hit = {i for i, row in enumerate(rows) for tok in ps if shown_matches(tok, [row.p])}
+        return (rows[hit.pop()], True) if len(hit) == 1 else (None, False)
+    named = [row for row in rows if _norm(row.label) in s or _norm(row.label).replace(" ", "") in s]
+    if len(named) == 1:
+        return named[0], False
+    if not _EG_MENTION.search(s):
+        return None, False
+    if _EG_REVERSE.search(s) and len(rows) > 1:
+        return rows[1], False
+    if len({row.rejected for row in rows}) == 1:
+        return rows[0], False
+    return None, False
+
+
+def _engle_granger_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    if r.tool != "engle_granger":
+        return []
+    rows = _eg_rows(r)
+    if not rows:
+        return []
+    out: list[dict[str, str]] = []
+    for s, raw in sentences:
+        if _CONDITIONAL_RULE.search(s):
+            continue
+        row, by_p = _eg_row(s, rows)
+        if row is None:
+            continue
+        claim = None
+        said = _verdict(s)
+        if said is not None and (by_p or not _EG_STATIONARITY.search(s)) and said == row.rejected:
+            claim = "H0 rad etilmadi deb yozilgan" if said else "H0 rad etildi deb yozilgan"
+        elif not _EG_HEDGE.search(s):
+            yes = any(not _in_h0_text(s, m.start()) for m in _EQ_YES.finditer(s))
+            no = any(not _in_h0_text(s, m.start()) for m in _EG_NO.finditer(s))
+            if yes and not no and not row.rejected:
+                claim = "kointegratsiya bor deb yozilgan"
+            elif no and not yes and row.rejected:
+                claim = "kointegratsiya yo‘q deb yozilgan"
+        if claim:
+            out.append(
+                {
+                    "subject": f"Engle–Granger ({row.label})",
+                    "claim": claim,
+                    "computed": row.computed(),
+                    "sentence": _quote(raw),
+                    "fix": row.fix(),
+                }
+            )
+    return out
+
+
+# The cointegrating regression of the Engle–Granger tool has no standard errors (they are invalid there, so
+# the tool shows none). Real model, 2026-12-25 (tools branch planner check, run 3): «Ushbu natijalarda
+# statistik ahamiyatga ega bo'lgan koeffitsientlar yo'q.» — a significance verdict nothing computed.
+_COEF_WORD = r"koeffits\w*"
+_SIGNIFICANCE_WORD = _NOT_STATISTICAL + r"(?:ahamiyat\w*|signifikant\w*)"
+_COEF_SIGNIFICANCE = re.compile(
+    _COEF_WORD
+    + r"\s+(?:\S+\s+){0,5}?"
+    + _SIGNIFICANCE_WORD
+    + r"|"
+    + _SIGNIFICANCE_WORD
+    + r"\s+(?:\S+\s+){0,4}?"
+    + _COEF_WORD
+)
+_NOT_COMPUTED = re.compile(r"ko'rsatilma|hisoblanma|baholanma|noto'g'ri|berilma|keltirilma|yaramaydi")
+NO_COEF_TEST = "koeffitsiyent ahamiyati haqida yozilgan, lekin bu regressiyada u hisoblanmagan"
+
+
+def _eg_coefficient_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    if r.tool != "engle_granger":
+        return []
+    for s, raw in sentences:
+        if _COEF_SIGNIFICANCE.search(s) and not _NOT_COMPUTED.search(s) and not _ADVICE.search(s):
+            return [
+                {
+                    "subject": "Kointegratsiya regressiyasi",
+                    "claim": NO_COEF_TEST,
+                    "computed": "koeffitsiyentlarning standart xatosi, t va p-qiymati ko‘rsatilmaydi (bu "
+                    "regressiyada noto‘g‘ri)",
+                    "sentence": _quote(raw),
+                    "fix": "Kointegratsiya regressiyasi koeffitsiyentlarining ahamiyati haqida yozmang: "
+                    "ularning "
+                    "standart xatolari bu regressiyada noto‘g‘ri, shuning uchun hisoblanmagan. Koeffitsiyent "
+                    "qiymatini faqat uzoq muddatli munosabat shakli sifatida keltiring.",
+                }
+            ]
+    return []
+
+
+# --- difference-in-differences: the effect δ ----------------------------------------------------------------
+# Significance claims about δ go through the coefficient check (`_coef_facts`: the DiD term also answers to
+# «δ», «ATT», «DiD», «siyosat/islohot ta’siri»). This part adds what that check cannot see:
+# - the direction: «… nazorat guruhiga nisbatan oshgan / kamaygan», «δ musbat / manfiy» against the sign of δ
+#   (real model, 2026-12-25 run 5: «Siyosatdan keyin tajriba guruhidagi hududlarda bandlik nazorat guruhiga
+#   nisbatan oshgan» — right, δ = 1.537; the wrong direction is a constructed test);
+# - an unhedged direction for an insignificant δ (an effect stated that was not established);
+# - «ta’sir aniqlanmadi / yo‘q» for a significant δ;
+# - «ishonch oralig‘i nolni o‘z ichiga oladi / olmaydi» against the interval.
+# A sentence is about δ when it names it (aliases above) or compares with the control group («nazorat
+# guruhiga nisbatan»); sentences that describe one group's raw change («tajriba guruhida … oshgan») without
+# the comparison, or speak of the pre-period, are not judged.
+_DID_ALIASES = (
+    r"(?<![\w'])(?:δ|did|att)(?![\w'])|(?:siyosat|islohot|dastur|reforma)\w*\s+(?:\S+\s+)?ta'sir\w*"
+)
+_VS_CONTROL = re.compile(r"nazorat\s+guruh\w*\s+(?:\S+\s+){0,1}?nisbatan")
+_GROUP_WORDS = re.compile(r"(?:nazorat|tajriba)\s+guruh\w*")
+_PRE_PERIOD = re.compile(r"oldingi\s+davr|parallel\s+trend|siyosatdan\s+oldin|trendlar")
+_UP = re.compile(
+    r"(?<![\w'])(?:osh(?:gan|di|adi|ganligi\w*)|oshir(?:gan|di|adi)|ort(?:gan|di|adi)|o's(?:gan|di)"
+    r"|ko'pay(?:gan|di)|ko'taril(?:gan|di)|ijobiy|musbat)(?![\w'])"
+)
+_DOWN = re.compile(
+    r"(?<![\w'])(?:kamay(?:gan|di|adi|ganligi\w*)|kamaytir(?:gan|di|adi)|pasay(?:gan|di|adi)|tush(?:gan|di)"
+    r"|qisqar(?:gan|di)|salbiy|manfiy)(?![\w'])"
+)
+_RELATIVE = re.compile(r"kamroq|sekinroq|ozroq|pastroq|ko'proq|tezroq|yuqoriroq")
+_NO_EFFECT = re.compile(
+    r"(?:ta'sir\w*|o'zgarish\w*)\s+(?:\S+\s+){0,2}?(?:aniqlanmadi|kuzatilmadi|topilmadi|yo'q|mavjud\s+emas)"
+    r"(?![\w'])|ta'sir\s+(?:qilmagan|qilmadi|ko'rsatmagan|ko'rsatmadi)"
+)
+_CI = re.compile(r"ishonch\s+oralig\w*|(?<![\w'])ci(?![\w'])")
+_CI_ZERO = re.compile(
+    r"(?:nol|0)(?:ni|ga|dan)?\s+(?:\S+\s+){0,3}?(?:o'z\s+ichiga\s+ol|qamrab\s+ol|kesib\s+o't)(\w*)"
+)
+
+
+def _did_fact(r: AnalysisResult) -> tuple[float, float, float, float] | None:
+    s = r.summary
+    vals = [s.get(k) for k in ("did_coef", "did_p_value", "did_ci_low", "did_ci_high")]
+    if r.tool != "did" or not all(isinstance(v, int | float) for v in vals):
+        return None
+    return tuple(float(v) for v in vals)  # type: ignore[return-value]
+
+
+def _said(pattern: re.Pattern[str], s: str) -> bool:
+    return any(not _NEGATED_AFTER.match(s, m.end()) for m in pattern.finditer(s))
+
+
+def _did_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    fact = _did_fact(r)
+    if fact is None:
+        return []
+    coef, p, lo, hi = fact
+    significant = p < ALPHA
+    aliases = re.compile(_DID_ALIASES + r"|farqlar[\s_]+farqi\w*")
+    sign = "musbat" if coef > 0 else "manfiy"
+    direction = "oshgan" if coef > 0 else "kamaygan"
+    effect = f"δ = {coef:.4g} ({sign}), p = {p:.4g}" + (
+        f" < {ALPHA}: 5% darajada ahamiyatli" if significant else f" ≥ {ALPHA}: 5% darajada ahamiyatsiz"
+    )
+    hint = (
+        f"siyosatdan keyin tajriba guruhida natija nazorat guruhiga nisbatan {direction} (δ = {coef:.4g}"
+        + (f", p = {p:.4g})" if significant else f"), lekin 5% darajada ahamiyatsiz (p = {p:.4g})")
+    )
+    out: list[dict[str, str]] = []
+
+    def add(raw: str, claim: str, computed: str, fix: str) -> None:
+        out.append(
+            {
+                "subject": "Farqlar farqi (δ)",
+                "claim": claim,
+                "computed": computed,
+                "sentence": _quote(raw),
+                "fix": fix,
+            }
+        )
+
+    for s, raw in sentences:
+        if _CONDITIONAL_RULE.search(s) or _PRE_PERIOD.search(s):
+            continue
+        vs_control = bool(_VS_CONTROL.search(s))
+        named = bool(aliases.search(s))
+        if not vs_control and not (named and not _GROUP_WORDS.search(s)):
+            continue
+        if _CI.search(s):
+            m = _CI_ZERO.search(s)
+            if m:
+                says_zero = not m.group(1).startswith(("ma", "may"))
+                has_zero = lo <= 0 <= hi
+                if says_zero != has_zero:
+                    add(
+                        raw,
+                        "ishonch oralig‘i nolni "
+                        + ("o‘z ichiga oladi" if says_zero else "o‘z ichiga olmaydi")
+                        + " deb yozilgan",
+                        f"95% ishonch oralig‘i [{lo:.4g}; {hi:.4g}]",
+                        f"«95% ishonch oralig‘i [{lo:.4g}; {hi:.4g}]: nolni "
+                        + ("o‘z ichiga oladi»" if has_zero else "o‘z ichiga olmaydi»")
+                        + " deb yozing.",
+                    )
+                    continue
+        up, down = _said(_UP, s), _said(_DOWN, s)
+        if up != down and not _RELATIVE.search(s):
+            if (up and coef < 0) or (down and coef > 0):
+                add(
+                    raw,
+                    "ta’sir yo‘nalishi teskari yozilgan (" + ("oshgan" if up else "kamaygan") + ")",
+                    effect,
+                    f"Yo‘nalishni to‘g‘ri yozing: {hint}.",
+                )
+                continue
+            if not significant and not _HEDGE.search(s):
+                add(
+                    raw,
+                    "ta’sir aniqlangan deb yozilgan",
+                    effect,
+                    f"Siyosat ta’sirini aniqlangan deb yozmang. Masalan: «{hint}: ta’sir statistik jihatdan "
+                    "tasdiqlanmadi».",
+                )
+                continue
+        if significant and named and any(not _in_h0_text(s, m.start()) for m in _NO_EFFECT.finditer(s)):
+            add(raw, "ta’sir yo‘q deb yozilgan", effect, f"Ta’sirni to‘g‘ri yozing: {hint}.")
+    return out
+
+
+# --- FEVD: which shock explains the largest share -----------------------------------------------------------
+# Judged only when one sentence names the horizon (a number: «10-davrda», «horizon 10»), the shock («X
+# zarbasi», «o‘z zarbasi»), the series whose forecast error it explains («Y prognoz xatosi», «Y
+# o‘zgarishining») and says «eng katta / asosiy ulush (qism)». Anything less (no horizon, «barcha davrlarda»,
+# no series) is left alone, so a sentence the pattern does not fully read cannot be flagged.
+_LARGEST = re.compile(
+    r"(?:eng\s+(?:katta|ko'p|yuqori)|asosiy|katta|ko'p|ustun)\s+(?:\S+\s+)?(?:ulush|qism|hissa)\w*"
+    r"|(?:ulush|qism|hissa)\w*\s+(?:\S+\s+){0,2}?eng\s+(?:katta|yuqori|ko'p)"
+)
+_HORIZON = re.compile(
+    r"(?<![\w.,])(\d+)\s*-?\s*(?:davr|yil|chorak|oy|qadam|gorizont)\w*"
+    r"|(?:horizon|gorizont)\w*\s*(?:=|:)?\s*(\d+)(?![\d.,])|(?<![\w'])h\s*=\s*(\d+)(?![\d.,])"
+)
+_ORDINAL = {
+    "birinchi": 1, "ikkinchi": 2, "uchinchi": 3, "tortinchi": 4, "beshinchi": 5,
+    "oltinchi": 6, "yettinchi": 7, "sakkizinchi": 8, "toqqizinchi": 9, "oninchi": 10,
+}  # fmt: skip
+_ORDINAL_HORIZON = re.compile(
+    r"(?<![\w])(" + "|".join(_ORDINAL) + r")\s+(?:davr|yil|chorak|oy|qadam)\w*"
+)  # matched on text without apostrophes («to‘rtinchi» → «tortinchi»)
+_SPAN = re.compile(r"keyin|keyingi|boshlab|gacha|oralig|davomida|barcha|har\s+bir")
+# a number is a share when «%», «foiz», «ulush» or «qism» follows it (or «ulush» comes just before it)
+_SHARE_AFTER = re.compile(r"\s*(?:%|foiz|ulush|qism)")
+_SHARE_BEFORE = re.compile(r"ulush\w*\s*(?:\(|=|:)?\s*$")
+
+
+def _horizons(plain: str) -> set[int]:
+    found = {int(next(g for g in m.groups() if g)) for m in _HORIZON.finditer(plain)}
+    return found | {_ORDINAL[m.group(1)] for m in _ORDINAL_HORIZON.finditer(plain)}
+
+
+def _shares_quoted(raw: str) -> list:
+    """Numbers of a sentence written as shares, shown with at least two decimals."""
+    text = normalize_latex(raw)
+    out = []
+    for n in extract_numbers(text):
+        if max(d for _, d in n.candidates) < 2:
+            continue
+        for m in re.finditer(re.escape(n.token), text):
+            if _SHARE_AFTER.match(text, m.end()) or _SHARE_BEFORE.search(_norm(text[: m.start()])):
+                out.append(n)
+                break
+    return out
+
+
+_SHOCK_AFTER = re.compile(r"^\W*(?:\(\S*\)\s*)?(?:ning\s+)?(?:zarba|shok|impuls|innovats)")
+_RESPONSE_AFTER = re.compile(
+    r"^\W*(?:\(\S*\)\s*)?(?:ning\s+|ni\s+)?(?:\S+\s+)?(?:prognoz|dispersiya|o'?zgarish|tebranish)"
+)
+_OWN_SHOCK = re.compile(r"(?<![\w])oz(?:ining)?\s+zarba")  # «o‘z zarbasi» without the apostrophe
+_FEVD_HEDGE = re.compile(r"mumkin|ehtimol|(?<![\w'])emas(?![\w'])|(?<![\w'])agar(?![\w'])")
+FEVD_LARGEST = "eng katta ulushni boshqa zarba tushuntiradi"
+# «Investitsiya zarbalari YaIM o‘zgarishining faqat qisman ta’sirini tushuntiradi.» (real model, 2026-12-26
+# before-run, fevd2: the investment shock explains 0.77–0.85 of YaIM in every period). A share called small or
+# most is judged at the named period, or — without one — only when every period says the opposite; sentences
+# with a negation («… bilan bog‘liq bo‘lmagan qismlarda») are left alone.
+_MINORITY = re.compile(r"(?<![\w])(?:qisman|kichik\s+qism|oz\s+qism|ozgina|kam\s+qism|yarmidan\s+kam)")
+# «eng katta qism» and «asosiy qism» may mean the largest share (`_LARGEST`), not a majority
+_MAJORITY = re.compile(r"(?<![\w])(?:aksariyat|(?<!eng\s)kop\s+qism|(?<!eng\s)katta\s+qism|yarmidan\s+kop)")
+_NEGATION = re.compile(r"(?<![\w])(?:emas|yoq)(?![\w])|\w+ma(?:gan|ydi|di)(?![\w])")
+FEVD_SIZE = "ulush hajmi teskari yozilgan"
+
+
+def _column_mentions(columns: list[str]) -> dict[str, re.Pattern[str]]:
+    """Each column as the text may name it: the name, with spaces for «_», or the stem without ln_/log_ when
+    it is long and unique; matched on text without apostrophes («iste'mol» names ln_istemol)."""
+    stems = [re.sub(r"^(?:ln|log)_", "", c.lower()).replace("'", "") for c in columns]
+    out = {}
+    for c, stem in zip(columns, stems, strict=True):
+        words = {c.lower(), c.lower().replace("_", " ")}
+        if len(stem) >= 4 and stems.count(stem) == 1:
+            words |= {stem, stem.replace("_", " ")}
+        alts = sorted(
+            (re.escape(w.replace("'", "")).replace(r"\ ", r"\s+") for w in words), key=len, reverse=True
+        )
+        out[c] = re.compile(r"(?<![\w])(?:" + "|".join(alts) + r")\w*")
+    return out
+
+
+def _fevd_roles(plain: str, mentions: dict[str, re.Pattern[str]]) -> tuple[str, str] | None:
+    """(shock, response) when the sentence names exactly one of each («X zarbasi Y o‘zgarishining …», «Y
+    prognoz xatosining … o‘z zarbasi»). A series without either word is neither («investitsiya va iste’mol
+    zarbasi»: both are shocks, 2026-12-26 before-run)."""
+    shocks, responses, named = set(), set(), set()
+    for col, rx in mentions.items():
+        for m in rx.finditer(plain):
+            named.add(col)
+            after = plain[m.end() : m.end() + 40]
+            if _SHOCK_AFTER.search(after):
+                shocks.add(col)
+            elif _RESPONSE_AFTER.search(after):
+                responses.add(col)
+    if len(responses) != 1:
+        return None
+    response = next(iter(responses))
+    if not shocks and _OWN_SHOCK.search(plain):
+        shocks = {response}
+    if len(shocks) != 1:
+        return None
+    return next(iter(shocks)), response
+
+
+# A share quoted for the wrong pair. Real model, 2026-12-25 (tools branch planner check, run 1): «Investitsiya
+# zarbasi YaIM o'zgarishining taxminan 16.74 foizini tushuntiradi.» — 0.1674 is the share of the YaIM shock in
+# the investment forecast error (10th period); the investment shock explains 0.77–0.85 of YaIM. A number is
+# judged only when it is a share of some other (series, shock) pair and of no period of the named pair; shares
+# of 0 or 1 (fixed by the Cholesky order in the 1st period) and numbers shown with fewer than two decimals are
+# skipped.
+FEVD_WRONG_PAIR = "ulush boshqa zarba va qator juftligiga tegishli"
+
+
+def _fevd_size(
+    plain: str, shares: dict[tuple[str, int], dict[str, float]], shock: str, response: str
+) -> tuple[str, str] | None:
+    """(claim, computed) when a share is called small (most) but is above (below) one half."""
+    small, most = bool(_MINORITY.search(plain)), bool(_MAJORITY.search(plain))
+    if small == most or _NEGATION.search(plain) or _FEVD_HEDGE.search(plain):
+        return None
+    horizons = _horizons(plain)
+    hs = sorted(h for (resp, h) in shares if resp == response and shock in shares[(resp, h)])
+    if len(horizons) == 1 and not _SPAN.search(plain):
+        hs = [h for h in hs if h in horizons]
+    elif horizons:
+        return None
+    values = [shares[(response, h)][shock] for h in hs]
+    if not values:
+        return None
+    if small and all(v > 0.5 for v in values):
+        word = "kichik qism deb yozilgan"
+    elif most and all(v < 0.5 for v in values):
+        word = "katta qism deb yozilgan"
+    else:
+        return None
+    where = f"{hs[0]}-davrda" if len(hs) == 1 else "barcha davrlarda"
+    return word, (
+        f"{shock} zarbasi {response} prognoz xatosi dispersiyasining {where} {min(values):.4g}"
+        + (f"–{max(values):.4g}" if len(values) > 1 else "")
+        + " qismini tushuntiradi"
+    )
+
+
+def _fevd_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    table = next((t for t in r.tables if t.name == "fevd"), None)
+    if r.tool != "fevd" or table is None:
+        return []
+    shares: dict[tuple[str, int], dict[str, float]] = {}
+    for resp, h, imp, share in table.rows:
+        if isinstance(share, int | float):
+            shares.setdefault((str(resp), int(h)), {})[str(imp)] = float(share)
+    columns = list(dict.fromkeys(str(row[0]) for row in table.rows))
+    mentions = _column_mentions(columns)
+    out: list[dict[str, str]] = []
+    for s, raw in sentences:
+        if _CONDITIONAL_RULE.search(s):
+            continue
+        plain = s.replace("'", "")
+        roles = _fevd_roles(plain, mentions)
+        if roles is None:
+            continue
+        shock, response = roles
+        pair = [row[shock] for (resp, _), row in shares.items() if resp == response and shock in row]
+        others = {
+            (resp, h, imp): v
+            for (resp, h), row in shares.items()
+            for imp, v in row.items()
+            if (resp, imp) != (response, shock) and 0.001 < v < 0.999
+        }
+        for n in _shares_quoted(raw):
+            if shown_matches(n.token, pair):
+                continue
+            hit = [k for k, v in others.items() if shown_matches(n.token, [v])]
+            if not hit:
+                continue
+            x = n.candidates[0][0]
+            key = min(hit, key=lambda k: min(abs(others[k] - x), abs(others[k] * 100 - x)))  # nearest period
+            resp, h, imp = key
+            out.append(
+                {
+                    "subject": f"FEVD ({shock} → {response})",
+                    "claim": f"{FEVD_WRONG_PAIR} («{n.token}»)",
+                    "computed": f"{n.token} — {imp} zarbasining {resp} prognoz xatosi dispersiyasidagi "
+                    "ulushi "
+                    f"({h}-davr); {shock} zarbasining {response} dagi ulushi {min(pair):.4g}–{max(pair):.4g}",
+                    "sentence": _quote(raw),
+                    "fix": f"Ulushni to‘g‘ri juftlikka yozing: «{h}-davrda {imp} zarbasi {resp} prognoz "
+                    "xatosi "
+                    f"dispersiyasining {others[key]:.4g} qismini tushuntiradi».",
+                }
+            )
+            break
+        size = _fevd_size(plain, shares, shock, response)
+        if size is not None:
+            out.append(
+                {
+                    "subject": f"FEVD ({shock} → {response})",
+                    "claim": f"{FEVD_SIZE} ({size[0]})",
+                    "computed": size[1],
+                    "sentence": _quote(raw),
+                    "fix": f"Ulushni jadvaldagidek yozing: {size[1]}.",
+                }
+            )
+            continue
+        if not _LARGEST.search(s) or _FEVD_HEDGE.search(s):
+            continue
+        horizons = _horizons(plain)
+        if len(horizons) != 1:
+            continue
+        h = horizons.pop()
+        row = shares.get((response, h), {})
+        if shock not in row:
+            continue
+        best = max(row, key=lambda k: row[k])
+        if row[shock] >= row[best] - 1e-9:
+            continue
+        out.append(
+            {
+                "subject": f"FEVD ({response}, {h}-davr)",
+                "claim": f"{FEVD_LARGEST} («{shock}» zarbasi eng katta deb yozilgan)",
+                "computed": f"{h}-davrda {response} prognoz xatosi dispersiyasida eng katta ulush — {best} "
+                f"zarbasi ({row[best]:.4g}); {shock} zarbasi {row[shock]:.4g}",
+                "sentence": _quote(raw),
+                "fix": f"«{h}-davrda {response} prognoz xatosi dispersiyasining eng katta ulushi "
+                f"({row[best]:.4g}) "
+                f"{best} zarbasiga to‘g‘ri keladi» deb yozing.",
+            }
+        )
+    return out
+
+
+# A share quoted for the wrong period. Real model, 2026-12-26 before-run on develop (fevd1): «Birinchi
+# yilda (zarba davri) prognoz xatosi dispersiyasining 3.82% qismi investitsiya va 23.93% qismi iste'mol
+# zarbasi bilan tushuntiriladi.» — in the 1st period both shares are 0 (Cholesky order); 0.0382 and 0.2393 are
+# the 10th period's shares of YaIM. Judged when the sentence names one period (a number or an ordinal word)
+# and no span («… dan keyin», «barcha davrlarda», «va keyingi»), and a share it quotes is a share of no pair
+# in that period but of some pair in another period.
+FEVD_WRONG_PERIOD = "ulush boshqa davrga tegishli"
+
+
+def _fevd_period_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    table = next((t for t in r.tables if t.name == "fevd"), None)
+    if r.tool != "fevd" or table is None:
+        return []
+    by_h: dict[int, list[tuple[str, str, float]]] = {}
+    for resp, h, imp, share in table.rows:
+        if isinstance(share, int | float) and 0.001 < share < 0.999:
+            by_h.setdefault(int(h), []).append((str(resp), str(imp), float(share)))
+    out: list[dict[str, str]] = []
+    for s, raw in sentences:
+        plain = s.replace("'", "")
+        horizons = _horizons(plain)
+        if len(horizons) != 1 or _SPAN.search(plain):
+            continue
+        h = horizons.pop()
+        if h not in by_h or _CONDITIONAL_RULE.search(s):
+            continue
+        for n in _shares_quoted(raw):
+            if shown_matches(n.token, [v for _, _, v in by_h[h]]):
+                continue
+            x = n.candidates[0][0]
+            hits = [
+                (abs(v - x) if x < 1 else abs(v * 100 - x), k, resp, imp, v)
+                for k, rows in by_h.items()
+                if k != h
+                for resp, imp, v in rows
+                if shown_matches(n.token, [v])
+            ]
+            if not hits:
+                continue
+            _, k, resp, imp, v = min(hits)
+            out.append(
+                {
+                    "subject": f"FEVD ({h}-davr)",
+                    "claim": f"{FEVD_WRONG_PERIOD} («{n.token}»)",
+                    "computed": f"{n.token} — {k}-davrdagi ulush ({imp} zarbasi → {resp}); {h}-davrda bunday "
+                    "ulush yo‘q",
+                    "sentence": _quote(raw),
+                    "fix": f"Ulushni o‘z davri bilan yozing: «{k}-davrda {imp} zarbasi {resp} prognoz xatosi "
+                    f"dispersiyasining {v:.4g} qismini tushuntiradi»; {h}-davr uchun jadvaldagi ulushni "
+                    "oling.",
+                }
+            )
+            break
+    return out
+
+
+# --- VAR: the significance of one lag coefficient -----------------------------------------------------------
+# Real model (2026-12-25 VAR runs, docs/audit/logs/2026-12-25-interpret-checks/after-v2-var-1.json): «GDP
+# (imf_NGDP_RPCH) uchun CPI (imf_PCPIPCH) ning 1 yil oldingi qiymati (t-1) 5% darajada ahamiyatsiz.», «CPI
+# (imf_PCPIPCH) ning o‘ziga xos oldingi qiymati (t-1) 5% darajada juda ahamiyatli.» — all right in those runs,
+# but nothing checked them. A sentence is judged only when it fixes one coefficient: column identifiers as in
+# the data, one lag («(t-1)», «1 yil oldingi», «o‘tgan 2 yilgi»), the equation («X uchun», «X tenglamasida»,
+# or «o‘zining / o‘ziga xos» with one column named), and one significance verdict. Sentences like «X ning Y
+# ning oldingi qiymatiga ta’siri (t-1)» (which is the equation?) are left alone.
+_LAG_NUM = {"bir": 1, "ikki": 2, "uch": 3, "to'rt": 4}
+_LAG = re.compile(
+    r"\(\s*t\s*[-\u2212]\s*(\d+)\s*\)"
+    r"|(?<![\w'])(\d+|bir|ikki|uch|to'rt)\s*-?\s*(?:yil|chorak|oy|davr)\w*\s+(?:oldingi|avvalgi|ilgarigi)"
+    r"|o'tgan\s+(\d+|bir|ikki|uch|to'rt)\s*-?\s*(?:yil|chorak|oy|davr)\w*"
+    r"|(?<![\w'])lag\w*\s*(\d+)(?!\d)"
+)
+_EQ_AFTER = re.compile(r"\s*\)?\s*(?:\([^()]*\)\s*)*(?:uchun|tenglama\w*)")  # «GDP (imf_NGDP_RPCH) uchun»
+_OWN_LAG = re.compile(r"o'zining|o'ziga\s+xos|o'z\s+(?:oldingi|o'tgan|lag)")
+
+
+def _var_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    table = next((t for t in r.tables if t.name == "var_coefficients"), None)
+    if r.tool != "var" or table is None:
+        return []
+    rows = {(str(row[0]), str(row[1])): row for row in table.rows}
+    columns = list(dict.fromkeys(str(row[0]) for row in table.rows))
+    idents = {c: re.compile(r"(?<![\w])" + re.escape(c.lower()) + r"(?![\w])") for c in columns}
+    out: list[dict[str, str]] = []
+    for s, raw in sentences:
+        if _CONDITIONAL_RULE.search(s):
+            continue
+        sig = any(not _NEGATED_AFTER.match(s, m.end()) for m in _SIGNIFICANT.finditer(s))
+        insig = bool(_INSIGNIFICANT.search(s))
+        if sig == insig:
+            continue
+        lags = {
+            int(_LAG_NUM.get(g, g) if not g.isdigit() else g)
+            for m in _LAG.finditer(s)
+            for g in m.groups()
+            if g
+        }
+        named = {c: [m.end() for m in rx.finditer(s)] for c, rx in idents.items()}
+        named = {c: ends for c, ends in named.items() if ends}
+        if len(lags) != 1 or not named or len(named) > 2:
+            continue
+        eqs = {c for c, ends in named.items() if any(_EQ_AFTER.match(s, e) for e in ends)}
+        if len(eqs) == 1:
+            eq = next(iter(eqs))
+            others = set(named) - eqs
+            again = any(not _EQ_AFTER.match(s, e) for e in named[eq])  # «X tenglamasida, X ning (t-1) …»
+            reg = next(iter(others)) if len(others) == 1 else (eq if again or _OWN_LAG.search(s) else None)
+        elif not eqs and len(named) == 1 and _OWN_LAG.search(s):
+            eq = reg = next(iter(named))
+        else:
+            continue
+        lag = lags.pop()
+        row = rows.get((eq, f"{reg}(t-{lag})"))
+        if reg is None or row is None or not isinstance(row[5], int | float):
+            continue
+        p = float(row[5])
+        if sig == (p < ALPHA):
+            continue
+        term = f"{reg}(t-{lag})"
+        verdict = "5% darajada ahamiyatli" if p < ALPHA else "5% darajada ahamiyatsiz"
+        out.append(
+            {
+                "subject": f"VAR: {eq} tenglamasida {term}",
+                "claim": "ahamiyatli" if sig else "ahamiyatsiz",
+                "computed": f"p = {p:.4g}: {verdict}",
+                "sentence": _quote(raw),
+                "fix": f"{eq} tenglamasidagi {term} koeffitsiyentini «{verdict} (p = {p:.4g})» deb yozing.",
+            }
+        )
+    return out
+
+
 def _quote(raw: str) -> str:
     quote = " ".join(raw.split())
     return quote[:200] + ("…" if len(quote) > 200 else "")
@@ -797,6 +1534,13 @@ def check_claims(
     report.contradictions += _same_h0_findings(text)  # one-sentence cases have both verdicts: skipped
     report.contradictions += _johansen_findings(sentences, r)
     report.contradictions += _absent_test_findings(sentences, r)
+    report.contradictions += _engle_granger_findings(sentences, r)
+    report.contradictions += _eg_coefficient_findings(sentences, r)
+    report.contradictions += _did_findings(sentences, r)
+    report.contradictions += _fevd_findings(sentences, r)
+    report.contradictions += _fevd_period_findings(sentences, r)
+    report.contradictions += _var_findings(sentences, r)
+    report.contradictions += _probability_findings(text or "", r)
     warned = _warning_finding(sentences, r)
     if warned is not None:
         report.contradictions.append(warned)
