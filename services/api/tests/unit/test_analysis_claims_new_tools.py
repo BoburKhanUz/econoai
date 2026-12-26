@@ -333,6 +333,26 @@ def test_right_did_effect_sentences_pass(did, text):
     assert claims_of(text, did) == []
 
 
+DID_BEFORE_2 = (  # real model, 2026-12-26 before-run on develop (did2, plan with post = «keyin»): first draft
+    "Tajriba guruhidagi hududlarda bandlik nazorat guruhiga nisbatan 1.537 ning o'zgarishini ko'rsatdi. Bu "
+    "o'zgarishning ishonch chegarasi 1.134 dan 1.941 gacha. Test natijasiga ko'ra, H0: oldingi davrlarda "
+    "trendlar bir xil rad etilmadi, ya'ni parallel trendlar farazi bu natija bilan to'liq isbotlanmadi. "
+    "Qo'shimcha ma'lumot sifatida, siyosatdan keyin tajriba guruhidagi o'sish nazorat guruhiga nisbatan "
+    "1.537 "
+    "ga teng bo'lgan farqni ko'rsatadi va bu 5% darajada ahamiyatlidir. Modellashda 240 kuzatuv va 20 "
+    "klaster "
+    "ishlatilgan."
+)
+
+
+def test_real_model_did_effect_sentence_is_not_read_as_the_group_dummy():
+    # develop read «tajriba guruhidagi o'sish … 5% darajada ahamiyatlidir» (δ, right) as the «tajriba» dummy
+    # (p = 0.573); the rewrite then dropped the right sentence. The «keyin» post column is a plain word too.
+    r = run_tool("did", did_frame(), {**DID_PARAMS, "treatment_start": None, "post": "keyin"})
+    assert {row[0] for row in r.tables[0].rows} >= {"tajriba", "keyin", "farqlar_farqi"}
+    assert claims_of(DID_BEFORE_2, r) == []
+
+
 def test_treated_dummy_is_judged_when_its_coefficient_is_named(did):
     # constructed: the «tajriba» dummy coefficient is insignificant (p = 0.573)
     assert claims_of("tajriba koeffitsiyenti 5% darajada ahamiyatli.", did) == [("tajriba", "ahamiyatli")]
