@@ -163,7 +163,8 @@ tools-agent matnlari: `recheck-2026-12-25-tools-texts-8bd405d.txt`.
   koeffitsiyentlari ahamiyatsiz» kabi umumiy gaplar tekshirilmaydi.
 - **IRF qiymati va ortiqcha da’volar** («10 yilgacha ta’sir qiladi», «barcha davrlarda … atrofida»)
   tekshirilmaydi.
-- **Kasr ulushni foiz deb yozish** («0.006917% ulushi», after fevd2) tekshirilmaydi: raqam natijada bor.
+- ~~**Kasr ulushni foiz deb yozish** («0.006917% ulushi», after fevd2) tekshirilmaydi: raqam natijada bor.~~
+  Tuzatildi: `docs/audit/2026-12-26-fraction-percent.md`.
 - **Qayta yozish yangi xato kiritishi mumkin.** Qayta yozilgan matn kamchiligi ko‘p bo‘lmasa olinadi.
   Tekshiruv yangi xatoni tanimasa, u foydalanuvchiga yetadi (after fevd1). `fix` matnlari aniq qiymat beradigan
   qilib yozilgan, lekin bu after2 da qayta yozish bo‘lmagani uchun sinalmadi.
