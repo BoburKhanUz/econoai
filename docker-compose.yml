@@ -42,6 +42,8 @@ x-app-env: &app-env
   SCOPUS_INSTTOKEN: ${SCOPUS_INSTTOKEN:-}
   # Documents (ADR-011): uploads live in the shared `appdata` volume; parsing runs in the worker.
   UPLOAD_MAX_MB: ${UPLOAD_MAX_MB:-50}
+  # User file storage backend (ADR-024); only "local" (the appdata volume) exists.
+  STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
   # OCR for scanned PDF pages only (ADR-020); Tesseract and its language files are in the worker image.
   DOCS_OCR_ENABLED: ${DOCS_OCR_ENABLED:-true}
   DOCS_OCR_ENGINE: ${DOCS_OCR_ENGINE:-tesseract}
