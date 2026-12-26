@@ -139,6 +139,21 @@ def test_long_format_upload_of_a_wide_year_table(env):
     assert bad.status_code == 422 and "yil ustuni" in bad.json()["detail"]
 
 
+def test_stored_paths_equal_the_pre_storage_layout(env, session):
+    """ADR-024: the Storage seam keeps STORAGE_DIR/datasets/<uuid>.csv and <uuid>.orig<ext>."""
+    import uuid
+    from pathlib import Path
+
+    from app.db.models import Dataset
+
+    d = upload(login("u1@uni.uz"), filename="Hududlar.CSV").json()
+    ds = session.get(Dataset, uuid.UUID(d["id"]))
+    assert ds.data_path == str(Path(str(env)) / "datasets" / f"{ds.id}.csv")
+    assert ds.original_path == str(Path(str(env)) / "datasets" / f"{ds.id}.orig.csv")
+    assert Path(ds.original_path).read_bytes() == CSV
+    assert Path(ds.data_path).read_text(encoding="utf-8").splitlines()[0] == "Hudud,Yil,YaIM,Inflyatsiya"
+
+
 def test_owner_only_patch_and_delete(env):
     a, b = login("u1@uni.uz"), login("u2@uni.uz")
     d = upload(a).json()
@@ -213,3 +228,20 @@ def test_two_row_header_workbook_upload_plain_and_long_format(env):
     assert d["preview"][3] == ["Buxoro", 2023, None, 1950]
     assert d["provenance"]["long_format"] is True
     assert any("2 ta qiymat ustuni" in line for line in d["report"])
+
+
+def test_cli_delete_user_removes_dataset_files(env, session):
+    """delete-user: the dataset CSV and the original upload are removed with the user."""
+    import uuid
+    from pathlib import Path
+
+    from app.cli import main as cli_main
+    from app.db.models import Dataset
+
+    d = upload(login("u1@uni.uz"), filename="Hududlar.CSV").json()
+    ds = session.get(Dataset, uuid.UUID(d["id"]))
+    paths = [Path(ds.data_path), Path(ds.original_path)]
+    assert all(p.exists() for p in paths)
+    session.expire_all()
+    assert cli_main(["delete-user", "--email", "u1@uni.uz"]) == 0
+    assert not any(p.exists() for p in paths)

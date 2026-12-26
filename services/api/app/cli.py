@@ -131,13 +131,27 @@ def _delete_user(email: str) -> int:
     except AuthError as e:
         print(e.message, file=sys.stderr)
         return 1
+    from app.db.models import Dataset, Document
+    from app.storage import get_storage
+
     with get_sessionmaker()() as db:
-        deleted = db.execute(delete(User).where(User.email == email)).rowcount
+        user_id = db.execute(select(User.id).where(User.email == email)).scalar()
+        if user_id is None:
+            print(f"Foydalanuvchi topilmadi: {email}", file=sys.stderr)
+            return 1
+        # Rows cascade with the user, their files do not: collect them first (ADR-024). Files are
+        # removed only after the commit, so a failed delete keeps both the rows and the files.
+        files = list(db.execute(select(Document.storage_path).where(Document.user_id == user_id)).scalars())
+        for data_path, original_path in db.execute(
+            select(Dataset.data_path, Dataset.original_path).where(Dataset.user_id == user_id)
+        ):
+            files += [p for p in (data_path, original_path) if p]
+        db.execute(delete(User).where(User.id == user_id))
         db.commit()
-    if not deleted:
-        print(f"Foydalanuvchi topilmadi: {email}", file=sys.stderr)
-        return 1
-    print(f"Foydalanuvchi o‘chirildi: {email}")
+    storage = get_storage()
+    for location in files:
+        storage.delete(location)
+    print(f"Foydalanuvchi o‘chirildi: {email} (fayllar: {len(files)})")
     return 0
 
 

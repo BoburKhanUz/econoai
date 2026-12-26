@@ -1,0 +1,46 @@
+Before the backup:
+  PASS  login
+  PASS  dataset uploaded
+  PASS  OLS run computed
+  PASS  PDF uploaded
+  PASS  PDF parsed by Docling
+Drill (backup -> delete everything -> restore -> compare):
+1/4 api, worker va web to‘xtatiladi (manifest va zaxira bir holatda bo‘lishi uchun)
+2/4 zaxira
+→ /tmp/econoai-backup-check-b98cmgyo/econoai-20261226-034853
+  db.dump    — PostgreSQL (pg_dump -Fc)
+  files.tar  — /data: uploads datasets
+  manifest   — 14 tables, 580 rows, 102 files, Alembic 0011
+3/4 barcha ma’lumot o‘chiriladi
+    o‘chirishdan keyin: 0 jadval, 0 fayl
+4/4 tiklash va solishtirish
+✓ econoai-20261226-034853: db.dump va files.tar butun (sha256 mos), yaratilgan 2026-12-26T03:48:56+00:00
+  stopping api, worker, web …
+  database restored (Alembic 0011)
+  files restored
+    ok    alembic_version             1 →      1
+    ok    analysis_runs               1 →      1
+    ok    connector_cache           317 →    317
+    ok    conversations               0 →      0
+    ok    datasets                    1 →      1
+    ok    document_chunks             4 →      4
+    ok    documents                   1 →      1
+    ok    jobs                      223 →    223
+    ok    messages                    0 →      0
+    ok    research_runs               0 →      0
+    ok    saved_works                 0 →      0
+    ok    user_sessions               1 →      1
+    ok    users                       1 →      1
+    ok    worker_heartbeats          30 →     30
+    files: 102/102 sha256 mos, hozir 102 ta
+  starting api, worker, web …
+DRILL PASSED
+  PASS  backup.py drill
+After the restore (new session, as after a real loss):
+  PASS  same user logs in with the same password
+  PASS  dataset and its preview (restored file)
+  PASS  stored run with the same result
+  PASS  parsed document
+  PASS  new computation on the restored dataset gives the same numbers
+temporary user removed; backup kept in /tmp/econoai-backup-check-b98cmgyo
+BACKUP CHECK PASSED

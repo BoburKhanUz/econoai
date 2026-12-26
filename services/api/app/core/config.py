@@ -96,6 +96,9 @@ class Settings(BaseSettings):
 
     # --- Documents (stage 2, ADR-011) ---
     storage_dir: str = Field(default="./data", description="uploaded files live under <storage_dir>/uploads")
+    # File storage backend (ADR-007, ADR-024). Only "local" (files under storage_dir) exists in the MVP; an
+    # S3-compatible backend would be added in app/storage/ and selected here, without changes to callers.
+    storage_backend: Literal["local"] = Field(default="local", description="user file storage backend")
     upload_max_mb: int = 50
     # OCR (ADR-020): only PDFs with pages that have no usable text layer but an image (scans) are OCR'd;
     # ordinary PDFs and DOCX are converted without OCR, at the same speed as before.

@@ -1,4 +1,5 @@
-"""Dataset storage: original file + cleaned CSV under STORAGE_DIR/datasets, schema and report in Postgres."""
+"""Dataset storage: original file + cleaned CSV in the file storage (`app/storage`, ADR-024; local layout:
+STORAGE_DIR/datasets), schema and report in Postgres."""
 
 import hashlib
 import uuid
@@ -8,11 +9,12 @@ from typing import Any
 import pandas as pd
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings, get_settings
+from app.core.config import get_settings
 from app.datasets.declared_source import read_declared_source, report_line
 from app.datasets.parsing import ColumnInfo, DatasetParseError, Parsed, parse_table, to_long
 from app.db.models import Dataset
 from app.llm.privacy import detect_sensitive
+from app.storage import get_storage
 
 PREVIEW_ROWS = 20
 SENSITIVE_SCAN_CHARS = 200_000
@@ -27,10 +29,14 @@ class DatasetError(Exception):
         self.detail = detail
 
 
-def datasets_dir(settings: Settings) -> Path:
-    d = Path(settings.storage_dir) / "datasets"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+def data_key(ds_id: uuid.UUID) -> str:
+    """Storage key of the cleaned CSV (ADR-013 layout: ``<STORAGE_DIR>/datasets/<uuid>.csv``)."""
+    return f"datasets/{ds_id}.csv"
+
+
+def original_key(ds_id: uuid.UUID, ext: str) -> str:
+    """Storage key of the uploaded original (``<STORAGE_DIR>/datasets/<uuid>.orig<ext>``, ext with a dot)."""
+    return f"datasets/{ds_id}.orig{ext}"
 
 
 def _sensitive_scan(frame: pd.DataFrame, columns: list[ColumnInfo]) -> list:
@@ -66,19 +72,18 @@ def save_frame(
     provenance: dict[str, Any] | None = None,
 ) -> Dataset:
     settings = get_settings()
+    storage = get_storage(settings)
     ds_id = uuid.uuid4()
-    folder = datasets_dir(settings)
-    data_path = folder / f"{ds_id}.csv"
     original_path = None
     if original is not None:
         ext = Path(filename or "").suffix.lower() or ".bin"
-        original_path = folder / f"{ds_id}.orig{ext}"
-        original_path.write_bytes(original)
+        original_path = storage.save(original_key(ds_id, ext), original)
     frame = parsed.frame.copy()
     for c in parsed.columns:
         if c.type == "datetime":
             frame[c.name] = frame[c.name].dt.strftime("%Y-%m-%dT%H:%M:%S")
-    frame.to_csv(data_path, index=False)
+    # The same bytes `frame.to_csv(path)` wrote: UTF-8, os.linesep line endings.
+    data_path = storage.save(data_key(ds_id), frame.to_csv(index=False).encode("utf-8"))
     findings = _sensitive_scan(parsed.frame, parsed.columns)
     reason = "user" if confidential else ("sensitive_data" if findings else None)
     ds = Dataset(
@@ -89,8 +94,8 @@ def save_frame(
         filename=filename,
         size_bytes=len(original) if original is not None else None,
         sha256=hashlib.sha256(original).hexdigest() if original is not None else None,
-        original_path=str(original_path) if original_path else None,
-        data_path=str(data_path),
+        original_path=original_path,
+        data_path=data_path,
         sheet=parsed.sheet,
         rows=len(parsed.frame),
         columns=[c.__dict__ for c in parsed.columns],
@@ -149,7 +154,8 @@ def store_upload(
 def load_frame(ds: Dataset, nrows: int | None = None) -> pd.DataFrame:
     types = {c["name"]: c["type"] for c in ds.columns}
     dtypes = {n: "string" for n, t in types.items() if t == "text"}
-    frame = pd.read_csv(ds.data_path, dtype=dtypes, keep_default_na=True, nrows=nrows)
+    with get_storage().open(ds.data_path) as f:
+        frame = pd.read_csv(f, dtype=dtypes, keep_default_na=True, nrows=nrows)
     for n, t in types.items():
         if t == "datetime":
             frame[n] = pd.to_datetime(frame[n], errors="coerce")
@@ -202,8 +208,9 @@ def preview(ds: Dataset, n: int = PREVIEW_ROWS) -> list[list[Any]]:
 
 
 def delete_dataset(db: Session, ds: Dataset) -> None:
+    storage = get_storage()
     for p in (ds.data_path, ds.original_path):
         if p:
-            Path(p).unlink(missing_ok=True)
+            storage.delete(p)
     db.delete(ds)
     db.commit()

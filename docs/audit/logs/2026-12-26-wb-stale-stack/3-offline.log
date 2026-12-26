@@ -1,0 +1,11 @@
+PASS  temporary user logged in
+INFO  HTTP 201; rows=15; cached=True stale=True is_sample=False
+INFO  report: 15 ta qator, 5 ta ustun olindi.
+INFO  report: Manba: World Bank, World Development Indicators (CC BY 4.0); API: v2; olingan: 2026-12-26; keshdan.
+INFO  report: Diqqat: World Bank hozir javob bermadi — oxirgi saqlangan nusxa ishlatildi (FP.CPI.TOTL.ZG: 2026-12-26, NY.GDP.MKTP.KD.ZG: 2026-12-26). Ma’lumot eskirgan bo‘lishi mumkin.
+INFO  report: «FP.CPI.TOTL.ZG»: 1 ta (mamlakat, yil) uchun qiymat yo‘q.
+PASS  offline import: last real copy, stale=True, is_sample=False, Uzbek warning in the report
+INFO  never-cached indicator offline: HTTP 502 {"detail": "World Bank javob bermadi (ConnectError). Data360 zaxirasi ham: World Bank javob bermadi (ConnectError)."}
+PASS  never-cached indicator offline: clear error, no data
+PASS  temporary user removed
+ALL PASSED
