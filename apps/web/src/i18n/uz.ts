@@ -1014,6 +1014,76 @@ export const uz = {
       pre_trend_p_value: "Parallel trendlar tekshiruvi p-qiymati",
     } as Record<string, string>,
   },
+  /**
+   * Profit and profitability of one enterprise or farm (ADR-025; own block, merged into the `analysis` maps at
+   * the end of this file like `analysisMethods`). Mirrors app/reports/labels.py.
+   */
+  analysisProfit: {
+    tools: {
+      profitability: "Foyda va rentabellik tahlili",
+    } as Record<string, string>,
+    fields: {
+      revenue: "Daromad (sotishdan tushum)",
+      costs: "Xarajat ustunlari (jami xarajat — yig‘indisi)",
+      group: "Mahsulot, ekin yoki bo‘lim (ixtiyoriy)",
+      time: "Yil yoki davr (ixtiyoriy)",
+      area: "Maydon, gektar (ixtiyoriy)",
+      output: "Ishlab chiqarish hajmi: tonna, dona (ixtiyoriy)",
+      fixedCosts: "Doimiy xarajatlar — zararsizlik nuqtasi uchun (ixtiyoriy, hajm kerak)",
+      hint: "Jami xarajat ustuni bo‘lsa, faqat uni tanlang; tarkibiy xarajatlar bilan birga tanlasangiz, ikki marta hisoblanadi.",
+    },
+    tableNames: {
+      profitability_by_group: "Foyda va rentabellik mahsulotlar (bo‘limlar) bo‘yicha",
+      profitability_by_period: "Foyda va rentabellik davrlar bo‘yicha",
+      profitability_by_group_period: "Foyda va rentabellik: mahsulot va davr bo‘yicha",
+      cost_structure: "Xarajatlar tarkibi",
+      cost_structure_by_group: "Xarajatlar tarkibi mahsulotlar (bo‘limlar) bo‘yicha",
+      break_even: "Zararsizlik nuqtasi",
+    } as Record<string, string>,
+    columnNames: {
+      item: "Mahsulot / bo‘lim",
+      revenue: "Daromad (tushum)",
+      costs: "Jami xarajat",
+      profit: "Foyda (zarar)",
+      cost_profitability_pct: "Xarajat rentabelligi, %",
+      sales_profitability_pct: "Sotish rentabelligi, %",
+      area: "Maydon, ga",
+      revenue_per_ha: "Daromad 1 ga hisobiga",
+      costs_per_ha: "Xarajat 1 ga hisobiga",
+      profit_per_ha: "Foyda 1 ga hisobiga",
+      output: "Ishlab chiqarish hajmi",
+      unit_cost: "Tannarx (1 birlik)",
+      price: "O‘rtacha narx (1 birlik)",
+      profit_per_unit: "Foyda 1 birlik hisobiga",
+      profit_change: "Foyda o‘zgarishi",
+      revenue_growth_pct: "Daromad o‘sishi, %",
+      costs_growth_pct: "Xarajat o‘sishi, %",
+      cost: "Xarajat moddasi",
+      amount: "Summa",
+      share_pct: "Ulush, %",
+      level: "Mahsulot / jami",
+      fixed_costs: "Doimiy xarajatlar",
+      variable_cost_per_unit: "O‘zgaruvchan xarajat (1 birlik)",
+      contribution_margin_per_unit: "Marjinal daromad (1 birlik)",
+      break_even_output: "Zararsizlik hajmi",
+      actual_output: "Haqiqiy hajm",
+      safety_margin_pct: "Moliyaviy mustahkamlik zaxirasi, %",
+    } as Record<string, string>,
+    summaryNames: {
+      revenue_total: "Jami daromad",
+      costs_total: "Jami xarajat",
+      profit_total: "Jami foyda (zarar)",
+      cost_profitability_pct: "Xarajat rentabelligi, %",
+      sales_profitability_pct: "Sotish rentabelligi, %",
+      area_total: "Jami maydon, ga",
+      profit_per_ha: "Foyda 1 ga hisobiga",
+      unit_cost: "Tannarx (1 birlik)",
+      price: "O‘rtacha narx (1 birlik)",
+      groups: "Mahsulotlar (bo‘limlar) soni",
+      loss_groups: "Zarar ko‘rgan mahsulotlar",
+      loss_periods: "Zarar bilan yakunlangan davrlar",
+    } as Record<string, string>,
+  },
   research: {
     title: "Tadqiqot yordamchisi",
     intro:
@@ -1415,9 +1485,9 @@ export const uz = {
   },
 } as const;
 
-// VAR / IRF / Johansen and FEVD / Engle–Granger / DiD labels join the shared analysis maps (see `analysisVar`,
-// `analysisMethods`); existing keys win.
-for (const block of [uz.analysisVar, uz.analysisMethods])
+// VAR / IRF / Johansen, FEVD / Engle–Granger / DiD and profitability labels join the shared analysis maps (see
+// `analysisVar`, `analysisMethods`, `analysisProfit`); existing keys win.
+for (const block of [uz.analysisVar, uz.analysisMethods, uz.analysisProfit])
   for (const key of ["tools", "tableNames", "columnNames", "summaryNames"] as const) {
     const target: Record<string, string> = uz.analysis[key];
     for (const [k, v] of Object.entries(block[key])) if (!(k in target)) target[k] = v;
