@@ -27,6 +27,7 @@ from typing import Any
 from app.analysis.diagnostics import ALPHA, H1_WORDING, TEST_FINDINGS
 from app.analysis.did import DID_TERM
 from app.analysis.numbers import (
+    _matches,
     allowed_from_texts,
     extract_numbers,
     fractions_as_percent,
@@ -1642,6 +1643,165 @@ def _profit_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> lis
     return out
 
 
+# Profitability has no statistical test: a test verdict in its text is invented (probe b, p1–p3).
+PROFIT_NO_TEST = "natijada statistik test yo‘q"
+_TEST_LANGUAGE = re.compile(
+    r"(?<![\w'])h0(?![\w'])|(?<![\w'])p\s*(?:=|<|≤)\s*\d|rad\s+etil|p-qiymat|statistik\s+(?:test|ahamiyat)"
+)
+# Measure words and the result columns they may quote (probe b, p2 and p4: a price quoted as «xarajat», a
+# per-tonne value as «1 gektar hisobiga», revenue growth as cost growth).
+PROFIT_MEASURE = "raqam boshqa ko‘rsatkichga tegishli"
+_MEASURE_WORDS = {
+    "xarajat": re.compile(r"xarajat"),
+    "daromad": re.compile(r"daromad|tushum"),
+    "foyda": re.compile(r"foyda|(?<![\w'])zarar(?!siz)"),
+    "narx": re.compile(r"(?<![\w'])narx"),
+}
+_MEASURE_COLUMNS = {  # column → (measure, per): per = "ha" | "unit" | None
+    "costs": ("xarajat", None),
+    "costs_per_ha": ("xarajat", "ha"),
+    "unit_cost": ("xarajat", "unit"),
+    "costs_growth_pct": ("xarajat", None),
+    "costs_change_pct": ("xarajat", None),
+    "amount": ("xarajat", None),
+    "fixed_costs": ("xarajat", None),
+    "variable_cost_per_unit": ("xarajat", "unit"),
+    "costs_total": ("xarajat", None),
+    "revenue": ("daromad", None),
+    "revenue_per_ha": ("daromad", "ha"),
+    "revenue_growth_pct": ("daromad", None),
+    "revenue_change_pct": ("daromad", None),
+    "revenue_total": ("daromad", None),
+    "profit": ("foyda", None),
+    "profit_per_ha": ("foyda", "ha"),
+    "profit_per_unit": ("foyda", "unit"),
+    "profit_change": ("foyda", None),
+    "profit_total": ("foyda", None),
+    "price": ("narx", "unit"),
+}
+_MEASURE_UZ = {
+    "costs": "jami xarajat",
+    "costs_per_ha": "xarajat 1 ga hisobiga",
+    "unit_cost": "tannarx (1 birlik)",
+    "costs_growth_pct": "xarajat o‘sishi, %",
+    "costs_change_pct": "xarajat o‘zgarishi (birinchi davrdan oxirgisigacha), %",
+    "amount": "xarajat moddasi summasi",
+    "fixed_costs": "doimiy xarajat",
+    "variable_cost_per_unit": "o‘zgaruvchan xarajat (1 birlik)",
+    "costs_total": "jami xarajat",
+    "revenue": "daromad",
+    "revenue_per_ha": "daromad 1 ga hisobiga",
+    "revenue_growth_pct": "daromad o‘sishi, %",
+    "revenue_change_pct": "daromad o‘zgarishi (birinchi davrdan oxirgisigacha), %",
+    "revenue_total": "jami daromad",
+    "profit": "foyda (zarar)",
+    "profit_per_ha": "foyda 1 ga hisobiga",
+    "profit_per_unit": "foyda 1 birlik hisobiga",
+    "profit_change": "foyda o‘zgarishi",
+    "profit_total": "jami foyda (zarar)",
+    "price": "o‘rtacha narx (1 birlik)",
+}
+_PER_HA = re.compile(r"gektar|(?<![\w'])ga\s+hisob")
+_PER_UNIT = re.compile(r"tonna|birlik|(?<![\w'])(?:t|dona)\s+hisob")
+_CLAUSE = re.compile(r"[,;:]\s+")
+_YEAR = re.compile(r"^(?:19|20)\d\d$")
+
+
+def _measure_locations(r: AnalysisResult) -> list[tuple[float, str, str | None]]:
+    """(value, measure, per) of every number of the result that belongs to a measure; other numbers as
+    (value, "", None), so that a number equal to an unrelated value is not judged."""
+    out: list[tuple[float, str, str | None]] = []
+
+    def add(column: str, v: object) -> None:
+        if isinstance(v, int | float) and not isinstance(v, bool):
+            measure, per = _MEASURE_COLUMNS.get(column, ("", None))
+            out.append((float(v), measure, per))
+
+    for k, v in r.summary.items():
+        add(k, v)
+    for t in r.tables:
+        for row in t.rows:
+            for col, v in zip(t.columns, row, strict=False):
+                add(col, v)
+    return out
+
+
+def _profit_measure_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[dict[str, str]]:
+    if r.tool != "profitability":
+        return []
+    out: list[dict[str, str]] = []
+    for sentence, raw in sentences:
+        if _TEST_LANGUAGE.search(sentence):
+            out.append(
+                {
+                    "subject": "statistik test",
+                    "claim": PROFIT_NO_TEST,
+                    "computed": "foyda va rentabellik — hisob-kitob: unda H0, p-qiymat yoki test yo‘q",
+                    "sentence": _quote(raw),
+                    "fix": "Bu gapni olib tashlang: natijada statistik test yo‘q.",
+                }
+            )
+    locations = _measure_locations(r)
+    for sentence, raw in sentences:
+        per = "ha" if _PER_HA.search(sentence) else "unit" if _PER_UNIT.search(sentence) else None
+        if _PER_HA.search(sentence) and _PER_UNIT.search(sentence):
+            per = None
+        current: str | None = None
+        for clause in _CLAUSE.split(sentence):
+            if "rentabel" in clause or "ulush" in clause:
+                current = None
+                continue
+            named = [m for m, rx in _MEASURE_WORDS.items() if rx.search(clause)]
+            if len(named) == 1:
+                current = named[0]
+            elif len(named) > 1:
+                current = None
+            if current is None:
+                continue
+            for n in extract_numbers(clause):
+                token = n.token.lstrip("+-−")
+                if _YEAR.match(token) or all(dec == 0 and v <= 10 for v, dec in n.candidates):
+                    continue
+                hits = [
+                    (m, p, v)
+                    for v0, dec in n.candidates
+                    for v, m, p in locations
+                    if _matches(v0, dec, [v]) and not (abs(abs(v0) - abs(v) * 100) < abs(abs(v0) - abs(v)))
+                ]
+                if not hits or any(m == "" for m, _, _ in hits):
+                    continue
+                same = [h for h in hits if h[0] == current]
+                where = _measure_name(r, hits[0][2])
+                if not same:
+                    out.append(_measure_finding(raw, n.token, current, where))
+                elif per and all(p is not None and p != per for _, p, _ in same):
+                    said = "1 gektar" if per == "ha" else "1 birlik"
+                    out.append(_measure_finding(raw, n.token, f"{current} ({said} hisobiga)", where))
+    return out
+
+
+def _measure_name(r: AnalysisResult, value: float) -> str:
+    for k, v in r.summary.items():
+        if isinstance(v, int | float) and v == value and k in _MEASURE_UZ:
+            return _MEASURE_UZ[k]
+    for t in r.tables:
+        for row in t.rows:
+            for col, v in zip(t.columns, row, strict=False):
+                if isinstance(v, int | float) and v == value and col in _MEASURE_UZ:
+                    return f"{_MEASURE_UZ[col]} ({row[0]})"
+    return "boshqa ko‘rsatkich"
+
+
+def _measure_finding(raw: str, token: str, said: str, where: str) -> dict[str, str]:
+    return {
+        "subject": f"ko‘rsatkich: «{token}»",
+        "claim": PROFIT_MEASURE,
+        "computed": f"«{token}» natijada — {where}; gapda «{said}» deyilgan",
+        "sentence": _quote(raw),
+        "fix": f"«{token}» ni «{where}» deb yozing yoki gapdagi ko‘rsatkich uchun jadvaldagi qiymatni oling.",
+    }
+
+
 def check_claims(
     text: str, r: AnalysisResult, *, period: Period | None = None, contexts: Iterable[str] = ()
 ) -> ClaimCheck:
@@ -1712,6 +1872,7 @@ def check_claims(
     report.contradictions += _probability_findings(text or "", r)
     report.contradictions += _fraction_percent_findings(text or "", r, contexts)
     report.contradictions += _profit_findings(sentences, r)
+    report.contradictions += _profit_measure_findings(sentences, r)
     warned = _warning_finding(sentences, r)
     if warned is not None:
         report.contradictions.append(warned)

@@ -195,6 +195,18 @@ RULE_PROFITABILITY = (
     "raqamlarga bog‘lang (qaysi mahsulot yoki davr zarar ko‘rgan, qaysi xarajat moddasi ulushi katta); "
     "natijada yo‘q narx, hosildorlik yoki me’yorni o‘ylab topmang."
 )
+# Profitability is arithmetic, not a test: the statistical rules are left out (real model, 2026-12-26 probe b:
+# three of four texts invented «H0 … rad etildi», one copied the LaTeX rule's example «p = 1.18e-16»).
+_PROFIT_BASE_RULES = [_BASE_RULES[0], _BASE_RULES[1], _BASE_RULES[4], _BASE_RULES[5]]
+RULE_PROFIT_PLAIN = (
+    "Oddiy matn yozing: LaTeX, formulalar va $ belgisi ishlatmang. Bu natijada statistik test yo‘q: H0, "
+    "p-qiymat, «ahamiyatli» yoki «rad etildi» deb yozmang."
+)
+RULE_PROFIT_MEASURES = (
+    "Har bir raqamni o‘z ko‘rsatkichi bilan yozing: `costs` — xarajat, `revenue` — daromad, `price` — narx, "
+    "`profit` — foyda; `*_per_ha` — 1 gektar hisobiga, `unit_cost`, `price`, `profit_per_unit` — 1 birlik "
+    "(tonna, dona) hisobiga. Narxni xarajat, 1 birlik qiymatini 1 gektar qiymati deb yozmang."
+)
 RULE_WARNINGS = (
     "Xabardagi «OGOHLANTIRISHLAR» ni albatta eslating. Ogohlantirish xulosani cheklasa, xulosani qat’iy "
     "yozmang: cheklovni o‘sha gapda ayting."
@@ -206,6 +218,11 @@ ADF_TABLES = {"adf", "stationarity"}
 def interpret_rules(r: AnalysisResult | None = None, period: Period | None = None) -> list[str]:
     """The interpretation rules for this result (all of them when `r` is None)."""
     names = {t.name for t in r.tables} if r is not None else None
+    if r is not None and r.tool == "profitability":
+        rules = [*_PROFIT_BASE_RULES, RULE_PROFIT_PLAIN, RULE_PROFITABILITY, RULE_PROFIT_MEASURES]
+        if warning_notes(r):
+            rules.append(RULE_WARNINGS)
+        return rules
     rules = list(_BASE_RULES)
     if r is None or r.summary.get("preferred_model"):
         rules.append(RULE_PREFERRED)
@@ -352,11 +369,15 @@ def validate_plan(plan: dict[str, Any], ds: Dataset) -> tuple[str, dict[str, Any
         return resolved
 
     params = dict(params)
+    if tool == "profitability":
+        _coerce_column_lists(params)
     for f in COLUMN_FIELDS:
         if isinstance(params.get(f), list):
             params[f] = [fix(v) for v in params[f]]
         elif f in params:
             params[f] = fix(params[f])
+    if tool == "profitability":
+        corrections += _fixed_costs_into_costs(params)
     try:
         clean = runs.validate_params(str(tool), params)
     except runs.RunError as e:
@@ -369,6 +390,27 @@ def validate_plan(plan: dict[str, Any], ds: Dataset) -> tuple[str, dict[str, Any
     if problem:
         raise PlanError(problem)
     return str(tool), clean, corrections
+
+
+def _coerce_column_lists(params: dict[str, Any]) -> None:
+    """Real model, 2026-12-26 profitability probe (p2): «fixed_costs» sent as one name or null, not a list."""
+    for f in ("costs", "fixed_costs"):
+        v = params.get(f)
+        if v is None and f == "fixed_costs":
+            params[f] = []
+        elif isinstance(v, str):
+            params[f] = [v] if v else []
+
+
+def _fixed_costs_into_costs(params: dict[str, Any]) -> list[str]:
+    """A fixed cost is a cost (probe p3: «ijara» in fixed_costs, missing from costs): add it, and say so."""
+    costs = params.get("costs")
+    fixed = params.get("fixed_costs")
+    if not isinstance(costs, list) or not isinstance(fixed, list):
+        return []
+    extra = [c for c in fixed if isinstance(c, str) and c not in costs and c != params.get("revenue")]
+    params["costs"] = [*costs, *extra]
+    return [f"doimiy xarajat «{c}» xarajatlar ro‘yxatiga qo‘shildi" for c in extra]
 
 
 def tool_rule_problem(tool: str, params: dict[str, Any]) -> str | None:
@@ -403,6 +445,8 @@ def adjust_plan(
         The Johansen and Engle–Granger tests are never differenced: they are tests for levels.
     D5: difference-in-differences on panel data without an entity or time column gets the dataset's entity
         (standard errors clustered by it) and time column (period means, parallel trends check).
+    D6: profitability with a volume column (harvest, tonnes, pieces) as revenue gets the dataset's one
+        money-income column (tushum, daromad, sotuv) as revenue; the volume becomes the output column.
     """
     params = dict(params)
     notes: list[str] = []
@@ -447,6 +491,8 @@ def adjust_plan(
             if not params.get(f) and col and col not in used and col not in params.values():
                 params[f] = col
                 notes.append(f"{what} ustuni «{col}» qo‘yildi (farqlar farqi, panel ma’lumot)")
+    if tool == "profitability" and frame is not None:
+        notes += _revenue_not_output(params, frame)
     if tool == "granger" and not params.get("differences") and frame is not None:
         roots = granger_level_unit_roots(
             frame, params["y"], params["x"], params.get("time"), params["max_lag"]
@@ -467,6 +513,35 @@ def adjust_plan(
                 "(uzoq muddatli bog‘liqlik uchun — kointegratsiya testi)"
             )
     return tool, params, notes
+
+
+_REVENUE_NAME = re.compile(r"tushum|daromad|sotuv|sotish|revenue|sales|income|выручк|доход", re.IGNORECASE)
+_VOLUME_NAME = re.compile(
+    r"hosil|hajm|tonna|(?:^|_)(?:t|kg|ts|dona)$|miqdor|soni|output|yield|volume|quantity|урожай|объем|объём",
+    re.IGNORECASE,
+)
+
+
+def _revenue_not_output(params: dict[str, Any], frame: pd.DataFrame) -> list[str]:
+    """D6. Real model, 2026-12-26 profitability probe (p1, p4): «hosil_t» (harvest, tonnes) was planned as
+    revenue next to the «tushum» column, so «profit» would have been tonnes minus so‘m."""
+    revenue = str(params.get("revenue") or "")
+    if not _VOLUME_NAME.search(revenue) or _REVENUE_NAME.search(revenue):
+        return []
+    taken = {revenue, *params.get("costs", []), params.get("group"), params.get("time"), params.get("area")}
+    money = [
+        str(c)
+        for c in frame.columns
+        if _REVENUE_NAME.search(str(c)) and str(c) not in taken and pd.api.types.is_numeric_dtype(frame[c])
+    ]
+    if len(money) != 1:
+        return []
+    params["revenue"] = money[0]
+    note = f"«{revenue}» hajm ustuniga o‘xshaydi, daromad emas: daromad — «{money[0]}»"
+    if not params.get("output"):
+        params["output"] = revenue
+        note += f", «{revenue}» — ishlab chiqarish hajmi"
+    return [note]
 
 
 def _frame_structure(ds: Dataset) -> tuple[Structure, pd.DataFrame | None]:

@@ -6,9 +6,17 @@ The farm below is a test fixture built for these checks (rule 6: tests only), no
 import pandas as pd
 import pytest
 
-from app.analysis.assistant import RULE_PROFITABILITY, interpret_rules, tool_rule_problem, validate_plan
+from app.analysis.assistant import (
+    RULE_PROFIT_MEASURES,
+    RULE_PROFIT_PLAIN,
+    RULE_PROFITABILITY,
+    adjust_plan,
+    interpret_rules,
+    tool_rule_problem,
+    validate_plan,
+)
 from app.analysis.charts import NoChart, has_chart, profitability_chart
-from app.analysis.claims import PROFIT_VERDICT, check_claims
+from app.analysis.claims import PROFIT_MEASURE, PROFIT_NO_TEST, PROFIT_VERDICT, check_claims
 from app.analysis.profitability import ProfitabilityParams, param_problem
 from app.analysis.tools import run_tool
 from app.analysis.types import AnalysisError, AnalysisResult
@@ -93,6 +101,33 @@ def test_periods_in_order_with_changes(farm):
     assert p[2024]["profit_change"] == 536 - 460
     assert p[2024]["revenue_growth_pct"] == pytest.approx((2000 - 1850) / 1850 * 100)
     assert p[2023]["profit_change"] is None
+
+
+def test_first_to_last_period_growth_answers_which_grows_faster(farm):
+    r = run_tool("profitability", farm, FULL)
+    rev, cost = (2000 - 1850) / 1850 * 100, (1464 - 1390) / 1390 * 100
+    assert r.summary["revenue_change_pct"] == pytest.approx(rev)
+    assert r.summary["costs_change_pct"] == pytest.approx(cost)
+    assert (
+        "Birinchi davrdan (2023) oxirgisigacha (2024): daromad +8.11%, xarajat +5.32% — xarajat daromaddan "
+        "sekinroq o‘sgan." in r.notes
+    )
+
+
+@pytest.mark.parametrize(
+    ("revenue", "costs", "verdict"),
+    [
+        ((100, 110), (80, 100), "xarajat daromaddan tezroq o‘sgan"),
+        ((100, 90), (80, 88), "daromad kamaygan, xarajat o‘sgan"),
+        ((100, 110), (80, 72), "daromad o‘sgan, xarajat kamaygan"),
+        ((100, 80), (80, 72), "xarajat daromaddan sekinroq kamaygan"),
+        ((100, 110), (80, 88), "xarajat va daromad bir xil sur’atda o‘zgargan"),
+    ],
+)
+def test_first_to_last_verdicts(revenue, costs, verdict):
+    df = pd.DataFrame({"yil": [2020, 2021], "tushum": revenue, "xarajat": costs})
+    notes = run_tool("profitability", df, {"revenue": "tushum", "costs": ["xarajat"], "time": "yil"}).notes
+    assert any(n.startswith("Birinchi davrdan (2020) oxirgisigacha (2021)") and verdict in n for n in notes)
 
 
 def test_cost_structure_shares(farm):
@@ -249,3 +284,103 @@ def test_the_profitability_rule_goes_only_to_profitability_results(farm):
     rules = interpret_rules(run_tool("profitability", farm, FULL))
     assert RULE_PROFITABILITY in rules
     assert RULE_PROFITABILITY not in interpret_rules(run_tool("describe", farm, {}))
+
+
+# --- planner repairs seen on the real model (2026-12-26 probe) ----------------------------------------------
+
+
+class _FarmDs:
+    columns = [{"name": n} for n in ["yil", "ekin", "maydon_ga", "hosil_t", "tushum", *COSTS]]
+
+
+@pytest.mark.parametrize("fixed", ["ijara", ["ijara"]])
+def test_a_fixed_cost_given_as_one_name_or_left_out_of_costs_is_repaired(fixed):
+    plan = {
+        "tool": "profitability",
+        "params": {"revenue": "tushum", "costs": ["urug", "ogit"], "output": "hosil_t", "fixed_costs": fixed},
+    }
+    tool, params, corrections = validate_plan(plan, _FarmDs())
+    assert params["costs"] == ["urug", "ogit", "ijara"] and params["fixed_costs"] == ["ijara"]
+    assert corrections == ["doimiy xarajat «ijara» xarajatlar ro‘yxatiga qo‘shildi"]
+
+
+def test_fixed_costs_null_means_none():
+    plan = {"tool": "profitability", "params": {"revenue": "tushum", "costs": COSTS, "fixed_costs": None}}
+    assert validate_plan(plan, _FarmDs())[1]["fixed_costs"] == []
+
+
+def test_a_volume_column_planned_as_revenue_is_replaced_by_the_income_column(farm):
+    params = {"revenue": "hosil_t", "costs": COSTS, "group": "ekin", "fixed_costs": []}
+    tool, fixed, notes = adjust_plan("profitability", params, None, farm)
+    assert (fixed["revenue"], fixed["output"]) == ("tushum", "hosil_t")
+    assert notes == [
+        "«hosil_t» hajm ustuniga o‘xshaydi, daromad emas: daromad — «tushum», «hosil_t» — ishlab chiqarish "
+        "hajmi"
+    ]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"revenue": "tushum", "costs": COSTS},  # already the income column
+        {"revenue": "maydon_ga", "costs": COSTS},  # not a volume name: left to the user
+    ],
+)
+def test_revenue_is_left_alone_otherwise(farm, params):
+    assert adjust_plan("profitability", dict(params), None, farm)[1]["revenue"] == params["revenue"]
+
+
+def test_two_income_columns_are_ambiguous(farm):
+    farm["sotuv_daromadi"] = farm["tushum"]
+    params = {"revenue": "hosil_t", "costs": COSTS}
+    assert adjust_plan("profitability", params, None, farm)[1]["revenue"] == "hosil_t"
+
+
+# --- measures and invented tests (real model, 2026-12-26 probe b) -------------------------------------------
+
+
+def measure_slips(text: str, r: AnalysisResult) -> list[str]:
+    return [c["computed"] for c in check_claims(text, r).contradictions if c["claim"] == PROFIT_MEASURE]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bug‘doy uchun 1 gektar hisobiga xarajat 11.275, foyda esa 4.975.",
+        "Jami xarajat 2 854, daromad esa 3 850, foyda 996.",
+        "2024-yilda daromad 8.11% ga o‘sgan, xarajat esa 5.32% ga.",
+        "Bug‘doyning o‘rtacha narxi 3.095, paxtaniki 8.176.",
+        "Xarajat rentabelligi 34.9%, sotish rentabelligi 25.87%.",  # profitability, not a measure word
+    ],
+)
+def test_numbers_quoted_with_their_own_measure_pass(farm, text):
+    assert measure_slips(text, run_tool("profitability", farm, FULL)) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "where"),
+    [
+        ("Bug‘doy uchun 1 gektar hisobiga xarajat 2.148.", "tannarx (1 birlik) (bug‘doy)"),  # per tonne
+        ("Paxta xarajati 8.176 ni tashkil etadi.", "o‘rtacha narx (1 birlik) (paxta)"),  # a price
+        ("2024-yilda xarajatlar 5.32% o‘sgan, 2023-yilda esa 8.11% ga.", "daromad o‘"),
+        ("2024-yilda xarajatlar 8.11% ga o‘sgan.", "daromad o‘"),  # revenue growth
+    ],
+)
+def test_a_number_of_another_measure_is_flagged(farm, text, where):
+    found = measure_slips(text, run_tool("profitability", farm, FULL))
+    assert len(found) == 1 and where in found[0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Test natijasida H0 rad etildi.", "Farq statistik ahamiyatli (p = 0.03).", "p-qiymat juda kichik."],
+)
+def test_test_language_in_a_profitability_text_is_flagged(farm, text):
+    found = check_claims(text, run_tool("profitability", farm, FULL)).contradictions
+    assert [c["claim"] for c in found] == [PROFIT_NO_TEST]
+
+
+def test_profitability_rules_have_no_statistical_test_rules(farm):
+    rules = interpret_rules(run_tool("profitability", farm, FULL))
+    assert not any("p-qiymat bo‘yicha" in rule or "H0 orqali" in rule or "1.18e-16" in rule for rule in rules)
+    assert RULE_PROFIT_PLAIN in rules and RULE_PROFIT_MEASURES in rules

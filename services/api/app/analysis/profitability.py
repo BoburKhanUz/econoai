@@ -140,6 +140,30 @@ def _break_even(frame: pd.DataFrame, p: ProfitabilityParams) -> list[Any] | None
     ]
 
 
+def _first_to_last(rows: list[list[Any]], summary: dict[str, Any]) -> list[str]:
+    """Revenue and cost growth from the first period to the last: answers «do costs grow faster than revenue?»
+    with one computed comparison (real model, 2026-12-26 probe c, p4: the year-on-year columns alone left it
+    saying the question could not be answered)."""
+    first, last = rows[0], rows[-1]
+    rev = _pct(last[1] - first[1], first[1]) if first[1] is not None and last[1] is not None else None
+    cost = _pct(last[2] - first[2], first[2]) if first[2] is not None and last[2] is not None else None
+    summary |= {k: v for k, v in (("revenue_change_pct", rev), ("costs_change_pct", cost)) if v is not None}
+    if rev is None or cost is None:
+        return []
+    if round(cost, 2) == round(rev, 2):
+        verdict = "xarajat va daromad bir xil sur’atda o‘zgargan"
+    else:
+        verdict = f"xarajat daromaddan {'tezroq' if cost > rev else 'sekinroq'} o‘sgan"
+        if rev < 0 and cost < 0:
+            verdict = f"xarajat daromaddan {'sekinroq' if cost > rev else 'tezroq'} kamaygan"
+        elif rev < 0 or cost < 0:
+            verdict = "daromad kamaygan, xarajat o‘sgan" if rev < 0 else "daromad o‘sgan, xarajat kamaygan"
+    return [
+        f"Birinchi davrdan ({first[0]}) oxirgisigacha ({last[0]}): daromad {rev:+.2f}%, "
+        f"xarajat {cost:+.2f}% — {verdict}."
+    ]
+
+
 def _fmt(v: float | None) -> str:
     if v is None:
         return "—"
@@ -273,6 +297,8 @@ def profitability(df: pd.DataFrame, p: ProfitabilityParams) -> AnalysisResult:
         summary |= {"periods": len(rows), "loss_periods": len(losses)}
         if losses:
             notes.append(f"Zarar bilan yakunlangan davrlar: {', '.join(str(r[0]) for r in losses)}.")
+        if len(rows) >= 2:
+            notes += _first_to_last(rows, summary)
         for name, idx in (("revenue", 1), ("costs", 2), ("profit", 3)):
             series.append(Series(name=f"{name}_by_period", x=[r[0] for r in rows], y=[r[idx] for r in rows]))
 

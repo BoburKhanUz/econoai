@@ -269,6 +269,8 @@ SUMMARY = {
     "groups": "Mahsulotlar (bo‘limlar) soni",
     "loss_groups": "Zarar ko‘rgan mahsulotlar",
     "loss_periods": "Zarar bilan yakunlangan davrlar",
+    "revenue_change_pct": "Daromad o‘zgarishi (birinchi davrdan oxirgisigacha), %",
+    "costs_change_pct": "Xarajat o‘zgarishi (birinchi davrdan oxirgisigacha), %",
 }
 
 PARAMS = {

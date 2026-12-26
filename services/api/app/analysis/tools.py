@@ -107,11 +107,12 @@ TOOLS: dict[str, Tool] = {
             "profitability",
             ProfitabilityParams,
             profitability,
-            "korxona yoki xo‘jalik foydasi, zarari va rentabelligi: daromad (revenue) va xarajat "
-            "ustunlari (costs) bo‘yicha foyda, xarajat va sotish rentabelligi (%), mahsulot/ekin (group) "
-            "va yil (time) kesimida, 1 gektar (area) va 1 birlik (output) hisobiga, xarajatlar tarkibi, "
-            "zararsizlik nuqtasi (fixed_costs). Savolda foyda, zarar, rentabellik, tannarx yoki xarajat "
-            "tarkibi so‘ralsa — shu vosita",
+            "korxona yoki xo‘jalik foydasi, zarari va rentabelligi (%), mahsulot/ekin (group) va yil "
+            "(time) kesimida, xarajatlar tarkibi, zararsizlik nuqtasi. revenue — pul ko‘rinishidagi "
+            "daromad (tushum, sotuv) ustuni, hosil yoki hajm EMAS; costs — BARCHA pul xarajati ustunlari "
+            "ro‘yxati; area — maydon (ga); output — hosil yoki hajm (t, dona); fixed_costs — costs "
+            "ichidagi doimiy xarajatlar ro‘yxati (ijara, amortizatsiya), output bilan. Savolda foyda, "
+            "zarar, rentabellik, tannarx yoki xarajat tarkibi so‘ralsa — shu vosita",
         ),
     ]
 }
