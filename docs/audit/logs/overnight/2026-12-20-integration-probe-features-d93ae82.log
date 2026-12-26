@@ -1,0 +1,43 @@
+[20:06:24] login 200
+[20:06:25] 1. WB import status=201 in 0.4s
+[20:06:25]    rows 24 confidential False reason None privacy_flags None
+[20:06:25]    report (first 600 chars): ["24 ta qator, 5 ta ustun olindi.", "Manba: World Bank, World Development Indicators (CC BY 4.0); API: v2; olingan: 2026-12-20."]
+[20:06:25]    provenance keys: ['cached', 'countries', 'data_version', 'endpoints', 'indicator_meta', 'indicators', 'is_sample', 'license', 'request_urls', 'retrieved_at', 'source', 'years']
+[20:06:25]    indicator_meta: {"FP.CPI.TOTL.ZG": {"name": "Inflation, consumer prices (annual %)", "endpoint": "v2", "retrieved_at": "2026-12-20T20:06:25.021427+00:00", "cached": false, "source_organization": "International Financial Statistics database, International Monetary Fund (IMF)", "source_note": "Inflation as measured by the consumer price index reflects the annual percentage change in the cost to the average consumer
+[20:06:25] 2. republic dataset 201 16 confidential False
+[20:06:25]    OLS status 201 tables: ['coefficients', 'diagnostics', 'vif']
+[20:06:25]    OLS summary keys: ['adj_r_squared', 'aic', 'bic', 'condition_number', 'cov_type', 'dependent', 'durbin_watson', 'f_p_value', 'f_statistic', 'n_obs', 'r_squared']
+[20:06:25]    table diagnostics: columns=['test', 'statistic', 'df', 'p_value', 'conclusion'] rows=[['Breusch–Pagan (H0: qoldiqlar dispersiyasi o‘zgarmas — gomoskedastiklik)', 0.19513904744528432, 2, 0.9070392786164099, 'H0 rad etilmadi: geteroskedastiklik aniqlanmadi'], ['Jarque–Bera (H0: qoldiqlar normal taqsimlangan)', 0.03565413740850857, 2, 0.9823308934249813, 'H0 rad etilmadi: normallikdan chetlanish aniqlanmadi']]
+[20:06:25]    table vif: columns=['term', 'vif'] rows=[['ln_Investitsiya', 11.894503100123261], ['Mehnat_ulushi', 11.894503100123261]]
+[20:06:25]    notes: ["Standart xatolar geteroskedastiklikka chidamli (HC1).", "Multikollinearlik ehtimoli yuqori (VIF > 10): ln_Investitsiya (11.9), Mehnat_ulushi (11.9).", "Durbin–Watson = 1.15: qoldiqlarda avtokorrelyatsiya bo‘lishi mumkin (vaqt qatorlarida muhim).", "Kuzatuvlar soni kam (16); natijalar ishonchliligi cheklangan."]
+[20:06:25] 3. forecast status 201 tables: ['forecast', 'holdout', 'diagnostics']
+[20:06:25]    forecast summary: {"aic": 290.7818267357791, "model": "ETS (damped trend)", "n_obs": 16, "holdout": 3, "horizon": 3, "mae_model": 5361.752825738283, "mae_naive": 14049.999999999998, "confidence": 0.95, "better_than_naive": true}
+[20:06:25]    table holdout: columns=['model', 'mae', 'rmse', 'mape_pct'] rows=[['naive', 14049.999999999998, 15567.450237166864, 28.670089762386702], ['arima', 6733.225468689321, 8062.352014846507, 13.361796560348596], ['ets', 5361.752825738283, 6256.066747391003, 10.737885638846512]]
+[20:06:25]    table diagnostics: columns=['test', 'statistic', 'df', 'p_value', 'conclusion'] rows=[['Ljung–Box (H0: qoldiqlarda avtokorrelyatsiya yo‘q), lag 3', 0.40655283907891215, 3, 0.9388855298034837, 'H0 rad etilmadi: qoldiqlarda avtokorrelyatsiya aniqlanmadi']]
+[20:08:30] 4. ols #1: done in 124s, numbers checked=14 unverified=['1.18', '1.25']
+[20:08:30]    text: Ushbu OLS regressiya tahlil natijasi YHM ning logarifmik qiymatiga (ln_YHM) bo'lgan ta'sirlarni ko'rsatadi. Modelning umumiy sifat ko'rsatkichi R-kvadrat 0.9916 bo'lib, bu tushuncha o'zgarishlarining 99.16% model tomonidan tushuntirilishini bildiradi. $F$-statistikasi 1827.14 bo'lib, $p$-qiymati $1.18\text{e-}16$ bo'lgani uchun, $H0$ rad etildi.  Model koeffitsientlariga kelsak, $\text{ln\_Investitsiya}$ ning koeffitsienti 0.8564 va $p$-qiymati $1.25\text{e-}06$ bo'lib, $H0$ rad etildi. Bu koeffitsiyent statistik jihatdan sezilarli ahamiyatga ega. $\text{Mehnat\_ulushi}$ ning koeffitsienti esa 0.0089 bo'lib, uning $p$-qiymati 0.8630 bo'lib, $H0$ rad etilmadi.  Diagnostik tekshiruvlar shuni ko'rsatadiki, qoldiqlar gomoskedastik emasligi haqidagi $H0$ rad etilmadi (0.9070), va ular normal taqsimlanishi haqidagi $H0$ ham rad etilmadi (0.9823). Biroq, ogohlantirishlar bo'yicha, $VIF$ qiymatlari (11.9) yuqori bo'lib, bu multikollinearlik ehtimoli borligini ko'rsatadi. Shuningdek, Durbin-Watson qiymati 1.15 bo'lib, qoldiqlar avtokorrelyatsiyasiga ishora qiladi.
+[20:09:48] 4. ols #2: done in 79s, numbers checked=8 unverified=[]
+[20:09:48]    text: OLS regressiya tahlili natijalari ko'rsatadiki, modelning umumiy tushunarliligi yuqori, chunki R-kvadrat qiymati 0.9916 ga teng. "ln_Investitsiya" koeffitsiyenti 0.8564 bo'lib, u statistik jihatdan ahamiyatlidir (p-qiymati 1.25e-06), bu esa investitsiya o'sishi YHM ning o'sishiga sezilarli ta'sir ko'rsatishini bildiradi. "Mehnat_ulushi" koeffitsienti 0.0089 bo'lib, u statistik jihatdan ahamiyatli emas (p-qiymati 0.8630). Statistik diagnostika natijalariga ko'ra, qoldiqlar dispersiyasi barqaror va ular normal taqsimlanishi to'g'ri deb hisoblanadi. Biroq, modelda multikollinearlik ehtimoli yuqori (VIF qiymatlari 11.9) va qoldiqlar avtokorrelyatsiya bo'lishi mumkin (Durbin-Watson = 1.15). Shuningdek, kuzatuvlar soni (16) kamligi tufayli natijalar cheklangan.
+[20:11:10] 4. ols #3: done in 81s, numbers checked=8 unverified=[]
+[20:11:10]    text: OLS regresiyasi natijalari ko'rsatadiki, modelning umumiy tushunchasi juda yuqori darajada yaxshi (r-kvadrat 0.9916). Ko'p o'zgaruvchili qarama-qarshilik (multikollinearlik) yuqori darajada aniqlandi (ln_Investitsiya va Mehnat_ulushi uchun VIF 11.89). Ln_Investitsiya koeffitsienti 0.8564 bo'lib, bu statistik jihatdan juda ahamiyatli hisoblanadi (p < 0.001), ya'ni H0 rad etildi. Mehnat_ulushi koeffitsienti 0.0089, ammo u statistik jihatdan ahamiyatli emas (p = 0.8630), shuning uchun H0 rad etilmadi. Modelning diagnostikalari shuni ko'rsatadiki, qoldiqlar dispersiyasi o'zgarmas (geteroskedastiklik aniqlanmadi) va ular normal taqsimlanadi. Biroq, Durbin-Watson qiymati 1.15 bo'lib, qoldiqlarda avtokorrelyatsiya ehtimoli mavjud. Xususan, kuzatuvlar soni kam (16), shuning uchun natijalarning ishonchliligi cheklangan.
+[20:12:21] 4. forecast #1: done in 71s, numbers checked=9 unverified=[]
+[20:12:21]    text: Model sifatida ETS (damped trend) tanlandi. Prognozga ko'ra, 2026-yilda aholi boshiga YHM 63491.2 bo'lishi kutilmoqda, uning ishonch chegarasi 60610.1 dan 66372.3 gacha. 2030-yilgacha bu qiymat 96083.2 gacha oshishi prognoz qilinmoqda. Ushbu ETS modeli naiv prognozga nisbatan yaxshi natija berdi, bunda MAE 5361.75 ga teng bo'ldi. Diagnostika natijalariga ko'ra, Ljung–Box testi (lag 3) bo'yicha H0: qoldiqlarda avtokorrelyatsiya yo'q, rad etilmadi, ya'ni qoldiqlarda avtokorrelyatsiya yo'q. Eslatma: Qator qisqa (16 kuzatuv) va prognoz noaniqligi yuqori.
+[20:13:27] 4. forecast #2: done in 66s, numbers checked=11 unverified=[]
+[20:13:27]    text: ETS (damped trend) modeli tanlangan. Ushbu modelga ko'ra, 2026 yilda YHM aholi boshiga taxminan 63491.2 bo'ladi (95% ishonch oralig'i: 60610.1 dan 66372.3 gacha). 2030 yilgacha prognozlar 96083.2 ga yetadi. Model naiv prognozga nisbatan yaxshiroq natija berdi. Holdout testida ETS modelining MAE qiymati 5361.75 edi, bu ARIMA (6733.23) va naiv (14050) modellarga qaraganda pastroq. Diagnostika natijasida Ljung–Box testi bo'yicha H0: qoldiqlarda avtokorrelyatsiya yo'q, rad etilmadi, ya'ni qoldiqlarda avtokorrelyatsiya aniqlanmadi. Eslatma: kuzatuvlar soni 16 bilan qisqa va prognoz noaniqligi yuqori.
+[20:14:30] 4. forecast #3: done in 63s, numbers checked=12 unverified=[]
+[20:14:30]    text: Model sifatida ETS (damped trend) tanlangan. Ushbu modelning prognoziga ko'ra, 2026 yilda aholi boshiga daraja 63491.2, 2030 yilga qadar esa 96083.2 ga yetishi prognoz qilinmoqda. 2027, 2028, 2029 va 2030 yillari uchun prognozning ishonch oralig'i 95% ni tashkil etadi. Holdout sinovida, ETS modeli (5361.75) naiv (14050) modelga qaraganda yaxshiroq natija berdi. Diagnostik tahlilda, Ljung–Box testi (p = 0.938886) natijasida H0 rad etilmadi, bu qoldiqlarda avtokorrelyatsiya yo'qligini ko'rsatadi. Mavjud holatda qator qisqa va prognoz noaniqligi yuqori ekanligiga e'tibor berish kerak.
+[20:14:30] 5. DOCX status 200 bytes 134357
+[20:14:30]    label 'Model diagnostikasi': yes
+[20:14:30]    label 'Multikollinearlik (VIF)': yes
+[20:14:30]    label 'Shart soni': yes
+[20:14:30]    label 'RMSE': yes
+[20:14:30]    label 'MAPE': yes
+[20:14:30]    label 'Ljung': yes
+[20:14:30]    raw key 'condition_number': absent
+[20:14:30]    raw key 'mape_pct': absent
+[20:14:30]    raw key 'diagnostics': absent
+[20:14:30]    raw key 'ljung_box': absent
+[20:14:30]    raw key 'rmse_holdout': absent
+[20:14:30]    raw key ' vif ': absent
+[20:14:31] temporary user deleted
+EXIT=0
