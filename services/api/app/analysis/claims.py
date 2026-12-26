@@ -1029,6 +1029,8 @@ _NO_EFFECT = re.compile(
     r"(?:ta'sir\w*|o'zgarish\w*)\s+(?:\S+\s+){0,2}?(?:aniqlanmadi|kuzatilmadi|topilmadi|yo'q|mavjud\s+emas)"
     r"(?![\w'])|ta'sir\s+(?:qilmagan|qilmadi|ko'rsatmagan|ko'rsatmadi)"
 )
+# «… sababiy ta’siri ekanligiga dalil yo‘q» is a caveat about causality, not «no effect»
+_CAUSAL = re.compile(r"sababiy|sababiyat|dalil|isbot")
 _CI = re.compile(r"ishonch\s+oralig\w*|(?<![\w'])ci(?![\w'])")
 _CI_ZERO = re.compile(
     r"(?:nol|0)(?:ni|ga|dan)?\s+(?:\S+\s+){0,3}?(?:o'z\s+ichiga\s+ol|qamrab\s+ol|kesib\s+o't)(\w*)"
@@ -1119,7 +1121,12 @@ def _did_findings(sentences: list[tuple[str, str]], r: AnalysisResult) -> list[d
                     "tasdiqlanmadi».",
                 )
                 continue
-        if significant and named and any(not _in_h0_text(s, m.start()) for m in _NO_EFFECT.finditer(s)):
+        if (
+            significant
+            and named
+            and not _CAUSAL.search(s)
+            and any(not _in_h0_text(s, m.start()) for m in _NO_EFFECT.finditer(s))
+        ):
             add(raw, "ta’sir yo‘q deb yozilgan", effect, f"Ta’sirni to‘g‘ri yozing: {hint}.")
     return out
 

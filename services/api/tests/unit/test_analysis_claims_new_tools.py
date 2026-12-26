@@ -302,6 +302,7 @@ def test_wrong_did_effect_claims_are_flagged(did, text, claim):
         "Siyosatdan keyin tajriba guruhida bandlik ahamiyatli o‘zgargan.",
         "δ ni siyosatning sababiy ta’siri deb talqin qilishga dalil yo‘q, chunki parallel trendlar "
         "isbotlanmaydi.",
+        "Bu natija siyosatning sababiy ta’siri ekanligiga dalil yo‘q.",  # a caveat, not «no effect»
     ],
 )
 def test_right_did_effect_sentences_pass(did, text):
