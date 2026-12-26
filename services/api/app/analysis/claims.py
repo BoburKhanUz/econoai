@@ -1543,7 +1543,17 @@ def check_claims(
                         "fix": _fix(f, found[0], found[1]),
                     }
                 )
-    report.contradictions += _same_h0_findings(text)  # one-sentence cases have both verdicts: skipped
+    # One-sentence cases have both verdicts: skipped. When a table verdict already names one sentence of the
+    # pair, the table knows which one is wrong: the pair finding (it quotes the later sentence, possibly the
+    # right one) is dropped. Real model, 2026-12-26 before-run on develop (did1): the pair rule quoted the
+    # right «… rad etilmadi» sentence, the rewrite reworded it and kept the wrong «… rad etildi» (δ's p).
+    judged_sentences = {c["sentence"] for c in report.contradictions}
+    report.contradictions += [
+        c
+        for c in _same_h0_findings(text)
+        if c["sentence"] not in judged_sentences
+        and not any(f"«{q}»" in c["computed"] for q in judged_sentences)
+    ]
     report.contradictions += _johansen_findings(sentences, r)
     report.contradictions += _absent_test_findings(sentences, r)
     report.contradictions += _engle_granger_findings(sentences, r)

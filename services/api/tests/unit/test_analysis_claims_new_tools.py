@@ -232,6 +232,30 @@ def test_real_model_did_pre_trend_verdict_is_judged_against_the_table(did):
     assert "farqli trend aniqlanmadi, lekin bu parallel trendlarni isbotlamaydi" in found[0]["fix"]
 
 
+DID_BEFORE_1 = (  # real model, 2026-12-26 before-run on develop (did1): first draft; the rewrite kept it
+    "2015-yilda islohotlar boshlanganidan keyin bandlikka ta'sirni baholash natijasi shuni ko'rsatadiki, "
+    "farqlar-farqi modeldagi koeffitsient qiymati 1.53747. Bu natija 0.95 ishonch darajasida 1.13418 va "
+    "1.94077 "
+    "oralig'ida joylashgan. Test p-qiymati 1.742e-07 bo'lgani sababli, H0: oldingi davrlarda trendlar bir "
+    "xil "
+    "rad etildi. Bu natija siyosatdan keyin tajriba guruhida bandlikning nazorat guruhiga nisbatan ko'proq "
+    "o'zgarishini anglatadi. Modelda parallel trendlar tekshiruvi o'tkazilgan va H0: oldingi davrlarda "
+    "trendlar "
+    "bir xil rad etilmadi. Eslatma sifatida, bu hisoblangan ta'sir siyosatning sababiy ta'siri deb talqin "
+    "qilinishi uchun parallel trendlar farazining bajarilishi kerak, ammo bu faqatgina shu model bilan "
+    "isbotlanmaydi."
+)
+
+
+def test_real_model_pre_trend_verdict_with_the_effect_p_value_is_named_not_the_right_sentence(did):
+    # develop flagged the pair (quoting the right «… rad etilmadi» sentence) and the rewrite kept the wrong
+    # one; now the table verdict names the wrong sentence and the pair finding is dropped
+    found = check_claims(DID_BEFORE_1, did).contradictions
+    assert [(c["subject"], c["claim"]) for c in found] == [(PRE_TREND, "H0 rad etildi")]
+    assert found[0]["sentence"].startswith("Test p-qiymati 1.742e-07 bo'lgani sababli")
+    assert found[0]["fix"].startswith("Oldingi davr trend testi uchun «H0 rad etilmadi (p = 0.3256)»")
+
+
 @pytest.mark.parametrize(
     "text",
     [  # constructed: the pre-trend test rejects, the text says the trends were parallel
