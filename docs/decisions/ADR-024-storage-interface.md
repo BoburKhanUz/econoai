@@ -65,8 +65,8 @@
 ## Oqibatlar
 - Fayl bilan ishlovchi kod faqat `get_storage()` orqali; yangi foydalanuvchi fayli turi qo‘shilsa — yangi kalit
   prefiksi va (lokal) `backup.py` dagi `DATA_DIRS` ga qo‘shish.
-- O‘zgarmagan (refaktordan oldin ham shunday edi): foydalanuvchi `python -m app.cli delete-user` bilan
-  o‘chirilganda hujjat va to‘plam qatorlari bazada `ON DELETE CASCADE` bilan o‘chadi, lekin ularning fayllari
-  omborda qoladi (web da foydalanuvchini o‘chirish endpointi yo‘q). Tuzatish — alohida vazifa: o‘chirishdan oldin
-  `get_storage().delete(...)` ni har bir fayl uchun chaqirish.
+- Tuzatildi (shu PR da): ilgari `python -m app.cli delete-user` hujjat va to‘plam qatorlarini `ON DELETE CASCADE`
+  bilan o‘chirar, fayllar esa omborda qolardi (maxfiy belgilanganlari ham). Endi fayl joylari avval yig‘iladi,
+  foydalanuvchi o‘chirilib commit qilingach, har biri `get_storage().delete(...)` bilan o‘chiriladi (web da
+  foydalanuvchini o‘chirish endpointi yo‘q). Testlar: `test_cli_delete_user_removes_*`.
 - Sinalmagan: S3 backend (yozilmagan).

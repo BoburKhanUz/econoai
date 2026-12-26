@@ -228,3 +228,20 @@ def test_two_row_header_workbook_upload_plain_and_long_format(env):
     assert d["preview"][3] == ["Buxoro", 2023, None, 1950]
     assert d["provenance"]["long_format"] is True
     assert any("2 ta qiymat ustuni" in line for line in d["report"])
+
+
+def test_cli_delete_user_removes_dataset_files(env, session):
+    """delete-user: the dataset CSV and the original upload are removed with the user."""
+    import uuid
+    from pathlib import Path
+
+    from app.cli import main as cli_main
+    from app.db.models import Dataset
+
+    d = upload(login("u1@uni.uz"), filename="Hududlar.CSV").json()
+    ds = session.get(Dataset, uuid.UUID(d["id"]))
+    paths = [Path(ds.data_path), Path(ds.original_path)]
+    assert all(p.exists() for p in paths)
+    session.expire_all()
+    assert cli_main(["delete-user", "--email", "u1@uni.uz"]) == 0
+    assert not any(p.exists() for p in paths)

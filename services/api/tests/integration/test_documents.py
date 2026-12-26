@@ -582,3 +582,16 @@ def test_cli_reembed_documents(env, monkeypatch, capsys):
     assert "embedding qilindi: 1 (3 bo‘lak)" in out
     monkeypatch.setattr(service, "embedder_from_settings", lambda s: DownEmbedder())
     assert cli_main(["reembed-documents", "--force"]) == 1
+
+
+def test_cli_delete_user_removes_uploaded_files(env):
+    """delete-user: the rows cascade, and the uploaded file is removed too (it used to stay on disk)."""
+    from app.cli import main as cli_main
+
+    r = upload(login("d1@uni.uz"))
+    doc = env["db"].get(Document, uuid.UUID(r.json()["id"]))
+    path = Path(doc.storage_path)
+    assert path.exists()
+    env["db"].expire_all()
+    assert cli_main(["delete-user", "--email", "d1@uni.uz"]) == 0
+    assert not path.exists()
