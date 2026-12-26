@@ -139,7 +139,7 @@ def _delete_user(email: str) -> int:
         if user_id is None:
             print(f"Foydalanuvchi topilmadi: {email}", file=sys.stderr)
             return 1
-        # Rows go with the user (ON DELETE CASCADE), their files do not: collect them first (ADR-024). Files are
+        # Rows cascade with the user, their files do not: collect them first (ADR-024). Files are
         # removed only after the commit, so a failed delete keeps both the rows and the files.
         files = list(db.execute(select(Document.storage_path).where(Document.user_id == user_id)).scalars())
         for data_path, original_path in db.execute(
