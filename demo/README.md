@@ -20,6 +20,23 @@ MVP namoyishi senariylari uchun fayllar. Senariylar `scripts/demo_scenarios.py` 
   `ln_Investitsiya`) formulalari «Manba» varag‘ida.
 - Yangilash: `cd services/api && uv run python ../../scripts/make_demo_data.py` (SIAT dan qayta yuklaydi).
 
+## `data/namuna_xojalik_2021_2024.xlsx` — NAMUNA (haqiqiy emas)
+
+5-senariy (xo‘jalik: foyda va rentabellik) uchun. Ochiq litsenziyali haqiqiy xo‘jalik hisoboti (ekinlar
+bo‘yicha daromad va xarajatlar) yo‘q, shuning uchun bu fayl **o‘ylab topilgan** va shunday belgilangan:
+- fayl nomi «namuna» bilan boshlanadi; varaq nomi «Xo‘jalik (namuna)»;
+- «Manba» varag‘ida: «NAMUNA — haqiqiy xo‘jalik emas».
+
+| Mazmuni | Qiymat |
+|---|---|
+| Qatorlar | 4 ekin (bug‘doy, paxta, sabzavot, bog‘) × 2021–2024 = 16 |
+| Ustunlar | `yil`, `ekin`, `maydon_ga`, `hosil_t`, `tushum`, `urug`, `ogit`, `yoqilgi`, `ish_haqi`, `ijara` |
+| Birlik | pul — ming so‘m; maydon — gektar; hosil — tonna |
+| Xususiyati | paxta 2023–2024 yillari zarar ko‘radi; ijara (gektariga 1200) — doimiy xarajat |
+
+Qayta yaratish: `cd services/api && uv run python ../../scripts/make_demo_farm.py` (tasodifiy son yo‘q, har safar
+bir xil qiymatlar). Bu namunadan olingan natijalarni haqiqiy xo‘jalik haqida xulosa sifatida ishlatmang.
+
 ## `docs/` — namoyish uchun o‘quv matnlari
 
 | Fayl | Mazmuni |

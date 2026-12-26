@@ -11,10 +11,16 @@
      warning) -> methodology on the regional panel -> deterministic hypothesis test (panel, FE/RE by Hausman)
      -> evidence-based recommendations from that run [R] and the saved works [n]; with --deep also a deep
      research run (LangGraph, worker job) polled until it finishes, and a DOCX with its `research` section.
+  5. Xo‘jalik (foyda va rentabellik): a SAMPLE farm (demo/data/namuna_xojalik_2021_2024.xlsx, made up and
+     labelled «namuna») -> with --expect-llm the AI plans the profitability tool from the question alone
+     (without a model the tool and columns are given) -> profit, loss-making crop, cost structure, AI
+     interpretation with number and claim checks -> break-even with rent as the fixed cost, chart ->
+     recommendations from that run [R].
 
 Every repetition uses a new temporary user (created and deleted with `docker compose exec api python -m
-app.cli`) and deletes everything it uploaded. Datasets are the committed files in demo/; regenerate them
-with scripts/make_demo_data.py. Nothing here is synthetic.
+app.cli`) and deletes everything it uploaded. Datasets are the committed files in demo/: the SIAT files
+(scripts/make_demo_data.py) are real official statistics; the farm of scenario 5 is the one exception, a
+made-up sample (scripts/make_demo_farm.py), because no openly licensed farm accounts exist.
 
 Usage: python3 scripts/demo_scenarios.py [--base http://localhost:3000] [--repeat 3] [--expect-llm]
                                          [--render] [--out DIR] [--deep] [--deep-timeout 3600]
@@ -26,6 +32,7 @@ Usage: python3 scripts/demo_scenarios.py [--base http://localhost:3000] [--repea
   --out DIR      keep the DOCX files of the last repetition in DIR.
   --deep         also run deep research in scenario 4 (several LLM calls; takes long on a CPU-only model).
   --deep-timeout seconds to wait for the deep research run (default 3600).
+  --only 5       run only the listed scenarios (comma-separated); scenario 3 needs 1 and 2 and runs them too.
 """
 
 import argparse
@@ -47,6 +54,15 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PANEL = ROOT / "demo/data/hududlar_panel_2010_2025.xlsx"
 REPUBLIC = ROOT / "demo/data/respublika_2010_2025.xlsx"
+FARM = ROOT / "demo/data/namuna_xojalik_2021_2024.xlsx"
+FARM_QUESTION = (
+    "Xo‘jaligimning foydasi va rentabelligi qanday? Qaysi ekin zarar ko‘ryapti? Xo‘jalikni rivojlantirish uchun "
+    "nimalarga e’tibor berish kerak?"
+)
+FARM_COSTS = ["urug", "ogit", "yoqilgi", "ish_haqi", "ijara"]
+# Totals of the sample farm, computed from the workbook (sums of its columns; see scripts/make_demo_farm.py):
+FARM_REVENUE, FARM_COSTS_TOTAL = 9401050, 7314000
+FARM_RECOMMENDATION_QUESTION = "Xo‘jalik foydasini oshirish va zararni kamaytirish uchun nima qilish kerak?"
 PDFS = [ROOT / "demo/docs/pul_massasi_inflyatsiya.pdf", ROOT / "demo/docs/panel_regressiya.pdf"]
 TOPIC = "O‘zbekistonda inflyatsiya va pul massasi bog‘liqligi"
 SEARCH_TEXT = "money supply inflation"
@@ -76,6 +92,7 @@ ap.add_argument("--out", default="")
 ap.add_argument("--parse-timeout", type=int, default=900)
 ap.add_argument("--deep", action="store_true")
 ap.add_argument("--deep-timeout", type=int, default=3600)
+ap.add_argument("--only", default="", help="comma-separated scenario numbers to run, e.g. 5 (default: all)")
 args = ap.parse_args()
 
 
@@ -542,11 +559,12 @@ def assistant_hypothesis(c: Client, panel_id: str) -> int:
     return ht["run"]["id"]
 
 
-def assistant_recommendations(c: Client, run_id: int, work_ids: list[str]) -> None:
+def assistant_recommendations(c: Client, run_id: int, work_ids: list[str], question: str = RECOMMENDATION_QUESTION,
+                              based_on: str = "hypothesis") -> None:
     events = c.sse("/api/research/recommendations",
-                   {"run_id": run_id, "work_ids": work_ids, "question": RECOMMENDATION_QUESTION})
+                   {"run_id": run_id, "work_ids": work_ids, "question": question})
     meta = events[0][1] if events and events[0][0] == "meta" else {}
-    step(f"recommendations: based on hypothesis run #{run_id} [R] and {len(work_ids)} saved works [n]",
+    step(f"recommendations: based on {based_on} run #{run_id} [R] and {len(work_ids)} saved works [n]",
          (meta.get("run") or {}).get("id") == run_id and len(meta.get("sources", [])) == len(work_ids), events[:1])
     done = llm_step("recommendations streamed with [R]/[n] evidence", events)
     if done is not None:
@@ -628,6 +646,66 @@ def scenario_assistant(c: Client, state: dict, keep: pathlib.Path | None) -> Non
         info("deep research skipped (add --deep; several minutes on a CPU-only model)")
 
 
+# --- scenario 5 ------------------------------------------------------------------------------------
+
+
+def scenario_farm(c: Client, state: dict) -> None:
+    print("Senariy 5 — Xo‘jalik: foyda va rentabellik (namuna ma’lumot)")
+    farm = upload_dataset(c, FARM)
+    state.setdefault("datasets", []).append(farm["id"])
+    step("sample farm: 16 rows, 4 crops × 2021–2024", farm["rows"] == 16, farm["rows"])
+    body = {"dataset_id": farm["id"], "question": FARM_QUESTION}
+    if not args.expect_llm:  # no model to plan: give the tool and the columns
+        body |= {"tool": "profitability", "params": {"revenue": "tushum", "costs": FARM_COSTS, "group": "ekin"}}
+    events = c.sse("/api/analysis/ask", body)
+    kinds = [e for e, _ in events]
+    step("profitability computed (plan -> result)", kinds[:3] == ["meta", "plan", "result"], sse_diag(events))
+    plan = events[1][1]
+    params = plan.get("params") or {}
+    if args.expect_llm:
+        step("AI chose the profitability tool from the question alone", plan.get("tool") == "profitability",
+             plan)
+        notes = [*(plan.get("column_corrections") or []), *(plan.get("adjustments") or [])]
+        info(f"AI plan: {json.dumps(params, ensure_ascii=False)}" + (f"; repairs: {notes}" if notes else ""))
+    step("revenue = «tushum» and all five cost columns",
+         params.get("revenue") == "tushum" and sorted(params.get("costs") or []) == sorted(FARM_COSTS), params)
+    run = events[2][1]["run"]
+    summary = run["result"]["summary"]
+    step(f"profit = revenue − costs = {FARM_REVENUE - FARM_COSTS_TOTAL}",
+         (summary.get("revenue_total"), summary.get("costs_total"), summary.get("profit_total"))
+         == (FARM_REVENUE, FARM_COSTS_TOTAL, FARM_REVENUE - FARM_COSTS_TOTAL), summary)
+    tables = {t["name"]: t for t in run["result"]["tables"]}
+    by_group = tables.get("profitability_by_group", {"rows": []})
+    losses = [r[0] for r in by_group["rows"] if isinstance(r[3], int | float) and r[3] < 0]
+    if params.get("group") == "ekin":
+        step("loss-making crop found: paxta", losses == ["paxta"], by_group["rows"])
+    info(f"xarajat rentabelligi {summary.get('cost_profitability_pct'):.2f}%, sotish rentabelligi "
+         f"{summary.get('sales_profitability_pct'):.2f}%; zarar: {losses or '—'}")
+    done = llm_step("AI interpretation in Uzbek streamed", events)
+    if done is not None:
+        text = done.get("text") or "".join(d.get("text", "") for e, d in events if e == "delta")
+        chk = done["check"]
+        info(f"number check: {chk['checked']} numbers, unverified={chk['unverified']}; {' '.join(text.split())[:240]}")
+        report_rewrite("AI interpretation", done)
+        report_claims("AI interpretation", chk.get("claims"))
+    status, be, _ = c.call("/api/analysis/runs", "POST", {
+        "dataset_id": farm["id"], "tool": "profitability",
+        "params": {"revenue": "tushum", "costs": FARM_COSTS, "group": "ekin", "time": "yil", "area": "maydon_ga",
+                   "output": "hosil_t", "fixed_costs": ["ijara"]},
+    }, timeout=180)
+    rows = next((t["rows"] for t in be["result"]["tables"] if t["name"] == "break_even"), []) if status == 201 else []
+    # Cotton's 2024 price (7500) is below its variable cost per tonne (≈8000): it has no break-even output.
+    none = sorted(r[0] for r in rows if r[5] is None)
+    step("break-even by crop (last year, rent fixed): 3 crops, none for paxta (price < variable cost)",
+         len(rows) == 4 and none == ["paxta"], rows)
+    info("zararsizlik nuqtasi, t: " + ", ".join(
+        f"{r[0]} {r[5]:.1f} (haqiqiy {r[6]})" if r[5] is not None else f"{r[0]} yo‘q (narx {r[3]:.0f} < "
+        f"o‘zgaruvchan xarajat {r[2]:.0f})" for r in rows))
+    status, svg, headers = c.call(f"/api/analysis/runs/{be['id']}/chart.svg")
+    step("profit (loss) chart (SVG) served", status == 200 and b"Foyda (zarar)" in svg, headers.get("content-type"))
+    assistant_recommendations(c, run["id"], [], FARM_RECOMMENDATION_QUESTION, "profitability")
+
+
 # --- driver ----------------------------------------------------------------------------------------
 
 
@@ -642,6 +720,10 @@ def cleanup(c: Client, state: dict) -> None:
         c.call(f"/api/library/{item}", "DELETE")
 
 
+def wanted(n: int) -> bool:
+    return not args.only or str(n) in {x.strip() for x in args.only.split(",")}
+
+
 def run_once(n: int, keep: pathlib.Path | None) -> float:
     email = f"demo-{secrets.token_hex(4)}@example.invalid"
     password = secrets.token_urlsafe(18)
@@ -652,10 +734,16 @@ def run_once(n: int, keep: pathlib.Path | None) -> float:
     try:
         status, me, _ = c.call("/api/auth/login", "POST", {"email": email, "password": password})
         step(f"[{n}] temporary user logged in", status == 200, me)
-        scenario_research(c, state)
-        scenario_economist(c, state)
-        scenario_report(c, state, keep)
-        scenario_assistant(c, state, keep)
+        if wanted(1) or wanted(3):
+            scenario_research(c, state)
+        if wanted(2) or wanted(3):
+            scenario_economist(c, state)
+        if wanted(3):
+            scenario_report(c, state, keep)
+        if wanted(4):
+            scenario_assistant(c, state, keep)
+        if wanted(5):
+            scenario_farm(c, state)
     finally:
         cleanup(c, state)
         r = compose_cli("delete-user", "--email", email)
@@ -664,7 +752,7 @@ def run_once(n: int, keep: pathlib.Path | None) -> float:
 
 
 def main() -> None:
-    for f in [PANEL, REPUBLIC, *PDFS]:
+    for f in [PANEL, REPUBLIC, FARM, *PDFS]:
         if not f.exists():
             sys.exit(f"missing demo file: {f}")
     keep = pathlib.Path(args.out) if args.out else None
