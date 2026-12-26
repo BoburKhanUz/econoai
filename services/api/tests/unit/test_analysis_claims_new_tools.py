@@ -664,3 +664,39 @@ def test_tool_rules_are_sent_only_with_their_tool(eg, did, fevd3):
     for rule in ("cointegrating_regression", "pre_trend", "`impulse`"):
         assert rule in INTERPRET_PROMPT
     assert all(len(line) <= 110 for line in INTERPRET_PROMPT.splitlines())
+
+
+# --- «mavjud emasligi»: a negated «bor» ---------------------------------------------------------------------
+
+
+def test_cointegration_stated_absent_with_emasligi_is_a_no(eg):
+    # real model, 2026-12-26 before-run on develop (eg1): first sentence; flagged as «bor» by an earlier draft
+    text = "ln_istemol va ln_yaim o‘rtasida Engle-Granger usulida kointegratsiya mavjud emasligi aniqlandi."
+    assert claims_of(text, eg) == []
+    cointegrated = AnalysisResult(
+        tool="engle_granger",
+        tables=[
+            Table(
+                name="engle_granger",
+                columns=[
+                    "direction",
+                    "statistic",
+                    "p_value",
+                    "lags",
+                    "crit_1",
+                    "crit_5",
+                    "crit_10",
+                    "conclusion",
+                ],
+                rows=[["y ~ x", -4.0, 0.01, 0, -4.1, -3.46, -3.13, "H0 rad etildi"]],
+            )
+        ],
+    )
+    assert claims_of(text, cointegrated) == [("Engle–Granger (y ~ x)", "kointegratsiya yo‘q deb yozilgan")]
+    # the Johansen warning rule reads «mavjud emasligi» as a negation too (constructed)
+    johansen = AnalysisResult(
+        tool="cointegration",
+        notes=["Johansen testi I(1) qatorlar uchun; darajada statsionar ko‘rinadi: a."],
+    )
+    assert claims_of("Qatorlar orasida uzoq muddatli muvozanat mavjud emasligi aniqlandi.", johansen) == []
+    assert len(claims_of("Qatorlar orasida uzoq muddatli muvozanat mavjud.", johansen)) == 1

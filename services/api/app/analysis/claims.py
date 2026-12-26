@@ -584,8 +584,9 @@ _EQ_YES = re.compile(
     r"|dalolat)(?!ma)\w*)"
     r"|kointegratsiyalangan(?![\w'])(?!\s+emas)"
 )
+# («emasligi», «yo'qligi» negate too: «muvozanat mavjud emasligi aniqlandi».)
 _EQ_HEDGE = re.compile(
-    r"mumkin|ehtimol|shubha|ishonchsiz|ishonchli\s+emas|ehtiyot|sun'iy|emas\b|yo'q\b|bo'lmaydi"
+    r"mumkin|ehtimol|shubha|ishonchsiz|ishonchli\s+emas|ehtiyot|sun'iy|emas|yo'q|bo'lmaydi"
     r"|(?<![\w'])(?:agar|aniqlanmadi|topilmadi|tasdiqlanmadi|ko'rsatmaydi)(?![\w'])"
 )
 _WARN_TOPIC = re.compile(r"statsionar|i\([12]\)|birlik\s+ildiz|(?<![\w'])rang\w*")
@@ -853,7 +854,7 @@ _EG_NO = re.compile(
     r"(?:kointegrats\w*+(?!\s+vektor)|muvozanat\w*|uzoq\s+muddatli\s+(?:munosabat|bog'liqlik|bog'lanish"
     r"|aloqa)\w*)"
     r"\s+(?:\S+\s+){0,3}?(?:yo'q(?:lig\w*)?|aniqlanmadi|topilmadi|kuzatilmadi|tasdiqlanmadi"
-    r"|mavjud\s+emas)(?![\w'])"
+    r"|(?:mavjud|bor)\s+(?:emas|bo'lmag)\w*)(?![\w'])"
     r"|kointegratsiyalanmagan|kointegratsiyalashmagan"
 )
 _EG_STATIONARITY = re.compile(r"statsionar|birlik\s+ildiz|(?<![\w'])adf(?![\w'])|daraja\w*|farq\w*")
@@ -935,7 +936,11 @@ def _engle_granger_findings(sentences: list[tuple[str, str]], r: AnalysisResult)
         if said is not None and (by_p or not _EG_STATIONARITY.search(s)) and said == row.rejected:
             claim = "H0 rad etilmadi deb yozilgan" if said else "H0 rad etildi deb yozilgan"
         elif not _EG_HEDGE.search(s):
-            yes = any(not _in_h0_text(s, m.start()) for m in _EQ_YES.finditer(s))
+            # «kointegratsiya mavjud emasligi aniqlandi» (real model, 2026-12-26 before-run, eg1) is a «no»
+            yes = any(
+                not _in_h0_text(s, m.start()) and not re.search(r"\s(?:emas|yo'q)", m.group(0))
+                for m in _EQ_YES.finditer(s)
+            )
             no = any(not _in_h0_text(s, m.start()) for m in _EG_NO.finditer(s))
             if yes and not no and not row.rejected:
                 claim = "kointegratsiya bor deb yozilgan"
