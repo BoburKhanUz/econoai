@@ -1,0 +1,11 @@
+# step 1: api without outside network
+ Container econoai-api-1 Healthy 
+# step 2: request from inside the api container to the outside (must fail)
+blocked: ConnectError
+# step 3: expire worldbank cache rows by 2 days
+UPDATE 5
+  source   | count | all_expired 
+-----------+-------+-------------
+ worldbank |     5 | t
+(1 row)
+

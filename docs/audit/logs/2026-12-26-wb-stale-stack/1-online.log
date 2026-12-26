@@ -1,0 +1,9 @@
+PASS  temporary user logged in
+INFO  HTTP 201; rows=15; cached=True stale=False is_sample=False
+INFO  report: 15 ta qator, 5 ta ustun olindi.
+INFO  report: Manba: World Bank, World Development Indicators (CC BY 4.0); API: v2; olingan: 2026-12-26; keshdan.
+INFO  report: «FP.CPI.TOTL.ZG»: 1 ta (mamlakat, yil) uchun qiymat yo‘q.
+INFO  report: «FP.CPI.TOTL.ZG»: so‘ralgan 2010–2024 davrida qiymati yo‘q yillar (to‘ldirilmadi) — UZB: 2010.
+PASS  online import: real data, stale=False, no stale warning
+PASS  temporary user removed
+ALL PASSED

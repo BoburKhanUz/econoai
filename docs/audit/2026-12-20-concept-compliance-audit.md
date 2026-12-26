@@ -468,6 +468,36 @@ ADF bo‘yicha zid xulosa («rad etilmadi … rad etildi»); yillik IRF davrlari
 darajada statsionar bo‘lsa ham (vosita ogohlantiradi) sharh «uzoq muddatli muvozanat mavjud» deb xulosa qilgan.
 Namoyishda VAR/IRF/Johansen sharhini ko‘rsatsa, vosita ogohlantirishlarini ham ko‘rsatish kerak.
 
+### 15.3. Holat yangilanishi (2026-12-26, `develop` = `34b12d1`)
+
+15.2 dan keyin `develop` ga 7 ta PR qo‘shildi (har biri alohida PR, yashil CI):
+
+| PR | Nima | Avtomatik test | Haqiqiy stek va model |
+|---|---|---|---|
+| #72 | Hujjatlar holati (2026-12-24) | — | — |
+| #73 | Admin: web orqali foydalanuvchi yaratish (vaqtinchalik parol bir marta), parolni tiklash; `/account` — o‘z parolini o‘zgartirish | API + web unit, Playwright | CI compose e2e |
+| #74 | Hujjat RAG: `bge-m3` vektor qidiruvi sukut bo‘yicha (ADR-022), `reembed-documents` | 50 savollik baholash: top-6 da topish FTS 0.60 → gibrid 0.94 | stekda `retrieval=hybrid` (smoke) |
+| #75 | IMF va OCR brauzer spec’lari (17, 18), `warm_cache.py` ga IMF va World Bank, World Bank stale belgisi; **Docling skan sahifani «rasm» deb belgilaganda OCR matni yo‘qolishi tuzatildi** (spec 18 CI da topdi) | Docling regressiya fixture (CI yaratgan skan) | stale belgisi stekda: `logs/2026-12-26-wb-stale-stack/README.md` |
+| #76 | FEVD, Engle–Granger, farqlar-farqi (DiD) vositalari (ADR-023) | golden: R `vars`, Stata `egranger`, numpy OLS + CR1 | planner 6/6 to‘g‘ri vosita |
+| #77 | Sharh tekshiruvlari: bir H0 — ikki xulosa, vaqt birligi, Johansen ogohlantirishi va rang xulosasi, natijada yo‘q test; qayta yozishga «nima yozish kerak» ko‘rsatmasi | 53 unit test (haqiqiy model gaplari) | 6 ta sharh: tasdiqlanmagan raqam 0, ziddiyat 0 |
+| #78 | Integratsiya regressiyasi; demo skriptidagi eskirgan katalog tekshiruvi va spec 16 poygasi tuzatildi (test/skript, mahsulot emas) | — | `logs/2026-12-25-regress-4bf84fb/README.md` |
+
+**14-bo‘lim bandlariga ta’siri:**
+- 7 (hujjatlar): gibrid qidiruv (FTS + `bge-m3`) sukut bo‘yicha; kirill va rus savollari endi topiladi.
+- 8 (ekonometrika): usullar katalogidagi 8 ta usulning hammasi hisoblanadi (DiD qo‘shildi); FEVD va Engle–Granger bor.
+  VECM, SVAR, ML prognoz yo‘q.
+- Rollar: admin web orqali foydalanuvchi qo‘shadi va parolni tiklaydi.
+
+**Regressiya `4bf84fb` (CPU, `gemma4:e4b`, `bge-m3`):** smoke `--expect-llm` 82 PASS, ALL PASSED;
+demo `--expect-llm --deep --render` 66 PASS / 0 WARN / 0 FAIL (1959 s) — 15.2 dagi panel sharhi WARN i bu safar
+qaytmadi (1 takrorlash); Playwright (LLM + havolalar) 37 passed + spec 16 poygasi tuzatilgach CI da 38/38.
+World Bank stale belgisi stekda: oflayn import oxirgi haqiqiy nusxadan, `stale=True`, o‘zbekcha ogohlantirish;
+keshda yo‘q ko‘rsatkich — aniq xato.
+
+**Hali ochiq:** P0-3 (MS Word), P0-4 (`main`, foydalanuvchi ruxsati bilan), P0-5 (repetitsiya); GPU noutbukda
+`bge-m3` (VRAM) va yangi vositalar sinalmagan; haqiqiy skaner skani sinalmagan; FEVD / Engle–Granger / DiD sharhlari
+uchun alohida tekshiruv yo‘q (ishlanmoqda); ADR-007 dagi `Storage` interfeysi yo‘q (ishlanmoqda).
+
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 
 | Davr | Ish | Natija mezoni |
