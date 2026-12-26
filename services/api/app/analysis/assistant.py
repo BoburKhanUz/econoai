@@ -166,7 +166,8 @@ RULE_IRF = (
 RULE_FEVD = (
     "FEVD jadvalida `response` — prognoz xatosi tushuntiriladigan qator, `impulse` — zarba, `horizon` — "
     "davr. «X zarbasi Y ning … ulushini tushuntiradi» deb yozsangiz, ulushni response = Y, impulse = X va "
-    "o‘sha davr qatoridan oling; 1-davr — zarba davri."
+    "o‘sha davr qatoridan oling; 1-davr — zarba davri. `share` — 0 dan 1 gacha kasr: foiz deb yozsangiz, "
+    "100 ga ko‘paytiring.\nNoto‘g‘ri: «0.006917% ulushi». To‘g‘ri: «0.69%» yoki «0.006917 ulush»."
 )
 RULE_ENGLE_GRANGER = (
     "Kointegratsiya regressiyasi (`cointegrating_regression`) koeffitsiyentlarining standart xatosi va "

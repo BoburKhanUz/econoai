@@ -244,3 +244,58 @@ def impossible_probabilities(
             seen.add(m.group(1))
             out.append(ImpossibleProbability(m.group(1), "above_one", cands[0][0]))
     return out
+
+
+# --- a fraction written as a percentage ---------------------------------------------------------------------
+# Real model, 2026-12-26 after-run, fevd2 (docs/audit/logs/2026-12-26-claims-new-tools/after-fevd2.json):
+# «… 10-yilda esa 0.006917% ulushi investitsiya zarbasidan tushuntiriladi». The FEVD share is the fraction
+# 0.006917, i.e. 0.69%; the text wrote the fraction with a percent sign. The number check passed it
+# (0.006917 is a number of the result). A number is a fraction written as a percentage when
+# - it is followed by «%» or «foiz» and is above 0 and at most 1;
+# - it equals, at the shown rounding, one of the result's fractions (`fractions`: shares, R²);
+# - it equals no other number of the result (`values`) as is or ×100 — e.g. a variable measured in percent,
+#   or the right percentage of another share — and no number of the question or labels (`context_values`);
+# - it shows at least two significant digits and is not a conventional level («1%», «0.1%»).
+FRACTION_MIN_SIGNIFICANT = 2
+_PERCENT_NUM = re.compile(r"(?<![\w.,])(\d+(?:[.,]\d+)?)(?![\w.,]?\d)\s*(?:%|foiz)", re.IGNORECASE)
+_PERCENT_LEVELS = tuple(level * 100 for level in CONVENTIONAL)  # 0.1, 1, 5, 10 (%)
+
+
+@dataclass(frozen=True)
+class FractionAsPercent:
+    token: str  # the number as written, without the percent sign
+    fraction: float  # the result's fraction it stands for
+
+
+def fractions_as_percent(
+    text: str, fractions: Iterable[float], values: Iterable[float], context_values: Iterable[float] = ()
+) -> list[FractionAsPercent]:
+    text = normalize_latex(text or "")
+    fractions = [abs(f) for f in fractions if 0 < abs(f) <= 1]
+    if not fractions:
+        return []
+    # The other numbers of the result: every value that is not one of the fractions (a share also appears in
+    # the summary table and the chart series, so all copies are dropped).
+    exact = set(fractions)
+    remaining = [abs(v) for v in values if abs(v) not in exact]
+    scaled = [v * 100 for v in values]
+    context = [abs(v) for v in context_values]
+    out: list[FractionAsPercent] = []
+    seen: set[str] = set()
+    for m in _PERCENT_NUM.finditer(text):
+        token = m.group(1)
+        if token in seen or _significant_digits(token) < FRACTION_MIN_SIGNIFICANT:
+            continue
+        for value, decimals in _parse(token):
+            if not 0 < value <= 1 or any(abs(value - level) < 1e-12 for level in _PERCENT_LEVELS):
+                continue
+            tol = 0.5 * 10 ** (-decimals) * (1 + 1e-6)
+            hit = next((f for f in fractions if abs(value - f) <= tol), None)
+            if hit is None:
+                continue
+            if any(abs(value - a) <= tol for a in (*remaining, *scaled, *context)):
+                continue  # the same digits mean something else in the result or the question: not judged
+            seen.add(token)
+            out.append(FractionAsPercent(token, hit))
+            break
+    return out
