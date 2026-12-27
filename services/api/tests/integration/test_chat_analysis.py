@@ -78,6 +78,21 @@ def test_analysis_turn_is_saved_with_its_run_and_dataset(env):
     assert answer["provider"] == "ollama" and answer["locality"] == "local"
 
 
+def test_given_tool_skips_planning_and_bad_params_are_reported(env):
+    model = llm()
+    c = client(model)
+    ds, conv = dataset(c), conversation(c)
+    body = {"dataset_id": ds, "question": "x va y", "tool": "ols", "params": {"y": "y", "x": ["x"]}}
+    status, events = analyze(c, conv, **body)
+    assert status == 200 and dict(events)["plan"]["tool"] == "ols" and dict(events)["saved"]["run_id"]
+    assert not any("rejalashtiruvchisisiz" in call[0].content for call in model.calls)
+
+    status, events = analyze(c, conv, **{**body, "params": {"y": "yo‘q", "x": ["x"]}})
+    assert status != 200 or "error" in dict(events)
+    if status == 200:
+        assert dict(events)["saved"]["run_id"] is None
+
+
 def test_a_plain_follow_up_sees_the_interpretation_in_its_history(env):
     model = llm()
     c = client(model)
