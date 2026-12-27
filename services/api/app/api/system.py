@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app import __version__
-from app.auth.deps import CurrentUser, OptionalUser
+from app.auth.deps import AdminUser, CurrentUser, OptionalUser
 from app.core.config import get_settings
 from app.db.session import get_session
 from app.jobs import queue
@@ -61,10 +61,11 @@ WORKER_CHECK = "worker-check"
 
 
 @router.post("/api/system/worker-check", status_code=202)
-def worker_check(session: SessionDep, user: CurrentUser) -> dict[str, int]:
+def worker_check(session: SessionDep, user: AdminUser) -> dict[str, int]:
     """Enqueue a diagnostic 'ping' job; poll GET /api/jobs/{id} to see the worker process it.
 
-    Signed-in users only (QA-1): anonymous callers through the public web proxy could add jobs.
+    Administrators only: a diagnostic, shown on the admin's home page (anonymous callers through the
+    public web proxy could add jobs before QA-1; ordinary users have no use for it).
     A check that is still waiting is reused (shared by all users), so repeated clicks or scripted
     calls cannot fill the queue in front of real jobs."""
     pending = session.execute(
@@ -80,11 +81,11 @@ def worker_check(session: SessionDep, user: CurrentUser) -> dict[str, int]:
 
 
 @router.get("/api/jobs/{job_id}")
-def get_job(job_id: int, session: SessionDep, user: CurrentUser) -> dict[str, Any]:
-    """Status of a diagnostic 'ping' job only; signed-in users only (QA-1).
+def get_job(job_id: int, session: SessionDep, user: AdminUser) -> dict[str, Any]:
+    """Status of a diagnostic 'ping' job only; administrators only, like the worker check.
 
-    The jobs table has no owner column and a waiting worker-check is shared by all users, so any
-    signed-in user may read any ping job (its result is only `{"pong": true}`). Other jobs (document
+    The jobs table has no owner column and a waiting worker-check is shared by all admins, so any
+    admin may read any ping job (its result is only `{"pong": true}`). Other jobs (document
     parsing, deep research) belong to a user: their state is read through the owner-checked endpoints
     (documents, research/deep), never here."""
     row = (
@@ -109,8 +110,11 @@ async def llm_status(runtime: RuntimeDep, user: CurrentUser) -> dict[str, Any]:
 
     not_configured | disabled | ok | unreachable | unauthorized | model_missing | error
 
-    Signed-in users only (QA-1): provider names, model names, the cloud switch and error details
-    (an upstream error text can echo part of a key or an internal address) are not for anonymous
-    visitors. The home page shows this panel after login.
+    Signed-in users only (QA-1). The chat page reads the states to say when no model is available;
+    model names and error details (an upstream error text can echo part of a key or an internal
+    address) are for administrators only, whose home page shows the full panel.
     """
-    return await runtime.status()
+    status = await runtime.status()
+    if user.role != "admin":
+        status["providers"] = [{**p, "model": None, "detail": None} for p in status["providers"]]
+    return status

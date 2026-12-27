@@ -1,14 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { LlmStatusPanel } from "@/components/LlmStatusPanel";
+import { StatusPanel } from "@/components/StatusPanel";
+import { WorkerCheck } from "@/components/WorkerCheck";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AdminPasswordResult, type AdminUserRow } from "@/lib/api";
+import { getHash, getServerHash, setHash, subscribeHash } from "@/lib/hash";
 import { MAX_PASSWORD, optionalPasswordProblem } from "@/lib/passwordForm";
 
 const t = uz.admin;
+
+// The URL hash names the open tab (/admin#tizim), so the sidebar links switch tabs like on /research.
+const TABS = [
+  { id: "users", hash: "foydalanuvchilar", label: t.tabs.users },
+  { id: "system", hash: "tizim", label: t.tabs.system },
+  { id: "models", hash: "modellar", label: t.tabs.models },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 function when(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString("uz") : t.never;
@@ -21,11 +34,16 @@ interface Secret {
 }
 
 /**
- * Admin-only user management (P1 roles). The API enforces the role; this page only reflects it.
+ * Admin panel (P1 roles): user management, system status with the worker check, and the LLM set-up.
+ * The API enforces the role; ordinary users are sent to the home page.
  * Creating a user and resetting a password show the server-generated temporary password once.
  */
 export function AdminApp() {
   const { user, failed } = useRequireUser();
+  const router = useRouter();
+  const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
+  const tab: TabId = TABS.find((x) => `#${x.hash}` === hash)?.id ?? "users";
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -42,8 +60,14 @@ export function AdminApp() {
     if (secret) secretRef.current?.focus();
   }, [secret]);
 
+  // Ordinary users never see this page: they are sent to the home page (the API refuses them anyway).
+  const denied = forbidden || (user !== null && user.role !== "admin");
   useEffect(() => {
-    if (!user) return;
+    if (denied) router.replace("/");
+  }, [denied, router]);
+
+  useEffect(() => {
+    if (!user || user.role !== "admin") return;
     let alive = true;
     api
       .adminUsers()
@@ -135,8 +159,25 @@ export function AdminApp() {
     }
   }
 
-  if (!user) return <PageState failed={failed} />;
-  const denied = forbidden || user.role !== "admin";
+  function select(id: TabId, focus = false) {
+    const next = TABS.find((x) => x.id === id)?.hash;
+    if (next) setHash(next);
+    if (focus) tabRefs.current[id]?.focus();
+  }
+
+  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    const i = TABS.findIndex((x) => x.id === tab);
+    let j: number | null = null;
+    if (e.key === "ArrowRight") j = (i + 1) % TABS.length;
+    else if (e.key === "ArrowLeft") j = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") j = 0;
+    else if (e.key === "End") j = TABS.length - 1;
+    if (j === null) return;
+    e.preventDefault();
+    select(TABS[j].id, true);
+  }
+
+  if (!user || denied) return <PageState failed={failed} />;
 
   return (
     <>
@@ -145,11 +186,50 @@ export function AdminApp() {
         <header className="page-header">
           <p className="eyebrow">{t.eyebrow}</p>
           <h1>{t.title}</h1>
-          {!denied && <p className="muted">{t.intro}</p>}
+          <p className="muted">{t.intro}</p>
         </header>
 
-        {!denied && (
-          <>
+        <div className="tabs" role="tablist" aria-label={t.tabsLabel} onKeyDown={onKey}>
+          {TABS.map((x) => (
+            <button
+              key={x.id}
+              ref={(el) => {
+                tabRefs.current[x.id] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`tab-${x.id}`}
+              aria-selected={tab === x.id}
+              aria-controls={`panel-${x.id}`}
+              tabIndex={tab === x.id ? 0 : -1}
+              className={tab === x.id ? "tab active" : "tab"}
+              onClick={() => select(x.id)}
+              data-testid={`admin-tab-${x.id}`}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Panels stay mounted, so a one-time password or a running worker check survives a tab switch. */}
+        <div role="tabpanel" id="panel-system" aria-labelledby="tab-system" hidden={tab !== "system"}>
+          <div className="tab-body">
+            <div className="system-grid">
+              <StatusPanel />
+              <div className="system-side">
+                <WorkerCheck />
+              </div>
+            </div>
+          </div>
+        </div>
+        <div role="tabpanel" id="panel-models" aria-labelledby="tab-models" hidden={tab !== "models"}>
+          <div className="tab-body">
+            <LlmStatusPanel isAdmin />
+          </div>
+        </div>
+        <div role="tabpanel" id="panel-users" aria-labelledby="tab-users" hidden={tab !== "users"}>
+          <div className="tab-body">
+            <p className="muted">{t.usersIntro}</p>
             <section className="card" aria-labelledby="admin-create-title">
               <h2 id="admin-create-title">{t.create.title}</h2>
               <form className="admin-create" onSubmit={create} data-testid="admin-create">
@@ -220,106 +300,100 @@ export function AdminApp() {
                 </p>
               </section>
             )}
-          </>
-        )}
 
-        {denied ? (
-          <p className="error" role="alert" data-testid="admin-forbidden">
-            {t.forbidden}
-          </p>
-        ) : (
-          <section className="card">
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
-            )}
-            {rows === null ? (
-              <p className="muted" role="status">
-                {uz.status.loading}
-              </p>
-            ) : (
-              <div className="table-wrap">
-                <table className="data-table" data-testid="admin-users">
-                  <caption>{t.tableCaption}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t.columns.user}</th>
-                      <th scope="col">{t.columns.role}</th>
-                      <th scope="col">{t.columns.status}</th>
-                      <th scope="col" className="num">
-                        {t.columns.sessions}
-                      </th>
-                      <th scope="col">{t.columns.lastLogin}</th>
-                      <th scope="col">{t.columns.actions}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => {
-                      const self = r.id === user.id;
-                      return (
-                        <tr key={r.id} data-testid={`admin-row-${r.email}`}>
-                          <td>
-                            <strong>{r.full_name || r.email}</strong>
-                            {self && <span className="badge badge-muted self-badge">{t.you}</span>}
-                            {r.full_name && <div className="muted">{r.email}</div>}
-                          </td>
-                          <td>
-                            <span className={r.role === "admin" ? "badge badge-cloud" : "badge badge-muted"}>
-                              {t.roles[r.role] ?? r.role}
-                            </span>
-                          </td>
-                          <td>
-                            <span className={r.is_active ? "badge badge-ok" : "badge doc-failed"}>
-                              {r.is_active ? t.active : t.inactive}
-                            </span>
-                            {r.locked && <span className="badge doc-failed">{t.locked}</span>}
-                          </td>
-                          <td className="num">{r.active_sessions}</td>
-                          <td>{when(r.last_login_at)}</td>
-                          <td>
-                            {self ? (
-                              <Link href="/account" className="small">
-                                {uz.account.navLink}
-                              </Link>
-                            ) : (
-                              <div className="row-actions">
-                                <button
-                                  type="button"
-                                  className={r.is_active ? "secondary danger small-button" : "secondary small-button"}
-                                  disabled={busy === r.id}
-                                  onClick={() => void change(r, { is_active: !r.is_active })}
-                                >
-                                  {r.is_active ? t.deactivate : t.activate}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="secondary small-button"
-                                  disabled={busy === r.id}
-                                  onClick={() => void change(r, { role: r.role === "admin" ? "user" : "admin" })}
-                                >
-                                  {r.role === "admin" ? t.makeUser : t.makeAdmin}
-                                </button>
-                                <button
-                                  type="button"
-                                  className="secondary small-button"
-                                  disabled={busy === r.id}
-                                  onClick={() => void resetPassword(r)}
-                                >
-                                  {t.resetPassword}
-                                </button>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        )}
+            <section className="card">
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              {rows === null ? (
+                <p className="muted" role="status">
+                  {uz.status.loading}
+                </p>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table" data-testid="admin-users">
+                    <caption>{t.tableCaption}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.columns.user}</th>
+                        <th scope="col">{t.columns.role}</th>
+                        <th scope="col">{t.columns.status}</th>
+                        <th scope="col" className="num">
+                          {t.columns.sessions}
+                        </th>
+                        <th scope="col">{t.columns.lastLogin}</th>
+                        <th scope="col">{t.columns.actions}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((r) => {
+                        const self = r.id === user.id;
+                        return (
+                          <tr key={r.id} data-testid={`admin-row-${r.email}`}>
+                            <td>
+                              <strong>{r.full_name || r.email}</strong>
+                              {self && <span className="badge badge-muted self-badge">{t.you}</span>}
+                              {r.full_name && <div className="muted">{r.email}</div>}
+                            </td>
+                            <td>
+                              <span className={r.role === "admin" ? "badge badge-cloud" : "badge badge-muted"}>
+                                {t.roles[r.role] ?? r.role}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={r.is_active ? "badge badge-ok" : "badge doc-failed"}>
+                                {r.is_active ? t.active : t.inactive}
+                              </span>
+                              {r.locked && <span className="badge doc-failed">{t.locked}</span>}
+                            </td>
+                            <td className="num">{r.active_sessions}</td>
+                            <td>{when(r.last_login_at)}</td>
+                            <td>
+                              {self ? (
+                                <Link href="/account" className="small">
+                                  {uz.account.navLink}
+                                </Link>
+                              ) : (
+                                <div className="row-actions">
+                                  <button
+                                    type="button"
+                                    className={r.is_active ? "secondary danger small-button" : "secondary small-button"}
+                                    disabled={busy === r.id}
+                                    onClick={() => void change(r, { is_active: !r.is_active })}
+                                  >
+                                    {r.is_active ? t.deactivate : t.activate}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="secondary small-button"
+                                    disabled={busy === r.id}
+                                    onClick={() => void change(r, { role: r.role === "admin" ? "user" : "admin" })}
+                                  >
+                                    {r.role === "admin" ? t.makeUser : t.makeAdmin}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="secondary small-button"
+                                    disabled={busy === r.id}
+                                    onClick={() => void resetPassword(r)}
+                                  >
+                                    {t.resetPassword}
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
       </main>
     </>
   );

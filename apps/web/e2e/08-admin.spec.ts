@@ -31,14 +31,17 @@ async function readTempPassword(page: Page, email: string): Promise<string> {
   return value;
 }
 
-test("oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin sahifasi rad etiladi", async ({ page }) => {
+test("oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin bosh sahifaga qaytaradi", async ({ page }) => {
   await page.goto("/chat");
   await expect(page.locator(".sidebar-user")).toBeVisible();
   await expect(page.getByRole("link", { name: uz.shell.users })).toHaveCount(0);
 
+  // The page is not shown at all: the browser is sent to the home page (the API refuses the user anyway).
   await page.goto("/admin");
-  await expect(page.getByTestId("admin-forbidden")).toHaveText(t.forbidden);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("admin-users")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: t.title })).toHaveCount(0);
+  expect((await page.request.get("/api/admin/users")).status()).toBe(403);
 });
 
 test.describe("administrator", () => {
@@ -64,7 +67,7 @@ test.describe("administrator", () => {
       await expect(page).toHaveURL(/\/chat$/);
 
       await page.getByRole("link", { name: uz.shell.users }).click();
-      await expect(page).toHaveURL(/\/admin$/);
+      await expect(page).toHaveURL(/\/admin#foydalanuvchilar$/);
       await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
 
       const own = page.getByTestId(`admin-row-${admin.email}`);
@@ -205,5 +208,38 @@ test.describe("administrator", () => {
       }
       appCli(["delete-user", "--email", admin.email]);
     }
+  });
+});
+
+test.describe("boshqaruv paneli: tizim holati va til modellari", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("administrator bo‘limlarni menyu va tablar orqali ochadi", async ({ page }) => {
+    const admin = {
+      email: `e2e-panel-${randomBytes(4).toString("hex")}@example.invalid`,
+      password: randomBytes(18).toString("base64url"),
+    };
+    appCli(["create-user", "--email", admin.email, "--name", "E2E Admin", "--admin", "--password-stdin"], `${admin.password}\n`);
+    expect((await page.request.post("/api/auth/login", { data: admin })).status()).toBe(200);
+
+    // The home page has no system section, not even for an admin: it lives in the admin panel now.
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
+
+    await page.getByRole("link", { name: uz.shell.systemStatus }).click();
+    await expect(page).toHaveURL(/\/admin#tizim$/);
+    await expect(page.getByTestId("admin-tab-system")).toHaveAttribute("aria-selected", "true");
+    const system = page.locator("#panel-system");
+    await expect(system.getByRole("heading", { name: uz.status.title })).toBeVisible();
+    await expect(system.getByRole("heading", { name: uz.workerCheck.title })).toBeVisible();
+    await expect(page.locator("#panel-users")).toBeHidden();
+
+    await page.getByTestId("admin-tab-models").click();
+    await expect(page).toHaveURL(/\/admin#modellar$/);
+    await expect(page.locator("#panel-models").getByRole("heading", { name: uz.llm.title })).toBeVisible();
+
+    await page.getByTestId("admin-tab-users").click();
+    await expect(page.getByTestId("admin-users")).toBeVisible();
   });
 });

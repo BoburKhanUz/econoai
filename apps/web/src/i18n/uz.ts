@@ -106,13 +106,17 @@ export const uz = {
     moduleBoth: "A + B modullar",
     admin: "Boshqaruv",
     users: "Foydalanuvchilar",
+    systemStatus: "Tizim holati",
+    llmModels: "Til modellari",
   },
   admin: {
-    title: "Foydalanuvchilar",
-    eyebrow: "Boshqaruv (administrator)",
-    intro:
-      "Platforma foydalanuvchilari ro‘yxati. Bu yerda yangi foydalanuvchi qo‘shish va parolni tiklash mumkin. Faolsizlantirilgan foydalanuvchi tizimga kira olmaydi va uning barcha seanslari darhol tugaydi; ma’lumotlari saqlanib qoladi.",
-    forbidden: "Bu sahifa faqat administrator uchun.",
+    title: "Boshqaruv paneli",
+    eyebrow: "Faqat administrator",
+    intro: "Foydalanuvchilar, tizim holati va til modellari — barchasi bir joyda. Oddiy foydalanuvchilar bu sahifani ko‘rmaydi.",
+    tabsLabel: "Boshqaruv bo‘limlari",
+    tabs: { users: "Foydalanuvchilar", system: "Tizim holati", models: "Til modellari" },
+    usersIntro:
+      "Bu yerda yangi foydalanuvchi qo‘shish va parolni tiklash mumkin. Faolsizlantirilgan foydalanuvchi tizimga kira olmaydi va uning barcha seanslari darhol tugaydi; ma’lumotlari saqlanib qoladi.",
     tableCaption: "Foydalanuvchilar ro‘yxati",
     columns: {
       user: "Foydalanuvchi",
@@ -219,12 +223,6 @@ export const uz = {
       hypotheses: "Metod tanlash, gipoteza tuzish va uni ma’lumotda tekshirish.",
       recommendations: "Tahlil natijasi va manbalarga tayangan tavsiyalar.",
     },
-    systemTitle: "Tizim holati",
-    systemIntro: "Backend, ma’lumotlar bazasi, fon vazifalari va til modellarining joriy holati.",
-    systemIntroAnon: "Backend, ma’lumotlar bazasi va fon vazifalarining joriy holati.",
-    systemMoreTitle: "Batafsil holat",
-    systemMoreText:
-      "Til modeli (LLM) holati va fon vazifalari tekshiruvi tizimga kirgan foydalanuvchilarga ko‘rsatiladi.",
   },
   auth: {
     loginTitle: "Tizimga kirish",

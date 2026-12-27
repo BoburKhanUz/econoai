@@ -21,7 +21,7 @@ PW = "contract-test-parol-1"
 # Endpoints that answer without a session (reviewed 2026-12-20, overnight QA; narrowed by QA-1, finding F1 in
 # docs/audit/overnight/qa.md). /api/system/status stays public for the home page status panel and the smoke
 # test's pre-login checks; it shows component states only (connectors need a login).
-# worker-check, jobs/{job_id} and system/llm need a session.
+# worker-check, jobs/{job_id} and system/llm need a session (the first two the admin role).
 PUBLIC = {
     ("GET", "/api/health"),
     ("GET", "/api/auth/config"),
@@ -119,15 +119,21 @@ def test_anonymous_worker_check_queues_nothing(session):
     assert session.execute(text("SELECT count(*) FROM jobs")).scalar() == 0
 
 
-def test_system_endpoints_work_for_a_signed_in_user(users):
+def test_system_endpoints_for_a_signed_in_user_and_an_admin(users):
     c = login("talaba@uni.uz")
     r = c.post("/api/system/worker-check")
-    assert r.status_code == 202, r.text
-    job = c.get(f"/api/jobs/{r.json()['job_id']}")
-    assert job.status_code == 200 and job.json()["type"] == "ping"
+    assert r.status_code == 403 and r.json()["detail"] == "Bu amal faqat administrator uchun."
+    assert c.get("/api/jobs/1").status_code == 403
     llm = c.get("/api/system/llm")
     assert llm.status_code == 200 and llm.json()["providers"]
+    assert all(p["model"] is None and p["detail"] is None for p in llm.json()["providers"])
     assert "connectors" in c.get("/api/system/status").json()
+
+    admin = login("admin@uni.uz")
+    r = admin.post("/api/system/worker-check")
+    assert r.status_code == 202, r.text
+    job = admin.get(f"/api/jobs/{r.json()['job_id']}")
+    assert job.status_code == 200 and job.json()["type"] == "ping"
 
 
 def test_public_system_status_shows_component_states_only(session):

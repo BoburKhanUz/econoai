@@ -201,8 +201,24 @@ check("session cookie is HttpOnly + SameSite=Lax", "HttpOnly" in set_cookie and 
 status, body, _ = call("/api/auth/me")
 check("/api/auth/me with cookie", status == 200 and body["email"] == EMAIL, body)
 
+# --- stage 1: LLM status as an ordinary user ------------------------------------------------------
+# States only: model names and error details are for administrators.
+
+_, llm_member = get("/api/system/llm")
+check(
+    "ordinary user: LLM status without model names or error details",
+    all(p["model"] is None and p["detail"] is None for p in llm_member["providers"]),
+    llm_member,
+)
+
 # --- stage 0 (signed in): worker ping job ---------------------------------------------------------
-# worker-check and /api/jobs/{id} need a session (QA-1), so they run after login.
+# worker-check and /api/jobs/{id} are diagnostics for administrators: an ordinary user is refused,
+# then the smoke user is made an admin (the role is read on every request, no new login needed).
+
+status, body, _ = call("/api/system/worker-check", "POST")
+check("ordinary user: worker-check -> 403 (Uzbek)", status == 403 and body["detail"] == "Bu amal faqat administrator uchun.", body)
+r = compose_cli("set-role", "--email", EMAIL, "--role", "admin")
+check("CLI set-role admin for the smoke user", r.returncode == 0, r.stderr.strip())
 
 _, created = get("/api/system/worker-check", "POST")
 job_id = created["job_id"]

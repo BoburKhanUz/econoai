@@ -3,30 +3,26 @@ import path from "node:path";
 import { uz } from "../src/i18n/uz";
 import { expect, test } from "./fixtures";
 
-const h = uz.home;
 const t = uz.analysis;
 
-test.describe("bosh sahifa: tizim holati", () => {
+// The system status, the LLM set-up and the worker check live in the admin panel (08-admin), not on the home page.
+test.describe("bosh sahifa: tizim holati bo‘limi yo‘q", () => {
   test.describe("kirmagan foydalanuvchi", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
-    test("o‘ng ustun bo‘sh emas: LLM/worker o‘rniga kirish taklifi", async ({ page }) => {
+    test("tizim holati, LLM va worker panellari ko‘rinmaydi", async ({ page }) => {
       await page.goto("/");
-      const hint = page.getByTestId("system-login-hint");
-      await expect(hint).toBeVisible();
-      await expect(hint).toContainText(h.systemMoreText);
-      await expect(page.getByText(h.systemIntroAnon)).toBeVisible();
-      // QA-1: these panels call endpoints that need a session, so they are not rendered at all.
+      await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
       await expect(page.getByTestId("worker-check-result")).toHaveCount(0);
-      await hint.getByRole("link", { name: h.ctaLogin }).click();
-      await expect(page).toHaveURL(/\/login$/);
     });
   });
 
-  test("kirgan foydalanuvchi: kirish taklifi yo‘q, to‘liq matn", async ({ page }) => {
+  test("oddiy foydalanuvchi: tizim holati bo‘limi yo‘q", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText(h.systemIntro)).toBeVisible();
-    await expect(page.getByTestId("system-login-hint")).toHaveCount(0);
+    await expect(page.locator(".sidebar-user")).toBeVisible();
+    await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: uz.shell.systemStatus })).toHaveCount(0);
   });
 });
 
