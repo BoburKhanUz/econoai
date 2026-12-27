@@ -461,17 +461,15 @@ def _default_title(items: list[IndicatorData], level: str, n_items: int, out: pd
     return f"SIAT: {what} ({where}, {span})"
 
 
-async def import_siat(
-    db: Session,
-    user_id: int,
+async def prepare_siat(
     indicator_ids: list[int],
     regions: list[str] | None = None,
     year_from: int | None = None,
     year_to: int | None = None,
     *,
-    title: str = "",
     client: SiatClient | None = None,
-) -> Dataset:
+) -> tuple[Parsed, dict[str, Any], str]:
+    """(table, provenance, default title) of an import, not saved (also used by app/datasources/auto.py)."""
     if year_from is not None and year_to is not None and year_from > year_to:
         raise DatasetError(422, "Boshlang‘ich yil oxirgi yildan katta bo‘lmasligi kerak.")
     ids = list(dict.fromkeys(indicator_ids))
@@ -540,6 +538,23 @@ async def import_siat(
         "is_sample": False,
     }
     default = _default_title(items, selected["level"], len(selected["items"]), parsed.frame)
+    return parsed, provenance, default
+
+
+async def import_siat(
+    db: Session,
+    user_id: int,
+    indicator_ids: list[int],
+    regions: list[str] | None = None,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    *,
+    title: str = "",
+    client: SiatClient | None = None,
+) -> Dataset:
+    parsed, provenance, default = await prepare_siat(
+        indicator_ids, regions, year_from, year_to, client=client
+    )
     return save_frame(
         db, user_id, parsed, title=(title.strip() or default), source=SOURCE, provenance=provenance
     )
