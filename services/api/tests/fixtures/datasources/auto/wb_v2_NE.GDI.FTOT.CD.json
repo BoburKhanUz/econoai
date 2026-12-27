@@ -1,0 +1,289 @@
+{
+ "data": [
+  {
+   "page": 1,
+   "pages": 1,
+   "per_page": 1000,
+   "total": 16,
+   "sourceid": "2",
+   "lastupdated": "2026-12-16"
+  },
+  [
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2025",
+    "value": 55515009759.6734,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2024",
+    "value": 46733614908.144,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2023",
+    "value": 36854737048.3253,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2022",
+    "value": 30246606468.5968,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2021",
+    "value": 28430832027.2866,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2020",
+    "value": 25906289019.8792,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2019",
+    "value": 27852282291.5002,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2018",
+    "value": 20411516394.0434,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2017",
+    "value": 19893939820.2955,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2016",
+    "value": 19774633102.9622,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2015",
+    "value": 20164041214.0167,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2014",
+    "value": 18993416113.2344,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2013",
+    "value": 16864293331.5626,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2012",
+    "value": 14939515488.9032,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2011",
+    "value": 13245324971.1049,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   },
+   {
+    "indicator": {
+     "id": "NE.GDI.FTOT.CD",
+     "value": "Gross fixed capital formation (current US$)"
+    },
+    "country": {
+     "id": "UZ",
+     "value": "Uzbekistan"
+    },
+    "countryiso3code": "UZB",
+    "date": "2010",
+    "value": 11905312048.3803,
+    "unit": "",
+    "obs_status": "",
+    "decimal": 0
+   }
+  ]
+ ],
+ "indicator": [
+  {
+   "page": 1,
+   "pages": 1,
+   "per_page": "50",
+   "total": 1
+  },
+  [
+   {
+    "id": "NE.GDI.FTOT.CD",
+    "name": "Gross fixed capital formation (current US$)",
+    "unit": "",
+    "source": {
+     "id": "2",
+     "value": "World Development Indicators"
+    }
+   }
+  ]
+ ]
+}

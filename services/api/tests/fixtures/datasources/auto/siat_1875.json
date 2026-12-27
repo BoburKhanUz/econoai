@@ -1,0 +1,154 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-12-02",
+    "value_ru": "2022-12-02",
+    "value_en": "2022-12-02",
+    "value_uzc": "2022-12-02"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-04-20",
+    "value_ru": "2026-04-20",
+    "value_en": "2026-04-20",
+    "value_uzc": "2026-04-20"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "2.02.01.2200",
+    "value_ru": "2.02.01.2200",
+    "value_en": "2.02.01.2200",
+    "value_uzc": "2.02.01.2200"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami nomi",
+    "name_ru": "Имя индикатора",
+    "name_en": "Indicator name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "Ishsizlik darajasi",
+    "value_ru": "Уровень безработицы",
+    "value_en": "Unemployment rate",
+    "value_uzc": "Ишсизлик даражаси"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "yillik",
+    "value_ru": "годовой",
+    "value_en": "annual",
+    "value_uzc": "йиллик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "foizda",
+    "value_ru": "в процентах",
+    "value_en": "in %",
+    "value_uzc": "фоизда"
+   },
+   {
+    "name_uz": "Klassifikatorlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Классификаторлар",
+    "value_uz": "O`zbekiston Respublikasi ma`muriy-hududiy tuzilmalarini (ob`ektlarini) belgilash tizimi idoraviy tasniflagichi (MHOBT)",
+    "value_ru": "Ведомственный классификатор «Система обозначения административно-территориальных образований (объектов) Республики Узбекистан» (СОАТО)",
+    "value_en": "Departmental classifier of the system of designation of administrative-territorial structures (objects) of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси маъмурий-ҳудудий тузилмаларини (объектларини) белгилаш тизими идоравий таснифлагичи (МҲОБТ)"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "Oʻzbekiston Respublikasi Kambagʻallikni qisqartirish va bandlik vazirligi",
+    "value_ru": "Министерство занятости и сокращения бедности Республики Узбекистан",
+    "value_en": "Ministry of Employment and Poverty Reduction of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Камбағалликни қисқартириш ва бандлик вазирлиги"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Demografiya, mehnat va gender statistikasi boshqarmasi",
+    "value_ru": "Управление статистики демографии, труда и гендера",
+    "value_en": "Department of Demography, Labor and Gender Statistics",
+    "value_uzc": "Демография, меҳнат ва гендер статистикаси бошқармаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Oʻzbekiston Respublikasi Kambagʻallikni qisqartirish va bandlik vazirligi",
+    "value_ru": "Министерство занятости и сокращения бедности Республики Узбекистан",
+    "value_en": "Ministry of Employment and Poverty Reduction of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Камбағалликни қисқартириш ва бандлик вазирлиги"
+   }
+  ],
+  "data": [
+   {
+    "Code": "1700",
+    "Klassifikator": "O‘zbekiston Respublikasi",
+    "Klassifikator_ru": "Республика Узбекистан",
+    "Klassifikator_en": "Republic of Uzbekistan",
+    "Klassifikator_uzc": "Ўзбекистон Республикаси",
+    "2010": 5.4,
+    "2011": 5.0,
+    "2012": 4.9,
+    "2013": 4.9,
+    "2014": 5.1,
+    "2015": 5.2,
+    "2016": 5.2,
+    "2017": 5.8,
+    "2018": 9.3,
+    "2019": 9.0,
+    "2020": 10.5,
+    "2021": 9.6,
+    "2022": 8.9,
+    "2023": 6.8,
+    "2024": 5.5,
+    "2025": 4.8
+   },
+   {
+    "Code": "1703",
+    "Klassifikator": "Andijon viloyati",
+    "Klassifikator_ru": "Андижанская область",
+    "Klassifikator_en": "Andijan region",
+    "Klassifikator_uzc": "Aндижон вилояти",
+    "2010": 5.8,
+    "2011": 5.3,
+    "2012": 5.3,
+    "2013": 5.4,
+    "2014": 5.6,
+    "2015": 5.6,
+    "2016": 5.6,
+    "2017": 6.0,
+    "2018": 9.6,
+    "2019": 9.2,
+    "2020": 10.9,
+    "2021": 9.9,
+    "2022": 9.1,
+    "2023": 7.0,
+    "2024": 5.4,
+    "2025": 4.8
+   }
+  ]
+ }
+]

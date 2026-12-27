@@ -1,0 +1,150 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-07-01",
+    "value_ru": "2022-07-01",
+    "value_en": "2022-07-01",
+    "value_uzc": "2022-07-01"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-07-08",
+    "value_ru": "2026-07-08",
+    "value_en": "2026-07-08",
+    "value_uzc": "2026-07-08"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "2.02.02.1300",
+    "value_ru": "2.02.02.1300",
+    "value_en": "2.02.02.1300",
+    "value_uzc": "2.02.02.1300"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami nomi",
+    "name_ru": "Имя индикатора",
+    "name_en": "Indicator name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "O'rtacha hisoblangan oylik ish haqi (yillik)",
+    "value_ru": "Среднемесячная номинальная начисленная заработная плата (годовая)",
+    "value_en": "Average Nominal Wages (annual)",
+    "value_uzc": "Ўртача ҳисобланган ойлик иш ҳақи (йиллик)"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "yillik",
+    "value_ru": "годовой",
+    "value_en": "annual",
+    "value_uzc": "йиллик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "so‘m",
+    "value_ru": "cум",
+    "value_en": "soums",
+    "value_uzc": "сўм"
+   },
+   {
+    "name_uz": "Klassifikatorlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Классификаторлар",
+    "value_uz": "O`zbekiston Respublikasi ma`muriy-hududiy tuzilmalarini (ob`ektlarini) belgilash tizimi idoraviy tasniflagichi (MHOBT)",
+    "value_ru": "Ведомственный классификатор «Система обозначения административно-территориальных образований (объектов) Республики Узбекистан» (СОАТО)",
+    "value_en": "Departmental classifier of the system of designation of administrative-territorial structures( objects)of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси маъмурий-ҳудудий тузилмаларини (объектларини) белгилаш тизими идоравий таснифлагичи (МҲОБТ)"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Rasmiy statistika tayyorlovchi",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "Oʻzbekiston Respublikasi Milliy statistika qo‘mitasi",
+    "value_ru": "Натциональный  комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Demografiya, mehnat va gender statistikasi boshqarmasi",
+    "value_ru": "Управление статистики демографии, труда и гендера",
+    "value_en": "Department of Demography, Labor and Gender Statistics",
+    "value_uzc": "Демография, меҳнат ва гендер статистикаси бошқармаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Statistika hisoboti",
+    "value_ru": "Статистическая отчетность",
+    "value_en": "Statistical reporting",
+    "value_uzc": "Статистика ҳисоботи"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "Bo‘zatov tumani 2020 yil tashkil topgan; Taxiatosh shahri 2013 yopilib 2018 yilda Taxiatosh tumani boʼlib tashkil topgan; Shahrisabz shahri 2018 yil tashkil topgan; G‘ozg‘on shahri 2020 yil tashkil topgan; Bandixon tumani 2020 yil tashkil topgan; Nurafshon shahri 2018 yil tashkil topgan; Ohangaron shahri 2018 yil tashkil topgan; Yangiyo'l shahri 2018 yil tashkil topgan; Toshkent tumani 2018 yil tashkil topgan; Xiva shahri 2018 yil tashkil topgan; Tuproqqal’a tumani 2021 yil tashkil topgan; Yangihayot tumani 2021 yil tashkil topgan.",
+    "value_ru": "Бозатовский район образован в 2020 году; Город Тахиаташ был закрыт в 2013 году и образован в 2018 году как Тахиаташский район; Город Шахрисабз был основан в 2018 году; Город Газган основан в 2020 году; Бандиханский район образован в 2020 году; Город Нурафшан был основан в 2018 году; Город Ахангарон был основан в 2018 году; Город Янгиюль был основан в 2018 году; Ташкентский район образован в 2018 году; Город Хива был основан в 2018 году; Тупроккалинский район образован в 2021 году; Янгихаетский район образован в 2021 году.",
+    "value_en": "Bozatov district was established in 2020; The city of Takhiatash was closed in 2013 and formed in 2018 as Takhiatash district; The city of Shahrisabz was founded in 2018; The city of Gazgan was founded in 2020; Bandikhan district was formed in 2020; The city of Nurafshan was founded in 2018; The city of Ahangaron was founded in 2018; Yangiyul city was founded in 2018; Tashkent district was established in 2018; The city of Khiva was founded in 2018; Tuproqqala district was established in 2021; Yangihayot district was formed in 2021.",
+    "value_uzc": "Бўзатов тумани 2020 йил ташкил топган; Тахиатош шаҳри 2013 ёпилиб 2018 йилда Тахиатош тумани бўлиб ташкил топган; Шаҳрисабз шаҳри 2018 йил ташкил топган; Ғозғон шаҳри 2020 йил ташкил топган; Бандихон тумани 2020 йил ташкил топган; Нурафшон шаҳри 2018 йил ташкил топган; Оҳангарон шаҳри 2018 йил ташкил топган; Янгийўл шаҳри 2018 йил ташкил топган; Тошкент тумани 2018 йил ташкил топган; Хива шаҳри 2018 йил ташкил топган; Тупроққалъа тумани 2021 йил ташкил топган; Янгиҳаёт тумани 2021 йил ташкил топган."
+   }
+  ],
+  "data": [
+   {
+    "Code": "1700",
+    "Klassifikator": "O‘zbekiston Respublikasi",
+    "Klassifikator_ru": "Республика Узбекистан",
+    "Klassifikator_en": "Republic of Uzbekistan",
+    "Klassifikator_uzc": "Ўзбекистон Республикаси",
+    "2017": 1251538.0,
+    "2018": 1542598.3,
+    "2019": 1946778.3,
+    "2020": 2227141.2,
+    "2021": 2662002.8,
+    "2022": 3204301.4,
+    "2023": 3799613.5,
+    "2024": 4404167.8,
+    "2025": 5179326.0
+   },
+   {
+    "Code": "1703",
+    "Klassifikator": "Andijon viloyati",
+    "Klassifikator_ru": "Андижанская область",
+    "Klassifikator_en": "Andijan region",
+    "Klassifikator_uzc": "Aндижон вилояти",
+    "2017": 1094735.8,
+    "2018": 1346138.2,
+    "2019": 1692686.8,
+    "2020": 1939862.6,
+    "2021": 2248201.4,
+    "2022": 2804453.9,
+    "2023": 3260316.1,
+    "2024": 3782162.9,
+    "2025": 4281027.5
+   }
+  ]
+ }
+]

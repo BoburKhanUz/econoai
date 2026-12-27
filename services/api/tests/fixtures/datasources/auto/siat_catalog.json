@@ -1,0 +1,1195 @@
+[
+{
+"id": 2523,
+"name_uz": "Iqtisodiy statistika",
+"name_uzc": "Иқтисодий статистика",
+"name_ru": "Экономическая статистика",
+"name_en": "Economic statistics",
+"code": "1.00.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2540,
+"name_uz": "Milliy hisoblar",
+"name_uzc": "Миллий ҳисоблар",
+"name_ru": "Сиситема национальных счетов",
+"name_en": "System of National Accounts",
+"code": "1.01.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2561,
+"name_uz": "Ishlab chiqarish usuli bo‘yicha yalpi ichki mahsulot",
+"name_uzc": "Ишлаб чиқариш усули бўйича ялпи ички маҳсулот",
+"name_ru": "Валовой внутренний продукт по методу производства",
+"name_en": "Gross domestic product by production method",
+"code": "1.01.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1582,
+"name_uz": "Yalpi ichki (hududiy) mahsulot hajmi (choraklik)",
+"name_uzc": "Ялпи ички (ҳудудий) маҳсулот ҳажми (чораклик)",
+"name_ru": "Валовой региональный продукт (квартальные)",
+"name_en": "Gross  regional product (quarterly)",
+"code": "1.01.01.0013",
+"period": "Choraklik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-13T10:12:57.249508+05:00",
+"children": []
+},
+{
+"id": 1840,
+"name_uz": "Kichik biznes va xususiy tadbirkorlikning yalpi ichki mahsulotdagi ulushi",
+"name_uzc": "Кичик бизнес ва хусусий тадбиркорликнинг ялпи ички маҳсулотдаги улуши",
+"name_ru": "Доля малого бизнеса и частного предпринимательство в ВВП",
+"name_en": "Share of small business and private entrepreneurship in GDP",
+"code": "1.01.01.0055",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-13T09:36:36.590977+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2756,
+"name_uz": "Daromadlar usuli bo‘yicha yalpi ichki mahsulot",
+"name_uzc": "Даромадлар усули бўйича ялпи ички маҳсулот",
+"name_ru": "Валовой внутренний продукт по методу доходов",
+"name_en": "Gross domestic product by income method",
+"code": "1.01.04",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 3701,
+"name_uz": "Xodimlar ish haqi hajmi",
+"name_uzc": "Ходимлар иш ҳақи ҳажми",
+"name_ru": "Оплаты труда наемных работников",
+"name_en": "Compensation of employees",
+"code": "1.01.04.0002",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-07-09T09:28:35.867805+05:00",
+"children": []
+},
+{
+"id": 2757,
+"name_uz": "Xodimlar ish haqining YaIMdagi ulushi",
+"name_uzc": "Ходимлар иш ҳақининг ЯИМдаги улуши",
+"name_ru": "Доля оплаты труда наемных работников в ВВП",
+"name_en": "Share of compensation of employees in GDP",
+"code": "1.01.04.0006",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-12-11T20:37:06.360922+05:00",
+"children": []
+}
+]
+},
+{
+"id": 3311,
+"name_uz": "Turizm yordamchi hisobi",
+"name_uzc": "Туризм ёрдамчи ҳисоби",
+"name_ru": "Вспомогательный счет туризма",
+"name_en": "Tourism Satellite Account",
+"code": "1.01.06",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 3318,
+"name_uz": "Mamlakat ichidagi turizm iste’moli - jami",
+"name_uzc": "Мамлакат ичидаги туризм истеъмоли — жами",
+"name_ru": "Потребление, относящееся к туризму внутри страны - всего",
+"name_en": "Internal tourism consumption - total",
+"code": "1.01.06.0007",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-12-10T09:51:04.583486+05:00",
+"children": []
+},
+{
+"id": 3319,
+"name_uz": "Mamlakat ichidagi turizm iste’moli",
+"name_uzc": "Мамлакат ичидаги туризм истеъмоли",
+"name_ru": "Потребление, относящееся к туризму внутри страны",
+"name_en": "Internal tourism consumption",
+"code": "1.01.06.0008",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-12-09T20:22:48.933420+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2576,
+"name_uz": "Tashqi iqtisodiy faoliyat",
+"name_uzc": "Ташқи иқтисодий фаолият",
+"name_ru": "Внешнеэкономическая деятельность",
+"name_en": "Foreign economic activity",
+"code": "1.08.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2578,
+"name_uz": "Tashqi savdo aylanmasi asosiy ko‘rsatkichlari",
+"name_uzc": "Ташқи савдо айланмаси асосий кўрсаткичлари",
+"name_ru": "Основные показатели внешнеторгового оборота",
+"name_en": "Main indicators of foreign trade turnover",
+"code": "1.08.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2401,
+"name_uz": "Tashqi savdo aylanmasi hajmi (oylik)",
+"name_uzc": "Ташқи савдо айланмаси ҳажми (ойлик)",
+"name_ru": "Объем внешнеторгового оборота (по месяцам)",
+"name_en": "Volume of foreign trade turnover (by month)",
+"code": "1.08.01.0002",
+"period": "Oylik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-12-01T10:31:08.284931+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2579,
+"name_uz": "Eksport",
+"name_uzc": "Экспорт",
+"name_ru": "Экспорт",
+"name_en": "Export",
+"code": "1.08.02",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1105,
+"name_uz": "Eksport hajmi (mamlakatlar kesimida, yillik)",
+"name_uzc": "Экспорт ҳажми (мамлакатлар кесимида, йиллик)",
+"name_ru": "Объем экспорта (по странам, годовой)",
+"name_en": "Export volume (by country, annual)",
+"code": "1.08.02.0001",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-07-15T09:54:49.962521+05:00",
+"children": []
+},
+{
+"id": 1501,
+"name_uz": "Xizmatlar eksporti (xizmatlar turi bo‘yicha, yillik)",
+"name_uzc": "Хизматлар экспорти (хизматлар тури бўйича, йиллик)",
+"name_ru": "Экспорт услуг (по видам услуг, годовой)",
+"name_en": "Export of services (by types of services, annual)",
+"code": "1.08.02.0013",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-07-15T10:01:37.168166+05:00",
+"children": []
+},
+{
+"id": 1142,
+"name_uz": "Eksport hajmi (yillik)",
+"name_uzc": "Экспорт ҳажми (йиллик)",
+"name_ru": "Объем экспорта (годовой)",
+"name_en": "Export volume (annual)",
+"code": "1.08.02.0010",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-07-15T10:08:16.352798+05:00",
+"children": []
+},
+{
+"id": 1146,
+"name_uz": "Xizmatlar eksporti (yillik)",
+"name_uzc": "Хизматлар экспорти (йиллик)",
+"name_ru": "Экспорт услуг (годовой)",
+"name_en": "Export of services (annual)",
+"code": "1.08.02.0012",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-07-15T10:09:22.587951+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2562,
+"name_uz": "Iste’mol bozori",
+"name_uzc": "Истеъмол бозори",
+"name_ru": "Потребительский рынок",
+"name_en": "Consumer market",
+"code": "1.07.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2567,
+"name_uz": "Chakana savdo hajmi",
+"name_uzc": "Чакана савдо ҳажми",
+"name_ru": "Розничная торговля",
+"name_en": "Retale sales",
+"code": "1.07.02",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2704,
+"name_uz": "Chakana savdo hajmi (yillik)",
+"name_uzc": "Чакана савдо ҳажми (йиллик)",
+"name_ru": "Объем розничной торговли (годовой)",
+"name_en": "Retail trade volume (annual)",
+"code": "1.07.02.0001",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T18:30:06.475831+05:00",
+"children": []
+},
+{
+"id": 1020,
+"name_uz": "Chakana savdo tovar aylanmasi hajmining o‘sish sur’ati (yillik)",
+"name_uzc": "Чакана савдо товар айланмаси ҳажмининг ўсиш суръати (йиллик)",
+"name_ru": "Темпы роста объема розничного товарооборота (годовой)",
+"name_en": "The growth rate of retail turnover (annual)",
+"code": "1.07.02.0033",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T18:23:04.436792+05:00",
+"children": []
+},
+{
+"id": 1030,
+"name_uz": "Chakana savdo tovar aylanmasi, ovqatlanish tashkilotlarini qo‘shgan holda, barcha savdo tarmoqlarida sotish (yillik)",
+"name_uzc": "Чакана савдо товар айланмаси, овқатланиш ташкилотларини қўшган ҳолда, барча савдо тармоқларида сотиш (йиллик)",
+"name_ru": "Розничный товарооборот, включая организации общественного питания, продажи во всех торговых сетях (годовой)",
+"name_en": "Retail turnover, including catering organizations, sales in all retail chains (annual)",
+"code": "1.07.02.0035",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T18:26:28.714591+05:00",
+"children": []
+},
+{
+"id": 1035,
+"name_uz": "Aholi jon boshiga chakana savdo tovar aylanmasi (yillik)",
+"name_uzc": "Аҳоли жон бошига чакана савдо товар айланмаси (йиллик)",
+"name_ru": "Розничный товарооборот на душу населения (годовая)",
+"name_en": "Retail turnover per capita (annual)",
+"code": "1.07.02.0036",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T18:28:12.529572+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2547,
+"name_uz": "Sanoat",
+"name_uzc": "Саноат",
+"name_ru": "Промышленность",
+"name_en": "Industry",
+"code": "1.02.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2568,
+"name_uz": "Sanoat",
+"name_uzc": "Саноат",
+"name_ru": "Промышленность",
+"name_en": "Industry",
+"code": "1.02.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 3898,
+"name_uz": "Yuk avtomobillar ishlab chiqarish miqdori",
+"name_uzc": "Юк автомобиллар ишлаб чиқариш миқдори",
+"name_ru": "Объем производства грузовых автомобилей",
+"name_en": "Volume of production of trucks",
+"code": "1.02.01.0058",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-10T11:25:02.184623+05:00",
+"children": []
+},
+{
+"id": 3901,
+"name_uz": "Avtomobil dvigatellari ishlab chiqarish miqdori",
+"name_uzc": "Автомобиль двигателлари ишлаб чиқариш миқдори",
+"name_ru": "Объем производства автомобильных двигателей",
+"name_en": "Volume of production of automobile engines",
+"code": "1.02.01.0061",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-10T14:57:36.769348+05:00",
+"children": []
+},
+{
+"id": 3905,
+"name_uz": "Avtomobil kuzovlari ishlab chiqarish miqdori",
+"name_uzc": "Автомобиль кузовлари ишлаб чиқариш миқдори",
+"name_ru": "Объем производства кузовов автомобилей",
+"name_en": "Volume of production of car bodies",
+"code": "1.02.01.0065",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-10T11:35:56.979005+05:00",
+"children": []
+},
+{
+"id": 3907,
+"name_uz": "Avtomobillar uchun o‘rindiqlar ishlab chiqarish miqdori",
+"name_uzc": "Автомобиллар учун ўриндиқлар ишлаб чиқариш миқдори",
+"name_ru": "Объем производства автомобильных сидений",
+"name_en": "Volume of production of car seats",
+"code": "1.02.01.0067",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-10T11:39:44.230598+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2569,
+"name_uz": "Energetika",
+"name_uzc": "Энергетика",
+"name_ru": "Энергетика",
+"name_en": "Energy",
+"code": "1.02.02",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 440,
+"name_uz": "Elektr energiyasi ishlab chiqarish hajmi",
+"name_uzc": "Электр энергияси ишлаб чиқариш ҳажми",
+"name_ru": "Объём производства электроэнергии",
+"name_en": "Volume of electricity production",
+"code": "1.02.02.0004",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-06T12:02:58.841325+05:00",
+"children": []
+},
+{
+"id": 444,
+"name_uz": "Issiqlik energiyasi ishlab chiqarish hajmi",
+"name_uzc": "Иссиқлик энергияси ишлаб чиқариш ҳажми",
+"name_ru": "Объём производства тепловой энергии",
+"name_en": "Volume of thermal energy production",
+"code": "1.02.02.0005",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-06T12:05:41.348362+05:00",
+"children": []
+},
+{
+"id": 458,
+"name_uz": "Shamol elektr stantsiyalari tomonidan ishlab chiqarilgan elektr energiyasi hajmi",
+"name_uzc": "Шамол электр станциялари томонидан ишлаб чиқарилган электр энергияси ҳажми",
+"name_ru": "Объём электроэнергии, произведенной ветряными электростанциями",
+"name_en": "Volume of electricity produced by wind power farms",
+"code": "1.02.02.0007",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-06T12:07:46.596433+05:00",
+"children": []
+},
+{
+"id": 474,
+"name_uz": "Neft qazib chiqarish hajmi",
+"name_uzc": "Нефть қазиб чиқариш ҳажми",
+"name_ru": "Объём добычи нефти",
+"name_en": "Volume of oil production",
+"code": "1.02.02.0008",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-06T12:08:13.095395+05:00",
+"children": []
+},
+{
+"id": 2680,
+"name_uz": "Tabiiy gaz qazib olish hajmi",
+"name_uzc": "Табиий газ қазиб олиш ҳажми",
+"name_ru": "Объём добычи природного газа",
+"name_en": "Volume of natural gas production",
+"code": "1.02.02.0015",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-06T12:10:34.768207+05:00",
+"children": []
+},
+{
+"id": 2682,
+"name_uz": "Ko‘mir qazib olish hajmi",
+"name_uzc": "Кўмир қазиб олиш ҳажми",
+"name_ru": "Объём добычи угля",
+"name_en": "Volume of coal production",
+"code": "1.02.02.0017",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-06T12:13:18.271756+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2549,
+"name_uz": "Qishloq, o‘rmon va baliqchilik xo‘jaligi",
+"name_uzc": "Қишлоқ, ўрмон ва балиқчилик хўжалиги",
+"name_ru": "Сельское, лесное и рыбное хозяйство",
+"name_en": "Agriculture, forestry and fisheries",
+"code": "1.03.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2577,
+"name_uz": "Dehqonchilik mahsulotlari",
+"name_uzc": "Деҳқончилик маҳсулотлари",
+"name_ru": "Продукция растениеводства",
+"name_en": "Crop products",
+"code": "1.03.03",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2389,
+"name_uz": "Barcha toifadagi xo‘jaliklarda yetishtirilgan paxta  xom-ashyosi",
+"name_uzc": "Барча тоифадаги хўжаликларда етиштирилган пахта  хом-ашёси",
+"name_ru": "Производство хлопка сырца во всех категориях хозяйств",
+"name_en": "Cotton grown on farms of all categories  raw materials",
+"code": "1.03.03.0073",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T21:15:46.516328+05:00",
+"children": []
+},
+{
+"id": 2039,
+"name_uz": "Barcha toifadagi xo‘jaliklarda paxta ekin maydoni",
+"name_uzc": "Барча тоифадаги хўжаликларда пахта экин майдони",
+"name_ru": "Посевные площади хлопчатника во всех категориях хозяйств",
+"name_en": "Cotton crop area in all categories of farms",
+"code": "1.03.03.0069",
+"period": "Yillik",
+"status": "Muddati o'tgan",
+"updated_xlsx": "2025-06-30T16:15:35.129985+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2552,
+"name_uz": "Investitsiyalar va qurilish",
+"name_uzc": "Инвестициялар ва қурилиш",
+"name_ru": "Инвестиции и строительство",
+"name_en": "Investments and construction",
+"code": "1.04.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2584,
+"name_uz": "Qurilish",
+"name_uzc": "Қурилиш",
+"name_ru": "Строительство",
+"name_en": "Construction",
+"code": "1.04.02",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2402,
+"name_uz": "Qurilish ishlari hajmi (yillik)",
+"name_uzc": "Қурилиш ишлари ҳажми (йиллик)",
+"name_ru": "Объем строительных работ (годовая)",
+"name_en": "Volume of construction works (annual)",
+"code": "1.04.02.0001",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:15:08.878859+05:00",
+"children": []
+},
+{
+"id": 2410,
+"name_uz": "Ixtisoslashtirilgan qurilish ishlari hajmi (yillik)",
+"name_uzc": "Ихтисослаштирилган қурилиш ишлари ҳажми (йиллик)",
+"name_ru": "Объем специализированных строительных работ (годовая)",
+"name_en": "Volume of  specialized construction works (annual)",
+"code": "1.04.02.0007",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:16:36.609063+05:00",
+"children": []
+},
+{
+"id": 2412,
+"name_uz": "Yangi qurilish ishlari hajmi (yillik)",
+"name_uzc": "Янги қурилиш ишлари ҳажми (йиллик)",
+"name_ru": "Объем новых строительных работ (годовая)",
+"name_en": "Volume of  new construction works (annual)",
+"code": "1.04.02.0013",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:27:40.727405+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2593,
+"name_uz": "Narxlar va indekslar",
+"name_uzc": "Нархлар ва индекслар",
+"name_ru": "Цены и индексы",
+"name_en": "Prices and Indices",
+"code": "1.11.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2594,
+"name_uz": "Iste’mol narxlari statistikasi",
+"name_uzc": "Истеъмол нархлари статистикаси",
+"name_ru": "Статистика потребительских цен",
+"name_en": "Consumer price statistics",
+"code": "1.11.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1292,
+"name_uz": "Iste’mol narxlari indeksi (turlari bo‘yicha) yillik dinamikasi, MIIT-2018 bo‘yicha (o‘tgan yilning mos davriga nisbatan)",
+"name_uzc": "Истеъмол нархлари индекси (турлари бўйича) йиллик динамикаси, МИИТ-2018 бўйича (ўтган йилнинг мос даврига нисбатан)",
+"name_ru": "Годовая динамика индекса потребительских цен по КИПЦ РУ 2018 (по видам) (к соответствующему периоду предыдущего года)",
+"name_en": "Annual dynamics of the consumer price index for the COICOP 2018 of the Republic of Uzbekistan (by type) (to the corresponding period of the previous year)",
+"code": "1.11.01.0008",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-01-16T19:44:58.445009+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2595,
+"name_uz": "Ishlab chiqaruvchilar narxlari statistikasi",
+"name_uzc": "Ишлаб чиқарувчилар нархлари статистикаси",
+"name_ru": "Статистика цен производителей",
+"name_en": "Producer price statistics",
+"code": "1.11.02",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1576,
+"name_uz": "Sanoat mahsulotlari ishlab chiqaruvchilar narxlari indeksi, salmoq vaznlar dinamikasi",
+"name_uzc": "Саноат маҳсулотлари ишлаб чиқарувчилар нархлари индекси, салмоқ вазнлар динамикаси",
+"name_ru": "Индекс цен производителей промышленных товаров, динамика удельных весов",
+"name_en": "Dynamics of the producer price index of industrial products, specific weights",
+"code": "1.11.02.0002",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-03-05T16:38:59.957462+05:00",
+"children": []
+}
+]
+}
+]
+}
+]
+},
+{
+"id": 2524,
+"name_uz": "Ijtimoiy statistika",
+"name_uzc": "Ижтимоий статистика",
+"name_ru": "Социальная статистика",
+"name_en": "Social statistics",
+"code": "2.00.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2526,
+"name_uz": "Demografiya",
+"name_uzc": "Демография",
+"name_ru": "Демография",
+"name_en": "Demography",
+"code": "2.01.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2528,
+"name_uz": "Asosiy demografik ko‘rsatkichlar",
+"name_uzc": "Асосий демографик кўрсаткичлар",
+"name_ru": "Основные демографические показатели",
+"name_en": "Key demographic indicators",
+"code": "2.01.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 241,
+"name_uz": "Tug‘ilish koeffitsienti (jami)",
+"name_uzc": "Туғилиш коэффициенти (жами)",
+"name_ru": "Коэффициент рождаемости  (всего)",
+"name_en": "General fertility rate",
+"code": "2.01.01.0004",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T21:25:41.275075+05:00",
+"children": []
+},
+{
+"id": 305,
+"name_uz": "Tug‘ilish koeffitsienti (shahar)",
+"name_uzc": "Туғилиш коэффициенти (шаҳар)",
+"name_ru": "Коэффициент рождаемости (город)",
+"name_en": "Birth rate (city)",
+"code": "2.01.01.0006",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:42:02.657687+05:00",
+"children": []
+},
+{
+"id": 302,
+"name_uz": "Tug‘ilish koeffitsienti (qishloq)",
+"name_uzc": "Туғилиш коэффициенти (қишлоқ)",
+"name_ru": "Коэффициент рождаемости (Село)",
+"name_en": "Birth rate (rural)",
+"code": "2.01.01.0005",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:42:00.356289+05:00",
+"children": []
+},
+{
+"id": 665,
+"name_uz": "Tug‘ilishning yig‘indi koeffitsienti (jami)",
+"name_uzc": "Туғилишнинг йиғинди коэффициенти (жами)",
+"name_ru": "Суммарный коэффициент рождаемости (всего)",
+"name_en": "Total Fertility Rate - Total",
+"code": "2.01.01.0028",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:42:32.267656+05:00",
+"children": []
+},
+{
+"id": 229,
+"name_uz": "O‘lim koeffitsienti (jami)",
+"name_uzc": "Ўлим коэффициенти (жами)",
+"name_ru": "Коэффициент смертности (всего)",
+"name_en": "Mortality rate",
+"code": "2.01.01.0010",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:41:28.601584+05:00",
+"children": []
+},
+{
+"id": 243,
+"name_uz": "Tuzilgan nikohlar soni (jami)",
+"name_uzc": "Тузилган никоҳлар сони (жами)",
+"name_ru": "Число браков (всего)",
+"name_en": "Number of marriages-Total",
+"code": "2.01.01.0024",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-04-22T09:26:48.717425+05:00",
+"children": []
+},
+{
+"id": 564,
+"name_uz": "Erta nikohlar soni",
+"name_uzc": "Эрта никоҳлар сони",
+"name_ru": "Количество ранних браков",
+"name_en": "Number of early marriages",
+"code": "2.01.01.0033",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-06-11T18:11:23.814268+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2529,
+"name_uz": "Demografik ko‘rsatkichlar",
+"name_uzc": "Демографик кўрсаткичлар",
+"name_ru": "Демографические показатели",
+"name_en": "Demographic indicators",
+"code": "2.01.02",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 246,
+"name_uz": "Doimiy aholi soni (jami)",
+"name_uzc": "Доимий аҳоли сони (жами)",
+"name_ru": "Численность постоянного населения (всего)",
+"name_en": "Permanent population-Total",
+"code": "2.01.02.0001",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-12T20:41:41.654159+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2531,
+"name_uz": "Salomatlik: reproduktiv salomatlik",
+"name_uzc": "Саломатлик: репродуктив саломатлик",
+"name_ru": "Здоровье: репродуктивное здоровье",
+"name_en": "Health: reproductive health",
+"code": "2.01.03",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 663,
+"name_uz": "Onalar o‘limi",
+"name_uzc": "Оналар ўлими",
+"name_ru": "Материнская смертность",
+"name_en": "Maternal mortality",
+"code": "2.01.03.0013",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-06-11T18:05:42.131728+05:00",
+"children": []
+},
+{
+"id": 616,
+"name_uz": "Go‘daklar o‘limi soni (jami)",
+"name_uzc": "Гўдаклар ўлими сони (жами)",
+"name_ru": "Младенческая смертность (всего)",
+"name_en": "Information on infant mortality (total)",
+"code": "2.01.03.0007",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-06-11T18:00:16.033142+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2533,
+"name_uz": "Mehnat bozori",
+"name_uzc": "Меҳнат бозори",
+"name_ru": "Рынок труда",
+"name_en": "Labor market",
+"code": "2.02.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2535,
+"name_uz": "Mehnat resurslari",
+"name_uzc": "Меҳнат ресурслари",
+"name_ru": "Трудовые ресурсы",
+"name_en": "Labor resources",
+"code": "2.02.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1875,
+"name_uz": "Ishsizlik darajasi",
+"name_uzc": "Ишсизлик даражаси",
+"name_ru": "Уровень безработицы",
+"name_en": "Unemployment rate",
+"code": "2.02.01.2200",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-04-20T12:05:08.142787+05:00",
+"children": []
+},
+{
+"id": 2817,
+"name_uz": "Ishsizlik darajasi (ayollar)",
+"name_uzc": "Ишсизлик даражаси (аёллар)",
+"name_ru": "Уровень безработицы (женщины )",
+"name_en": "Unemployment rate (women)",
+"code": "2.02.01.2201",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-07-21T15:51:21.697217+05:00",
+"children": []
+},
+{
+"id": 2818,
+"name_uz": "Ishsizlik darajasi (erkaklar)",
+"name_uzc": "Ишсизлик даражаси (эркаклар)",
+"name_ru": "Уровень безработицы (мужчины)",
+"name_en": "Unemployment rate (men)",
+"code": "2.02.01.2202",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-07-21T15:52:01.220262+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2537,
+"name_uz": "Ish haqi",
+"name_uzc": "Иш ҳақи",
+"name_ru": "Зарплата",
+"name_en": "Salary",
+"code": "2.02.02",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 464,
+"name_uz": "Iqtisodiy faoliyat turlari bo‘yicha o‘rtacha oylik nominal hisoblangan ish haqi (yillik)",
+"name_uzc": "Иқтисодий фаолият турлари бўйича ўртача ойлик номинал ҳисобланган иш ҳақи (йиллик)",
+"name_ru": "Среднемесячная номинальная начисленная заработная плата по видам экономической деятельности (годовая)",
+"name_en": "Average monthly nominal accrued wages by type of economic activity (annual)",
+"code": "2.02.02.1100",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-07-08T21:37:37.775954+05:00",
+"children": []
+},
+{
+"id": 500,
+"name_uz": "O‘rtacha hisoblangan oylik ish haqi (yillik)",
+"name_uzc": "Ўртача ҳисобланган ойлик иш ҳақи (йиллик)",
+"name_ru": "Среднемесячная номинальная начисленная заработная плата (годовая)",
+"name_en": "Average Nominal Wages (annual)",
+"code": "2.02.02.1300",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-07-08T21:38:01.333024+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2542,
+"name_uz": "Ijtimoiy soha",
+"name_uzc": "Ижтимоий соҳа",
+"name_ru": "Социальная сфера",
+"name_en": "Social sphere",
+"code": "2.04.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2546,
+"name_uz": "Oliy ta’lim",
+"name_uzc": "Олий таълим",
+"name_ru": "Высшее образование",
+"name_en": "Higher education",
+"code": "2.04.04",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1357,
+"name_uz": "Oliy ta՚lim tashkilotlarida talabalar soni (jami)",
+"name_uzc": "Олий таълим ташкилотларида талабалар сони (жами)",
+"name_ru": "Количество студентов в высших образовательных организациях (всего)",
+"name_en": "Number of students students in higher education organizations (total)",
+"code": "2.04.04.0008",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-08-19T16:25:44.869301+05:00",
+"children": []
+},
+{
+"id": 699,
+"name_uz": "Oliy ta՚lim tashkilotlarida talabalar soni (ayollar)",
+"name_uzc": "Олий таълим ташкилотларида талабалар сони (аёллар)",
+"name_ru": "Количество студентов высших образовательных организациях (женщины)",
+"name_en": "Number of students in higher educational institutions (women)",
+"code": "2.04.04.0010",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-08-19T16:26:53.204596+05:00",
+"children": []
+}
+]
+},
+{
+"id": 2553,
+"name_uz": "Ijtimoiy himoya",
+"name_uzc": "Ижтимоий ҳимоя",
+"name_ru": "Социальная защита",
+"name_en": "Social protection",
+"code": "2.04.08",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1386,
+"name_uz": "Pensionerlarga tayinlangan o‘rtacha oylik pensiya miqdori",
+"name_uzc": "Пенционерларга тайинланган ўртача ойлик пенсия миқдори",
+"name_ru": "Среднемесячная пенсия, назначенная пенсионерам",
+"name_en": "The average monthly pension assigned to retirees",
+"code": "2.04.08.0002",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-08-26T14:28:37.833880+05:00",
+"children": []
+},
+{
+"id": 1444,
+"name_uz": "Yoshga doir pensiyalarning eng kam miqdori",
+"name_uzc": "Ёшга доир пенсияларнинг энг кам миқдори",
+"name_ru": "Минимальный размер пенсий по возрасту",
+"name_en": "The minimum amount of age-related pensions",
+"code": "2.04.08.0006",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-08-26T14:30:02.007226+05:00",
+"children": []
+}
+]
+}
+]
+}
+]
+},
+{
+"id": 1916,
+"name_uz": "30 yillik iqtisodiy makro-ko‘rsatkichlar",
+"name_uzc": "30 йиллик иқтисодий макро-кўрсаткичлар",
+"name_ru": "30-летние экономические макропоказатели",
+"name_en": "30-year economic macro indicators",
+"code": "4.00.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1972,
+"name_uz": "Qurilish",
+"name_uzc": "Қурилиш",
+"name_ru": "Строительство",
+"name_en": "Construction",
+"code": "4.03.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1973,
+"name_uz": "Qurilish",
+"name_uzc": "Қурилиш",
+"name_ru": "Строительство",
+"name_en": "Construction",
+"code": "4.03.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1930,
+"name_uz": "Qurilish ishlari",
+"name_uzc": "Қурилиш ишлари",
+"name_ru": "Строителные работы",
+"name_en": "Construction works",
+"code": "4.03.01.0001",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-08-27T18:24:05.613004+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 1974,
+"name_uz": "Tashqi iqtisodiy faoliyat",
+"name_uzc": "Ташқи иқтисодий фаолият",
+"name_ru": "Внешнеэкономическая деятельность",
+"name_en": "Foreign economic activity",
+"code": "4.04.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1975,
+"name_uz": "Tashqi iqtisodiy faoliyat",
+"name_uzc": "Ташқи иқтисодий фаолият",
+"name_ru": "Внешнеэкономическая деятельность",
+"name_en": "Foreign economic activity",
+"code": "4.04.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1933,
+"name_uz": "Tovar va xizmatlar eksporti",
+"name_uzc": "Товар ва хизматлар экспорти",
+"name_ru": "Экспорт товаров и услуг",
+"name_en": "Export of goods and services",
+"code": "4.04.01.0002",
+"period": "Yillik",
+"status": "Muddati o'tgan",
+"updated_xlsx": "2025-07-07T19:30:20.934850+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 1968,
+"name_uz": "Milliy hisoblar",
+"name_uzc": "Миллий ҳисоблар",
+"name_ru": "Национальные счета",
+"name_en": "National Accounts",
+"code": "4.01.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1969,
+"name_uz": "Milliy hisoblar",
+"name_uzc": "Миллий ҳисоблар",
+"name_ru": "Национальные счета",
+"name_en": "National Accounts",
+"code": "4.01.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 1920,
+"name_uz": "Yalpi ichki mahsulot hajmi",
+"name_uzc": "Ялпи ички маҳсулот ҳажми",
+"name_ru": "Объём валового внутреннего продукта",
+"name_en": "Gross domestic product",
+"code": "4.01.01.0001",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-11-13T09:48:27.274534+05:00",
+"children": []
+}
+]
+}
+]
+}
+]
+},
+{
+"id": 2424,
+"name_uz": "30 yillik ijtimoiy makro-ko‘rsatkichlar",
+"name_uzc": "30 йиллик ижтимоий макро-кўрсаткичлар",
+"name_ru": "30-летние социальные макропоказатели",
+"name_en": "30-year social macro indicators",
+"code": "5.00.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2425,
+"name_uz": "Demografiya",
+"name_uzc": "Демография",
+"name_ru": "Демография",
+"name_en": "Demographics",
+"code": "5.01.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2427,
+"name_uz": "Demografiya",
+"name_uzc": "Демография",
+"name_ru": "Демография",
+"name_en": "demography",
+"code": "5.01.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2439,
+"name_uz": "Tuzilgan nikohlar soni (jami)",
+"name_uzc": "Тузилган никоҳлар сони (жами)",
+"name_ru": "Количество браков (всего)",
+"name_en": "Number of marriages (total)",
+"code": "5.01.01.0007",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-06-10T21:57:23.576963+05:00",
+"children": []
+},
+{
+"id": 2438,
+"name_uz": "Nikohning o‘sish sur’ati",
+"name_uzc": "Никоҳнинг ўсиш суръати",
+"name_ru": "Темп роста браков",
+"name_en": "Marriage Growth Rate",
+"code": "5.01.01.0008",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-06-10T21:57:45.157666+05:00",
+"children": []
+},
+{
+"id": 2433,
+"name_uz": "Nikohdan ajralishlar soni (jami)",
+"name_uzc": "Никоҳдан ажралишлар сони (жами)",
+"name_ru": "Количество разводов (всего)",
+"name_en": "Number of divorces (total)",
+"code": "5.01.01.0009",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-06-10T21:58:17.278533+05:00",
+"children": []
+}
+]
+}
+]
+},
+{
+"id": 2426,
+"name_uz": "Ijtimoiy soha",
+"name_uzc": "Ижтимоий соҳа",
+"name_ru": "Социальная сфера",
+"name_en": "Social sphere",
+"code": "5.02.00",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2446,
+"name_uz": "Ijtimoiy soha",
+"name_uzc": "Ижтимоий соҳа",
+"name_ru": "социальная сфера",
+"name_en": "Social protection",
+"code": "5.02.01",
+"updated_xlsx": "2020-01-01T00:00:00+05:00",
+"children": [
+{
+"id": 2447,
+"name_uz": "Talabalar soni",
+"name_uzc": "Талабалар сони",
+"name_ru": "Количество студентов",
+"name_en": "Number of students",
+"code": "5.02.01.0008",
+"period": "Yillik",
+"status": "Muddati o'tib yangilangan",
+"updated_xlsx": "2026-08-19T16:56:10.657183+05:00",
+"children": []
+},
+{
+"id": 2462,
+"name_uz": "Pensiyalarning o‘rtacha miqdori",
+"name_uzc": "Пенсияларнинг ўртача миқдори",
+"name_ru": "Средний размер пенсий",
+"name_en": "Average size of pensions",
+"code": "5.02.01.0016",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-08-26T14:31:40.841528+05:00",
+"children": []
+},
+{
+"id": 2461,
+"name_uz": "Pensiya va ijtimoiy nafaqa oluvchi shaxslar soni",
+"name_uzc": "Пенсия ва ижтимоий нафақа олувчи шахслар сони",
+"name_ru": "Количество лиц, получающих пенсии и социальные пособия",
+"name_en": "Number of persons receiving pensions and social benefits",
+"code": "5.02.01.0017",
+"period": "Yillik",
+"status": "Yangilangan",
+"updated_xlsx": "2026-08-26T14:32:05.421548+05:00",
+"children": []
+}
+]
+}
+]
+}
+]
+}
+]
