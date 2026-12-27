@@ -166,8 +166,8 @@ def turn_in_conversation(
     connectors: ConnectorsDep,
     embedder: EmbedderDep,
 ) -> Any:
-    """A message the AI answers with the tool it picks (SSE): plain chat, academic search or the user's
-    documents. What the answer cites is stored with it."""
+    """A message the AI answers with the tool it picks (SSE): plain chat, academic search, the user's
+    documents or official statistics with a computed analysis. What the answer cites is stored with it."""
     try:
         turn = tool_turn.prepare(
             db, runtime, user.id, conversation_id, body.content, body.document_ids, body.tool

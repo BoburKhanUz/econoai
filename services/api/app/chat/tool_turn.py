@@ -1,4 +1,5 @@
-"""A chat turn in which the AI picks the tool (ADR-028): plain chat, academic search or the user's documents.
+"""A chat turn in which the AI picks the tool (ADR-028): plain chat, academic search, the user's documents or
+official statistics (ADR-029).
 
 The tools are the existing ones (`connectors.service.run_search`, `documents.qa`); this module routes, streams
 and stores. What an answer cites is stored next to it (`messages.tool_data`), so a reopened conversation shows
@@ -9,7 +10,11 @@ may use only the numbered abstracts it was given; its [n] markers and numbers ar
 Privacy: a question with personal data or a confidential document makes the conversation local-only for good,
 and a local-only conversation never sends search words to outside databases.
 
-Events: turn, route, tool_data, start, delta, done | error, saved (always last).
+Data: the program finds and loads the indicators (`datasources.auto`), then the analysis assistant runs
+unchanged on that table: the code computes, the model interprets, the numbers are checked. The run is stored.
+
+Events: turn, route, tool_data, start, delta, done | error, saved (always last). A data turn has the analysis
+assistant's events (plan, result, start, delta, rewrite, done | error) after tool_data.
 """
 
 import asyncio
@@ -24,14 +29,19 @@ from typing import Any, Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.analysis import assistant
+from app.analysis.runs import RunError
 from app.chat import prompts, routing
+from app.chat.analysis_turn import parse_event
 from app.chat.service import ChatError, conversation_out, get_owned, history_for_model, make_title
 from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
 from app.connectors.service import MergedWork, run_search
 from app.connectors.types import SearchQuery, SourceName
 from app.core.config import get_settings
-from app.db.models import ChatMessage, Conversation, Document
+from app.datasets.service import DatasetError
+from app.datasources.auto import AutoDataError, load_for_question
+from app.db.models import AnalysisRun, ChatMessage, Conversation, Dataset, Document
 from app.db.session import get_sessionmaker
 from app.documents import qa
 from app.documents.embeddings import OllamaEmbedder
@@ -45,7 +55,7 @@ from app.llm.types import ChatChunk, LLMError, Message
 from app.search import query_builder as qb
 
 log = logging.getLogger("econoai.chat")
-ToolName = Literal["chat", "search", "documents"]
+ToolName = Literal["chat", "search", "documents", "data"]
 SEARCH_LIMIT = 10  # works asked from each source
 MAX_WORKS = 20  # works kept in the answer
 SUMMARY_WORKS = 6  # works whose abstracts the model reads
@@ -81,6 +91,7 @@ class ToolTurn:
     messages: list[Message]  # plain chat: system prompt and the history with this question
     findings: list[str]
     document_ids: list[uuid.UUID]  # documents the answer may read
+    previous_dataset_id: uuid.UUID | None = None  # the table of the last analysis in this conversation
     # filled while streaming
     tool: str = "chat"
     data: dict[str, Any] | None = None
@@ -91,6 +102,8 @@ class ToolTurn:
         default_factory=lambda: {"input_tokens": None, "output_tokens": None}
     )
     error_code: str | None = None
+    run_id: int | None = None
+    done_sent: bool = False  # the analysis assistant sends its own `done`
     saved: bool = False
     message_id: int | None = None
     started: float = field(default_factory=time.monotonic)
@@ -151,6 +164,7 @@ def prepare(
         conv.title = make_title(content)
     conv.updated_at = datetime.now(UTC)
     history = history_for_model(db, conv.id, settings.chat_history_messages)
+    previous = _previous_dataset(db, conv.id)
     msg = ChatMessage(
         conversation_id=conv.id,
         role="user",
@@ -174,11 +188,25 @@ def prepare(
             attached_documents=bool(attached),
             document_titles=[d.title for d in readable],
             history=history,
+            previous_dataset=previous.title if previous else None,
         ),
         messages=[Message("system", prompts.SYSTEM_PROMPT), *history, Message("user", content)],
         findings=[f.label_uz for f in findings],
         document_ids=[d.id for d in readable],
+        previous_dataset_id=previous.id if previous else None,
     )
+
+
+def _previous_dataset(db: Session, conversation_id: uuid.UUID) -> Dataset | None:
+    """The dataset of the conversation's last computed analysis, for questions like «endi prognoz qil»."""
+    return db.scalars(
+        select(Dataset)
+        .join(AnalysisRun, AnalysisRun.dataset_id == Dataset.id)
+        .join(ChatMessage, ChatMessage.analysis_run_id == AnalysisRun.id)
+        .where(ChatMessage.conversation_id == conversation_id)
+        .order_by(ChatMessage.id.desc())
+        .limit(1)
+    ).first()
 
 
 def _save(turn: ToolTurn, status: str) -> None:
@@ -203,6 +231,7 @@ def _save(turn: ToolTurn, status: str) -> None:
             error_code=turn.error_code,
             tool=turn.tool if turn.tool != "chat" else None,
             tool_data=turn.data,
+            analysis_run_id=turn.run_id,
             **turn.tokens,
         )
         db.add(m)
@@ -417,6 +446,71 @@ async def _documents(
         turn.data["check"] = qa.answer_check("".join(turn.text), len(ask.sources), ask.contexts)
 
 
+# --- official data --------------------------------------------------------------------------------
+
+
+async def _data(turn: ToolTurn, runtime: LLMRuntime, route: routing.Route) -> AsyncIterator[str]:
+    if route.reuse_dataset and turn.previous_dataset_id is not None:
+        dataset_id = turn.previous_dataset_id
+        title, indicators, notes = turn.route_input.previous_dataset or "", [], []
+    else:
+        task = asyncio.ensure_future(
+            load_for_question(
+                runtime,
+                turn.user_id,
+                turn.question,
+                local_only=turn.local_only,
+                sensitive=turn.sensitive,
+                terms=route.terms,
+            )
+        )
+        try:
+            async for ping in pings_while(task):
+                yield ping
+            found = task.result()
+        except AutoDataError as e:
+            yield _fail(turn, e.code, e.detail)
+            return
+        finally:
+            task.cancel()
+        dataset_id, title, indicators, notes = found.dataset_id, found.title, found.indicators, found.notes
+    turn.data = {
+        "kind": "data",
+        "dataset": {"id": str(dataset_id), "title": title},
+        "indicators": indicators,
+        "notes": notes,
+    }
+    yield sse_event("tool_data", {"data": turn.data})
+
+    def prepare_analysis() -> assistant.Prepared:
+        with get_sessionmaker()() as db:
+            return assistant.prepare(db, turn.user_id, dataset_id, turn.question, None, None)
+
+    try:
+        prepared = await asyncio.to_thread(prepare_analysis)
+    except (DatasetError, RunError) as e:
+        yield _fail(turn, "dataset_unavailable", e.detail)
+        return
+    prepared.local_only = prepared.local_only or turn.local_only
+    async for chunk in assistant.stream_ask(prepared, runtime):
+        kind, data = parse_event(chunk)
+        if kind == "result":
+            turn.run_id = data["run"]["id"]
+        elif kind == "start":
+            turn.provider = {k: data.get(k) for k in ("provider", "model", "locality")}
+        elif kind == "rewrite":
+            turn.text.clear()  # the rewritten answer streams again from the start
+        elif kind == "delta":
+            turn.text.append(data.get("text", ""))
+        elif kind == "done":
+            turn.text, turn.done_sent = [data.get("text", "")], True
+        elif kind == "error":
+            turn.error_code = data.get("code") or "internal"
+        yield chunk
+        if kind in ("done", "error"):
+            return
+
+
 # --- the stream -----------------------------------------------------------------------------------
 
 
@@ -445,30 +539,33 @@ async def stream(
             steps = _search(turn, runtime, connectors, route.concepts)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)
+        elif route.tool == "data":
+            steps = _data(turn, runtime, route)
         else:
             steps = _generate(turn, runtime, _plan(turn, runtime), turn.messages)
         async for event in steps:
             yield event
         if turn.error_code is None:
             _save(turn, "complete")
-            yield sse_event(
-                "done",
-                {
-                    "text": "".join(turn.text),
-                    "check": (turn.data or {}).get("check"),
-                    "latency_ms": turn.latency_ms(),
-                    **turn.tokens,
-                },
-            )
+            if not turn.done_sent:
+                yield sse_event(
+                    "done",
+                    {
+                        "text": "".join(turn.text),
+                        "check": (turn.data or {}).get("check"),
+                        "latency_ms": turn.latency_ms(),
+                        **turn.tokens,
+                    },
+                )
         else:
-            _save(turn, "partial" if turn.text else "error")
+            _save(turn, "partial" if turn.text or turn.run_id else "error")
     except Exception:
         log.exception("chat tool turn: unexpected error")
         yield _fail(turn, "internal", "Ichki xatolik yuz berdi.")
-        _save(turn, "partial" if turn.text else "error")
+        _save(turn, "partial" if turn.text or turn.run_id else "error")
     finally:
         routing_task.cancel()
         if not turn.saved:  # the client went away mid-answer: keep what was generated
             turn.error_code = turn.error_code or "client_disconnected"
             _save(turn, "partial")
-    yield sse_event("saved", {"message_id": turn.message_id, "run_id": None})
+    yield sse_event("saved", {"message_id": turn.message_id, "run_id": turn.run_id})

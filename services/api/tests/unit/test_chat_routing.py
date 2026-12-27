@@ -12,7 +12,9 @@ from tests.fakes import FakeProvider
 
 
 def inp(question="Savol", **kw):
-    return RouteInput(question=question, local_only=kw.pop("local_only", False), sensitive=False, **kw)
+    return RouteInput(
+        question=question, local_only=kw.pop("local_only", False), sensitive=kw.pop("sensitive", False), **kw
+    )
 
 
 def run(r, provider=None):
@@ -57,7 +59,7 @@ def test_attachment_and_user_choice_win():
 
 def test_confidential_conversation_never_offers_search():
     r = inp("Inflyatsiya haqida maqola top", local_only=True, document_titles=["Hisobot"])
-    assert r.offered() == ["chat", "documents"]
+    assert r.offered() == ["chat", "documents", "data"]
     route = rule_route(r)
     assert route.tool == "chat" and route.note == SEARCH_OFF_NOTE
     assert '"search"' not in route_messages(r)[0].content
@@ -65,7 +67,7 @@ def test_confidential_conversation_never_offers_search():
 
 def test_only_chat_offered_means_no_model_call():
     p = FakeProvider("ollama", "local", text='{"tool": "chat"}')
-    assert run(inp("Salom", local_only=True), p).by == "rule" and p.calls == []
+    assert run(inp("Salom", local_only=True, sensitive=True), p).by == "rule" and p.calls == []
 
 
 def test_the_model_chooses_and_gives_concepts():
@@ -94,3 +96,23 @@ def test_search_without_usable_concepts_is_still_a_search():
 def test_no_provider_falls_back_to_chat():
     assert run(inp("Savol?")).by == "fallback"
     assert run(inp("Savol?"), FakeProvider("ollama", "local", fail_with="unreachable")).by == "fallback"
+
+
+def test_data_terms_are_kept_only_when_usable():
+    good = (
+        '{"tool": "data", "indicators": [{"name": "eksport", "synonyms_en": ["exports"]}], "country": "UZB"}'
+    )
+    r = parse_route(good, ["chat", "data"])
+    assert r.tool == "data" and r.terms["indicators"][0]["name"] == "eksport"
+    bad = parse_route('{"tool": "data", "indicators": []}', ["chat", "data"])
+    assert bad.tool == "data" and bad.terms is None
+
+
+def test_previous_table_is_offered_only_after_an_analysis():
+    assert "previous" not in inp().offered()
+    r = inp("Endi prognoz qil", previous_dataset="Eksport (O‘zbekiston, 2010–2025)")
+    assert "Eksport (O‘zbekiston" in route_messages(r)[0].content
+    route = run(r, FakeProvider("ollama", "local", text='{"tool": "previous"}'))
+    assert (route.tool, route.by, route.reuse_dataset) == ("data", "ai", True)
+    with pytest.raises(ValueError):
+        parse_route('{"tool": "previous"}', ["chat", "data"])

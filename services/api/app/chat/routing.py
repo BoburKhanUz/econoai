@@ -11,7 +11,9 @@ import json
 import logging
 import re
 from dataclasses import dataclass, field
+from typing import Any
 
+from app.datasources.auto import TERMS_SCHEMA_PROMPT, parse_terms
 from app.llm.complete import complete
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
@@ -19,7 +21,7 @@ from app.llm.types import LLMError, Message
 from app.search import query_builder as qb
 
 log = logging.getLogger("econoai.chat")
-ROUTE_MAX_TOKENS = 300
+ROUTE_MAX_TOKENS = 400
 CONTEXT_MESSAGES, CONTEXT_CHARS, MAX_TITLES = 4, 300, 10
 SEARCH_OFF_NOTE = (
     "Maxfiy suhbatda ilmiy qidiruv o‘chiq: qidiruv so‘zlari tashqi bazalarga yuboriladi. "
@@ -35,6 +37,9 @@ DESCRIPTIONS = {
     "chat": "tushuntirish, maslahat, matn yozish, oldingi javob haqida savol; boshqa vosita kerak bo‘lmasa",
     "search": "ilmiy maqola, adabiyot yoki «tadqiqotlar nima deydi» so‘ralganda (ilmiy bazalarda qidiruv)",
     "documents": "foydalanuvchi yuklagan hujjatlarda nima yozilgani so‘ralganda",
+    "data": "mamlakat ko‘rsatkichlari bo‘yicha hisob so‘ralganda: qanday o‘zgargan, bog‘liqlik, ta’sir, "
+    "prognoz (rasmiy statistika yuklab olinadi)",
+    "previous": "oldingi javobdagi jadval bilan yana hisoblash so‘ralganda (masalan, endi prognoz qil)",
 }
 EXAMPLES = {
     "chat": ("Fixed effects modeli nima?", '{"tool": "chat"}'),
@@ -44,6 +49,12 @@ EXAMPLES = {
         '{"name": "kambag‘allik", "synonyms_en": ["poverty"]}], "years_from": null}',
     ),
     "documents": ("Yuklagan hisobotimda qanday xulosa qilingan?", '{"tool": "documents"}'),
+    "data": (
+        "O‘zbekistonda eksport 2010 yildan beri qanday o‘zgargan?",
+        '{"tool": "data", "indicators": [{"name": "eksport", "synonyms_en": ["exports"]}], '
+        '"country": "UZB", "year_from": 2010, "year_to": null}',
+    ),
+    "previous": ("Endi shuni keyingi 5 yilga prognoz qil", '{"tool": "previous"}'),
 }
 
 
@@ -53,6 +64,8 @@ class Route:
     by: str  # attachment | user | rule | ai | fallback
     note: str | None = None
     concepts: qb.ConceptSet | None = None
+    terms: dict[str, Any] | None = None  # data: indicators, country, years as the model named them
+    reuse_dataset: bool = False  # data: continue with the table of the previous analysis
 
 
 @dataclass
@@ -64,6 +77,7 @@ class RouteInput:
     attached_documents: bool = False
     document_titles: list[str] = field(default_factory=list)  # documents the AI may choose to read
     history: list[Message] = field(default_factory=list)
+    previous_dataset: str | None = None  # title of the table the last analysis in this conversation used
 
     @property
     def external_allowed(self) -> bool:
@@ -75,6 +89,12 @@ class RouteInput:
             tools.append("search")
         if self.document_titles:
             tools.append("documents")
+        # Only indicator codes go to the statistics services, never the question (ADR-029), so official data
+        # works in a confidential conversation too; not when the question itself holds personal data.
+        if not self.sensitive:
+            tools.append("data")
+        if self.previous_dataset:
+            tools.append("previous")
         return tools
 
 
@@ -93,6 +113,10 @@ def route_messages(r: RouteInput) -> list[Message]:
         lines.append(
             '"search" bo‘lsa, "concepts" ga qidiriladigan 1–4 tushunchani inglizcha sinonimi bilan yozing.'
         )
+    if "data" in tools:
+        lines.append(f'"data" bo‘lsa, shu maydonlarni ham qo‘shing. {TERMS_SCHEMA_PROMPT}')
+    if "previous" in tools:
+        lines.append(f"Oldingi tahlil jadvali: «{(r.previous_dataset or '')[:160]}»")
     lines.append("Misollar:")
     lines += [f"Xabar: {EXAMPLES[t][0]}\n{EXAMPLES[t][1]}" for t in tools]
     parts = []
@@ -125,7 +149,16 @@ def parse_route(raw: str, offered: list[str]) -> Route:
             concepts = qb.parse_concepts(json.dumps(data))
         except ValueError:
             concepts = None  # asked for separately
-    return Route(tool, "ai", concepts=concepts)
+    if tool == "previous":
+        return Route("data", "ai", reuse_dataset=True)
+    terms = None
+    if tool == "data":
+        try:
+            parse_terms(data)
+            terms = data
+        except ValueError:
+            terms = None  # asked for separately
+    return Route(tool, "ai", concepts=concepts, terms=terms)
 
 
 def rule_route(r: RouteInput) -> Route | None:
