@@ -1,0 +1,136 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-06-29",
+    "value_ru": "2022-06-29",
+    "value_en": "2022-06-29",
+    "value_uzc": "2022-06-29"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-07-08",
+    "value_ru": "2026-07-08",
+    "value_en": "2026-07-08",
+    "value_uzc": "2026-07-08"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami identifikatsiya raqami (kodi)",
+    "name_ru": "Идентификационный номер индикатора (код)",
+    "name_en": "Indicator identification number (code)",
+    "name_uzc": "Маълумотлар тўплами идентификация рақами (коди)",
+    "value_uz": "2.02.02.1100",
+    "value_ru": "2.02.02.1100",
+    "value_en": "2.02.02.1100",
+    "value_uzc": "2.02.02.1100"
+   },
+   {
+    "name_uz": "Ma'lumotlar to'plami nomi",
+    "name_ru": "Имя индикатора",
+    "name_en": "Indicator name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "Iqtisodiy faoliyat turlari bo‘yicha o‘rtacha oylik nominal hisoblangan ish haqi (yillik)",
+    "value_ru": "Среднемесячная номинальная начисленная заработная плата по видам экономической деятельности (годовая)",
+    "value_en": "Average monthly nominal accrued wages by type of economic activity (annual)",
+    "value_uzc": "Иқтисодий фаолият турлари бўйича ўртача ойлик номинал ҳисобланган иш ҳақи (йиллик)"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "yillik",
+    "value_ru": "годовая",
+    "value_en": "annual",
+    "value_uzc": "йиллик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "so‘m",
+    "value_ru": "cум",
+    "value_en": "soums",
+    "value_uzc": "сўм"
+   },
+   {
+    "name_uz": "Klassifikatorlar",
+    "name_ru": "Классификаторы",
+    "name_en": "Classifiers",
+    "name_uzc": "Классификаторлар",
+    "value_uz": "O`zbekiston Respublikasi Iqtisodiy faoliyat turlari umumdavlat tasniflagichi, 2-tahrir  (IFUT-2)O’zDT 005-2011",
+    "value_ru": "Общегосударственный классификатор видов экономической деятельности Республики Узбекистан ред.2 (ОКЭД-2) O’zDT 005-2011",
+    "value_en": "National classifier of economic activities of the Republic of Uzbekistan NACE Rev.2   O’zDT 005-2011",
+    "value_uzc": "Ўзбекистон Республикаси Иқтисодий фаолият турлари умумдавлат таснифлагичи, 2-таҳрир  (ИФУТ-2)ЎзДТ 005-2011"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "Oʻzbekiston Respublikasi Milliy statistika qo‘mitasi",
+    "value_ru": "Натциональный  комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Demografiya, mehnat va gender statistikasi boshqarmasi",
+    "value_ru": "Управление статистики демографии, труда и гендера",
+    "value_en": "Department of Demography, Labor and Gender Statistics",
+    "value_uzc": "Демография, меҳнат ва гендер статистикаси бошқармаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Statistika hisoboti",
+    "value_ru": "Статистическая отчетность",
+    "value_en": "Statistical reporting",
+    "value_uzc": "Статистика ҳисоботи"
+   }
+  ],
+  "data": [
+   {
+    "Code": "A",
+    "Klassifikator": "Qishloq, o‘rmon vа bаliq xo‘jаligi",
+    "Klassifikator_ru": "Сельское, лесное и рыбное хозяйство",
+    "Klassifikator_en": "Agriculture, forestry and fisheries",
+    "Klassifikator_uzc": "Қишлоқ, ўрмон ва балиқ хўжалиги",
+    "2019": 1368930.6,
+    "2020": 1501697.2,
+    "2021": 1665698.9,
+    "2022": 2207317.4,
+    "2023": 2233365.8,
+    "2024": 2310662.8,
+    "2025": 2753852.7
+   },
+   {
+    "Code": "B",
+    "Klassifikator": "Tog`-kon sаnoаti vа ochiq konlаrni ishlаsh",
+    "Klassifikator_ru": "Горнодобывающая промышленность и разработка карьеров",
+    "Klassifikator_en": "Mining and quarrying",
+    "Klassifikator_uzc": "Тоғ-кон саноати ва очиқ конларни ишлаш",
+    "2019": 4311481.4,
+    "2020": 5498251.6,
+    "2021": 6188274.1,
+    "2022": 6066468.8,
+    "2023": 7327287.4,
+    "2024": 8155800.0,
+    "2025": 8881577.6
+   }
+  ]
+ }
+]

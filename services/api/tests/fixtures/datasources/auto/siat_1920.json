@@ -1,0 +1,141 @@
+[
+ {
+  "metadata": [
+   {
+    "name_uz": "Birinchi chop etilgan sana",
+    "name_ru": "Дата первой публикации",
+    "name_en": "Date of first publication",
+    "name_uzc": "Биринчи чоп этилган сана",
+    "value_uz": "2022-12-26",
+    "value_ru": "2022-12-26",
+    "value_en": "2022-12-26",
+    "value_uzc": "2022-12-26"
+   },
+   {
+    "name_uz": "So'nggi o'zgartirilgan sana",
+    "name_ru": "Дата последнего изменения",
+    "name_en": "Last modified date",
+    "name_uzc": "Сўнгги ўзгартирилган сана",
+    "value_uz": "2026-11-13",
+    "value_ru": "2026-11-13",
+    "value_en": "2026-11-13",
+    "value_uzc": "2026-11-13"
+   },
+   {
+    "name_uz": "Ma'lumotlar to‘plami nomi",
+    "name_ru": "Имя набора данных",
+    "name_en": "Data set name",
+    "name_uzc": "Маълумотлар тўплами номи",
+    "value_uz": "Yalpi ichki mahsulot hajmi (ishlab chiqarish usulida, joriy narxlarda, yillik)",
+    "value_ru": "Валовой внутренний продукт (по производственному методу, в текущих ценах, годовые)",
+    "value_en": "Gross domestic product (production method, at current prices, annual)",
+    "value_uzc": "Ялпи ички маҳсулот ҳажми (ишлаб чиқариш усулида, жорий нархларда, йиллик)"
+   },
+   {
+    "name_uz": "Davriyligi",
+    "name_ru": "Периодичность",
+    "name_en": "Periodicity",
+    "name_uzc": "Даврийлиги",
+    "value_uz": "yillik",
+    "value_ru": "годовой",
+    "value_en": "annual",
+    "value_uzc": "йиллик"
+   },
+   {
+    "name_uz": "O‘lchov birligi",
+    "name_ru": "Единица измерения",
+    "name_en": "Unit of measurement",
+    "name_uzc": "Ўлчов бирлиги",
+    "value_uz": "milliy valyuta, mlrd so‘m",
+    "value_ru": "национальная валюта, млрд сум",
+    "value_en": "national currency, billion soums",
+    "value_uzc": "миллий валюта, млрд сўм"
+   },
+   {
+    "name_uz": "Hisob kitobni amalga oshirgan tashkilot nomi",
+    "name_ru": "Название организации, осуществивший расчёт",
+    "name_en": "Name of the organization that carried out the calculation",
+    "name_uzc": "Ҳисоб китобни амалга оширган ташкилот номи",
+    "value_uz": "O'zbekiston Respublikasi Davlat statistika qo‘mitasi",
+    "value_ru": "Государственный комитет Республики Узбекистан по статистике",
+    "value_en": "The State Committee of the Repablic of Uzbekistan on Statistics",
+    "value_uzc": "Ўзбекистон Республикаси Давлат статистика қўмитаси"
+   },
+   {
+    "name_uz": "Rasmiy statistika tayyorlovchi",
+    "name_ru": "Составитель официальной статистики",
+    "name_en": "Official statistics preparer",
+    "name_uzc": "Расмий статистика тайёрловчи",
+    "value_uz": "O‘zbekiston Respublikasi Milliy statistika qo‘mitasi",
+    "value_ru": "Национальный комитет Республики Узбекистан по статистике",
+    "value_en": "National Statistics Committee of the Republic of Uzbekistan",
+    "value_uzc": "Ўзбекистон Республикаси Миллий статистика қўмитаси"
+   },
+   {
+    "name_uz": "Birlamchi ma'lumot manbasi",
+    "name_ru": "Первичный источник информации",
+    "name_en": "Primary source of information",
+    "name_uzc": "Бирламчи маълумот манбаси",
+    "value_uz": "Hisobot va statistik kuzatuv ma'lumotlari, ma'muriy ma'lumotlar",
+    "value_ru": "Данные отчетности и статистического обследования, административные данные",
+    "value_en": "Reporting and statistical survey data, administrative data",
+    "value_uzc": "Ҳисобот ва статистик кузатув маълумотлари, маъмурий маълумотлар"
+   },
+   {
+    "name_uz": "Mas'ul boshqarma nomi",
+    "name_ru": "Ответственное управление",
+    "name_en": "Name of department",
+    "name_uzc": "Масъул бошқарма номи",
+    "value_uz": "Milliy hisoblar boshqarmasi",
+    "value_ru": "Управление национальных счетов",
+    "value_en": "Department of National Accounts",
+    "value_uzc": "Миллий ҳисоблар бошқармаси"
+   },
+   {
+    "name_uz": "Izoh",
+    "name_ru": "Примечание",
+    "name_en": "Note",
+    "name_uzc": "Изоҳ",
+    "value_uz": "2017- yildan boshlab ma'lumotlar Aholi va qishloq xo‘jaligini ro‘yxatga olish natijalarini hisobga olgan holda qayta ko‘rib chiqilgan",
+    "value_ru": "С 2017 года данные  пересмотрены с учетом результатов переписи населения и сельского хозяйства",
+    "value_en": "Since 2017, the data have been revised taking into account the results of the Population and Agricultural Census.",
+    "value_uzc": "2017- йилдан бошлаб маълумотлар Аҳоли ва қишлоқ хўжалигини рўйхатга олиш натижаларини ҳисобга олган ҳолда қайта кўриб чиқилган"
+   },
+   {
+    "name_uz": "Hisoblash metodikasi (qisqacha)",
+    "name_ru": "Методология расчета (кратко)",
+    "name_en": "Calculation methodology (briefly)",
+    "name_uzc": "Ҳисоблаш методикаси (қисқача)",
+    "value_uz": "\"Yalpi ichki mahsulot “Milliy hisoblar tizimi – 2008” xalqaro uslubiyoti bo‘yicha iqtisodiy rezident-birliklar ishlab chiqarish faoliyatining yakuniy natijasini ifodalovchi va ushbu birliklar tomonidan yakuniy foydalanish uchun ishlab chiqarilgan tovarlar va xizmatlar qiymati orqali o‘lchanadi.  Yalpi qo‘shilgan qiymat ishlab chiqarilgan tovarlar va xizmatlar qiymati (ishlab chiqarish) va ishlab chiqarish jarayonida to‘laligicha iste’mol qilingan tovarlar va xizmatlar qiymati (oraliq iste’mol) o‘rtasidagi farq orqali aniqlanadi. YAIM yalpi qo‘shilgan qiymatga mahsulotlar uchun sof soliqlarni qo‘shgan holda aniqlanadi.\"",
+    "value_ru": "\"В соответствии с международной методологией «Система национальных счетов - 2008», валовой внутренний продукт измеряется стоимостью товаров и услуг, которые представляют собой конечный результат производственной деятельности экономических единиц-резидентов и производятся для конечного использования этими единицами .  Валовая добавленная стоимость определяется разницей между стоимостью произведенных товаров и услуг (производство) и стоимостью товаров и услуг, полностью потребленных в процессе производства (промежуточное потребление). ВВП определяется путем прибавления чистых налогов на продукты к валовой добавленной стоимости.\"",
+    "value_en": "\"In accordance with the international methodology \"\"System of National Accounts - 2008\"\", the gross domestic product is measured by the value of goods and services that represent the final result of the production activity of resident economic units and are produced for final use by these units.  Gross value added is determined by the difference between the value of goods and services produced (production) and the value of goods and services completely consumed in the production process (intermediate consumption).  GDP is determined by adding net taxes on products to gross value added.\"",
+    "value_uzc": "\"Ялпи ички маҳсулот “Миллий ҳисоблар тизими – 2008” халқаро услубиёти бўйича иқтисодий резидент-бирликлар ишлаб чиқариш фаолиятининг якуний натижасини ифодаловчи ва ушбу бирликлар томонидан якуний фойдаланиш учун ишлаб чиқарилган товарлар ва хизматлар қиймати орқали ўлчанади.  Ялпи қўшилган қиймат ишлаб чиқарилган товарлар ва хизматлар қиймати (ишлаб чиқариш) ва ишлаб чиқариш жараёнида тўлалигича истеъмол қилинган товарлар ва хизматлар қиймати (оралиқ истеъмол) ўртасидаги фарқ орқали аниқланади. ЯИМ ялпи қўшилган қийматга маҳсулотлар учун соф солиқларни қўшган ҳолда аниқланади.\""
+   }
+  ],
+  "data": [
+   {
+    "Code": "1700",
+    "Klassifikator": "O‘zbekiston Respublikasi",
+    "Klassifikator_ru": "Республика Узбекистан",
+    "Klassifikator_en": "Republic of Uzbekistan",
+    "Klassifikator_uzc": "Ўзбекистон Республикаси",
+    "2010": 88102.4,
+    "2011": 115627.8,
+    "2012": 142333.0,
+    "2013": 173201.5,
+    "2014": 210998.3,
+    "2015": 250544.6,
+    "2016": 290213.4,
+    "2017": 427595.8,
+    "2018": 566122.8,
+    "2019": 708712.0,
+    "2020": 806976.5,
+    "2021": 983099.1,
+    "2022": 1184336.1,
+    "2023": 1433975.7,
+    "2024": 1754667.1,
+    "2025": 2126818.6
+   }
+  ]
+ }
+]
