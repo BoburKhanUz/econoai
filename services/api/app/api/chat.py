@@ -40,6 +40,9 @@ class MessageIn(BaseModel):
 class AnalyzeIn(BaseModel):
     dataset_id: uuid.UUID
     question: str = Field(max_length=2000)
+    # as in /api/analysis/ask: the user picks the tool, no planning by the model
+    tool: str | None = None
+    params: dict[str, Any] | None = None
 
 
 def _err(e: ChatError) -> JSONResponse:
@@ -135,7 +138,9 @@ def analyze_in_conversation(
     """Analysis turn inside the conversation (SSE): the AI plans a tool on the attached dataset, the code
     computes it, the AI interprets the stored result and its numbers are checked; both messages are saved."""
     try:
-        turn = analysis_turn.prepare(db, user.id, conversation_id, body.dataset_id, body.question)
+        turn = analysis_turn.prepare(
+            db, user.id, conversation_id, body.dataset_id, body.question, body.tool, body.params
+        )
     except ChatError as e:
         return _err(e)
     return StreamingResponse(

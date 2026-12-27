@@ -51,14 +51,20 @@ class AnalysisTurn:
 
 
 def prepare(
-    db: Session, user_id: int, conversation_id: uuid.UUID, dataset_id: uuid.UUID, question: str
+    db: Session,
+    user_id: int,
+    conversation_id: uuid.UUID,
+    dataset_id: uuid.UUID,
+    question: str,
+    tool: str | None = None,
+    params: dict[str, Any] | None = None,
 ) -> AnalysisTurn:
     question = question.strip()
     if not question:
         raise ChatError(422, "Savolni yozing.")
     conv = get_owned(db, user_id, conversation_id)
     try:
-        p = assistant.prepare(db, user_id, dataset_id, question, None, None)
+        p = assistant.prepare(db, user_id, dataset_id, question, tool, params)
     except (DatasetError, RunError) as e:
         raise ChatError(e.status, e.detail) from e
     if conv.local_only:
