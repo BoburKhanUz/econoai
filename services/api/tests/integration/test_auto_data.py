@@ -130,7 +130,9 @@ async def test_inflation_question_end_to_end(env):
     assert prov["source"] == "worldbank" and prov["is_sample"] is False and prov["license"] == "CC BY 4.0"
     assert prov["years"] == [2011, 2025] and prov["retrieved_at"] and prov["request_urls"]
     assert ds.report[0] == "15 ta qator, 2 ta ustun olindi." and "CC BY 4.0" in ds.report[1]
-    assert column_labels(ds) == {"inflyatsiya": "Inflation, consumer prices (annual %)"}
+    assert column_labels(ds) == {"inflyatsiya": "Inflyatsiya (iste’mol narxlari), yillik, foiz"}
+    meta = ds.provenance["indicator_meta"]["FP.CPI.TOTL.ZG"]
+    assert meta["name"] == "Inflation, consumer prices (annual %)"  # the source's own name is kept
     assert not any("inflyatsiya" in u.lower() for u in env.urls)  # only codes leave the server
 
 
