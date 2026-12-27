@@ -134,6 +134,13 @@ class ChatMessage(Base):
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     error_code: Mapped[str | None] = mapped_column(String(40))
     privacy_flags: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    # Analysis turns (chat-first UI): the dataset the user attached, the run the assistant computed.
+    analysis_run_id: Mapped[int | None] = mapped_column(
+        BigInteger, ForeignKey("analysis_runs.id", ondelete="SET NULL")
+    )
+    dataset_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("datasets.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (
