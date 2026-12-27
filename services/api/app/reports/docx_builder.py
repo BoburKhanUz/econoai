@@ -23,21 +23,32 @@ FONT = "Times New Roman"
 MAX_TABLE_ROWS = 60
 
 
+def _group(v: int) -> str:
+    return f"{v:,}".replace(",", "\u00a0")
+
+
+def _group_digits(text: str) -> str:
+    """Long whole numbers in AI text; the same rule as groupDigits in apps/web."""
+    return re.sub(r"(?<![\w.,/])\d{7,15}(?![\w/]|[.,]\d)", lambda m: _group(int(m.group())), text)
+
+
 def format_value(v: Any) -> str:
-    """Same rules as formatValue in apps/web (RunCard.tsx), so report and UI show identical numbers."""
+    """Same rules as formatNumber in apps/web (lib/formatNumber.ts): report and UI show the same numbers."""
     if v is None:
         return "—"
     if isinstance(v, bool):
         return L.YES if v else L.NO
     if isinstance(v, int):
-        return str(v)
+        return _group(v) if abs(v) >= 1e6 else str(v)
     if isinstance(v, float):
         if not math.isfinite(v):
             return "—"
-        if v.is_integer() and abs(v) < 1e15:
-            return str(int(v))
         a = abs(v)
-        if a != 0 and (a >= 1e6 or a < 1e-4):
+        if 1e6 <= a < 1e15:
+            return _group(math.floor(a + 0.5) * (1 if v > 0 else -1))
+        if v.is_integer() and a < 1e15:
+            return str(int(v))
+        if a != 0 and (a >= 1e15 or a < 1e-4):
             mantissa, exp = f"{v:.3e}".split("e")
             return f"{mantissa}e{int(exp):+d}"
         return repr(round(v, 4))
@@ -357,7 +368,9 @@ class _Builder:
         self.doc.add_heading(L.AI_TITLE, level=2)
         self.model_line([meta])
         unverified = list((check or {}).get("unverified") or [])
-        self.body_text(b.interpretation or "", highlight=unverified)
+        self.body_text(
+            _group_digits(b.interpretation or ""), highlight=[_group_digits(u) for u in unverified]
+        )
         if check is None:
             self.para(L.AI_UNCHECKED, bold=True, color=WARN)
         elif unverified:

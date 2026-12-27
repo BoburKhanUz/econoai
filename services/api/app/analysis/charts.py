@@ -20,7 +20,7 @@ import pandas as pd  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
-from matplotlib.ticker import MaxNLocator  # noqa: E402
+from matplotlib.ticker import FuncFormatter, MaxNLocator, ScalarFormatter  # noqa: E402
 
 from app.analysis.types import AnalysisResult, Table  # noqa: E402
 
@@ -65,7 +65,24 @@ def _figure(width: float = 7.5, height: float = 4.2) -> tuple[Figure, Any]:
     return fig, ax
 
 
+def _readable_units(ax: Any) -> None:
+    """Large values as «150» with «mlrd» in the axis label, not «1.5» with a «1e11» in the corner."""
+    for axis in (ax.xaxis, ax.yaxis):
+        if not isinstance(axis.get_major_formatter(), ScalarFormatter) or axis.get_scale() != "linear":
+            continue
+        top = max(abs(v) for v in axis.get_view_interval())
+        unit = next((u for u in ((1e12, "trln"), (1e9, "mlrd"), (1e6, "mln")) if top >= u[0]), None)
+        if unit is None:
+            continue
+        size, name = unit
+        axis.set_major_formatter(FuncFormatter(lambda v, _pos, size=size: f"{v / size:g}"))
+        label = axis.get_label_text()
+        axis.set_label_text(f"{label}, {name}" if label else name)
+
+
 def _encode(fig: Figure, fmt: ChartFormat) -> bytes:
+    for ax in fig.axes:
+        _readable_units(ax)
     fig.tight_layout()
     buf = io.BytesIO()
     if fmt == "png":  # raster for DOCX reports: same figure, 200 dpi
