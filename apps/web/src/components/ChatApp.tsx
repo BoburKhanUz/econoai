@@ -4,8 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { AppNav, PageState } from "@/components/AppNav";
+import type { LiveInterpretation } from "@/components/analysis/RunCard";
+import { AnalysisAnswer, type AnalysisView } from "@/components/chat/AnalysisAnswer";
+import { AttachData, AttachmentChip, attachmentOf, type Attachment } from "@/components/chat/AttachData";
 import { AiMark, Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
-import { IconAlert, IconChat, IconLock, IconPlus, IconSend, IconSparkle } from "@/components/ui/icons";
+import { IconAlert, IconChart, IconChat, IconLock, IconPlus, IconSend, IconSparkle } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import {
@@ -18,13 +21,42 @@ import {
   type LlmStatus,
   type User,
 } from "@/lib/api";
+import { analysisExamples } from "@/lib/analysisExamples";
+import { streamChatAnalysis, type ChatAnalysisEvent } from "@/lib/analysisStream";
 import { streamChat, type ChatEvent } from "@/lib/chatStream";
 import { plainMath } from "@/lib/plainMath";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
 const t = uz.chat;
 
-type UIMessage = ChatMessage & { streaming?: boolean; errorMessage?: string };
+type UIMessage = ChatMessage & { streaming?: boolean; errorMessage?: string; analysis?: AnalysisView };
+
+const blankLive: LiveInterpretation = {
+  text: "",
+  check: null,
+  provider: null,
+  locality: null,
+  error: null,
+  streaming: true,
+  rewriting: false,
+  rewrite: null,
+};
+
+/** A stored analysis answer: the run card reads the stored interpretation and check. */
+function storedView(m: ChatMessage): AnalysisView | undefined {
+  if (!m.analysis_run) return undefined;
+  const failed = m.status !== "complete" ? ((m.error_code && t.errorCodes[m.error_code]) ?? t.status[m.status]) : null;
+  return { plan: null, run: m.analysis_run, live: null, error: failed, streaming: false };
+}
+
+/** Opening a conversation keeps its last attached dataset attached (follow-up questions about the same file). */
+function lastAttachment(list: ChatMessage[]): Attachment | null {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const d = list[i].dataset;
+    if (list[i].role === "user" && d) return { id: d.id, title: d.title };
+  }
+  return null;
+}
 
 /** The last message sent, kept for «Qayta urinish» (FE-4). */
 type LastSend = {
@@ -34,6 +66,8 @@ type LastSend = {
   confidential: boolean;
   /** The question's bubble is already in the list: a retry adds only a new answer below the failed one. */
   userShown: boolean;
+  /** Dataset attached to the question: the turn is an analysis (the AI picks a tool, the code computes it). */
+  attachment: Attachment | null;
 };
 
 let tempId = -1;
@@ -77,6 +111,7 @@ export function ChatApp() {
   const [messages, setMessages] = useState<UIMessage[]>([]);
   const [notices, setNotices] = useState<string[]>([]);
   const [input, setInput] = useState("");
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
   const [newConfidential, setNewConfidential] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +120,8 @@ export function ChatApp() {
   const lastSend = useRef<LastSend | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  /** Latest `fromHome` (it reads state), called once after the session loads. */
+  const fromHomeRef = useRef<() => Promise<void>>(async () => undefined);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
@@ -97,6 +134,7 @@ export function ChatApp() {
         setUser(r.user);
         setConversations(r.conversations);
         setLlm(r.llm);
+        void fromHomeRef.current();
       }
     });
     return () => {
@@ -107,6 +145,31 @@ export function ChatApp() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages]);
+
+  /** The home page's composer opens /chat?q=…&d=…: the question is sent at once, with the dataset attached. */
+  async function fromHome() {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q")?.trim() ?? "";
+    const d = params.get("d");
+    if (!q && !d) return;
+    window.history.replaceState(null, "", "/chat");
+    let a: Attachment | null = null;
+    if (d) {
+      try {
+        a = attachmentOf(await api.dataset(d));
+        setAttachment(a);
+      } catch {
+        setError(t.loadError);
+        return;
+      }
+    }
+    if (q) void send({ content: q, attachment: a });
+    else composerRef.current?.focus();
+  }
+
+  useEffect(() => {
+    fromHomeRef.current = fromHome;
+  });
 
   const active = conversations.find((c) => c.id === activeId) ?? null;
   const noProvider = llm !== null && !llm.providers.some((p) => p.status === "ok");
@@ -123,7 +186,8 @@ export function ChatApp() {
     setActiveId(id);
     try {
       const full = await api.conversation(id);
-      setMessages(full.messages);
+      setMessages(full.messages.map((m) => ({ ...m, analysis: storedView(m) })));
+      setAttachment(lastAttachment(full.messages));
     } catch (e) {
       setMessages([]);
       setError(e instanceof ApiError ? e.message : t.loadError);
@@ -137,6 +201,7 @@ export function ChatApp() {
     setNotices([]);
     setError(null);
     setFailure(null);
+    setAttachment(null);
   }
 
   function patchLast(update: (m: UIMessage) => UIMessage) {
@@ -173,19 +238,83 @@ export function ChatApp() {
     }
   }
 
+  function patchAnalysis(update: (v: AnalysisView) => AnalysisView) {
+    patchLast((m) => (m.analysis ? { ...m, analysis: update(m.analysis) } : m));
+  }
+
+  function patchLive(update: (l: LiveInterpretation) => LiveInterpretation) {
+    patchAnalysis((v) => (v.live ? { ...v, live: update(v.live) } : v));
+  }
+
+  function onAnalysisEvent(e: ChatAnalysisEvent) {
+    switch (e.type) {
+      case "turn":
+        upsertConversation(e.conversation);
+        break;
+      case "meta":
+        if (e.privacy_findings.length) setNotices((n) => [...n, t.privacyNotice(e.privacy_findings.join(", "))]);
+        break;
+      case "plan":
+        patchAnalysis((v) => ({ ...v, plan: e }));
+        break;
+      case "result":
+        patchAnalysis((v) => ({ ...v, run: e.run, live: blankLive }));
+        break;
+      case "start":
+        patchLive((l) => ({ ...l, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
+        patchLast((m) => ({ ...m, provider: e.provider, model: e.model, locality: e.locality }));
+        break;
+      case "delta":
+        patchLive((l) => ({ ...l, text: l.text + e.text }));
+        break;
+      case "rewrite":
+        patchLive((l) => ({ ...l, text: "", rewriting: true }));
+        break;
+      case "done":
+        patchLive((l) => ({
+          ...l,
+          text: e.text ?? l.text,
+          check: e.check,
+          streaming: false,
+          rewriting: false,
+          rewrite: e.rewrites
+            ? { rewrites: e.rewrites, rewrite_kept: e.rewrite_kept ?? null, rewrite_error: e.rewrite_error ?? null }
+            : null,
+        }));
+        patchLast((m) => ({ ...m, content: e.text ?? m.content, latency_ms: e.latency_ms }));
+        break;
+      case "error":
+        patchAnalysis((v) =>
+          v.live ? { ...v, live: { ...v.live, error: e.message, streaming: false } } : { ...v, error: e.message },
+        );
+        break;
+      case "saved":
+        patchLast((m) => ({ ...m, id: e.message_id ?? m.id, analysis_run_id: e.run_id }));
+        break;
+    }
+  }
+
   /**
    * Sends the composer text, or with `retry` the last message again (same text, same conversation) after a failure.
    * The failed answer stays visible, marked as incomplete; a retry does not repeat the question's bubble.
    */
-  async function send(retry = false) {
+  async function send(opts: { retry?: boolean; content?: string; attachment?: Attachment | null } = {}) {
+    const retry = opts.retry ?? false;
     const last = retry ? lastSend.current : null;
     if (retry && !last) return;
-    const content = last ? last.content : input.trim();
+    const content = last ? last.content : (opts.content ?? input).trim();
     if (!content || streaming) return;
     setError(null);
     setFailure(null);
     setStreaming(true);
-    const req: LastSend = last ?? { content, convId: activeId, confidential: newConfidential, userShown: false };
+    const req: LastSend = last ?? {
+      content,
+      convId: activeId,
+      confidential: newConfidential,
+      userShown: false,
+      attachment: opts.attachment !== undefined ? opts.attachment : attachment,
+    };
+    const data = req.attachment;
     lastSend.current = req;
     const controller = new AbortController();
     let gotText = false;
@@ -199,23 +328,41 @@ export function ChatApp() {
       }
       if (!retry) setInput("");
       const showUser = !req.userShown;
-      setMessages((list) => [
-        ...list,
-        ...(showUser ? [draft("user", content)] : []),
-        { ...draft("assistant", ""), streaming: true },
-      ]);
+      const question: UIMessage = {
+        ...draft("user", content),
+        ...(data ? { dataset_id: data.id, dataset: { id: data.id, title: data.title } } : {}),
+      };
+      const answer: UIMessage = {
+        ...draft("assistant", ""),
+        streaming: true,
+        ...(data ? { analysis: { plan: null, run: null, live: null, error: null, streaming: true } } : {}),
+      };
+      setMessages((list) => [...list, ...(showUser ? [question] : []), answer]);
       req.userShown = true;
       abortRef.current = controller;
-      await streamChat(
-        req.convId,
-        content,
-        (e) => {
-          if (e.type === "delta" && e.text) gotText = true;
-          if (e.type === "error") serverError = e.message;
-          onEvent(e);
-        },
-        controller.signal,
-      );
+      if (data) {
+        await streamChatAnalysis(
+          req.convId,
+          { dataset_id: data.id, question: content },
+          (e) => {
+            if (e.type === "delta" && e.text) gotText = true;
+            if (e.type === "error") serverError = e.message;
+            onAnalysisEvent(e);
+          },
+          controller.signal,
+        );
+      } else {
+        await streamChat(
+          req.convId,
+          content,
+          (e) => {
+            if (e.type === "delta" && e.text) gotText = true;
+            if (e.type === "error") serverError = e.message;
+            onEvent(e);
+          },
+          controller.signal,
+        );
+      }
       if (serverError !== null) setFailure(failureFromEvent(serverError, gotText));
     } catch (e) {
       const f = failureFromError(e, {
@@ -233,9 +380,17 @@ export function ChatApp() {
         );
         setFailure(f);
       }
+      patchAnalysis((v) =>
+        v.live?.streaming
+          ? { ...v, live: { ...v.live, streaming: false, error: f.retryable ? f.message : t.stopped } }
+          : !v.run && !v.error
+            ? { ...v, error: f.retryable ? f.message : t.stopped }
+            : v,
+      );
     } finally {
       abortRef.current = null;
       setStreaming(false);
+      patchLast((m) => (m.analysis ? { ...m, streaming: false, analysis: { ...m.analysis, streaming: false } } : m));
     }
   }
 
@@ -245,6 +400,9 @@ export function ChatApp() {
       void send();
     }
   }
+
+  const dataExamples = attachment?.columns ? analysisExamples(attachment.columns) : [];
+  const confidentialContext = active ? active.local_only : newConfidential;
 
   async function markConfidential() {
     if (!active || !window.confirm(t.confirmConfidential)) return;
@@ -346,6 +504,10 @@ export function ChatApp() {
                 <AiMark size="lg" label={false} />
                 <h2>{t.emptyTitle}</h2>
                 <p>{t.emptyIntro}</p>
+                <p className="chat-data-hint">
+                  <IconChart size={15} />
+                  <span>{t.dataHint}</span>
+                </p>
                 <ul className="examples" aria-label={t.examplesLabel}>
                   {t.examples.map((ex) => (
                     <li key={ex}>
@@ -372,12 +534,23 @@ export function ChatApp() {
                 {m.role === "assistant" && <AiMark size="md" />}
                 <div className="msg-inner">
                   <div className="msg-who">{m.role === "user" ? t.you : t.assistant}</div>
-                  <div className="msg-body">
-                    {/* display only: LaTeX the model wrote is shown as plain text; the stored message is unchanged */}
-                    {m.role === "assistant" ? plainMath(m.content) : m.content}
-                    {m.streaming && (m.content ? <Caret /> : <StreamingDots label={t.thinking} />)}
-                  </div>
-                  {m.role === "assistant" && (m.provider || m.status !== "complete") && (
+                  {m.role === "user" && m.dataset && (
+                    <div className="msg-dataset" data-testid="msg-dataset">
+                      <IconChart size={13} />
+                      <span className="sr-only">{t.attachedLabel}: </span>
+                      {m.dataset.title}
+                    </div>
+                  )}
+                  {m.analysis ? (
+                    <AnalysisAnswer view={m.analysis} />
+                  ) : (
+                    <div className="msg-body">
+                      {/* display only: LaTeX the model wrote is shown as plain text; the stored message is unchanged */}
+                      {m.role === "assistant" ? plainMath(m.content) : m.content}
+                      {m.streaming && (m.content ? <Caret /> : <StreamingDots label={t.thinking} />)}
+                    </div>
+                  )}
+                  {m.role === "assistant" && !m.analysis && (m.provider || m.status !== "complete") && (
                     <div className="msg-meta">
                       {m.locality && <ModelBadge locality={m.locality} testId="msg-locality" />}
                       {m.provider && (
@@ -415,40 +588,73 @@ export function ChatApp() {
           {failure && (
             <RetryError
               failure={failure}
-              onRetry={() => void send(true)}
+              onRetry={() => void send({ retry: true })}
               disabled={streaming}
               testId="chat-error"
             />
           )}
 
+          {/* only before the first question: afterwards the answers show what to ask next */}
+          {attachment && !input.trim() && !streaming && messages.length === 0 && dataExamples.length > 0 && (
+            <ul className="data-examples" aria-label={t.dataExamplesLabel}>
+              {dataExamples.map((ex) => (
+                <li key={ex}>
+                  <button
+                    type="button"
+                    className="chip-button"
+                    onClick={() => {
+                      setInput(ex);
+                      composerRef.current?.focus();
+                    }}
+                    data-testid="data-example"
+                  >
+                    {ex}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <form
-            className="composer"
+            className="composer composer-rich"
             onSubmit={(e) => {
               e.preventDefault();
               void send();
             }}
           >
+            {attachment && (
+              <AttachmentChip a={attachment} onRemove={() => setAttachment(null)} disabled={streaming} />
+            )}
             <textarea
               ref={composerRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={t.placeholder}
-              rows={3}
-              maxLength={8000}
-              aria-label={t.placeholder}
+              placeholder={attachment ? t.placeholderData(attachment.title) : t.placeholder}
+              rows={2}
+              maxLength={attachment ? 2000 : 8000}
+              aria-label={attachment ? t.placeholderData(attachment.title) : t.placeholder}
               data-testid="composer"
             />
-            {streaming ? (
-              <button type="button" className="secondary" onClick={() => abortRef.current?.abort()}>
-                {t.stop}
-              </button>
-            ) : (
-              <button type="submit" className="ai-action" disabled={!input.trim()} data-testid="send">
-                <IconSend size={16} />
-                {t.send}
-              </button>
-            )}
+            <div className="composer-bar">
+              <AttachData
+                confidential={confidentialContext}
+                disabled={streaming}
+                onAttach={(a) => {
+                  setAttachment(a);
+                  composerRef.current?.focus();
+                }}
+              />
+              {streaming ? (
+                <button type="button" className="secondary" onClick={() => abortRef.current?.abort()}>
+                  {t.stop}
+                </button>
+              ) : (
+                <button type="submit" className="ai-action" disabled={!input.trim()} data-testid="send">
+                  <IconSend size={16} />
+                  {t.send}
+                </button>
+              )}
+            </div>
           </form>
           <p className="muted small chat-disclaimer">{t.disclaimer}</p>
         </main>

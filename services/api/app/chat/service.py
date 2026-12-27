@@ -73,8 +73,39 @@ def message_out(m: ChatMessage) -> dict[str, Any]:
         "latency_ms": m.latency_ms,
         "error_code": m.error_code,
         "privacy_flags": m.privacy_flags,
+        "analysis_run_id": m.analysis_run_id,
+        "dataset_id": str(m.dataset_id) if m.dataset_id else None,
         "created_at": m.created_at,
     }
+
+
+def messages_out(db: Session, messages: list[ChatMessage]) -> list[dict[str, Any]]:
+    """Messages with what an analysis turn shows: the attached dataset (title) and the computed run."""
+    from app.analysis.runs import run_out
+    from app.db.models import AnalysisRun, Dataset
+
+    run_ids = {m.analysis_run_id for m in messages if m.analysis_run_id}
+    ds_ids = {m.dataset_id for m in messages if m.dataset_id}
+    runs = (
+        {r.id: r for r in db.scalars(select(AnalysisRun).where(AnalysisRun.id.in_(run_ids)))}
+        if run_ids
+        else {}
+    )
+    titles = (
+        dict(db.execute(select(Dataset.id, Dataset.title).where(Dataset.id.in_(ds_ids))).all())
+        if ds_ids
+        else {}
+    )
+    out = []
+    for m in messages:
+        row = message_out(m)
+        run = runs.get(m.analysis_run_id) if m.analysis_run_id else None
+        row["analysis_run"] = run_out(run) if run is not None else None
+        row["dataset"] = (
+            {"id": str(m.dataset_id), "title": titles[m.dataset_id]} if m.dataset_id in titles else None
+        )
+        out.append(row)
+    return out
 
 
 def list_messages(db: Session, conversation_id: uuid.UUID) -> list[ChatMessage]:

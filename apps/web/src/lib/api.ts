@@ -169,6 +169,13 @@ export interface ChatMessage {
   error_code: string | null;
   privacy_flags: string[];
   latency_ms: number | null;
+  /** Analysis turn (chat-first UI): the run the assistant computed; its table and chart come from the run. */
+  analysis_run_id?: number | null;
+  /** Analysis turn: the dataset the user attached to the question. */
+  dataset_id?: string | null;
+  /** Filled by GET /api/chat/conversations/{id} (null when the run or the dataset was deleted). */
+  analysis_run?: AnalysisRun | null;
+  dataset?: { id: string; title: string } | null;
   created_at: string;
 }
 

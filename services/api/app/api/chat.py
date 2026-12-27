@@ -11,7 +11,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser
-from app.chat import service
+from app.chat import analysis_turn, service
 from app.chat.service import ChatError
 from app.chat.sse import SSE_HEADERS
 from app.db.models import Conversation
@@ -35,6 +35,14 @@ class ConversationPatch(BaseModel):
 
 class MessageIn(BaseModel):
     content: str = Field(max_length=100_000)
+
+
+class AnalyzeIn(BaseModel):
+    dataset_id: uuid.UUID
+    question: str = Field(max_length=2000)
+    # as in /api/analysis/ask: the user picks the tool, no planning by the model
+    tool: str | None = None
+    params: dict[str, Any] | None = None
 
 
 def _err(e: ChatError) -> JSONResponse:
@@ -73,7 +81,7 @@ def get_conversation(conversation_id: uuid.UUID, user: CurrentUser, db: SessionD
         return _err(e)
     return {
         **service.conversation_out(conv),
-        "messages": [service.message_out(m) for m in service.list_messages(db, conv.id)],
+        "messages": service.messages_out(db, service.list_messages(db, conv.id)),
     }
 
 
@@ -120,4 +128,21 @@ def send_message(
         return _err(e)
     return StreamingResponse(
         service.stream_turn(turn, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )
+
+
+@router.post("/conversations/{conversation_id}/analyze", response_model=None)
+def analyze_in_conversation(
+    conversation_id: uuid.UUID, body: AnalyzeIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep
+) -> Any:
+    """Analysis turn inside the conversation (SSE): the AI plans a tool on the attached dataset, the code
+    computes it, the AI interprets the stored result and its numbers are checked; both messages are saved."""
+    try:
+        turn = analysis_turn.prepare(
+            db, user.id, conversation_id, body.dataset_id, body.question, body.tool, body.params
+        )
+    except ChatError as e:
+        return _err(e)
+    return StreamingResponse(
+        analysis_turn.stream(turn, runtime), media_type="text/event-stream", headers=SSE_HEADERS
     )

@@ -191,15 +191,18 @@ export function RunCard({
   busy,
   focused = false,
   labels = {},
+  inChat = false,
 }: {
   run: AnalysisRun;
+  /** Shown as an answer in the chat: the question is the user's bubble above; no re-interpret or delete here. */
+  inChat?: boolean;
   /** Meaning of the dataset's columns (`columnLabels`): shown for the columns this run used. */
   labels?: Record<string, string>;
   /** Opened through a link (e.g. from a hypothesis test): outlined. */
   focused?: boolean;
   live?: LiveInterpretation;
-  onInterpret: (run: AnalysisRun) => void;
-  onDelete: (run: AnalysisRun) => void;
+  onInterpret?: (run: AnalysisRun) => void;
+  onDelete?: (run: AnalysisRun) => void;
   busy: boolean;
 }) {
   const r = run.result;
@@ -217,13 +220,17 @@ export function RunCard({
   const meanings = usedColumns(run.params).filter((c) => labels[c]);
 
   return (
-    <article className={focused ? "run run-focused" : "run"} id={`run-${run.id}`} data-testid="run">
+    <article
+      className={["run", focused && "run-focused", inChat && "run-in-chat"].filter(Boolean).join(" ")}
+      id={inChat ? undefined : `run-${run.id}`}
+      data-testid="run"
+    >
       <header className="run-head">
         <div>
           <p className="run-title">
             <strong>{t.tools[run.tool] ?? run.tool}</strong> <span className="badge">{t.origin[run.origin]}</span>
           </p>
-          {run.question && <div className="msg-who">«{run.question}»</div>}
+          {run.question && !inChat && <div className="msg-who">«{run.question}»</div>}
           <div className="muted small">{paramsSummary(run.params)}</div>
           {meanings.length > 0 && (
             <dl className="col-legend small" aria-label={t.columnMeaning} title={t.columnMeaning} data-testid="column-meaning">
@@ -237,20 +244,24 @@ export function RunCard({
           )}
         </div>
         <div className="chat-actions">
-          <button
-            type="button"
-            className="ai-action small-button"
-            disabled={busy || !r}
-            onClick={() => onInterpret(run)}
-            data-testid="interpret"
-          >
-            <IconSparkle size={14} />
-            {text ? t.reinterpret : t.interpret}
-          </button>
+          {onInterpret && (
+            <button
+              type="button"
+              className="ai-action small-button"
+              disabled={busy || !r}
+              onClick={() => onInterpret(run)}
+              data-testid="interpret"
+            >
+              <IconSparkle size={14} />
+              {text ? t.reinterpret : t.interpret}
+            </button>
+          )}
           <AddToReport run={run} />
-          <button type="button" className="secondary danger small-button" disabled={busy} onClick={() => onDelete(run)}>
-            {t.deleteRun}
-          </button>
+          {onDelete && (
+            <button type="button" className="secondary danger small-button" disabled={busy} onClick={() => onDelete(run)}>
+              {t.deleteRun}
+            </button>
+          )}
         </div>
       </header>
 

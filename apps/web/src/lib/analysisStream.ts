@@ -1,7 +1,7 @@
 // SSE client for the AI analysis assistant:
 // POST /api/analysis/ask (plan → computed result → interpretation) and POST /api/analysis/runs/{id}/interpret.
 
-import { errorFrom, type AnalysisRun, type NumberCheck, type ToolName } from "@/lib/api";
+import { errorFrom, type AnalysisRun, type Conversation, type NumberCheck, type ToolName } from "@/lib/api";
 import { readSse } from "@/lib/chatStream";
 
 export type AnalysisEvent =
@@ -67,3 +67,18 @@ export const streamAnalysisAsk = (
 
 export const streamInterpret = (runId: number, onEvent: (e: AnalysisEvent) => void, signal: AbortSignal) =>
   stream(`/api/analysis/runs/${runId}/interpret`, {}, onEvent, signal);
+
+/** Events of an analysis turn in a conversation: `turn`, then the analysis assistant's events, then `saved`. */
+export type ChatAnalysisEvent =
+  | AnalysisEvent
+  | { type: "turn"; user_message_id: number; conversation: Conversation }
+  | { type: "saved"; message_id: number | null; run_id: number | null };
+
+/** POST /api/chat/conversations/{id}/analyze: the AI picks a tool for the attached dataset, the code computes it,
+ * the AI interprets the stored result; both messages are saved in the conversation. */
+export const streamChatAnalysis = (
+  conversationId: string,
+  body: { dataset_id: string; question: string },
+  onEvent: (e: ChatAnalysisEvent) => void,
+  signal: AbortSignal,
+) => postSse<ChatAnalysisEvent>(`/api/chat/conversations/${conversationId}/analyze`, body, onEvent, signal);

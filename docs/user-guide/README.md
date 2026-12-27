@@ -106,6 +106,24 @@ savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
 - Maydon ostidagi **namuna** tugmalari (chiplar) matnni maydonga qo‘yadi, lekin **yubormaydi** — matnni
   tahrirlab, so‘ng o‘zingiz yuborasiz. AI suhbatning bo‘sh oynasidagi namunalar ham shunday ishlaydi.
 
+**AI suhbatda ma’lumot tahlili (ADR-027).** Alohida sahifaga o‘tmasdan, suhbatning o‘zida fayl bo‘yicha savol
+berish mumkin:
+1. Bosh sahifadagi katta yozish maydonida yoki **AI suhbat** sahifasida **«Ma’lumot fayli»** tugmasini bosing.
+2. Kompyuterdan CSV/XLSX yuklang yoki oldin yuklangan faylni tanlang (World Bank, SIAT, IMF ma’lumotini
+   **Ma’lumot tahlili** sahifasida oling — u ham shu ro‘yxatda chiqadi). Fayl nomi yozish maydoni ustida ko‘rinadi;
+   ostida fayl ustunlaridan tuzilgan namuna savollar chiqadi.
+3. Savolni o‘z so‘zingiz bilan yozing, masalan: «Investitsiyalar YHMga qanday bog‘liq? Regressiya bilan baholang.»
+4. Javobda AI qadamlari ko‘rinadi: **Reja** (AI qaysi vositani tanladi) → **Hisob** (dastur hisobladi) →
+   **Sharh** (AI natijani sharhladi) → **Tekshiruv** (sharhdagi raqamlar hisob bilan solishtirildi). So‘ng
+   «Hisoblangan natija» kartasi: jadval, grafik va sharh.
+5. Fayl biriktirilgan ekan, keyingi savollar ham shu fayl bo‘yicha tahlil qilinadi. **×** bilan faylni ajratsangiz,
+   keyingi savol oddiy chatga ketadi — u yerda oldingi natija haqida so‘rash mumkin (sharh suhbat tarixida).
+- Suhbat saqlanadi: qayta ochganda jadval va grafik saqlangan hisobdan yana chiqadi. Hisob yoki fayl o‘chirilsa,
+  sharh matni qoladi.
+- Maxfiy suhbatda yuklangan fayl maxfiy deb belgilanadi; maxfiy fayl biriktirilsa, suhbat ham maxfiy bo‘lib
+  qoladi (faqat lokal model).
+- Qo‘lda vosita va ustun tanlash kerak bo‘lsa — **Ma’lumot tahlili** sahifasi (4-bo‘lim).
+
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,

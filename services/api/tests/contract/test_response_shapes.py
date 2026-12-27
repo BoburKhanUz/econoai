@@ -177,6 +177,43 @@ def test_chat_shapes(app):
     check(c.patch(f"/api/chat/conversations/{conv['id']}", json={"title": "Yangi"}).json(), "Conversation")
 
 
+def test_chat_analysis_shapes(app):
+    """Analysis turn in a conversation (ADR-027): stored messages carry the dataset and the computed run."""
+
+    def respond(messages):
+        if "rejalashtiruvchisisiz" in messages[0].content:
+            return '{"tool": "ols", "params": {"y": "y", "x": ["x"]}}'
+        return "Natija x va y bog‘liqligini ko‘rsatadi (test fake)."
+
+    rt = LLMRuntime(
+        settings=Settings(_env_file=None),
+        providers={"ollama": FakeProvider("ollama", "local", respond=respond)},
+        book=ProviderHealthBook(60, 30),
+    )
+    app.dependency_overrides[get_llm_runtime] = lambda: rt
+    c = login(app)
+    up = c.post(
+        "/api/datasets",
+        params={"filename": "seriya.csv", "confidential": "false"},
+        content=series_csv(),
+        headers={"content-type": "application/octet-stream"},
+    )
+    assert up.status_code == 201, up.text
+    conv = c.post("/api/chat/conversations", json={"local_only": False}).json()
+    body = {"dataset_id": up.json()["id"], "question": "y ga x qanday ta’sir qiladi?"}
+    with c.stream("POST", f"/api/chat/conversations/{conv['id']}/analyze", json=body) as r:
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+        r.read()
+    full = c.get(f"/api/chat/conversations/{conv['id']}").json()
+    check(full, "Conversation")
+    user, answer = full["messages"]
+    for i, m in enumerate(full["messages"]):
+        check(m, "ChatMessage", where=f"$.messages[{i}]")
+    assert user["dataset"] == {"id": up.json()["id"], "title": user["dataset"]["title"]}
+    assert answer["status"] == "complete" and answer["analysis_run"] is not None
+    check(answer["analysis_run"], "AnalysisRun", where="$.messages[1].analysis_run")
+
+
 def test_search_sources_shape(app):
     c = login(app)
     names = literal_union(API, "SourceName")
