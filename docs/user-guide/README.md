@@ -139,6 +139,9 @@ berish mumkin:
 - AI noto‘g‘ri yo‘lni tanlasa, vositani o‘zingiz tanlab savolni qayta yuboring.
 - Maxfiy suhbatda ilmiy qidiruv o‘chiq (qidiruv so‘zlari tashqi bazalarga yuboriladi). Maxfiy hujjatni AI o‘zi
   o‘qimaydi — uni biriktirish kerak, shunda suhbat maxfiy bo‘lib qoladi.
+- **Word hisobot** (suhbat sarlavhasidagi tugma) — butun suhbat bitta Word faylida: har bir savol alohida bo‘lim,
+  hisoblangan jadval va grafiklar, AI sharhi, tekshiruv natijasi va manbalar. AI matnni qayta yozmaydi. Manbasiz
+  oddiy javoblar «tekshirilmagan» deb belgilanadi; xato bilan tugagan javoblar kiritilmaydi.
 - Hujjat o‘chirilsa, uning parchalari suhbatdan ham o‘chadi; AI yozgan javob matni qoladi.
 
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
