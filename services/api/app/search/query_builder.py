@@ -100,18 +100,22 @@ def parse_concepts(raw: str) -> ConceptSet:
 # Words about the relation, not the subject: «Correlation» in the query brought «Correlation analysis on the
 # environment protection industry» above the works on the question (real model, 2026-12-27).
 _RELATION = re.compile(
-    r"(?:(?:social|economic|statistical|causal|empirical)\s+)?"
-    r"(?:relationships?|correlations?|impacts?|effects?|influences?|associations?|links?|connections?"
-    r"|interdependence|analysis|stud(?:y|ies)|research|articles?|papers?|scientific\s+(?:articles?|papers?))",
+    r"(?:(?:social|economic|statistical|causal|empirical|mutual)\s+)?"
+    r"(?:relations?|relationships?|correlations?|impacts?|effects?|influences?|associations?|links?|linkages?"
+    r"|connections?|nexus|dependenc[ey]|interdependence|causality|analysis|stud(?:y|ies)|research|articles?"
+    r"|papers?|scientific\s+(?:articles?|papers?))",
     re.IGNORECASE,
 )
+_RELATION_UZ = re.compile(r"(?:o'zaro\s+)?(?:bog'liqli\w*|aloqa\w*|ta'sir\w*|munosabat\w*)", re.IGNORECASE)
 
 
 def subjects(cs: ConceptSet) -> list[Concept]:
     """The concepts without «relationship», «impact» and the like; all of them when nothing else is left."""
-    rest = [
-        c for c in cs.concepts if not c.synonyms_en or not all(_RELATION.fullmatch(t) for t in c.synonyms_en)
-    ]
+    rest = []
+    for c in cs.concepts:
+        terms = [t for t in c.synonyms_en if not _RELATION.fullmatch(t)]
+        if (terms or not c.synonyms_en) and not _RELATION_UZ.fullmatch(to_latin(c.name).strip()):
+            rest.append(c.model_copy(update={"synonyms_en": terms}))
     return rest or cs.concepts
 
 

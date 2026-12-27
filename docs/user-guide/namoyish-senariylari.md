@@ -269,23 +269,42 @@ tushuntiradi va maslahat beradi. Har bir raqamni esa dastur hisoblaydi va sharhd
 ## 6-senariy. AI suhbat: savoldan Word hisobotgacha
 
 Fayl ham, sahifa ham tanlanmaydi: foydalanuvchi suhbatda savol yozadi, AI kerakli vositani o‘zi tanlaydi.
-Ma’lumot haqiqiy (World Bank, CC BY 4.0), internet yoki oldindan to‘ldirilgan kesh kerak.
+Ma’lumot haqiqiy (World Bank, CC BY 4.0). Ilmiy maqolalarni ham AI o‘zi topadi va ochiq to‘liq matnini o‘zi
+yuklab o‘qiydi (ADR-032) — fayl yuklash kerak emas. Internet yoki oldindan to‘ldirilgan kesh kerak.
 
 | Qadam | Suhbatda yoziladi | Nima ko‘rinadi |
 |---|---|---|
 | 1 | `O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?` | Rasmiy ko‘rsatkichlar topiladi va yuklanadi, regressiya hisoblanadi, grafik, tekshirilgan AI sharhi |
 | 2 | `Endi YaIMni keyingi 3 yilga prognoz qil` | O‘sha jadval davom etadi: prognoz va ishonch oralig‘i |
-| 3 | `Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top` | Haqiqiy ishlar (DOI bilan) va ularning annotatsiyalari asosida qisqa sharh |
-| 4 | «Word hisobot» tugmasi | Butun suhbat DOCX da: jadvallar, grafiklar, manbalar, adabiyotlar ro‘yxati |
+| 3 | `Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top` | Qadamlar: «Qidiruv» (inglizcha so‘zlar) → «To‘liq matn» (nechta maqola o‘qildi) → «Xulosa» → «Tekshiruv». 20 tagacha haqiqiy ish va [n] havolali qisqa sharh |
+| 4 | Ish kartasida «To‘liq matndan N ta parcha» | AI o‘qigan parchalar: beti, litsenziyasi, olingan vaqti va asl PDF havolasi |
+| 5 | «Word hisobot» tugmasi | Butun suhbat DOCX da: jadvallar, grafiklar, manbalar, adabiyotlar ro‘yxati |
 
 Avtomatik tekshiruv: `python3 scripts/demo_scenarios.py --only 6 --expect-llm --render`.
+
+**4-qadamda nima deyiladi:** «Bu parchani AI maqolaning o‘zidan oldi. Mana beti, mana asl PDF — ochib solishtirish
+mumkin.» Bitta parchani asl PDF bilan solishtirib ko‘rsating. Yopiq bazalar (Scopus, ScienceDirect) chetlab
+o‘tilmaydi: faqat ochiq litsenziyali yoki muallif ochiq qo‘ygan matnlar o‘qiladi.
+
+**Ikkinchi savol (ixtiyoriy):** `Pul o‘tkazmalari kambag‘allikka qanday ta’sir qilishi haqida ilmiy maqolalarni top`.
+Qidiruv «Remittances poverty» so‘zlari bilan ketadi; xalqaro manbalardan tashqari o‘zbek ishlari ham chiqishi mumkin.
 
 **Qo‘shimcha ko‘rsatish mumkin:** «Ma’lumot biriktirish» orqali `demo/data/respublika_2010_2025.xlsx` ni qo‘shib,
 `5 yilga prognoz qiling` deb yozing. Ko‘rsatkich aytilmagani uchun AI taxmin qilmaydi: «Qaysi ko‘rsatkichni
 prognoz qilay?» deb so‘raydi va variantlar beradi.
 
 **Halol ayting:** regressiya bog‘liqlikni ko‘rsatadi, sabab-oqibatni isbotlamaydi; dasturning o‘zi ham
-avtokorrelyatsiya va kuzatuvlar kamligi haqida ogohlantiradi.
+avtokorrelyatsiya va kuzatuvlar kamligi haqida ogohlantiradi. Maqolalar sharhini kichik lokal model yozadi: ayrim
+so‘zlar noto‘g‘ri tarjima bo‘lishi mumkin, shuning uchun parcha va manba yonida turadi.
+
+**Muammo bo‘lsa:**
+
+| Holat | Nima qilish kerak |
+|---|---|
+| «Ochiq to‘liq matn olinmadi — annotatsiyalar ishlatiladi» | Xato emas: saytlar PDF bermadi. Javob annotatsiyalar asosida, [n] havolalar bilan yoziladi. Davom eting |
+| Ayrim manba javob bermadi (arXiv, Crossref limiti) | Qolgan manbalar natija beradi. Bir daqiqadan keyin qayta so‘rash mumkin |
+| Internet yo‘q | Oldindan bajarilgan suhbatni oching: ishlar, parchalar va sharh suhbat tarixida saqlangan |
+| Lokal model sekin (GPU siz bitta savol 3–5 daqiqa) | Savolni namoyishdan oldin berib qo‘ying va tayyor suhbatni ko‘rsating |
 
 ---
 
@@ -297,5 +316,5 @@ avtokorrelyatsiya va kuzatuvlar kamligi haqida ogohlantiradi.
 | 1–3-senariylar boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
 | 4-senariy (Tadqiqot yordamchisi) | ✅ 2026-12-22: `--repeat 3 --expect-llm --deep`, `04916f1` — 3/3 o‘tdi (4695 s, 2562 s, 3756 s), ogohlantirishsiz (`docs/audit/logs/2026-12-22-regress-demo-x3-deep-04916f1.log`). Oldingi holat — 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan); o‘sha paytda 3 marta ketma-ket bajarilmagan edi. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
 | RTX 3060 noutbuk (GPU) | ✅ 2026-12-23, `c8758df`: `--expect-llm --render --deep` — 1/1 o‘tdi (137 s, 66 PASS, 1 WARN — tekshiruvchining soxta signali); Wi‑Fi o‘chiq, `--expect-llm` — 1/1 o‘tdi (50 s, ogohlantirishsiz). `31b79e6`: `--repeat 3 --expect-llm --render --deep` — 3/3 o‘tdi (142, 127, 158 s; 2 WARN, ikkalasi to‘g‘ri topilgan); `08b7da5`: 3/3 o‘tdi (663, 772, 332 s — sekinlik sababi aniqlanmagan; 2 WARN, biri soxta signal — PR #66) (`docs/audit/logs/2026-12-23-rtx3060/README.md`) |
-| 6-senariy (AI suhbat) | 🟡 2026-12-27: `--only 6 --expect-llm --render`, lokal `gemma4:e4b` (CPU) — 1/1 o‘tdi (476 s, ogohlantirishsiz). 3 marta ketma-ket va GPU noutbukda hali **sinalmagan** |
+| 6-senariy (AI suhbat, to‘liq matn bilan) | ✅ 2026-12-27: `--only 6 --repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU), `90d6902` — 3/3 o‘tdi (438, 439, 439 s), ogohlantirishsiz, har safar 3 ta ochiq maqola o‘qildi. Oldingi kodda 3-takror yiqilgan, sababi tuzatilgan. Internetsiz, oldin berilgan savollar bilan (`853d9cb`) — 1/1 o‘tdi (687 s) (`docs/audit/logs/2026-12-27-demo6-fulltext/README.md`). GPU noutbukda hali **sinalmagan** |
 | Kichik model (`qwen2.5:0.5b`) bilan | ❌ hujjat javoblarida [n] iqtibos bermaydi — namoyish uchun yaramaydi (faqat CI texnik sinovi uchun) |

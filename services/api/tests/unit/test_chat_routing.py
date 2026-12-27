@@ -1,10 +1,14 @@
 """Tool routing in chat: rules, the offered tools, parsing of the model's choice. No model, no database."""
 
 import asyncio
+from datetime import UTC, datetime
 
 import pytest
 
 from app.chat.routing import SEARCH_OFF_NOTE, RouteInput, choose, parse_route, route_messages, rule_route
+from app.chat.tool_turn import number_works
+from app.connectors.service import MergedWork
+from app.connectors.types import Provenance, Work
 from app.core.config import Settings
 from app.llm.router import ProviderHealthBook
 from app.llm.runtime import LLMRuntime
@@ -146,3 +150,19 @@ def test_previous_question_joins_the_search_only_when_the_new_one_points_back():
     assert concept_question(full, history) == full
     for q in ("Shu mavzu bo‘yicha oxirgi yillardagi maqolalarni top", "Ilmiy maqolalar top"):
         assert "3 yilga" in concept_question(q, history) and concept_question(q, []) == q
+
+
+def test_a_read_work_is_always_among_the_summarized_ones():
+    """Real model, 2026-12-27: the only full text belonged to the ninth work, so the answer never saw it."""
+
+    def merged(i: int) -> MergedWork:
+        provenance = Provenance(source="openalex", retrieved_at=datetime.now(UTC))
+        w = Work(source_id=str(i), title=f"Work {i}", abstract="Growth.", provenance=provenance)
+        return MergedWork(work=w, sources=["openalex"])
+
+    works = [merged(i) for i in range(1, 11)]
+    order = [w["work"]["source_id"] for w in number_works(works, {"9": {"n": 1}, "2": {"n": 1}})]
+    assert order == ["1", "2", "3", "4", "5", "9", "6", "7", "8", "10"]
+    assert [w["work"]["source_id"] for w in number_works(works)] == [str(i) for i in range(1, 11)]
+    every = {str(i): {"n": 1} for i in range(1, 11)}
+    assert len(number_works(works, every)) == 10

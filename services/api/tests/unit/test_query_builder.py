@@ -76,6 +76,12 @@ def test_words_about_the_relation_are_not_searched():
     assert q.search_text == "Investment Economic growth"
     assert q.scopus_query.startswith('TITLE-ABS-KEY(("Investment") AND ("Economic growth"))')
     assert local_terms(cs) == ["Investitsiya", "Iqtisodiy o‘sish"]
+    mixed = {
+        "name": "Bog‘liqligi",
+        "synonyms_en": ["Relationship", "Causal chain"],
+    }  # the third run of the demo
+    cs.concepts.append(type(cs.concepts[0]).model_validate(mixed))
+    assert build_queries(cs).search_text == "Investment Economic growth"
     only = ConceptSet.model_validate({"concepts": [{"name": "Ta’sir", "synonyms_en": ["Impact"]}]})
     assert build_queries(only).search_text == "Impact", "never an empty query"
     fdi = {"concepts": [{"name": "Impakt", "synonyms_en": ["Impact investing", "Impact"]}]}

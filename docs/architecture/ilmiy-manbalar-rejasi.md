@@ -25,6 +25,10 @@ O‘lchov (5 ta iqtisodiy mavzu, jonli so‘rov, 2026-12-27): yangi manbalar har
 qaytarmagan 38–58 ta ish qo‘shdi (xalqaro 18–40, mahalliy 12–20), deyarli hammasida annotatsiya bor. Bu — topilgan
 ishlar soni; mavzuga mosligini dastur alohida tartiblaydi, ro‘yxatga 20 tasi chiqadi.
 
+HAL: API domenining robots.txt i qidiruv robotlariga `/search/` ni yopgan, lekin `hal.science/robots.txt` ning o‘zi
+metama’lumot uchun shu API dan foydalanishni so‘raydi (2026-12-27 da o‘qildi). Shuning uchun API ishlatiladi, HAL
+sahifalari yig‘ilmaydi.
+
 ## 2. Sizning qaroringiz yoki bepul kalit kerak
 | Baza | Foydasi | Nima qilish kerak |
 |---|---|---|
@@ -57,6 +61,36 @@ aylanib o‘tish; Sci-Hub kabi noqonuniy nusxalar.
 3. **Ruxsat kelgach:** Scopus/ScienceDirect, Unilibrary, Milliy kutubxona.
 4. **Lokal indeks:** quyidagi o‘zbek bazalari OAI-PMH orqali (yig‘ish uchun mo‘ljallangan protokol). Xalqaro
    nomzodlar — MPRA, SSOAR, DergiPark (javob berdi, shartlari hali o‘qilmagan).
+5. **NotebookLM (Gemini Notebook) ga eksport** — namoyishdan keyin, pastga qarang.
+
+## NotebookLM ga eksport (3-yanvardan keyin; hali boshlanmagan)
+Maqsad: foydalanuvchi o‘zi tanlagan ochiq maqolalar va hisobotni NotebookLM daftariga bitta tugma bilan yuboradi
+(audio suhbat, konspekt o‘sha yerda yaratiladi). Bu bir tomonlama eksport: qidiruv, javob va hisob EconoAI da qoladi.
+
+2026-12-27 dagi holat ([hujjat](https://developers.google.com/notebook/docs),
+[reja](https://developers.google.com/notebook/docs/roadmap)):
+- rasmiy API sinov bosqichida (Public Preview), bepul; faqat shaxsiy Google akkauntlari, Workspace hali yo‘q;
+- daftar ochadi va manba qo‘shadi (veb-sahifa, matn, fayl); daftardan ma’lumot olish hali rejada;
+- kirish faqat OAuth 2.0 orqali, API kaliti yo‘q.
+
+Qaror (2026-12-27): daftarlar bitta umumiy — admin ulagan — Google akkauntida turadi. Admin bir marta ulaydi,
+foydalanuvchidan Google akkaunti so‘ralmaydi. Bundan kelib chiqadi:
+- tugmada «Daftar admin akkauntida ochiladi, admin uni ko‘radi» deb yoziladi;
+- daftar nomida kim yuborgani va mavzusi bo‘ladi; daftarni foydalanuvchiga admin qo‘lda ulashadi (API da ulashish
+  hujjatda topilmadi);
+- akkaunt limiti hammaga umumiy: har foydalanuvchiga kunlik chegara va admin panelda hisob kerak;
+- Google tokeni faqat serverda, shifrlangan holda saqlanadi; admin istalgan payt uzadi;
+- boshlashdan oldin Google shartlari bitta akkauntdan ko‘pchilik foydalanishiga ruxsat berishi tekshiriladi; ruxsat
+  bermasa, har kim o‘z akkaunti bilan kiradigan yo‘lga o‘tiladi.
+
+Shartlar:
+- norasmiy kutubxonalar (ichki interfeys, brauzer cookie si) ishlatilmaydi;
+- maxfiy to‘plam va hujjatlar yuborilmaydi; har yuborishdan oldin nima ketishi ko‘rsatiladi va tasdiq so‘raladi;
+- maqolaning faqat ochiq litsenziyali matni yoki havolasi yuboriladi;
+- default o‘chiq; boshlashdan oldin ADR, API shartlari va narxi qayta o‘qiladi.
+
+Admindan kerak: Google Cloud loyihasi va OAuth mijoz identifikatori.
+Hozirgi yo‘l: Word hisobotni yuklab olib, NotebookLM ga qo‘lda qo‘shish.
 
 ## O‘zbek ilmiy bazalari (2026-12-27 da tekshirilgan)
 | Baza | Nima | Holat |

@@ -1,0 +1,113 @@
+=== Takrorlash 1/3 ===
+  PASS  [1] temporary user logged in
+Senariy 6 — AI suhbat: faylsiz savol, davom savoli, ilmiy qidiruv, Word hisobot
+  PASS  conversation created
+  INFO  «O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?» -> data (tanladi: rule), 115 s
+  PASS  AI uses official data, no file attached
+  PASS  computed and saved in the conversation
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 5 numbers, unverified=[]; Investitsiya (investitsiya) YaIM (yaim) ga ta'sirini ko'rsatuvchi natijalarda, mustaqil o'zgaruvchi (investitsiya) ning koeffitsienti 2.99826 deb hisoblandi. Bu koeffitsient p = 1.67289e-16 qiymatiga ega bo'lib, bu qiymat 0.05 darajasida st
+  INFO  chat interpretation claim check: 2 sentences about tests/coefficients, contradictions=0
+  PASS  both indicators of the question loaded, each with its source link
+  INFO  ko‘rsatkichlar: ['Asosiy kapitalga investitsiyalar — Gross fixed capital formation (current US$)', 'Yalpi ichki mahsulot (YaIM) — GDP (current US$)']; vosita: ols
+  INFO  «Endi YaIMni keyingi 3 yilga prognoz qil» -> data (tanladi: ai), 105 s
+  PASS  AI uses official data, no file attached
+  PASS  computed and saved in the conversation
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 15 numbers, unverified=[]; ETS (damped trend) modeli yordamida YaIM uchun 3 yillik prognozlar quyidagicha taxmin qilingan. 2026-yilda YaIM 192.97 milliard bo'lishi kutilmoqda, shu bilan birga 95% ishonch oralig'i 176.95 milliard dan 208.99 milliard gacha bo'ladi. 202
+  INFO  chat interpretation claim check: 1 sentences about tests/coefficients, contradictions=0
+  PASS  follow-up computed on the same table: forecast
+  INFO  «Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top» -> search (tanladi: rule), 215 s
+  PASS  scientific search chosen from the question
+  PASS  20 real works, none sample
+  INFO  qidiruv: «{'search_text': 'Investment Economic Growth', 'years_from': None}», manbalar: openalex=ok, openalex_uz=ok, crossref=ok, doaj=ok, openaire=ok, hal=ok, worldbank_okr=ok, ziyonet=ok, semantic_scholar=not_configured, arxiv=ok, scopus=not_configured
+  PASS  3 open full texts read, each among the 6 works of the answer
+  PASS  every passage has its page, every text its PDF link and time
+  INFO  [1] IQTISODIY O'SISH DRAYVERLARINI SHAKLLANTIRISHDA DAVLAT INVESTITSIYA XARAJATLARINING O'RNI — betlar: [7, 7] / 9, litsenziya: cc-by-4.0
+  INFO  [4] Does Infrastructure Investment Lead to Economic Growth or Economic Fragility? Evidence fro — betlar: [25, 25] / 31, litsenziya: ko‘rsatilmagan
+  INFO  [6] IQTISODIYOTNI RAQAMLASHTIRISH SHAROITIDA INVESTITSIYA VA INNOVATSIYALARNING IQTISODIY O'SI — betlar: [1, 3] / 4, litsenziya: cc-by-4.0
+  PASS  AI summary of the works streamed
+  PASS  conversation as DOCX (172256 bytes)
+  PASS  report has every question as a section
+  PASS  report has the computed charts and the data source
+  PASS  LibreOffice available for --render
+  PASS  suhbat: LibreOffice opened the DOCX and produced a PDF
+  PASS  suhbat: PDF has 5 pages and the bibliography
+  PASS  [1] uploads and temporary user removed
+=== 1/3 passed in 438 s ===
+=== Takrorlash 2/3 ===
+  PASS  [2] temporary user logged in
+Senariy 6 — AI suhbat: faylsiz savol, davom savoli, ilmiy qidiruv, Word hisobot
+  PASS  conversation created
+  INFO  «O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?» -> data (tanladi: rule), 120 s
+  PASS  AI uses official data, no file attached
+  PASS  computed and saved in the conversation
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 6 numbers, unverified=[]; Asosiy kapitalga investitsiyalar (investitsiya) Yalpi ichki mahsulot (YaIM) (yaim) ga ijobiy bog‘liqlik ko‘rsatadi. Koeffitsient qiymati 2.99826 ekanligi va p-qiymat 1.67289e-16 bo‘lganligi sababli, H0: investasiya YaIM ga ta'sir qilmaydi, 
+  INFO  chat interpretation claim check: 3 sentences about tests/coefficients, contradictions=0
+  PASS  both indicators of the question loaded, each with its source link
+  INFO  ko‘rsatkichlar: ['Asosiy kapitalga investitsiyalar — Gross fixed capital formation (current US$)', 'Yalpi ichki mahsulot (YaIM) — GDP (current US$)']; vosita: ols
+  INFO  «Endi YaIMni keyingi 3 yilga prognoz qil» -> data (tanladi: ai), 110 s
+  PASS  AI uses official data, no file attached
+  PASS  computed and saved in the conversation
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 14 numbers, unverified=[]; ETS (damped trend) modeli yordamida Yalpi ichki mahsulot (YaIM) (yaim) keyingi 3 yilga prognoz qilindi. Proyeksiyalarda 95% ishonch oralig'i hisobga olingan. 2026 yil uchun prognoz qiymati 192.97 milliard, uning ishonch chegaralari esa 176.
+  INFO  chat interpretation claim check: 1 sentences about tests/coefficients, contradictions=0
+  PASS  follow-up computed on the same table: forecast
+  INFO  «Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top» -> search (tanladi: rule), 205 s
+  PASS  scientific search chosen from the question
+  PASS  20 real works, none sample
+  INFO  qidiruv: «{'search_text': 'Investment Economic growth', 'years_from': None}», manbalar: openalex=ok, openalex_uz=ok, crossref=ok, doaj=ok, openaire=ok, hal=ok, worldbank_okr=ok, ziyonet=ok, semantic_scholar=not_configured, arxiv=ok, scopus=not_configured
+  PASS  3 open full texts read, each among the 6 works of the answer
+  PASS  every passage has its page, every text its PDF link and time
+  INFO  [1] IQTISODIY O'SISH DRAYVERLARINI SHAKLLANTIRISHDA DAVLAT INVESTITSIYA XARAJATLARINING O'RNI — betlar: [7, 7] / 9, litsenziya: cc-by-4.0
+  INFO  [4] Does Infrastructure Investment Lead to Economic Growth or Economic Fragility? Evidence fro — betlar: [25, 25] / 31, litsenziya: ko‘rsatilmagan
+  INFO  [6] IQTISODIYOTNI RAQAMLASHTIRISH SHAROITIDA INVESTITSIYA VA INNOVATSIYALARNING IQTISODIY O'SI — betlar: [1, 3] / 4, litsenziya: cc-by-4.0
+  PASS  AI summary of the works streamed
+  PASS  conversation as DOCX (172840 bytes)
+  PASS  report has every question as a section
+  PASS  report has the computed charts and the data source
+  PASS  LibreOffice available for --render
+  PASS  suhbat: LibreOffice opened the DOCX and produced a PDF
+  PASS  suhbat: PDF has 6 pages and the bibliography
+  PASS  [2] uploads and temporary user removed
+=== 2/3 passed in 439 s ===
+=== Takrorlash 3/3 ===
+  PASS  [3] temporary user logged in
+Senariy 6 — AI suhbat: faylsiz savol, davom savoli, ilmiy qidiruv, Word hisobot
+  PASS  conversation created
+  INFO  «O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?» -> data (tanladi: rule), 135 s
+  PASS  AI uses official data, no file attached
+  PASS  computed and saved in the conversation
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 5 numbers, unverified=[]; Asosiy kapitalga investitsiyalar (investitsiya) ning Yalpi ichki mahsulot (YaIM) (yaim) ga ta'siri tahlil qilindi. Umuman olganda, modelning $R$-kvadrati 0.915456 ni tashkil etib, yuqori darajada bog'liqlik mavjudligini ko'rsatadi. Investit
+  INFO  chat interpretation claim check: 5 sentences about tests/coefficients, contradictions=0
+  PASS  both indicators of the question loaded, each with its source link
+  INFO  ko‘rsatkichlar: ['Asosiy kapitalga investitsiyalar — Gross fixed capital formation (current US$)', 'Yalpi ichki mahsulot (YaIM) — GDP (current US$)']; vosita: ols
+  INFO  «Endi YaIMni keyingi 3 yilga prognoz qil» -> data (tanladi: ai), 115 s
+  PASS  AI uses official data, no file attached
+  PASS  computed and saved in the conversation
+  PASS  AI interpretation in Uzbek streamed
+  INFO  number check: 16 numbers, unverified=[]; YaIM (yaim) uchun keyingi 3 yil prognozi quyidagicha: 2026 yilda prognoz qiymati 192.97 milliard, ishonch oralig'i esa 176.95 milliard dan 208.99 milliard gacha bo'lgan diapazonda bo'ladi. 2027 yil uchun prognoz 215.64 milliard, ishonch ora
+  INFO  chat interpretation claim check: 1 sentences about tests/coefficients, contradictions=0
+  PASS  follow-up computed on the same table: forecast
+  INFO  «Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top» -> search (tanladi: rule), 185 s
+  PASS  scientific search chosen from the question
+  PASS  20 real works, none sample
+  INFO  qidiruv: «{'search_text': 'Investment Economic Growth', 'years_from': None}», manbalar: openalex=ok, openalex_uz=ok, crossref=ok, doaj=ok, openaire=ok, hal=ok, worldbank_okr=ok, ziyonet=ok, semantic_scholar=not_configured, arxiv=ok, scopus=not_configured
+  PASS  3 open full texts read, each among the 6 works of the answer
+  PASS  every passage has its page, every text its PDF link and time
+  INFO  [1] IQTISODIY O'SISH DRAYVERLARINI SHAKLLANTIRISHDA DAVLAT INVESTITSIYA XARAJATLARINING O'RNI — betlar: [7, 7] / 9, litsenziya: cc-by-4.0
+  INFO  [4] Does Infrastructure Investment Lead to Economic Growth or Economic Fragility? Evidence fro — betlar: [25, 25] / 31, litsenziya: ko‘rsatilmagan
+  INFO  [6] IQTISODIYOTNI RAQAMLASHTIRISH SHAROITIDA INVESTITSIYA VA INNOVATSIYALARNING IQTISODIY O'SI — betlar: [1, 3] / 4, litsenziya: cc-by-4.0
+  PASS  AI summary of the works streamed
+  PASS  conversation as DOCX (172611 bytes)
+  PASS  report has every question as a section
+  PASS  report has the computed charts and the data source
+  PASS  LibreOffice available for --render
+  PASS  suhbat: LibreOffice opened the DOCX and produced a PDF
+  PASS  suhbat: PDF has 6 pages and the bibliography
+  PASS  [3] uploads and temporary user removed
+=== 3/3 passed in 439 s ===
+RESULT: all 3 repetitions passed (438 s, 439 s, 439 s); no warnings
+exit=0
