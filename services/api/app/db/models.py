@@ -328,3 +328,29 @@ class ResearchRun(Base):
         CheckConstraint(f"status IN {RESEARCH_RUN_STATUSES}", name="research_runs_status_check"),
         Index("ix_research_runs_user_created", "user_id", "created_at"),
     )
+
+
+AUDIT_ACTIONS = ("user_created", "role_changed", "deactivated", "activated", "password_reset")
+
+
+class AdminAuditEntry(Base):
+    """What an admin did to an account (admin panel «Harakatlar tarixi»). Never holds a password.
+
+    Emails are copied so an entry stays readable after the account it names is deleted (the ids then go
+    NULL)."""
+
+    __tablename__ = "admin_audit_log"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    actor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"))
+    actor_email: Mapped[str] = mapped_column(String(254))
+    action: Mapped[str] = mapped_column(String(32))
+    target_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="SET NULL"))
+    target_email: Mapped[str] = mapped_column(String(254))
+    detail: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (
+        CheckConstraint(f"action IN {AUDIT_ACTIONS}", name="admin_audit_log_action_check"),
+        Index("ix_admin_audit_log_created", "created_at"),
+    )

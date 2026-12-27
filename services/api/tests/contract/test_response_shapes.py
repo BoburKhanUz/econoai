@@ -139,6 +139,27 @@ def test_admin_rows(app):
     check(c.patch(f"/api/admin/users/{other['id']}", json={"role": "user"}).json(), "AdminUserRow")
 
 
+def test_admin_panel_views(app):
+    c = login(app, "boss@uni.uz")
+    other = next(r for r in c.get("/api/admin/users").json() if r["email"] == "shape@uni.uz")
+    c.patch(f"/api/admin/users/{other['id']}", json={"role": "admin"})  # one audit entry
+    c.post("/api/system/worker-check")  # one job
+    overview = c.get("/api/admin/overview").json()
+    check(overview, "AdminOverview")
+    for i, day in enumerate(overview["activity"]):
+        check(day, "AdminActivityDay", where=f"$.activity[{i}]")
+    for i, row in enumerate(c.get("/api/admin/usage").json()):
+        check(row, "AdminUsageRow", where=f"$[{i}]")
+    jobs = c.get("/api/admin/jobs").json()
+    assert jobs
+    for i, row in enumerate(jobs):
+        check(row, "AdminJob", where=f"$[{i}]")
+    audit = c.get("/api/admin/audit").json()
+    assert audit
+    for i, row in enumerate(audit):
+        check(row, "AdminAuditEntry", where=f"$[{i}]")
+
+
 def test_chat_shapes(app):
     c = login(app)
     conv = c.post("/api/chat/conversations", json={"local_only": False}).json()
