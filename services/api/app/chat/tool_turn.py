@@ -35,6 +35,7 @@ from app.analysis.followup import answered_question
 from app.analysis.runs import RunError
 from app.chat import prompts, routing
 from app.chat.analysis_turn import clarify_data, parse_event, prior_analyses
+from app.chat.glossary import glossary
 from app.chat.service import ChatError, conversation_out, get_owned, history_for_model, make_title
 from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
@@ -78,7 +79,8 @@ Qoidalar:
    To‘liq matn parchasi bo‘lsa, aniq natijani (usul, davr, topilgan bog‘liqlik) shundan oling.
 4. Savolga aloqasi yo‘q ishlarni tilga olmang. Hech biri mos kelmasa, buni ochiq ayting va qidiruvni qanday
    aniqlashtirish mumkinligini taklif qiling.
-5. O‘zbek tilida (lotin yozuvida), sodda va qisqa yozing. Manbalar ro‘yxatini yozmang: uni dastur
+5. O‘zbek tilida (lotin yozuvida), sodda va qisqa yozing. «Atamalar» ro‘yxati berilsa, atamalarni aynan
+   shunday tarjima qiling. Manbalar ro‘yxatini yozmang: uni dastur
    ko‘rsatadi."""
 
 NO_WORKS = (
@@ -532,9 +534,15 @@ async def _search(
         yield sse_event("delta", {"text": turn.text[-1]})
         return
     lines = [_work_line(w) for w in works[:summarized]]
+    terms = glossary(lines)
     messages = [
         Message("system", SEARCH_PROMPT),
-        Message("user", f"Savol: {turn.question}\n\nTopilgan ishlar:\n\n" + "\n\n".join(lines)),
+        Message(
+            "user",
+            f"Savol: {turn.question}\n\nTopilgan ishlar:\n\n"
+            + "\n\n".join(lines)
+            + (f"\n\nAtamalar: {terms}." if terms else ""),
+        ),
     ]
     async for event in _generate(turn, runtime, _plan(turn, runtime), messages):
         yield event
