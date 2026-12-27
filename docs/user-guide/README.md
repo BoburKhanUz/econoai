@@ -154,7 +154,7 @@ berish mumkin:
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,
-  DOAJ, OpenAIRE, arXiv, Semantic Scholar (kalit bilan) va ZiyoNET dan olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
+  DOAJ, OpenAIRE, HAL, World Bank OKR, arXiv, Semantic Scholar (kalit bilan) va ZiyoNET dan olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
 - **So‘rov generatori (AI):** savolni o‘zbek tilida yozasiz. AI asosiy tushunchalarni ajratadi, qidiruv
   matnini esa dastur tuzadi. Scopus so‘rovi faqat nusxa olish uchun matn sifatida beriladi.
 - **Scopus:** institutsional API kaliti sozlanmaguncha `not_configured` holatida turadi. Bu holatda Scopus

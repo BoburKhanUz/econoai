@@ -11,7 +11,8 @@ Recorded real API responses (2026-12-19, no keys, generic User-Agent), trimmed b
 | `openalex_uz_search.json` | 2026-12-27: `GET api.openalex.org/works?search=investitsiya iqtisodiy o'sish&per_page=3&filter=language:uz&select=…` |
 | `doaj_search.json` | 2026-12-27: `GET doaj.org/api/search/articles/foreign direct investment economic growth?pageSize=3` |
 | `openaire_search.json` | 2026-12-27: `GET api.openaire.eu/graph/v3/research-products?search=foreign direct investment economic growth Uzbekistan&type=publication&pageSize=3&fromPublicationDate=2015-01-01` |
-| `worldbank_docs_search.json` | 2026-12-27: `GET search.worldbank.org/api/v3/wds?qterm=foreign direct investment economic growth&format=json&rows=3&strdate=2015-01-01&fl=…` (facets removed) |
+| `hal_search.json` | 2026-12-27: `GET api.archives-ouvertes.fr/search/?q=foreign direct investment economic growth&rows=3&fq=producedDateY_i:[2020 TO *]&fl=…` |
+| `worldbank_okr_search.json` | 2026-12-27: `GET openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign direct investment economic growth&dsoType=item&size=3&f.dateIssued=[2020 TO 2100],equals` |
 | `ziyonet_search.json` | 2026-12-27: `GET api.ziyonet.uz/api/uz/search?search=investitsiya&books=1` |
 | `s2_rate_limited.json` | Semantic Scholar paper search without a key → HTTP 429 body |
 | `scopus_no_key.json` | Scopus search without a key → HTTP 401 body |

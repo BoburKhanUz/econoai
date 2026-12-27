@@ -35,7 +35,7 @@ x-app-env: &app-env
   # Academic search connectors (keys optional; missing key = not_configured).
   SEARCH_SOURCES: ${SEARCH_SOURCES:-openalex,crossref,arxiv,semantic_scholar,scopus}
   # `-` and not `:-`: an empty value switches these off (ADR-032).
-  SEARCH_EXTRA_SOURCES: ${SEARCH_EXTRA_SOURCES-doaj,openaire}
+  SEARCH_EXTRA_SOURCES: ${SEARCH_EXTRA_SOURCES-doaj,openaire,hal,worldbank_okr}
   SEARCH_LOCAL_SOURCES: ${SEARCH_LOCAL_SOURCES-openalex_uz,ziyonet}
   FULLTEXT_MAX_WORKS: ${FULLTEXT_MAX_WORKS:-3}
   FULLTEXT_TIMEOUT_SECONDS: ${FULLTEXT_TIMEOUT_SECONDS:-12}

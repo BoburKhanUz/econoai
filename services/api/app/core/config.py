@@ -86,9 +86,8 @@ class Settings(BaseSettings):
     )
     # Added sources have their own settings, so an .env written before them does not switch them off.
     search_extra_sources: str = Field(
-        default="doaj,openaire",
-        description="more open international sources (ADR-032); empty = none. `worldbank_docs` is off by "
-        "default: its API terms ask for an agreement with the users",
+        default="doaj,openaire,hal,worldbank_okr",
+        description="more open international sources (ADR-032); empty = none",
     )
     search_local_sources: str = Field(
         default="openalex_uz,ziyonet", description="sources about Uzbekistan (ADR-032); empty = none"

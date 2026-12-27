@@ -571,7 +571,7 @@ export const uz = {
   },
   search: {
     title: "Ilmiy qidiruv",
-    intro: "Xalqaro (OpenAlex, Crossref, DOAJ, OpenAIRE, arXiv) va O‘zbekiston (OpenAlex dagi o‘zbek ishlari, ZiyoNET) bazalarida bir vaqtda qidiradi. Natijalar haqiqiy API javoblari; har birida manba ko‘rsatiladi.",
+    intro: "Xalqaro (OpenAlex, Crossref, DOAJ, OpenAIRE, HAL, World Bank OKR, arXiv) va O‘zbekiston (OpenAlex dagi o‘zbek ishlari, ZiyoNET) bazalarida bir vaqtda qidiradi. Natijalar haqiqiy API javoblari; har birida manba ko‘rsatiladi.",
     placeholder: "Qidiruv so‘zlari (ingliz tilida yaxshiroq), masalan: remittances household consumption",
     yearFrom: "Yildan",
     yearTo: "Yilgacha",
@@ -585,7 +585,8 @@ export const uz = {
       crossref: "Crossref",
       doaj: "DOAJ",
       openaire: "OpenAIRE",
-      worldbank_docs: "World Bank hujjatlari",
+      hal: "HAL",
+      worldbank_okr: "World Bank OKR",
       ziyonet: "ZiyoNET",
       semantic_scholar: "Semantic Scholar",
       arxiv: "arXiv",

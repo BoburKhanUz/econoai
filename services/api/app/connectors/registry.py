@@ -4,12 +4,13 @@ from app.connectors.arxiv import ArxivConnector
 from app.connectors.base import HttpConnector
 from app.connectors.crossref import CrossrefConnector
 from app.connectors.doaj import DoajConnector
+from app.connectors.hal import HalConnector
 from app.connectors.openaire import OpenAireConnector
 from app.connectors.openalex import OpenAlexConnector, OpenAlexUzConnector
 from app.connectors.scopus import ScopusConnector
 from app.connectors.semantic_scholar import SemanticScholarConnector
 from app.connectors.types import SourceName
-from app.connectors.worldbank_docs import WorldBankDocsConnector
+from app.connectors.worldbank_okr import WorldBankOkrConnector
 from app.connectors.ziyonet import ZiyonetConnector
 from app.core.config import Settings
 
@@ -19,7 +20,8 @@ ALL_SOURCES: tuple[SourceName, ...] = (
     "crossref",
     "doaj",
     "openaire",
-    "worldbank_docs",
+    "hal",
+    "worldbank_okr",
     "ziyonet",
     "semantic_scholar",
     "arxiv",
@@ -28,7 +30,8 @@ ALL_SOURCES: tuple[SourceName, ...] = (
 EXTRA_SOURCES: tuple[SourceName, ...] = (
     "doaj",
     "openaire",
-    "worldbank_docs",
+    "hal",
+    "worldbank_okr",
 )  # international, open (ADR-032)
 LOCAL_SOURCES: tuple[SourceName, ...] = ("openalex_uz", "ziyonet")  # Uzbekistan (ADR-032)
 
@@ -46,7 +49,8 @@ def build_connectors(settings: Settings) -> dict[SourceName, HttpConnector]:
         "openalex_uz": lambda: OpenAlexUzConnector(api_key=settings.openalex_api_key, **common),
         "doaj": lambda: DoajConnector(**common),
         "openaire": lambda: OpenAireConnector(**common),
-        "worldbank_docs": lambda: WorldBankDocsConnector(**common),
+        "hal": lambda: HalConnector(**common),
+        "worldbank_okr": lambda: WorldBankOkrConnector(**common),
         "ziyonet": lambda: ZiyonetConnector(**common),
         "crossref": lambda: CrossrefConnector(mailto=settings.crossref_mailto, **common),
         "semantic_scholar": lambda: SemanticScholarConnector(

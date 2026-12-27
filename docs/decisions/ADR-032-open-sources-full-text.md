@@ -11,9 +11,10 @@
   ([manbalar rejasi](../architecture/ilmiy-manbalar-rejasi.md)).
 
 ## Qaror
-1. **Yangi manbalar:** `doaj`, `openaire` (`SEARCH_EXTRA_SOURCES`), `openalex_uz`, `ziyonet` (`SEARCH_LOCAL_SOURCES`).
-   Alohida sozlama, chunki mavjud `.env` dagi `SEARCH_SOURCES` ularni o‘chirib qo‘ymasligi kerak. `worldbank_docs`
-   kodda bor, sukut bo‘yicha o‘chiq (API shartlari).
+1. **Yangi manbalar:** `doaj`, `openaire`, `hal`, `worldbank_okr` (`SEARCH_EXTRA_SOURCES`), `openalex_uz`, `ziyonet` (`SEARCH_LOCAL_SOURCES`).
+   Alohida sozlama, chunki mavjud `.env` dagi `SEARCH_SOURCES` ularni o‘chirib qo‘ymasligi kerak.
+   Jahon bankining Documents & Reports API si olinmadi: umumiy shartlari foydalanuvchilar bilan kelishuv talab
+   qiladi. O‘rniga har bir ishi litsenziyasi bilan chiqadigan ochiq repozitoriysi (OKR) ulandi.
 2. **Mahalliy manbalarga o‘zbekcha atama yuboriladi** (savoldan ajratilgan tushuncha nomlari), ZiyoNET ga lotin va
    kirill yozuvida. ZiyoNET dan faqat iqtibos keltirsa bo‘ladigan turlar olinadi (referat va kurs ishi emas).
 3. **Tartibni dastur belgilaydi:** sarlavha va annotatsiyada savolning nechta tushunchasi borligiga qarab.

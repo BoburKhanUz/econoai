@@ -1,4 +1,4 @@
-"""Sources of ADR-032 (DOAJ, OpenAIRE, World Bank documents, OpenAlex of Uzbekistan, ZiyoNET) on recorded
+"""Sources of ADR-032 (DOAJ, OpenAIRE, HAL, World Bank OKR, OpenAlex of Uzbekistan, ZiyoNET) on recorded
 real responses."""
 
 import json
@@ -7,12 +7,13 @@ import httpx
 import pytest
 
 from app.connectors.doaj import DoajConnector
+from app.connectors.hal import HalConnector
 from app.connectors.openaire import OpenAireConnector
 from app.connectors.openalex import OpenAlexUzConnector
 from app.connectors.registry import enabled_sources
 from app.connectors.types import SearchQuery
 from app.connectors.uzbek import has_root, roots, to_cyrillic, to_latin
-from app.connectors.worldbank_docs import WorldBankDocsConnector
+from app.connectors.worldbank_okr import WorldBankOkrConnector
 from app.connectors.ziyonet import TYPES, ZiyonetConnector
 from app.core.config import Settings
 from app.search.query_builder import Concept, ConceptSet, local_terms
@@ -55,11 +56,20 @@ async def test_openaire_offers_only_open_copies():
 
 
 @pytest.mark.anyio
-async def test_worldbank_documents():
-    page, seen = await ask(WorldBankDocsConnector, "worldbank_docs_search.json", Q)
-    assert len(page.works) == 3 and seen[0].url.params["strdate"] == "2020-01-01"
-    assert seen[0].url.params["enddate"], "a start date alone is read as one year"
-    assert all(w.pdf_url.startswith("https://documents.worldbank.org/") for w in page.works)
+async def test_worldbank_repository_names_the_licence():
+    page, seen = await ask(WorldBankOkrConnector, "worldbank_okr_search.json", Q)
+    assert (
+        len(page.works) == 3 and page.total and seen[0].url.params["f.dateIssued"] == "[2020 TO 2100],equals"
+    )
+    assert all(w.license.startswith("CC BY") and w.abstract and w.year >= 2020 for w in page.works)
+
+
+@pytest.mark.anyio
+async def test_hal():
+    page, seen = await ask(HalConnector, "hal_search.json", Q)
+    assert seen[0].url.params["q"] == "investment growth panel"
+    assert seen[0].url.params["fq"] == "producedDateY_i:[2020 TO *]"
+    assert len(page.works) == 3 and all(w.abstract and w.authors and w.year >= 2020 for w in page.works)
 
 
 @pytest.mark.anyio
@@ -95,6 +105,7 @@ async def test_ziyonet_down_is_a_status():
 def test_uzbek_scripts():
     assert to_cyrillic("iqtisodiy o‘sish") == "иқтисодий ўсиш" and to_cyrillic("eksport") == "экспорт"
     assert to_cyrillic("yo‘l") == "йўл" and to_cyrillic("yangi") == "янги"
+    assert to_cyrillic("economic growth") == "эcономиc гроwтҳ", "English does not fail"
     assert to_latin("Иқтисодий ўсиш") == "iqtisodiy o'sish"
     assert roots("Investitsiyalarni jalb") == ["invest", "jalb"]
     assert has_root("xorijiy investitsiya", "invest") and not has_root("reinvestitsiya", "invest")
@@ -108,7 +119,6 @@ def test_country_is_not_a_term_for_local_sources():
 
 def test_added_sources_have_their_own_settings():
     on = enabled_sources(Settings(_env_file=None, search_sources="openalex"))
-    assert on == ["openalex", "openalex_uz", "doaj", "openaire", "ziyonet"]
-    assert "worldbank_docs" not in on, "its API terms ask for an agreement with the users"
+    assert on == ["openalex", "openalex_uz", "doaj", "openaire", "hal", "worldbank_okr", "ziyonet"]
     s = Settings(_env_file=None, search_sources="openalex", search_extra_sources="", search_local_sources="")
     assert enabled_sources(s) == ["openalex"]

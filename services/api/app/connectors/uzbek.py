@@ -31,7 +31,7 @@ def to_latin(text: str) -> str:
 def to_cyrillic(text: str) -> str:
     """For searching only: «iqtisodiy o‘sish» → «иқтисодий ўсиш»."""
     s = re.sub(r"\be", "э", plain(text).lower())
-    return _PAIRS.sub(lambda m: _CYRILLIC[m.group(0)], s)
+    return _PAIRS.sub(lambda m: _CYRILLIC.get(m.group(0), m.group(0)), s)
 
 
 def roots(text: str) -> list[str]:

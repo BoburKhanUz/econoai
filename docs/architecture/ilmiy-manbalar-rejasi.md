@@ -15,18 +15,21 @@ Quyidagi yo‘l ko‘proq ish beradi, chunki shu nashriyotlarning maqolalari haq
 | Crossref | DOI metama’lumoti | Ba’zan 429 (limit) qaytaradi |
 | DOAJ | Ochiq jurnallar, annotatsiya | CC0; sekundiga 2 so‘rov |
 | OpenAIRE | Repozitoriy va nashriyotlar, annotatsiya | CC BY; ro‘yxatdan o‘tmasdan soatiga 60 so‘rov |
+| HAL | Fransiya milliy ochiq arxivi, annotatsiya va PDF | Metama’lumot CC0 |
+| World Bank OKR | Jahon banki hisobot va ishchi maqolalari, annotatsiya | Ishlarning ko‘pida CC litsenziyasi; robots.txt API ga ruxsat beradi |
 | arXiv | Preprint va PDF | 3 soniyada 1 so‘rov |
 | OpenAlex: O‘zbekiston | O‘zbek tilidagi yoki O‘zbekiston muassasalari ishlari | CC0 |
 | ZiyoNET | Dissertatsiya, avtoreferat, monografiya, darslik | Ochiq qidiruv; ziyonet.uz havolasi ko‘rsatiladi |
 
-O‘lchov (5 ta iqtisodiy mavzu, jonli so‘rov): DOAJ, OpenAIRE va World Bank hujjatlari birgalikda har mavzuda
-OpenAlex, Crossref va arXiv qaytarmagan 18–30 ta ish qo‘shdi, deyarli hammasida annotatsiya bor. World Bank hujjatlari
-sukut bo‘yicha o‘chiq, ya’ni odatdagi sozlamada qo‘shimcha ishlar kamroq bo‘ladi.
+O‘lchov (5 ta iqtisodiy mavzu, jonli so‘rov, 2026-12-27): yangi manbalar har mavzuda OpenAlex, Crossref va arXiv
+qaytarmagan 38–58 ta ish qo‘shdi (xalqaro 18–40, mahalliy 12–20), deyarli hammasida annotatsiya bor. Bu — topilgan
+ishlar soni; mavzuga mosligini dastur alohida tartiblaydi, ro‘yxatga 20 tasi chiqadi.
 
 ## 2. Sizning qaroringiz yoki bepul kalit kerak
 | Baza | Foydasi | Nima qilish kerak |
 |---|---|---|
-| World Bank hujjatlari | Hisobot va ishchi maqolalar, PDF | Kod tayyor, o‘chiq. Umumiy API shartlari foydalanuvchilar bilan kelishuvni talab qiladi, AI xulosasi masalasi noaniq. Qabul qilinsa: `SEARCH_EXTRA_SOURCES=doaj,openaire,worldbank_docs` |
+| CGIAR/IFPRI (CGSpace) | Qishloq xo‘jaligi iqtisodiyoti, Markaziy Osiyo | API ochiq, 4 mavzuda 9–10 tadan yangi ish berdi. Shartlar sahifasi ochilmadi (429), ayrim yozuvlar «barcha huquqlar himoyalangan» — avval so‘rash |
+| ESCAP (BMT) | Osiyo-Tinch okeani hisobotlari | API ochiq; ta’lim uchun ruxsat bor, AI haqida aytilmagan |
 | Semantic Scholar | Annotatsiya, ochiq PDF | Bepul kalit: `SEMANTIC_SCHOLAR_API_KEY` |
 | OpenAlex kaliti | Kattaroq kunlik limit | Bepul: `OPENALEX_API_KEY` |
 | EconBiz (ZBW) | Iqtisodiyotga ixtisoslashgan qidiruv | Metama’lumot litsenziyasi yozilmagan — ZBW dan so‘rash; annotatsiya bermaydi |
@@ -39,8 +42,10 @@ sukut bo‘yicha o‘chiq, ya’ni odatdagi sozlamada qo‘shimcha ishlar kamroq
 | Scopus, ScienceDirect | Rasmiy Elsevier API, universitet IP si yoki InstToken (kutubxona orqali). Scopus connectori kodda tayyor, haqiqiy obuna bilan sinalmagan |
 | Web of Science, Dimensions, Lens.org | Muassasa obunasi yoki ariza |
 | Unilibrary | API ruxsatsiz so‘rovni rad etadi — vazirlikka xat (press@edu.uz) |
+| slib.uz (374 jurnal, 50 793 maqola) | robots.txt AI javob tizimlarini nomma-nom taqiqlaydi (sabab: serverga yuk) — egasidan API yoki ruxsat so‘rash. Eng foydali mahalliy nomzod |
 | Navoiy nomidagi Milliy kutubxona | natlib.uz robots.txt avtomatik kirishni taqiqlaydi — kutubxonaga xat |
-| BASE, CyberLeninka, eLIBRARY.ru | Rasmiy sahifalari ochilmadi — avval yozma so‘rash |
+| BASE, CyberLeninka, eLIBRARY.ru, NBER, IMF eLibrary, AgEcon Search, OAPEN/DOAB, OSF, FAO, AfDB, IDB | Dasturga ruxsat bermadi yoki rasmiy sahifasi ochilmadi — avval yozma so‘rash |
+| BMT raqamli kutubxonasi | robots.txt qidiruv sahifasini taqiqlaydi |
 
 ## 4. Qilinmaydi
 Scopus, ScienceDirect, Web of Science, JSTOR, SSRN, Google Scholar sahifalarini yig‘ish; login, CAPTCHA yoki 403 ni
@@ -51,4 +56,5 @@ aylanib o‘tish; Sci-Hub kabi noqonuniy nusxalar.
 2. **Namoyishdan keyin:** bepul kalitlar, ZBW va CORE javobi; chuqur tadqiqotni ham yangi manbalarga ulash.
 3. **Ruxsat kelgach:** Scopus/ScienceDirect, Unilibrary, Milliy kutubxona.
 4. **Lokal indeks (ehtiyoj bo‘lsa):** OAI-PMH orqali o‘zbek jurnallari — inlibrary.uz (133 158 yozuv),
-   GED (13 489), uzresearchers.com (8 171). OAI-PMH aynan shunday yig‘ish uchun mo‘ljallangan protokol.
+   GED (13 489), uzresearchers.com (8 171); xalqaro — MPRA, SSOAR, DergiPark (javob berdi, shartlari hali
+   o‘qilmagan). OAI-PMH aynan shunday yig‘ish uchun mo‘ljallangan protokol.
