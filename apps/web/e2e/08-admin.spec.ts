@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { request, type Page } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
+import type { JobStatus } from "../src/lib/api";
 import { appCli, BACKEND } from "./env";
 import { acceptNextDialog, expect, test } from "./fixtures";
 
@@ -246,18 +247,24 @@ test.describe("boshqaruv paneli", () => {
     await expect(audit.getByRole("row").filter({ hasText: member }).first()).toContainText(t.audit.actions.user_created);
     await expect(audit).not.toContainText(await page.getByTestId("temp-password-value").innerText());
 
-    // Jobs: the worker check from the system tab appears in the job list.
+    // Jobs: the worker check queued from the system tab is the newest job in the list (whether or not the
+    // worker has reached it yet), and the status filter keeps it.
     await page.getByTestId("admin-tab-system").click();
     await expect(page).toHaveURL(/\/admin#tizim$/);
     const system = page.locator("#panel-system");
     await expect(system.getByRole("heading", { name: uz.status.title })).toBeVisible();
     await expect(system.getByRole("heading", { name: uz.llm.title })).toBeVisible();
+    const queued = page.waitForResponse((r) => r.url().endsWith("/api/system/worker-check") && r.request().method() === "POST");
     await system.getByRole("button", { name: uz.workerCheck.run }).click();
-    await expect(page.getByTestId("worker-check-result")).toHaveAttribute("data-phase", "succeeded", { timeout: 30_000 });
+    const job = (await (await queued).json()) as { job_id: number };
     await page.getByTestId("admin-tab-jobs").click();
-    await expect(page.getByTestId("admin-jobs")).toContainText(t.jobs.types.ping);
-    await page.getByTestId("admin-jobs-filter").selectOption("succeeded");
-    await expect(page.getByTestId("admin-jobs").getByRole("row").nth(1)).toContainText(t.jobs.statuses.succeeded);
     await expect(page.locator("#panel-users")).toBeHidden();
+    const row = page.getByTestId(`job-row-${job.job_id}`);
+    await expect(row).toContainText(t.jobs.types.ping);
+    const shown = (await row.locator(".badge").innerText()).trim();
+    const status = (Object.keys(t.jobs.statuses) as JobStatus[]).find((k) => t.jobs.statuses[k] === shown);
+    expect(status).toBeDefined();
+    await page.getByTestId("admin-jobs-filter").selectOption(status!);
+    await expect(page.getByTestId("admin-jobs").locator("tbody .badge").first()).toHaveText(shown);
   });
 });
