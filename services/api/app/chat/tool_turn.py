@@ -382,7 +382,7 @@ def concept_names(q: SearchQuery, concepts: qb.ConceptSet | None) -> list[list[s
     """Names of each concept of the question, Uzbek and English."""
     if concepts is None:
         return [[w] for w in q.text.split() if len(w) > 3]
-    return [[c.name, *c.synonyms_en] for c in concepts.concepts]
+    return [[c.name, *c.synonyms_en] for c in qb.subjects(concepts)]
 
 
 def rank_works(works: list[MergedWork], names: list[list[str]]) -> list[MergedWork]:

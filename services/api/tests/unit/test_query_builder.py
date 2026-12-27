@@ -1,6 +1,6 @@
 import pytest
 
-from app.search.query_builder import ConceptSet, build_queries, clean_term, parse_concepts
+from app.search.query_builder import ConceptSet, build_queries, clean_term, local_terms, parse_concepts
 
 
 def test_parse_bare_and_fenced_json():
@@ -58,3 +58,35 @@ def test_a_wrong_year_or_long_lists_keep_the_english_terms():
     many = {"concepts": [{"name": f"n{i}", "synonyms_en": [f"t{k}" for k in range(9)]} for i in range(10)]}
     cs = ConceptSet.model_validate(many)
     assert len(cs.concepts) == 8 and len(cs.concepts[0].synonyms_en) == 3
+
+
+def test_words_about_the_relation_are_not_searched():
+    """Real model, 2026-12-27: «bog‘liqligi» became «Correlation» and decided the order of the works."""
+    cs = ConceptSet.model_validate(
+        {
+            "concepts": [
+                {"name": "Investitsiya", "synonyms_en": ["Investment"]},
+                {"name": "Iqtisodiy o‘sish", "synonyms_en": ["Economic growth"]},
+                {"name": "Bog‘liqlik", "synonyms_en": ["Correlation", "Relationship"]},
+                {"name": "Ta’sir", "synonyms_en": ["Social impact"]},
+            ]
+        }
+    )
+    q = build_queries(cs)
+    assert q.search_text == "Investment Economic growth"
+    assert q.scopus_query.startswith('TITLE-ABS-KEY(("Investment") AND ("Economic growth"))')
+    assert local_terms(cs) == ["Investitsiya", "Iqtisodiy o‘sish"]
+    only = ConceptSet.model_validate({"concepts": [{"name": "Ta’sir", "synonyms_en": ["Impact"]}]})
+    assert build_queries(only).search_text == "Impact", "never an empty query"
+    fdi = {"concepts": [{"name": "Impakt", "synonyms_en": ["Impact investing", "Impact"]}]}
+    assert build_queries(ConceptSet.model_validate(fdi)).search_text == "Impact investing"
+
+
+def test_money_transfers_are_remittances():
+    def terms(name: str) -> list[str]:
+        synonyms = ["Cash transfers", "Money transfers"]
+        cs = ConceptSet.model_validate({"concepts": [{"name": name, "synonyms_en": synonyms}]})
+        return cs.concepts[0].synonyms_en
+
+    assert terms("Pul o‘tkazmalari") == ["Remittances", "Money transfers"]
+    assert terms("Ijtimoiy pul o‘tkazmalari") == ["Cash transfers", "Money transfers"]
