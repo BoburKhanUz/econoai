@@ -298,12 +298,26 @@ async def _in_catalog(term: Term, country: str) -> bool:
     return any(s.score >= THRESHOLD for s in score_catalog(entries, term.name, term.synonyms_en))
 
 
+def _split(term: Term, asked: list[tuple[str, Concept]], notes: list[str]) -> list[Term]:
+    """A small model asked «investitsiya YaIMga qanday ta’sir qiladi?» returned one ratio, «investitsiyaning
+    YaIMdagi ulushi». Indicators the question names separately are loaded separately."""
+    concept = match_concept(term.name, term.synonyms_en)[0]
+    inside = [(p, c) for p, c in asked if tokens(p) & tokens(term.name)]
+    if len(inside) < 2 or any(c is concept for _, c in inside):
+        return [term]
+    names = ", ".join(f"«{c.label}»" for _, c in inside)
+    notes.append(f"Savolda alohida aytilgani uchun ko‘rsatkichlar alohida olindi: {names}.")
+    return [Term(name=p) for p, _ in inside]
+
+
 def _add_missing(terms: Terms, question: str, notes: list[str]) -> None:
     """Add curated indicators that the question names but the extracted terms lack: a small model asked about
     «ishsizlik iqtisodiy o‘sishga ...» returned only one of the two."""
+    asked = concepts_in(question)
+    terms.indicators = [part for t in terms.indicators for part in _split(t, asked, notes)]
     have = [match_concept(t.name, t.synonyms_en)[0] for t in terms.indicators]
     used = frozenset().union(*(tokens(t.name) for t in terms.indicators))
-    for phrase, concept in concepts_in(question):
+    for phrase, concept in asked:
         if concept in have or tokens(phrase) & used or phrase in terms.dropped:
             continue
         if len(terms.indicators) >= MAX_TERMS:

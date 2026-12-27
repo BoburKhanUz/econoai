@@ -13,7 +13,9 @@
 
 ## Qaror
 1. **Tanlash tartibi.** (a) hujjat biriktirilgan → hujjatlar; (b) foydalanuvchi rejimni o‘zi tanlagan → shu vosita;
-   (c) aniq ibora («maqolalarni top») → qidiruv, model chaqirilmaydi; (d) qolganida model bitta qisqa JSON
+   (c) aniq ibora («maqolalarni top») → qidiruv, model chaqirilmaydi; (d) dastur biladigan ikki ko‘rsatkich va
+   «bog‘liq/ta’sir» so‘zi → rasmiy ma’lumot va hisob (kichik model bu savolni goh chatga, goh qidiruvga
+   yuborardi); (e) qolganida model bitta qisqa JSON
    javobda vositani tanlaydi. Noto‘g‘ri JSON, taklif qilinmagan vosita yoki model yo‘qligi → oddiy chat.
 2. **LLM faqat tanlaydi.** U vosita nomini va qidiruv tushunchalarini beradi. So‘rov matnini `query_builder`
    tuzadi, ishlar faqat haqiqiy API lardan `Provenance` bilan keladi.
@@ -28,6 +30,12 @@
    suhbat maxfiy bo‘lib qoladi.
 6. **Hodisalar.** `turn`, `route`, `tool_data`, `start`, `delta`, `done` yoki `error`, oxirida doim `saved`.
    Manbalar javob matnidan oldin ko‘rinadi, shuning uchun model yo‘q bo‘lsa ham topilgan ishlar qoladi.
+
+## O‘lchov (haqiqiy lokal model, 2026-12-27)
+Router 18 ta o‘zbekcha savolda sinaldi: 18/18 to‘g‘ri; 15 tasini model (1.3–10 s), 3 tasini (d) qoida tanladi.
+Prompt va (d) qoida shu savollarning bir qismi bo‘yicha sozlangan, shuning uchun yangi savollarda aniqlik pastroq
+bo‘lishi mumkin. Sozlash davomidagi oraliq natijalar: 12/13, 11/12, 8/10, 17/18 — xatolarning ko‘pi «X va Y
+bog‘liqmi?» turidagi savollar edi, (d) qoida shu sabab qo‘shildi.
 
 ## Oqibatlar
 - Aniq bo‘lmagan savolda bitta qo‘shimcha qisqa model chaqiruvi bor (kechikish).

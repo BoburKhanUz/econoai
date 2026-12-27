@@ -116,3 +116,22 @@ def test_previous_table_is_offered_only_after_an_analysis():
     assert (route.tool, route.by, route.reuse_dataset) == ("data", "ai", True)
     with pytest.raises(ValueError):
         parse_route('{"tool": "previous"}', ["chat", "data"])
+
+
+@pytest.mark.parametrize(
+    ("q", "tool"),
+    [
+        ("Investitsiya YaIMga qanday ta’sir qiladi?", "data"),
+        ("Ishsizlik va iqtisodiy o‘sish o‘rtasida bog‘liqlik bormi?", "data"),
+        ("Inflyatsiya va ishsizlik bog‘liqligi nazariyasini tushuntir", "chat"),
+        ("Inflyatsiya nimaga ta’sir qiladi?", "chat"),
+        ("Inflyatsiya va ishsizlik nima?", "chat"),
+        ("Inflyatsiya va ishsizlik bog‘liqligini olimlar qanday baholaydi?", "chat"),
+        ("Hujjatda inflyatsiya va ishsizlik bog‘liqligi haqida nima deyilgan?", "chat"),
+    ],
+)
+def test_two_known_indicators_and_a_relation_are_computed_without_asking_the_model(q, tool):
+    p = FakeProvider("ollama", "local", text='{"tool": "chat"}')
+    r = run(inp(q), p)
+    assert r.tool == tool and (r.by == "rule") == (tool == "data") and bool(p.calls) == (tool != "data")
+    assert run(inp(q, sensitive=True), p).tool == "chat"  # nothing is sent out for personal data

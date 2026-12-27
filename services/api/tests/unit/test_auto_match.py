@@ -289,3 +289,12 @@ def test_parse_terms_rejects_broken_output(raw):
 def test_parse_terms_rejects_other_types(raw):
     with pytest.raises(ValueError):
         parse_terms(raw)
+
+
+def test_a_ratio_the_question_asks_for_is_kept():
+    from app.datasources.auto import Term, Terms, _add_missing
+
+    t = Terms(indicators=[Term(name="investitsiyaning YaIMdagi ulushi")])
+    notes: list[str] = []
+    _add_missing(t, "Investitsiyaning YaIMdagi ulushi qanday o‘zgargan?", notes)
+    assert [x.name for x in t.indicators] == ["investitsiyaning YaIMdagi ulushi"] and notes == []

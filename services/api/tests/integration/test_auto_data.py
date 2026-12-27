@@ -306,3 +306,11 @@ async def test_growth_of_wages_uses_the_level_and_says_so(env):
     r = await load(env, "O‘rtacha ish haqi inflyatsiyadan tezroq o‘sganmi?", json.loads(reply))
     assert [i["id"] for i in r.indicators] == ["500", "FP.CPI.TOTL.ZG"]
     assert any("tayyor o‘sish ko‘rsatkichi yo‘q" in n for n in r.notes)
+
+
+async def test_one_ratio_for_two_named_indicators_is_split(env):
+    """Reply of the real local model to this question (2026-12-27): one ratio instead of two indicators."""
+    ratio = terms("investitsiyaning YaIMdagi ulushi")
+    r = await load(env, "O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?", ratio)
+    assert [i["id"] for i in r.indicators] == ["NE.GDI.FTOT.CD", "NY.GDP.MKTP.CD"]
+    assert any("alohida olindi" in n for n in r.notes)

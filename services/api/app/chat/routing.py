@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.datasources.auto import TERMS_SCHEMA_PROMPT, parse_terms
+from app.datasources.auto_match import concepts_in
 from app.llm.complete import complete
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
@@ -33,12 +34,21 @@ _SEARCH_OBJECT = r"(?:maqola|adabiyot|manba|tadqiqot|ilmiy\s+ish|publikatsiya|ar
 _SEARCH_VERB = r"(?:top(?:ib|ing|gin|sang|a\s+olasan)?|qidir\w*|izla\w*|find|search)"
 _SEARCH_RULE = re.compile(rf"\b{_SEARCH_OBJECT}\b(?:\s+[\w‘’'`-]+){{0,3}}\s+{_SEARCH_VERB}\b", re.IGNORECASE)
 
+# The small model sends «X va Y bog‘liqmi?» now to chat, now to search. Two indicators the program knows and a
+# word about their relation is a request to compute, unless theory, literature or a document is asked about.
+_RELATION = re.compile(r"bog[‘’'`]?liq|ta[’'‘`]?sir|korrelyats|o[‘’'`]?zaro", re.IGNORECASE)
+_NOT_COMPUTE = re.compile(
+    r"nazariy|tushuntir|nima degani|nimani anglat|gipotez|mavzu|metod|maqola|adabiyot|manba|tadqiqot|olim|"
+    r"ilmiy|o[‘’'`]?rganilgan|hujjat|hisobot|jadval|fayl",
+    re.IGNORECASE,
+)
+
 DESCRIPTIONS = {
     "chat": "tushuntirish, maslahat, matn yozish, oldingi javob haqida savol; boshqa vosita kerak bo‘lmasa",
     "search": "ilmiy maqola, adabiyot yoki «tadqiqotlar nima deydi» so‘ralganda (ilmiy bazalarda qidiruv)",
     "documents": "foydalanuvchi yuklagan hujjatlarda nima yozilgani so‘ralganda",
-    "data": "mamlakat ko‘rsatkichlari bo‘yicha hisob so‘ralganda: qanday o‘zgargan, bog‘liqlik, ta’sir, "
-    "prognoz (rasmiy statistika yuklab olinadi)",
+    "data": "iqtisodiy ko‘rsatkichlar bo‘yicha hisob-kitob so‘ralganda: qanday o‘zgargan, bir-biriga qanday "
+    "ta’sir qiladi, prognoz (rasmiy statistika yuklab olinadi, foydalanuvchi fayli kerak emas)",
     "previous": "oldingi javobdagi jadval bilan yana hisoblash so‘ralganda (masalan, endi prognoz qil)",
 }
 EXAMPLES = {
@@ -50,8 +60,9 @@ EXAMPLES = {
     ),
     "documents": ("Yuklagan hisobotimda qanday xulosa qilingan?", '{"tool": "documents"}'),
     "data": (
-        "O‘zbekistonda eksport 2010 yildan beri qanday o‘zgargan?",
-        '{"tool": "data", "indicators": [{"name": "eksport", "synonyms_en": ["exports"]}], '
+        "2010 yildan beri eksport pul o‘tkazmalariga bog‘liq bo‘lganmi?",
+        '{"tool": "data", "indicators": [{"name": "eksport", "synonyms_en": ["exports"]}, '
+        '{"name": "pul o‘tkazmalari", "synonyms_en": ["remittances"]}], '
         '"country": "UZB", "year_from": 2010, "year_to": null}',
     ),
     "previous": ("Endi shuni keyingi 5 yilga prognoz qil", '{"tool": "previous"}'),
@@ -170,9 +181,21 @@ def rule_route(r: RouteInput) -> Route | None:
         if r.external_allowed:
             return Route("search", "rule")
         return Route("chat", "rule", note=SEARCH_OFF_NOTE)
+    if _asks_to_compute(r):
+        return Route("data", "rule")
     if r.offered() == ["chat"]:
         return Route("chat", "rule")
     return None
+
+
+def _asks_to_compute(r: RouteInput) -> bool:
+    q = r.question
+    return (
+        "data" in r.offered()
+        and bool(_RELATION.search(q))
+        and not _NOT_COMPUTE.search(q)
+        and len(concepts_in(q)) >= 2
+    )
 
 
 async def choose(r: RouteInput, runtime: LLMRuntime) -> Route:
