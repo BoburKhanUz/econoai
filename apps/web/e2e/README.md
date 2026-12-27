@@ -28,7 +28,7 @@ tadqiqotni o‘chiradi.
 | `E2E_APP_CLI` | `app.cli` uchun boshqa buyruq (compose’siz lokal backend uchun, masalan `uv run --directory <repo>/services/api python -m app.cli`; `DATABASE_URL` meros qilinadi). Berilmasa — `docker compose exec -T api python -m app.cli` (CI) |
 | `E2E_EXPECT_CITATIONS=1` | (`E2E_EXPECT_LLM=1` bilan) hujjat javobida kamida bitta to‘g‘ri `[n]` havola bo‘lishi shart (`18-documents-ocr`). Haqiqiy namoyish modeli uchun; CI dagi kichik model (64 token) `[n]` yozmaydi (smoke: `cited=[]`), shuning uchun CI da berilmaydi — unda havolasiz javobga serverning «manba raqami ko‘rsatilmagan» ogohlantirishi chiqishi tekshiriladi |
 | `E2E_EXPECT_PLAN=1` | (`E2E_EXPECT_LLM=1` bilan) model savolning o‘zidan to‘g‘ri tahlil vositasini (`19`) va qidiruv so‘zlarini (`20`) chiqarishi shart. Haqiqiy namoyish modeli uchun; CI dagi kichik model uchun berilmaydi |
-| `E2E_SIAT_LIVE=0` | `16-siat-import` ni o‘tkazib yuborish (stekdan `api.siat.stat.uz` ga chiqish bo‘lmasa). Sukut — ishga tushadi |
+| `E2E_SIAT_LIVE=0` | `16-siat-import` va `21-chat-data` ni o‘tkazib yuborish (stekdan `api.siat.stat.uz` ga chiqish bo‘lmasa). Sukut — ishga tushadi |
 
 ## Testlar
 | Fayl | Nima tekshiriladi | LLM |
@@ -54,6 +54,7 @@ tadqiqotni o‘chiradi.
 | `18-documents-ocr` | skanerlangan PDF (ADR-020): test ichida yaratiladi — `e2e/fixtures/scanned-pdf.ts` o‘zimiz yozgan matnni brauzerda rasmga aylantiradi va matn qatlamisiz 1 betlik PDF (faqat JPEG) qiladi; worker (Docling + Tesseract): «Tayyor», API da `pages=1`, `ocr_pages=1`; sahifada «1 bet OCR» belgisi va OCR ogohlantirishi (`doc-ocr`), o‘chirish. `E2E_EXPECT_LLM=1` da: shu hujjat bo‘yicha savol — xatosiz javob, manba parchasida OCR qilingan «Samarqand» so‘zi, kamida bitta to‘g‘ri `[n]` havola (berilgan parchaga), soxta `[n]` matnda va server ogohlantirishida bir xil (javob mazmuni baholanmaydi). CPU da OCR bir necha soniyadan (bo‘sh mashina) 8 daqiqagacha (band mashina) | yo‘q / ha |
 | `19-chat-analysis` | suhbatda jadval faylini biriktirib savol: AI qadamlari, hisoblangan karta, tarixdan qayta ochish; vosita aniq berilgan tahlil (har qanday modelda); bosh sahifadagi yozish maydonidan suhbatga o‘tish (`/turn`) | ha |
 | `20-chat-tools` | suhbat vositalari (`/turn`, haqiqiy bazalar va worker): «Ilmiy qidiruv» majburan — so‘rov tanasi, qadamlar, topilgan ishlar havolasi bilan, `[n]` bosilganda ish kartasiga o‘tish, tarixdan ochilganda kartalar joyida, yangi suhbatda «Avto»; ilmiy bazalar javob bermasa — ogohlantirish bilan qabul qilinadi. DOCX biriktirish — tayyor bo‘lguncha savolni yuborib bo‘lmaydi, javob hujjat parchalari bilan, tarixda hujjat biriktirilgan holda qoladi. Javob mazmuni baholanmaydi | yo‘q / ha |
+| `21-chat-data` | suhbatda faylsiz savol (`/turn`, haqiqiy World Bank / SIAT): rasmiy ko‘rsatkichlar topiladi va manbaga havola bilan ko‘rsatiladi. `E2E_EXPECT_PLAN=1` da: savoldagi ikkala ko‘rsatkich yuklanadi, hisob va sharh chiqadi, davom savoli («endi prognoz qil») shu jadvalda bajariladi, tarixdan ochilganda kartalar joyida. Vosita qoida bilan tanlanadi, shuning uchun CI dagi kichik modelda ma’lumot topilmasa xato holati tekshiriladi. `E2E_SIAT_LIVE=0` da o‘tkazib yuboriladi | ha |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 
