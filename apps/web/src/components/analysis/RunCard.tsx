@@ -10,6 +10,7 @@ import { IconSparkle } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
 import { usedColumns } from "@/lib/columnLabels";
+import { formatNumber, groupDigits } from "@/lib/formatNumber";
 import { plainMath } from "@/lib/plainMath";
 import { addRunToReport, reportHasRun } from "@/lib/reportStore";
 
@@ -37,12 +38,7 @@ export interface RewriteState {
 export function formatValue(v: unknown): string {
   if (v === null || v === undefined) return "—";
   if (typeof v === "boolean") return v ? t.yes : t.no;
-  if (typeof v === "number") {
-    if (Number.isInteger(v)) return String(v);
-    const a = Math.abs(v);
-    if (a !== 0 && (a >= 1e6 || a < 1e-4)) return v.toExponential(3);
-    return String(Number(v.toFixed(4)));
-  }
+  if (typeof v === "number") return formatNumber(v);
   return String(v);
 }
 
@@ -114,9 +110,10 @@ export function Highlighted({
   title?: (token: string) => string;
 }) {
   // LaTeX the model wrote is shown as plain text; flagged tokens get the same cleanup so they still match.
-  const text = plainMath(raw);
+  const clean = (s: string) => groupDigits(plainMath(s));
+  const text = clean(raw);
   if (!unverified.length) return <>{text}</>;
-  const escaped = [...new Set(unverified.map(plainMath))].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const escaped = [...new Set(unverified.map(clean))].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const re = new RegExp(`(?<![\\w.,])(${escaped.join("|")})(?![\\w])`, "g");
   const out: React.ReactNode[] = [];
   let last = 0;
