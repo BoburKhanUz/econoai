@@ -55,6 +55,21 @@ aylanib o‘tish; Sci-Hub kabi noqonuniy nusxalar.
 1. **1-yanvargacha:** 1-jadval va ochiq PDF ni o‘qish; haqiqiy modelda tekshirish.
 2. **Namoyishdan keyin:** bepul kalitlar, ZBW va CORE javobi; chuqur tadqiqotni ham yangi manbalarga ulash.
 3. **Ruxsat kelgach:** Scopus/ScienceDirect, Unilibrary, Milliy kutubxona.
-4. **Lokal indeks (ehtiyoj bo‘lsa):** OAI-PMH orqali o‘zbek jurnallari — inlibrary.uz (133 158 yozuv),
-   GED (13 489), uzresearchers.com (8 171); xalqaro — MPRA, SSOAR, DergiPark (javob berdi, shartlari hali
-   o‘qilmagan). OAI-PMH aynan shunday yig‘ish uchun mo‘ljallangan protokol.
+4. **Lokal indeks:** quyidagi o‘zbek bazalari OAI-PMH orqali (yig‘ish uchun mo‘ljallangan protokol). Xalqaro
+   nomzodlar — MPRA, SSOAR, DergiPark (javob berdi, shartlari hali o‘qilmagan).
+
+## O‘zbek ilmiy bazalari (2026-12-27 da tekshirilgan)
+| Baza | Nima | Holat |
+|---|---|---|
+| OpenAlex: O‘zbekiston, ZiyoNET | O‘zbekcha maqolalar; dissertatsiya va darsliklar | Ulangan |
+| inlibrary.uz | Ilmiy elektron kutubxona, 133 158 yozuv | OAI-PMH ochiq |
+| in-academy.uz | Innovative Academy jurnallari, 70 641 yozuv | OAI-PMH ochiq |
+| tadqiqot.uz | Jurnallar, 14 715 yozuv | OAI-PMH ochiq |
+| yashil-iqtisodiyot-taraqqiyot.uz | «Yashil iqtisodiyot va taraqqiyot», 13 489 yozuv | OAI-PMH ochiq, sof iqtisodiyot |
+| iqtisodiyot.tsue.uz | TDIU «Iqtisodiyot va innovatsion texnologiyalar», 828 yozuv | OAI-PMH ochiq, sof iqtisodiyot |
+| econferences.ru | Konferensiya materiallari, 23 009 yozuv | OAI-PMH ochiq; sifati past bo‘lishi mumkin |
+| slib.uz, uzresearchers.com, imfaktor.uz | Jurnallar | robots.txt AI tizimlarini taqiqlaydi — ruxsat so‘raladi |
+| Unilibrary, Milliy kutubxona | Kitob, dissertatsiya | Yozma ruxsat kerak |
+| scienceweb.uz, nsp.gov.uz, oak.uz, imrs.uz, cer.uz, review.uz | Milliy tadqiqotlar bazasi, OAK, institut nashrlari | Ochiq API topilmadi yoki sayt bizga ochilmadi |
+
+OAI-PMH ochiqligi — texnik holat; har birining litsenziyasi yig‘ishdan oldin o‘qiladi.
