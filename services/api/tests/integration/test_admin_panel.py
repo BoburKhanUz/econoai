@@ -85,7 +85,8 @@ def test_jobs_list_errors_and_owner_without_payload(users, session):
     doc_id = uuid.uuid4()
     session.execute(
         text(
-            "INSERT INTO documents (id, user_id, title, filename, mime, size_bytes, sha256, storage_path, status) "
+            "INSERT INTO documents "
+            "(id, user_id, title, filename, mime, size_bytes, sha256, storage_path, status) "
             "VALUES (:id, :u, 'a', 'a.pdf', 'application/pdf', 1, repeat('0', 64), 'x/a.pdf', 'failed')"
         ),
         {"id": doc_id, "u": member.id},
