@@ -1,0 +1,332 @@
+{
+ "status": true,
+ "data": {
+  "sites": null,
+  "blogs": null,
+  "questions": null,
+  "books": [
+   {
+    "id": 3998,
+    "title": "ХХRda investitsiya muhitining shakllanishi: tendentsiyalar, muammolar va istiqbollar. ",
+    "description": "Инвестиция  сиѐсати  ҳар  қандай  давлатнинг  иқтисодий  ривожланиши  ва  унда  ишлаб  чиқаришни  кенгайтиришнинг  энг  асосий  йўналишларидан  биридир. \r\n",
+    "category": [
+     {
+      "id": 20,
+      "name": "Iqtisod va boshqaruv"
+     }
+    ],
+    "level": null,
+    "type": "Bitiruv malakaviy ishi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "Sultonov Abduraxmon ",
+    "issued_at": null,
+    "published_at": "2012",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": "Tошкент давлат шарқшунослик  институти",
+    "pages": "66",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/49959/53a16944777fc.pdf",
+    "cover": "https://api.ziyonet.uz/images/default/default_cover.png",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 239,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4165,
+    "title": "Koreya Respublikasining investitsion siyosati xususiyati va investitsion faoliyatining zamonaviy holati tahlili",
+    "description": "O’zbekiston Respublikasi mustaqillikka erishgan dastlabki yillardan boshlab, iqtisodiyot rivojlanishiga, investitsiyalar jalb etishga katta e’tibor qaratildi\r\n",
+    "category": [
+     {
+      "id": 20,
+      "name": "Iqtisod va boshqaruv"
+     }
+    ],
+    "level": "Oliy ta‘lim",
+    "type": "Bitiruv malakaviy ishi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "To`ychiev U.",
+    "issued_at": null,
+    "published_at": "2012",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": "Tошкент давлат шарқшунослик  институти",
+    "pages": "66",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/251467/5b20d00b956e5.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/251467/5b20d00b90d7a.jpg",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 1716,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4596,
+    "title": "Milliy iqtisodiyotni rivojlantirishda investitsiya faoliyatini rivojlantirish ",
+    "description": "Milliy iqtisodiyotni rivojlantirishda investitsiya faoliyatini rivojlantirish \r\n",
+    "category": [
+     {
+      "id": 17,
+      "name": "Tabiiy-ilmiy"
+     }
+    ],
+    "level": "Oliy ta‘lim",
+    "type": "Kurs ishi",
+    "publication_type": null,
+    "publication_character": null,
+    "author": "S.Serkayev",
+    "issued_at": null,
+    "published_at": "2013",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": null,
+    "pages": null,
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/3602/5b2e22f035b38.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/3602/5b2e22f02dba7.jpg",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 5226,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4813,
+    "title": "Tabiiy gazdan olinadigan atsetilen asosida karbon kislotalarning vinil efirlari sintezi va ularning xossalarini o'rganish",
+    "description": "O’zbekiston Respublikasi Prezidentining 2011 yil 4 oktabrdagi “Yangi turdagi raqobatbardosh mahsulotlar ishlab chiqarishni kengaytirish va o’zlashtirish chora-tadbirlari to’g’risida”gi 1623-sonli qarori bilan tasdiqlangan dasturga muvofiq, 2012-2016 yillarda, hisob kitoblar bo’yicha, qiymati 6 milliard 200 million dollar bo’lgan 270 dan ziyod investitsiya loyihasini, shuningdek, ishlab chiqarishni modernizatsiya qilish, texnik va texnalogik qayta jihozlash bo’yicha tarmoq dasturlarini amalga oshirish ko’zda tutilmoqda.\r\n",
+    "category": [
+     {
+      "id": 17,
+      "name": "Tabiiy-ilmiy"
+     }
+    ],
+    "level": "Oliy ta‘lim",
+    "type": "Magistrlik dissertatsiyasi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "MAMATOVA SHAXNOZA ",
+    "issued_at": null,
+    "published_at": "2012",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": null,
+    "pages": "68",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/3602/5b2ccea617b63.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/3602/5b2ccea60ceb2.jpg",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 975,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4816,
+    "title": "Mahalliy xom ashyo asosida olinadigan atsetilen ta'sirida aminlarni vinillash reaksiyalari va xossalari",
+    "description": "O’zbekiston Respublikasi Prezidentining 2011 yil 4 oktabrdagi “Yangi turdagi raqobatbardosh mahsulotlar ishlab chiqarishni kengaytirish va o’zlashtirish chora-tadbirlari to’g’risida”gi 1623-sonli qarori bilan tasdiqlangan dasturga muofiq, 2012-2016 yillarda, hisob kitoblar bo’yicha, qiymati 6 milliard 200 million dollar bo’lgan 270 dan ziyod investitsiya loyihasini, shuningdek, ishlab chiqarishni modernizatsiya qilish, texnik va texnalogik qayta jihozlash bo’yicha tarmoq dasturlarini amalga oshirish ko’zda tutilmoqda.\r\n",
+    "category": [
+     {
+      "id": 17,
+      "name": "Tabiiy-ilmiy"
+     }
+    ],
+    "level": "Oliy ta‘lim",
+    "type": "Magistrlik dissertatsiyasi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "Beknаzarov Elyor ",
+    "issued_at": null,
+    "published_at": "2012",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": null,
+    "pages": "76",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/3602/5b2cd1ec6dd20.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/3602/5b2cd1ec5ee24.jpg",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 734,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4850,
+    "title": "Neft tarkibidagi gazkondensatni suvsizlantirish va tuzsizlantirish jarayonidagi termodinamik kattaliklarni optemallash",
+    "description": "O‘zbekiston Respublikasi Prezidentining 2011 yil 4 oktabrdagi «Yangi turdagi raqobatbardosh mahsulotlar ishlab chiqarishni kengaytirish va o‘zlashtirish chora-tadbirlari to‘g‘risida\"gi 1623-sonli qarori bilan tasdiqlangan dasturga muvofiq, 2012-2016 yillarda, hisob-kitoblar bo‘yicha, qiymati 6 milliard 200 million dollar bo‘lgan 270 dan ziyod investitsiya loyihasini, shuningdek, ishlab chiqarishni modernizatsiya qilish, texnik va texnologik qayta jihozlash bo‘yicha tarmoq dasturlarini amalga oshirish ko‘zda tutilmoqda. \r\n",
+    "category": [
+     {
+      "id": 17,
+      "name": "Tabiiy-ilmiy"
+     }
+    ],
+    "level": "Oliy ta‘lim",
+    "type": "Magistrlik dissertatsiyasi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "Karimov Oybek  ",
+    "issued_at": null,
+    "published_at": "2012",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": null,
+    "pages": "82",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/3602/5b39c99895ac8.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/3602/5b39c9988d5f8.jpg",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 1895,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4971,
+    "title": "Investitsiya loyixalarini kompleks ekspertiza qilish muammolari",
+    "description": "Ushbu magistirlik ishi Investitsiya loyixalarini kompleks ekspertiza qilish muammolari va uni rivojlantirish bosqichlari  yo`llariga bag`ishlangan.",
+    "category": [
+     {
+      "id": 20,
+      "name": "Iqtisod va boshqaruv"
+     }
+    ],
+    "level": null,
+    "type": "Magistrlik dissertatsiyasi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "E.Merxalikov",
+    "issued_at": null,
+    "published_at": "2013",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": "Тошкент Молия Институти",
+    "pages": "88",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/47879/53be2aebd2ec8.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/47879/53be2aeb8787a.JPG",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 812,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4977,
+    "title": "Sanoat korxonalarida investitsiya faoliyatini moliyalashtirishni  takomillashtirish",
+    "description": "Ushbu magistirlik ishi Sanoat korxonalarida investitsiya faoliyatini moliyalashtirishni  takomillashtirish yo`llariga bag`ishlangan.",
+    "category": [
+     {
+      "id": 20,
+      "name": "Iqtisod va boshqaruv"
+     }
+    ],
+    "level": null,
+    "type": "Magistrlik dissertatsiyasi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "N. Xidirov",
+    "issued_at": null,
+    "published_at": "2013",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": "Тошкент Молия Институти",
+    "pages": "102",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/47879/53be2f73c48ea.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/47879/53be2f73a42eb.JPG",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 1820,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4987,
+    "title": "Investitsiya loyihalarini samaradorligini baholash",
+    "description": "Malakaviy ish kirish, uch bob, xulosa va takliflardan iborat. BMIda Investitsiya loyihalarini samaradorligini baholash hisobi tahlil etilgan. Mavjud muommolar yechimi yuzasidan xulosalar shakillantirilgan.",
+    "category": [
+     {
+      "id": 20,
+      "name": "Iqtisod va boshqaruv"
+     }
+    ],
+    "level": null,
+    "type": "Bitiruv malakaviy ishi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "S. Elmirzaev",
+    "issued_at": null,
+    "published_at": "2013",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": "Тошкент Молия Институти",
+    "pages": "70",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/47879/53be433d36a19.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/47879/53be433c6b9e2.JPG",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 2417,
+    "created_at": "03.09.2023"
+   },
+   {
+    "id": 4988,
+    "title": "Investitsiya loyihalarini moliyalashtirish manbalari qiymatini baholash",
+    "description": "Malakaviy ish kirish, uch bob, xulosa va takliflardan iborat. BMIda Investitsiya loyihalarini moliyalashtirish manbalari qiymatini baholash yo`llari tahlil etilgan. Mavjud muommolar yechimi yuzasidan xulosalar shakillantirilgan.",
+    "category": [
+     {
+      "id": 20,
+      "name": "Iqtisod va boshqaruv"
+     }
+    ],
+    "level": null,
+    "type": "Bitiruv malakaviy ishi",
+    "publication_type": null,
+    "publication_character": "Ilmiy-ta'limiy",
+    "author": "A. Jo`rayev",
+    "issued_at": null,
+    "published_at": "2013",
+    "acceptanced_at": null,
+    "acceptanced_number": null,
+    "publishment": "Тошкент Молия Институти",
+    "pages": "61",
+    "udk": null,
+    "file": "https://api.ziyonet.uz/uploads/books/47879/53be44b500118.pdf",
+    "cover": "https://api.ziyonet.uz/uploads/books/47879/53be44b4cbdc8.JPG",
+    "grades": {
+     "like": false,
+     "dislike": false
+    },
+    "rating": 0,
+    "loaded": 537,
+    "created_at": "03.09.2023"
+   }
+  ],
+  "users": null,
+  "audios": null
+ }
+}

@@ -36,3 +36,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [029](ADR-029-auto-data.md) | Savoldan rasmiy ma’lumotni avtomatik topish: LLM faqat atamani ajratadi, kod World Bank/SIAT ko‘rsatkichini tanlaydi, taxmin qilinmaydi | Qabul qilingan |
 | [030](ADR-030-follow-up-and-clarify.md) | Davom savollari (oldingi savol, vosita va parametrlar — raqamsiz) va noaniq savolda bitta aniqlashtiruvchi savol | Qabul qilingan |
 | [031](ADR-031-conversation-report.md) | Suhbatdan Word hisobot: har savol bitta bo‘lim, jadval va grafik saqlangan run dan, model chaqirilmaydi | Qabul qilingan |
+| [032](ADR-032-open-sources-full-text.md) | Ochiq PDF ni o‘qish va yangi manbalar (DOAJ, OpenAIRE, OpenAlex: O‘zbekiston, ZiyoNET); yopiq bazalar scraping qilinmaydi | Qabul qilingan |

@@ -9,7 +9,18 @@ from pydantic import BaseModel, Field, field_validator
 
 from app.connectors.text import clean_text, clean_value
 
-SourceName = Literal["openalex", "crossref", "semantic_scholar", "arxiv", "scopus"]
+SourceName = Literal[
+    "openalex",
+    "openalex_uz",
+    "crossref",
+    "doaj",
+    "openaire",
+    "worldbank_docs",
+    "ziyonet",
+    "semantic_scholar",
+    "arxiv",
+    "scopus",
+]
 ConnectorStatus = Literal["ok", "not_configured", "unauthorized", "rate_limited", "unavailable", "error"]
 ErrorKind = Literal["unauthorized", "rate_limited", "unavailable", "bad_request", "error"]
 
@@ -44,6 +55,8 @@ class Work(BaseModel):
     abstract: str | None = None
     cited_by: int | None = None
     open_access_url: str | None = None
+    pdf_url: str | None = None  # direct address of an open-access PDF, when the source gives one
+    license: str | None = None
     type: str | None = None
     provenance: Provenance
 
@@ -71,6 +84,9 @@ class SearchQuery(BaseModel):
     year_from: int | None = Field(default=None, ge=1900, le=2100)
     year_to: int | None = Field(default=None, ge=1900, le=2100)
     limit: int = Field(default=10, ge=1, le=50)
+    terms_uz: list[str] = Field(
+        default_factory=list, max_length=8, description="Uzbek concept names, for the local sources only"
+    )
 
 
 class SearchPage(BaseModel):

@@ -508,9 +508,13 @@ export const uz = {
       searchDone: (query: string, n: number) => `${query} — ${n} ta ish topildi`,
       searchNone: (query: string) => `${query} — hech narsa topilmadi`,
       searchFailed: (query: string) => `${query} — ilmiy bazalar javob bermadi`,
+      read: "To‘liq matn",
+      readWorking: "Ochiq maqolalar yuklab olinib, o‘qilmoqda…",
+      readDone: (n: number) =>
+        n ? `${n} ta ishning ochiq to‘liq matni o‘qildi` : "Ochiq to‘liq matn olinmadi — annotatsiyalar ishlatiladi",
       summary: "Xulosa",
       summaryWorking: "AI topilgan ishlar bo‘yicha xulosa yozmoqda…",
-      summaryDone: (n: number) => `AI ${n} ta ish annotatsiyasi asosida yozdi`,
+      summaryDone: (n: number) => `AI ${n} ta ish asosida yozdi`,
       summaryNone: "AI o‘qiydigan ish bo‘lmagani uchun xulosa yozilmadi",
       find: "Hujjatdan izlash",
       findWorking: "Hujjatlardan savolga mos joylar izlanmoqda…",
@@ -531,20 +535,21 @@ export const uz = {
     },
     found: {
       works: "Topilgan ishlar",
-      summarized: (n: number, total: number) =>
-        n >= total
-          ? `AI bu ${total} ta ishning faqat sarlavhasi va annotatsiyasini o‘qigan, to‘liq matnini emas.`
-          : `AI faqat birinchi ${n} ta ishning sarlavhasi va annotatsiyasini o‘qigan, to‘liq matnini emas. Qolgan ${total - n} tasi xulosaga kirmagan.`,
+      reading: "Ochiq maqolalarning to‘liq matni o‘qilmoqda…",
+      summarized: (n: number, total: number, read: number) =>
+        `AI ${n >= total ? `bu ${total} ta` : `faqat birinchi ${n} ta`} ishning sarlavhasi va annotatsiyasini o‘qigan` +
+        (read ? `, ${read} tasining ochiq to‘liq matnidan esa savolga mos parchalarni ham.` : ", to‘liq matnini emas.") +
+        (n >= total ? "" : ` Qolgan ${total - n} tasi xulosaga kirmagan.`),
       summarizedNone: "AI bu ishlarni o‘qimagan — ular faqat qidiruv natijasi.",
       more: (n: number) => `Yana ko‘rsatish (${n})`,
       less: "Kamroq ko‘rsatish",
       citeTitle: (n: number) => `[${n}] ishga o‘tish`,
       invalidMarker: "AI ga bunday raqamli ish berilmagan — soxta iqtibos",
-      unverifiedNumber: "Bu raqam berilgan annotatsiyalarda ham, savolda ham yo‘q — manbadan tekshiring",
+      unverifiedNumber: "Bu raqam AI ga berilgan matnlarda ham, savolda ham yo‘q — manbadan tekshiring",
       uncited: "Diqqat: xulosada manba raqami ko‘rsatilmagan — uni topilgan ishlar bilan solishtirib tekshiring.",
       checkInvalid: (items: string) => `Diqqat: xulosada berilmagan ishga ishora bor (soxta iqtibos): ${items}`,
-      checkNumbers: (nums: string) => `Annotatsiyalarda ham, savolda ham yo‘q raqamlar (ishonmang, manbadan tekshiring): ${nums}`,
-      checkOk: "Tekshirildi: [n] havolalar topilgan ishlarga mos, annotatsiyalarda yo‘q raqam topilmadi.",
+      checkNumbers: (nums: string) => `AI o‘qigan matnlarda ham, savolda ham yo‘q raqamlar (ishonmang, manbadan tekshiring): ${nums}`,
+      checkOk: "Tekshirildi: [n] havolalar topilgan ishlarga mos, AI o‘qigan matnlarda yo‘q raqam topilmadi.",
       sourceProblems: "To‘liq javob bermagan bazalar:",
       sourceStale: "eski saqlangan nusxa",
     },
@@ -566,7 +571,7 @@ export const uz = {
   },
   search: {
     title: "Ilmiy qidiruv",
-    intro: "OpenAlex, Crossref, arXiv (va kalit bo‘lsa Semantic Scholar) bazalarida bir vaqtda qidiradi. Natijalar haqiqiy API javoblari; har birida manba ko‘rsatiladi.",
+    intro: "Xalqaro (OpenAlex, Crossref, DOAJ, OpenAIRE, arXiv) va O‘zbekiston (OpenAlex dagi o‘zbek ishlari, ZiyoNET) bazalarida bir vaqtda qidiradi. Natijalar haqiqiy API javoblari; har birida manba ko‘rsatiladi.",
     placeholder: "Qidiruv so‘zlari (ingliz tilida yaxshiroq), masalan: remittances household consumption",
     yearFrom: "Yildan",
     yearTo: "Yilgacha",
@@ -576,7 +581,12 @@ export const uz = {
     sourcesTitle: "Manbalar holati",
     sourceNames: {
       openalex: "OpenAlex",
+      openalex_uz: "OpenAlex: O‘zbekiston",
       crossref: "Crossref",
+      doaj: "DOAJ",
+      openaire: "OpenAIRE",
+      worldbank_docs: "World Bank hujjatlari",
+      ziyonet: "ZiyoNET",
       semantic_scholar: "Semantic Scholar",
       arxiv: "arXiv",
       scopus: "Scopus",
@@ -600,6 +610,10 @@ export const uz = {
     citedBy: (n: number) => `${n} marta iqtibos qilingan`,
     openAccess: "Ochiq PDF",
     showAbstract: "Annotatsiya",
+    fulltext: (n: number) => `To‘liq matndan ${n} ta parcha`,
+    fulltextPage: (n: number) => `${n}-bet:`,
+    fulltextPages: (n: number) => `${n} bet`,
+    fulltextSource: "Asl PDF",
     noDoi: "DOI yo‘q",
     etAl: "va boshq.",
     builderTitle: "So‘rov generatori (AI)",

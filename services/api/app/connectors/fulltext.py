@@ -1,0 +1,307 @@
+"""Full text of open-access works (ADR-032): download the open PDF, take its text, pick the passages.
+
+Only addresses the databases give as open access are read. The download is polite and bounded: our own
+User-Agent, the site's robots.txt, one attempt, a size and a time limit. A site that refuses is left alone and
+the abstract is used. Addresses come from outside, so every hop must be a public host (no internal network).
+"""
+
+import asyncio
+import ipaddress
+import json
+import logging
+import re
+import socket
+import textwrap
+import time
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import urljoin, urlsplit
+from urllib.request import getproxies
+from urllib.robotparser import RobotFileParser
+
+import httpx
+from sqlalchemy.orm import Session
+
+from app.connectors.cache import cache_key, get_payload, put_payload
+from app.connectors.pdf_text import PdfTextError, extract
+from app.connectors.types import Work
+from app.connectors.uzbek import has_root, roots, to_latin
+
+log = logging.getLogger(__name__)
+SOURCE = "fulltext"
+MAX_REDIRECTS = 5
+ROBOTS_TTL = 24 * 3600
+MIN_TEXT = 1500  # characters; less means a scan or a cover page
+PASSAGE, MAX_PASSAGES = 700, 2
+_ZENODO = re.compile(r"10\.5281/zenodo\.(\d+)")
+_REFERENCES = re.compile(
+    r"^\s*(?:\d+[.)]?\s*)?(?:references|bibliography|literature cited|"
+    r"(?:foydalanilgan\s+)?adabiyotlar(?:\s+ro['‘’ʻ]yxati)?|(?:фойдаланилган\s+)?адабиётлар(?:\s+рўйхати)?|"
+    r"список\s+(?:использованной\s+)?литературы|литература)\s*[:.]?\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+_CONTENTS = re.compile(r"(?:…|\.{4,}|(?:\. ){4,}).*(?:…|\.{4,}|(?:\. ){4,})")  # dotted lines to page numbers
+_FINDINGS = re.compile(
+    r"\b(?:results? (?:show|suggest|indicate|reveal)|we (?:find|found)|findings?|conclu\w+|coefficient|"
+    r"significant\w*|xulosa\w*|natija\w*|aniqlandi|ko'rsatdi|ko'rsatadi|tahlil shuni|koeffitsi\w+)",
+)
+
+
+class FullTextError(Exception):
+    """The full text can not be read; the abstract is used instead."""
+
+
+@dataclass
+class FullText:
+    url: str
+    license: str | None
+    pages: list[str]
+    retrieved_at: datetime
+
+
+@dataclass
+class Passage:
+    page: int
+    text: str
+
+
+def _addresses(host: str) -> list[str]:
+    return [str(i[4][0]) for i in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)]
+
+
+def _public(address: str) -> bool:
+    try:
+        return ipaddress.ip_address(address.split("%")[0]).is_global
+    except ValueError:
+        return False
+
+
+class FullTextReader:
+    def __init__(
+        self,
+        *,
+        user_agent: str,
+        max_bytes: int = 25 * 1024 * 1024,
+        timeout_seconds: float = 12.0,
+        ttl_hours: float = 72.0,
+        session_factory: Callable[[], Session] | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+        resolve: Callable[[str], list[str]] = _addresses,
+        extractor: Callable[[bytes], Awaitable[list[str]]] = extract,
+    ):
+        self.user_agent, self.max_bytes, self.timeout_seconds = user_agent, max_bytes, timeout_seconds
+        self.ttl_hours, self.session_factory = ttl_hours, session_factory
+        self._transport, self._resolve, self._extract = transport, resolve, extractor
+        self._parsing = asyncio.Semaphore(2)  # PDF text takes processor time and memory
+        self._robots: dict[str, tuple[float, RobotFileParser]] = {}
+
+    # --- what can be read ---
+
+    @staticmethod
+    def readable(w: Work) -> bool:
+        return bool(w.pdf_url or _ZENODO.fullmatch(w.doi or ""))
+
+    async def read(self, w: Work) -> FullText | None:
+        """The text of the open PDF, or None. Never raises for a bad address, site or file."""
+        if not self.readable(w):
+            return None
+        key = cache_key(SOURCE, "pdf", {"id": w.doi or w.pdf_url})
+        if (hit := await self._cached(key)) is not None:
+            return hit
+        try:
+            async with asyncio.timeout(self.timeout_seconds):
+                text = await self._read(w)
+        except (
+            FullTextError,
+            PdfTextError,
+            TimeoutError,
+            httpx.HTTPError,
+            httpx.InvalidURL,
+            ValueError,
+        ) as e:
+            log.info("full text not read (%s): %s", w.doi or w.pdf_url, str(e) or type(e).__name__)
+            return await self._cached(key, stale=True)
+        await self._store(key, text)
+        return text
+
+    async def _read(self, w: Work) -> FullText:
+        async with httpx.AsyncClient(
+            transport=self._transport,
+            headers={"User-Agent": self.user_agent},
+            timeout=httpx.Timeout(self.timeout_seconds, connect=5.0),
+            follow_redirects=False,
+        ) as client:
+            url, licence, official = w.pdf_url, w.license, False
+            if m := _ZENODO.fullmatch(w.doi or ""):
+                url, licence = await self._zenodo(client, m.group(1))
+                official = True  # Zenodo's documented API, made for programs
+            if not url:
+                raise FullTextError("no address")
+            data = await self._download(client, url, robots=not official)
+        if b"%PDF" not in data[:1024]:
+            raise FullTextError("not a PDF")
+        async with self._parsing:
+            pages = await self._extract(data)
+        text = "".join(pages)
+        if len(text.strip()) < MIN_TEXT or sum(c.isalpha() for c in text) < len(text) * 0.5:
+            raise FullTextError("no usable text layer")
+        return FullText(url, licence, pages, datetime.now(UTC))
+
+    async def _zenodo(self, client: httpx.AsyncClient, record: str) -> tuple[str, str | None]:
+        body = json.loads(
+            await self._download(client, f"https://zenodo.org/api/records/{record}", robots=False)
+        )
+        meta = body.get("metadata") or {}
+        if meta.get("access_right", "open") != "open":
+            raise FullTextError("record is not open")
+        for f in body.get("files") or []:
+            if str(f.get("key", "")).lower().endswith(".pdf") and (f.get("links") or {}).get("self"):
+                return f["links"]["self"], (meta.get("license") or {}).get("id")
+        raise FullTextError("record has no PDF")
+
+    # --- download ---
+
+    async def _check_host(self, url: str) -> None:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+        if parts.scheme not in ("http", "https") or parts.port not in (None, 80, 443) or parts.username:
+            raise FullTextError("address not allowed")
+        if re.fullmatch(r"[\d.]+|.*:.*", host):
+            addresses = [host]
+        elif "." not in host:  # a container or machine name of our own network
+            raise FullTextError("address not allowed")
+        else:
+            try:
+                addresses = await asyncio.to_thread(self._resolve, host)
+            except OSError as e:
+                if getproxies().get("https"):  # names are resolved by the proxy, which guards its network
+                    return
+                raise FullTextError("unknown host") from e
+        if not addresses or not all(_public(a) for a in addresses):
+            raise FullTextError("address not allowed")
+
+    @staticmethod
+    def _check_peer(resp: httpx.Response) -> None:
+        """The name may resolve differently at connection time; behind a proxy the peer is the proxy."""
+        stream = resp.extensions.get("network_stream")
+        peer = stream.get_extra_info("server_addr") if stream is not None else None
+        if peer and not getproxies() and not _public(str(peer[0])):
+            raise FullTextError("address not allowed")
+
+    async def _allowed(self, client: httpx.AsyncClient, url: str) -> bool:
+        parts = urlsplit(url)
+        origin = f"{parts.scheme}://{parts.netloc}"
+        known = self._robots.get(origin)
+        if known is None or time.monotonic() - known[0] > ROBOTS_TTL:
+            rules = RobotFileParser()
+            resp = await client.get(f"{origin}/robots.txt", follow_redirects=False)
+            self._check_peer(resp)
+            if resp.status_code >= 500:
+                rules.disallow_all = True
+            elif resp.status_code >= 300 or "html" in resp.headers.get("content-type", ""):
+                rules.allow_all = True  # no rules published
+            else:
+                rules.parse(resp.text[:200_000].splitlines())
+            known = self._robots[origin] = (time.monotonic(), rules)
+        return known[1].can_fetch(self.user_agent, url)
+
+    async def _download(self, client: httpx.AsyncClient, url: str, *, robots: bool) -> bytes:
+        for _ in range(MAX_REDIRECTS + 1):
+            await self._check_host(url)
+            if robots and not await self._allowed(client, url):
+                raise FullTextError("robots.txt does not allow it")
+            async with client.stream("GET", url) as resp:
+                self._check_peer(resp)
+                if resp.is_redirect:
+                    url = urljoin(url, resp.headers.get("location", ""))
+                    continue
+                if resp.status_code != 200:
+                    raise FullTextError(f"HTTP {resp.status_code}")
+                data = bytearray()
+                async for chunk in resp.aiter_bytes():
+                    data += chunk
+                    if len(data) > self.max_bytes:
+                        raise FullTextError("file too large")
+                return bytes(data)
+        raise FullTextError("too many redirects")
+
+    # --- cache: the real text with its date, like every connector answer ---
+
+    async def _cached(self, key: str, stale: bool = False) -> FullText | None:
+        def load() -> FullText | None:
+            with self.session_factory() as db:  # type: ignore[misc]
+                hit = get_payload(db, key, allow_stale=stale)
+            if hit is None:
+                return None
+            p, at = hit
+            return FullText(p["url"], p.get("license"), p["pages"], at)
+
+        if self.session_factory is None:
+            return None
+        try:
+            return await asyncio.to_thread(load)
+        except Exception:  # noqa: BLE001 - a broken cache is a cache miss
+            log.warning("full text cache read failed", exc_info=True)
+            return None
+
+    async def _store(self, key: str, t: FullText) -> None:
+        def save() -> None:
+            payload: dict[str, Any] = {"url": t.url, "license": t.license, "pages": t.pages}
+            with self.session_factory() as db:  # type: ignore[misc]
+                put_payload(db, key, SOURCE, payload, self.ttl_hours, t.url)
+
+        if self.session_factory is None:
+            return
+        try:
+            await asyncio.to_thread(save)
+        except Exception:  # noqa: BLE001 - the text itself was read
+            log.warning("full text cache write failed", exc_info=True)
+
+
+# --- passages -------------------------------------------------------------------------------------
+
+
+def _windows(page: str) -> list[str]:
+    text = re.sub(r"(\w)-\s*\n\s*(?=[a-zа-яўқғҳ])", r"\1", page.replace("\r", ""))
+    sentences = re.split(r"(?<=[.!?…])\s+(?=[\"«“(]?[A-ZА-ЯЎҚҒҲ0-9])", " ".join(text.split()))
+    out, current = [], ""
+    for sentence in sentences:
+        # A table or a page without sentence ends is cut at spaces.
+        for part in textwrap.wrap(sentence, PASSAGE) if len(sentence) > PASSAGE else [sentence]:
+            if current and len(current) + len(part) + 1 > PASSAGE:
+                out.append(current)
+                current = ""
+            current = f"{current} {part}".strip()
+    return [w for w in [*out, current] if len(w) >= 120]
+
+
+def coverage(text_latin: str, concepts: list[list[str]]) -> float:
+    """How many concepts the text mentions. A concept is its names in any language and script; the best
+    matching name counts, partly when only some of its words occur."""
+    total = 0.0
+    for names in concepts:
+        parts = [rs for n in names if (rs := roots(n))]
+        total += max((sum(has_root(text_latin, r) for r in rs) / len(rs) for rs in parts), default=0.0)
+    return total
+
+
+def passages(pages: list[str], concepts: list[list[str]], limit: int = MAX_PASSAGES) -> list[Passage]:
+    """The parts of the text closest to the question: most of its concepts, then statements of results and the
+    end of the work, where conclusions are. The table of contents and the references are not read."""
+    scored: list[tuple[float, int, Passage]] = []
+    total = len(pages)
+    for number, page in enumerate(pages, 1):
+        end = _REFERENCES.search(page) if number > total / 2 else None
+        for w in _windows(page[: end.start()] if end else page):
+            latin = to_latin(w)
+            found = coverage(latin, concepts)
+            if found and not _CONTENTS.search(w):
+                results = min(len(_FINDINGS.findall(latin)), 2)
+                late = 0.5 if number > total * 0.7 else 0.0
+                scored.append((found + 0.5 * results + late, -len(scored), Passage(number, w)))
+        if end:
+            break
+    best = sorted(scored, key=lambda s: (-s[0], -s[1]))[:limit]
+    return [p for _, _, p in sorted(best, key=lambda s: -s[1])]

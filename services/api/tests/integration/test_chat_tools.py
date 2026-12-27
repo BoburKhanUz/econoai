@@ -11,7 +11,7 @@ from app.db.models import Document
 from app.documents import service as documents
 from app.llm.router import ProviderHealthBook
 from app.llm.runtime import LLMRuntime, get_llm_runtime
-from app.search.deps import get_connectors
+from app.search.deps import get_connectors, get_fulltext_reader
 from tests.fakes import FakeProvider
 from tests.integration.test_chat import parse_sse
 from tests.integration.test_documents import BLOCKS, fake_parse, login, upload
@@ -68,6 +68,7 @@ def client(model=None, email="d1@uni.uz", transport=None, urls=None):
     )
     c.app.dependency_overrides[get_llm_runtime] = lambda: rt
     c.app.dependency_overrides[get_connectors] = lambda: {"openalex": oa}
+    c.app.dependency_overrides[get_fulltext_reader] = lambda: None  # no network in tests
     return c
 
 
@@ -138,6 +139,35 @@ def test_search_answer_keeps_works_provenance_and_check(env):
     turn(c, conv, "Birinchisi haqida ayt")
     history = " ".join(x.content for x in m.writer_calls[-1])
     assert f"[1] {data['works'][0]['work']['title']}" in history
+
+
+def test_open_full_text_is_read_shown_and_used_by_the_check(env):
+    import json
+
+    from tests.fakes import FakeReader
+    from tests.integration.test_search_api import FIX
+
+    body = json.loads((FIX / "openalex_search.json").read_text())
+    last = body["results"][-1]
+    last["best_oa_location"] = {"pdf_url": "https://journal.example.org/a.pdf", "license": "cc-by"}
+    answered = httpx.MockTransport(lambda req: httpx.Response(200, json=body))
+    m = Model(route=SEARCH, answer="Iste’mol 12,5 foizga oshgan [1].")
+    c = client(m, transport=answered)
+    page = "The results show that remittances raise household consumption by 12.5 percent in the panel. " * 3
+    c.app.dependency_overrides[get_fulltext_reader] = lambda: FakeReader(["Title page", page])
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Pul o‘tkazmalari haqida olimlar nima deydi?")
+    assert kinds(ev) == ["turn", "route", "tool_data", "tool_data", "start", "done", "saved"]
+    reading, data = (d["data"] for k, d in ev if k == "tool_data")
+    assert reading["read"] is None and reading["works"], "works are shown while the text is read"
+    assert data["read"] == 1
+    first = next(w for w in data["works"] if "fulltext" in w)
+    assert first["n"] <= data["summarized"] and first["work"]["title"] == last["display_name"]
+    assert first["fulltext"]["license"] == "cc-by" and first["fulltext"]["passages"][0]["page"] == 2
+    prompt = m.writer_calls[-1][-1].content
+    assert "To‘liq matndan (2-bet)" in prompt and "12.5 percent" in prompt
+    assert dict(ev)["done"]["check"]["numbers"]["unverified"] == []
+    assert stored(c, conv)[1]["tool_data"]["works"] == data["works"]
 
 
 def test_search_without_a_model_still_shows_the_works(env):

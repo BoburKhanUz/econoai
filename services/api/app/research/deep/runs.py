@@ -12,7 +12,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.connectors.base import HttpConnector
-from app.connectors.registry import build_connectors
+from app.connectors.registry import EXTRA_SOURCES, LOCAL_SOURCES, build_connectors
 from app.connectors.service import run_search
 from app.connectors.types import SearchQuery, SourceName, Work
 from app.core.config import Settings, get_settings
@@ -213,7 +213,16 @@ def run_job(
         deps = Deps(
             runtime=runtime or build_runtime(settings),
             search=connector_search(
-                connectors if connectors is not None else build_connectors(settings), factory, settings
+                # Its plan and limits were measured with the first four sources (ADR-032).
+                connectors
+                if connectors is not None
+                else {
+                    k: v
+                    for k, v in build_connectors(settings).items()
+                    if k not in (*EXTRA_SOURCES, *LOCAL_SOURCES)
+                },
+                factory,
+                settings,
             ),
             limits=limits or Limits(),
             tick=lambda: _heartbeat(factory, run_id),

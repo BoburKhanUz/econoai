@@ -1,0 +1,1118 @@
+{
+ "meta": {
+  "count": 5682,
+  "db_response_time_ms": 128,
+  "page": 1,
+  "per_page": 3,
+  "groups_count": null,
+  "x_query": {
+   "oql": "get works with (investitsiya iqtisodiy o'sish) in the title, abstract, or full text where language is [Uzbek](uz)",
+   "x_new_oql": "get works with (investitsiya iqtisodiy o'sish) in the title, abstract, or full text where language is [Uzbek](uz)",
+   "oqo": {
+    "get_rows": "works",
+    "filter_rows": [
+     {
+      "column_id": "fulltext.search",
+      "value": "investitsiya iqtisodiy o'sish",
+      "operator": "has"
+     },
+     {
+      "column_id": "language",
+      "value": "uz"
+     }
+    ]
+   },
+   "url": "/works?filter=fulltext.search:investitsiya iqtisodiy o%27sish,language:uz&per_page=3",
+   "order": "best matches first",
+   "order_default": true
+  },
+  "cost_usd": 0.001
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W7252555811",
+   "doi": "https://doi.org/10.5281/zenodo.25283091",
+   "display_name": "IQTISODIY O'SISH DRAYVERLARINI SHAKLLANTIRISHDA DAVLAT INVESTITSIYA XARAJATLARINING O'RNI",
+   "publication_year": 2026,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5169413667",
+      "display_name": "Shukurova Maftuna Salimovna Oʻzbekiston Respublikasi Bank-moliya akademiyasi magistranti",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": true,
+     "contributor_roles": [],
+     "raw_author_name": "Shukurova Maftuna Salimovna Oʻzbekiston Respublikasi  Bank-moliya akademiyasi magistranti",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    }
+   ],
+   "primary_location": {
+    "id": "doi:10.5281/zenodo.25283091",
+    "doi": "https://doi.org/10.5281/zenodo.25283091",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.5281/zenodo.25283091",
+    "pdf_url": "https://zenodo.org/records/25283092/files/4-12.pdf",
+    "source": {
+     "id": "https://openalex.org/S4306400562",
+     "display_name": "Zenodo (CERN European Organization for Nuclear Research)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": true,
+     "is_in_doaj": false,
+     "is_core": false,
+     "is_suspected_hijacked": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/I67311998",
+     "host_organization_name": "European Organization for Nuclear Research",
+     "host_organization_lineage": [
+      "https://openalex.org/I67311998"
+     ],
+     "host_organization_lineage_names": [],
+     "type": "repository"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": null,
+    "is_accepted": false,
+    "is_published": false,
+    "raw_source_name": null,
+    "raw_type": "article-journal"
+   },
+   "abstract_inverted_index": {
+    "Mazkur": [
+     0
+    ],
+    "tezisda": [
+     1
+    ],
+    "davlat": [
+     2,
+     28,
+     52,
+     58
+    ],
+    "investitsiya": [
+     3,
+     11,
+     21,
+     29,
+     42,
+     54,
+     60,
+     67
+    ],
+    "xarajatlarini": [
+     4,
+     43
+    ],
+    "taqsimlashda": [
+     5
+    ],
+    "ustuvor": [
+     6,
+     39,
+     56
+    ],
+    "yo‘nalishlarni": [
+     7
+    ],
+    "belgilashning": [
+     8
+    ],
+    "iqtisodiy": [
+     9,
+     31,
+     62
+    ],
+    "ahamiyati,": [
+     10
+    ],
+    "resurslaridan": [
+     12
+    ],
+    "samarali": [
+     13
+    ],
+    "foydalanish": [
+     14
+    ],
+    "mexanizmlari": [
+     15
+    ],
+    "hamda": [
+     16
+    ],
+    "tarmoqlar": [
+     17
+    ],
+    "va": [
+     18,
+     32,
+     41
+    ],
+    "hududlar": [
+     19
+    ],
+    "kesimida": [
+     20
+    ],
+    "mablag‘larini": [
+     22
+    ],
+    "oqilona": [
+     23
+    ],
+    "taqsimlash": [
+     24
+    ],
+    "masalalari": [
+     25
+    ],
+    "yoritilgan.": [
+     26
+    ],
+    "Shuningdek,": [
+     27
+    ],
+    "siyosatida": [
+     30
+    ],
+    "ijtimoiy": [
+     33
+    ],
+    "samaradorlik": [
+     34
+    ],
+    "mezonlarini": [
+     35
+    ],
+    "qo‘llash,": [
+     36
+    ],
+    "infratuzilmaviy": [
+     37
+    ],
+    "loyihalarni": [
+     38
+    ],
+    "moliyalashtirish": [
+     40
+    ],
+    "strategik": [
+     44
+    ],
+    "rejalashtirish": [
+     45
+    ],
+    "bo‘yicha": [
+     46
+    ],
+    "takliflar": [
+     47
+    ],
+    "ishlab": [
+     48
+    ],
+    "chiqilgan.": [
+     49
+    ],
+    "Kalit": [
+     50
+    ],
+    "so‘zlar:": [
+     51
+    ],
+    "investitsiyalari,": [
+     53
+    ],
+    "xarajatlari,": [
+     55
+    ],
+    "yo‘nalishlar,": [
+     57
+    ],
+    "budjeti,": [
+     59
+    ],
+    "siyosati,": [
+     61
+    ],
+    "samaradorlik,": [
+     63
+    ],
+    "hududiy": [
+     64
+    ],
+    "rivojlanish,": [
+     65
+    ],
+    "infratuzilma,": [
+     66
+    ],
+    "loyihalari,": [
+     68
+    ],
+    "moliyaviy": [
+     69
+    ],
+    "resurslar.": [
+     70
+    ]
+   },
+   "cited_by_count": 0,
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "green",
+    "oa_url": "https://zenodo.org/records/25283092/files/4-12.pdf",
+    "any_repository_has_fulltext": true
+   },
+   "best_oa_location": {
+    "id": "doi:10.5281/zenodo.25283091",
+    "doi": "https://doi.org/10.5281/zenodo.25283091",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.5281/zenodo.25283091",
+    "pdf_url": "https://zenodo.org/records/25283092/files/4-12.pdf",
+    "source": {
+     "id": "https://openalex.org/S4306400562",
+     "display_name": "Zenodo (CERN European Organization for Nuclear Research)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": true,
+     "is_in_doaj": false,
+     "is_core": false,
+     "is_suspected_hijacked": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/I67311998",
+     "host_organization_name": "European Organization for Nuclear Research",
+     "host_organization_lineage": [
+      "https://openalex.org/I67311998"
+     ],
+     "host_organization_lineage_names": [],
+     "type": "repository"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": null,
+    "is_accepted": false,
+    "is_published": false,
+    "raw_source_name": null,
+    "raw_type": "article-journal"
+   },
+   "type": "article"
+  },
+  {
+   "id": "https://openalex.org/W4311657107",
+   "doi": "https://doi.org/10.5281/zenodo.7444545",
+   "display_name": "IQTISODIYOTNI RAQAMLASHTIRISH SHAROITIDA INVESTITSIYA VA INNOVATSIYALARNING IQTISODIY O'SISH BILAN ALOQADORLIGI",
+   "publication_year": 2022,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5044341344",
+      "display_name": "F. B. Shokirova",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I126419327",
+       "display_name": "Tashkent State Transport University",
+       "ror": "https://ror.org/00jxr5c40",
+       "country_code": "UZ",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I126419327"
+       ]
+      }
+     ],
+     "countries": [
+      "UZ"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "F. B. Shokirova",
+     "raw_affiliation_strings": [
+      "Toshkent davlat transport universiteti dotsenti, Toshkent shahri, Oʻzbekiston"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Toshkent davlat transport universiteti dotsenti, Toshkent shahri, Oʻzbekiston",
+       "institution_ids": [
+        "https://openalex.org/I126419327"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "last",
+     "author": {
+      "id": "https://openalex.org/A5084765824",
+      "display_name": "Sattorova S.B.",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I126419327",
+       "display_name": "Tashkent State Transport University",
+       "ror": "https://ror.org/00jxr5c40",
+       "country_code": "UZ",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I126419327"
+       ]
+      }
+     ],
+     "countries": [
+      "UZ"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "S.B. Sattorova",
+     "raw_affiliation_strings": [
+      "Toshkent davlat transport universiteti talabasi, Toshkent shahri, Oʻzbekiston"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Toshkent davlat transport universiteti talabasi, Toshkent shahri, Oʻzbekiston",
+       "institution_ids": [
+        "https://openalex.org/I126419327"
+       ]
+      }
+     ]
+    }
+   ],
+   "primary_location": {
+    "id": "pmh:oai:zenodo.org:7444546",
+    "doi": null,
+    "is_oa": true,
+    "landing_page_url": "https://zenodo.org/record/7444546",
+    "pdf_url": "https://zenodo.org/records/7444546/files/S.B.%20Sattorova.pdf",
+    "source": {
+     "id": "https://openalex.org/S4306400562",
+     "display_name": "Zenodo (CERN European Organization for Nuclear Research)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": true,
+     "is_in_doaj": false,
+     "is_core": false,
+     "is_suspected_hijacked": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/I67311998",
+     "host_organization_name": "European Organization for Nuclear Research",
+     "host_organization_lineage": [
+      "https://openalex.org/I67311998"
+     ],
+     "host_organization_lineage_names": [],
+     "type": "repository"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "submittedVersion",
+    "is_accepted": false,
+    "is_published": false,
+    "raw_source_name": "",
+    "raw_type": "info:eu-repo/semantics/conferencePaper"
+   },
+   "abstract_inverted_index": {
+    "Mamlakatimizda": [
+     0
+    ],
+    "davlat": [
+     1
+    ],
+    "va": [
+     2,
+     29,
+     42
+    ],
+    "jamiyat": [
+     3,
+     22
+    ],
+    "hayotining": [
+     4
+    ],
+    "barcha": [
+     5
+    ],
+    "cohalarini": [
+     6
+    ],
+    "tubdan": [
+     7
+    ],
+    "yangilashga": [
+     8
+    ],
+    "qaratilgan": [
+     9
+    ],
+    "innovasion": [
+     10
+    ],
+    "rivojlanish": [
+     11
+    ],
+    "yo‘liga": [
+     12
+    ],
+    "o‘tish": [
+     13
+    ],
+    "belgilab": [
+     14
+    ],
+    "olindi.": [
+     15
+    ],
+    "Innovasion": [
+     16
+    ],
+    "g‘oyalar,": [
+     17
+    ],
+    "yuqori": [
+     18
+    ],
+    "texnologiyalarni": [
+     19
+    ],
+    "ishlab": [
+     20,
+     57
+    ],
+    "chiqarishga,": [
+     21
+    ],
+    "hayotiga": [
+     23
+    ],
+    "izchil": [
+     24
+    ],
+    "tatbiq": [
+     25
+    ],
+    "etish": [
+     26
+    ],
+    "zamonaviy": [
+     27
+    ],
+    "bilim": [
+     28
+    ],
+    "mukammal": [
+     30
+    ],
+    "malakaga": [
+     31
+    ],
+    "ega": [
+     32
+    ],
+    "mutaxacciclar": [
+     33
+    ],
+    "tayyorlash": [
+     34
+    ],
+    "uchun": [
+     35
+    ],
+    "milliy": [
+     36
+    ],
+    "ta’lim": [
+     37
+    ],
+    "tizimida": [
+     38
+    ],
+    "ham": [
+     39
+    ],
+    "keng": [
+     40
+    ],
+    "ko‘lamli": [
+     41
+    ],
+    "chuqur": [
+     43
+    ],
+    "iclohotlarni": [
+     44
+    ],
+    "amalga": [
+     45
+    ],
+    "oshirish": [
+     46
+    ],
+    "talab": [
+     47
+    ],
+    "etiladi.": [
+     48
+    ],
+    "Zero,": [
+     49
+    ],
+    "“Biz": [
+     50
+    ],
+    "faqat": [
+     51
+    ],
+    "invectitsiyalarni": [
+     52
+    ],
+    "faol": [
+     53
+    ],
+    "jalb": [
+     54
+    ],
+    "qilish,": [
+     55
+    ],
+    "yangi": [
+     56
+    ],
+    "chiqarish": [
+     58
+    ],
+    "quvvatlarini": [
+     59
+    ],
+    "ishga": [
+     60
+    ],
+    "tushirish": [
+     61
+    ],
+    "hicobidan": [
+     62
+    ],
+    "iqticodiyotimizni": [
+     63
+    ],
+    "jadal": [
+     64
+    ],
+    "rivojlantirishga": [
+     65
+    ],
+    "erishamiz”.[1]": [
+     66
+    ]
+   },
+   "cited_by_count": 0,
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "green",
+    "oa_url": "https://zenodo.org/records/7444546/files/S.B.%20Sattorova.pdf",
+    "any_repository_has_fulltext": true
+   },
+   "best_oa_location": {
+    "id": "pmh:oai:zenodo.org:7444546",
+    "doi": null,
+    "is_oa": true,
+    "landing_page_url": "https://zenodo.org/record/7444546",
+    "pdf_url": "https://zenodo.org/records/7444546/files/S.B.%20Sattorova.pdf",
+    "source": {
+     "id": "https://openalex.org/S4306400562",
+     "display_name": "Zenodo (CERN European Organization for Nuclear Research)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": true,
+     "is_in_doaj": false,
+     "is_core": false,
+     "is_suspected_hijacked": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/I67311998",
+     "host_organization_name": "European Organization for Nuclear Research",
+     "host_organization_lineage": [
+      "https://openalex.org/I67311998"
+     ],
+     "host_organization_lineage_names": [],
+     "type": "repository"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "submittedVersion",
+    "is_accepted": false,
+    "is_published": false,
+    "raw_source_name": "",
+    "raw_type": "info:eu-repo/semantics/conferencePaper"
+   },
+   "type": "conference-paper"
+  },
+  {
+   "id": "https://openalex.org/W7220918912",
+   "doi": "https://doi.org/10.70769/3030-315x.ii.10.10.2026.15",
+   "display_name": "O‘ZBEKISTONDA INVESTITSIYA VA SAVDO OCHIQLIGINING IQTISODIY O‘SISH BILAN BOG‘LIQLIGI: 2010–2024 YILLAR MA’LUMOTLARI ASOSIDA EKONOMETRIK TAHLIL",
+   "publication_year": 2026,
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5156442650",
+      "display_name": "Sotvoldiyev Alisher Abdumuxtarovich",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4405254316",
+       "display_name": "Andijon davlat texnika insituti",
+       "ror": "https://ror.org/01p08rg37",
+       "country_code": "UZ",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I4405254316"
+       ]
+      }
+     ],
+     "countries": [
+      "UZ"
+     ],
+     "is_corresponding": true,
+     "contributor_roles": [],
+     "raw_author_name": "Alisher Abdumuxtarovich Sotvoldiyev",
+     "raw_affiliation_strings": [
+      "Andijon davlat texnika insituti"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Andijon davlat texnika insituti",
+       "institution_ids": [
+        "https://openalex.org/I4405254316"
+       ]
+      }
+     ]
+    }
+   ],
+   "primary_location": {
+    "id": "doi:10.70769/3030-315x.ii.10.10.2026.15",
+    "doi": "https://doi.org/10.70769/3030-315x.ii.10.10.2026.15",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.70769/3030-315x.ii.10.10.2026.15",
+    "pdf_url": "https://globalsciencehub.uz/index.php/IE/article/download/504/911",
+    "source": {
+     "id": "https://openalex.org/S7407063475",
+     "display_name": "Innovatsion iqtisodiyot",
+     "issn_l": "3030-315X",
+     "issn": [
+      "3030-315X"
+     ],
+     "is_oa": true,
+     "is_in_doaj": false,
+     "is_core": false,
+     "is_suspected_hijacked": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/I4396570483",
+     "host_organization_name": "Karshi State Technical University",
+     "host_organization_lineage": [
+      "https://openalex.org/I4396570483"
+     ],
+     "host_organization_lineage_names": [],
+     "type": "journal"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Innovatsion iqtisodiyot",
+    "raw_type": "journal-article"
+   },
+   "abstract_inverted_index": {
+    "Maqolada": [
+     0
+    ],
+    "O‘zbekistonda": [
+     1
+    ],
+    "investitsiya": [
+     2,
+     54,
+     78
+    ],
+    "va": [
+     3,
+     19,
+     44,
+     91,
+     104
+    ],
+    "savdo": [
+     4,
+     58
+    ],
+    "ochiqligining": [
+     5
+    ],
+    "real": [
+     6
+    ],
+    "iqtisodiy": [
+     7
+    ],
+    "o‘sish": [
+     8
+    ],
+    "bilan": [
+     9,
+     107
+    ],
+    "bog‘liqligi": [
+     10
+    ],
+    "2010–2024": [
+     11
+    ],
+    "yillar": [
+     12
+    ],
+    "ma’lumotlari": [
+     13
+    ],
+    "asosida": [
+     14
+    ],
+    "o‘rganiladi.": [
+     15
+    ],
+    "Tadqiqot": [
+     16
+    ],
+    "«Xalqaro": [
+     17
+    ],
+    "valyuta": [
+     18
+    ],
+    "kredit": [
+     20
+    ],
+    "munosabatlari»": [
+     21
+    ],
+    "darsligining": [
+     22
+    ],
+    "haqiqiy": [
+     23
+    ],
+    "statistikaga": [
+     24
+    ],
+    "asoslangan": [
+     25
+    ],
+    "tahlilini": [
+     26
+    ],
+    "rivojlantiradi.": [
+     27
+    ],
+    "Jahon": [
+     28
+    ],
+    "bankining": [
+     29
+    ],
+    "World": [
+     30
+    ],
+    "Development": [
+     31
+    ],
+    "Indicators": [
+     32
+    ],
+    "bazasidan": [
+     33
+    ],
+    "olingan": [
+     34
+    ],
+    "15": [
+     35
+    ],
+    "ta": [
+     36
+    ],
+    "yillik": [
+     37
+    ],
+    "kuzatuv": [
+     38
+    ],
+    "uchun": [
+     39
+    ],
+    "eng": [
+     40
+    ],
+    "kichik": [
+     41,
+     87
+    ],
+    "kvadratlar": [
+     42
+    ],
+    "usuli": [
+     43
+    ],
+    "Newey–West": [
+     45
+    ],
+    "HAC": [
+     46
+    ],
+    "standart": [
+     47
+    ],
+    "xatolari": [
+     48
+    ],
+    "qo‘llanildi.": [
+     49
+    ],
+    "Asosiy": [
+     50
+    ],
+    "modelda": [
+     51
+    ],
+    "oldingi": [
+     52
+    ],
+    "yil": [
+     53
+    ],
+    "ulushi": [
+     55
+    ],
+    "koeffitsiyenti": [
+     56,
+     60,
+     79
+    ],
+    "−0,1164,": [
+     57
+    ],
+    "ochiqligi": [
+     59
+    ],
+    "−0,0078,": [
+     61
+    ],
+    "R²": [
+     62
+    ],
+    "esa": [
+     63
+    ],
+    "0,1729": [
+     64
+    ],
+    "bo‘ldi;": [
+     65
+    ],
+    "har": [
+     66
+    ],
+    "ikki": [
+     67
+    ],
+    "koeffitsiyent": [
+     68
+    ],
+    "5": [
+     69
+    ],
+    "foizlik": [
+     70
+    ],
+    "darajada": [
+     71
+    ],
+    "statistik": [
+     72
+    ],
+    "ahamiyatli": [
+     73
+    ],
+    "emas.": [
+     74
+    ],
+    "2020-yil": [
+     75
+    ],
+    "kuzatuvi": [
+     76
+    ],
+    "chiqarilganda": [
+     77
+    ],
+    "+0,1105": [
+     80
+    ],
+    "ga": [
+     81
+    ],
+    "o‘zgardi.": [
+     82
+    ],
+    "Natijalar": [
+     83
+    ],
+    "investitsiyaning": [
+     84
+    ],
+    "zararliligini": [
+     85
+    ],
+    "emas,": [
+     86
+    ],
+    "tanlovda": [
+     88
+    ],
+    "makroiqtisodiy": [
+     89
+    ],
+    "shoklar": [
+     90
+    ],
+    "model": [
+     92
+    ],
+    "spesifikatsiyasi": [
+     93
+    ],
+    "muhimligini": [
+     94
+    ],
+    "ko‘rsatadi.": [
+     95
+    ],
+    "Investitsiya": [
+     96
+    ],
+    "hajmini": [
+     97
+    ],
+    "uning": [
+     98
+    ],
+    "sifati,": [
+     99
+    ],
+    "import": [
+     100
+    ],
+    "tarkibi,": [
+     101
+    ],
+    "eksport": [
+     102
+    ],
+    "quvvati": [
+     103
+    ],
+    "tashqi": [
+     105
+    ],
+    "majburiyatlar": [
+     106
+    ],
+    "birga": [
+     108
+    ],
+    "baholash": [
+     109
+    ],
+    "bo‘yicha": [
+     110
+    ],
+    "takliflar": [
+     111
+    ],
+    "ishlab": [
+     112
+    ],
+    "chiqildi.": [
+     113
+    ]
+   },
+   "cited_by_count": 0,
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "diamond",
+    "oa_url": "https://globalsciencehub.uz/index.php/IE/article/download/504/911",
+    "any_repository_has_fulltext": false
+   },
+   "best_oa_location": {
+    "id": "doi:10.70769/3030-315x.ii.10.10.2026.15",
+    "doi": "https://doi.org/10.70769/3030-315x.ii.10.10.2026.15",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.70769/3030-315x.ii.10.10.2026.15",
+    "pdf_url": "https://globalsciencehub.uz/index.php/IE/article/download/504/911",
+    "source": {
+     "id": "https://openalex.org/S7407063475",
+     "display_name": "Innovatsion iqtisodiyot",
+     "issn_l": "3030-315X",
+     "issn": [
+      "3030-315X"
+     ],
+     "is_oa": true,
+     "is_in_doaj": false,
+     "is_core": false,
+     "is_suspected_hijacked": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/I4396570483",
+     "host_organization_name": "Karshi State Technical University",
+     "host_organization_lineage": [
+      "https://openalex.org/I4396570483"
+     ],
+     "host_organization_lineage_names": [],
+     "type": "journal"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Innovatsion iqtisodiyot",
+    "raw_type": "journal-article"
+   },
+   "type": "article"
+  }
+ ],
+ "group_by": []
+}

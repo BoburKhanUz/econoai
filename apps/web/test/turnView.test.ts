@@ -129,6 +129,20 @@ test("search: each event moves the steps on; the check of `done` is kept with th
   assert.deepEqual((m.tool_data as SearchToolData).check, clean);
 });
 
+test("search: reading open full texts is a step of its own, and only when it happened", () => {
+  let m = run(asked(), route("search"), { type: "tool_data", data: search({ read: null, summarized: 0 }) });
+  assert.deepEqual(states(m), { route: "done", search: "done", read: "active", answer: "waiting", check: "waiting" });
+  m = run(m, { type: "tool_data", data: search({ read: 1 }) });
+  assert.deepEqual(states(m), { route: "done", search: "done", read: "done", answer: "active", check: "waiting" });
+  const detail = (read: number) =>
+    answerSteps(run(asked(), route("search"), { type: "tool_data", data: search({ read }) })).find((x) => x.id === "read")?.detail;
+  assert.equal(detail(2), s.readDone(2));
+  assert.notEqual(detail(0), s.readDone(1));
+  // answers saved before, and searches without works, say nothing about reading
+  assert.equal(states(run(asked(), route("search"), { type: "tool_data", data: search() })).read, undefined);
+  assert.equal(states(run(asked(), route("search"), { type: "tool_data", data: search({ works: [], read: 0 }) })).read, undefined);
+});
+
 test("a stored answer shows the same steps as the live one", () => {
   const live = settle(run(asked(), route("search"), { type: "tool_data", data: search() }, start, done("A [1].", clean), saved));
   const rest: UIMessage = { ...live };

@@ -101,7 +101,11 @@ export function SearchAnswer({ m, prefix, saved }: { m: UIMessage; prefix: strin
         <section aria-label={f.works}>
           <p className="answer-sub">{f.works}</p>
           <p className="muted small" data-testid="summarized-note">
-            {data.summarized > 0 ? f.summarized(data.summarized, works.length) : f.summarizedNone}
+            {data.read === null
+              ? f.reading
+              : data.summarized > 0
+                ? f.summarized(data.summarized, works.length, data.read ?? 0)
+                : f.summarizedNone}
           </p>
           <div className="works works-in-chat">
             {(all ? works : works.slice(0, WORKS_SHOWN)).map((w) => (
@@ -111,6 +115,7 @@ export function SearchAnswer({ m, prefix, saved }: { m: UIMessage; prefix: strin
                 n={w.n}
                 work={w.work}
                 sources={w.sources}
+                fulltext={w.fulltext}
                 {...saved.cardProps(w.work)}
               />
             ))}

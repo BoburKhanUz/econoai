@@ -85,6 +85,15 @@ def parse_concepts(raw: str) -> ConceptSet:
         raise ValueError(f"invalid concept JSON: {type(e).__name__}") from e
 
 
+_COUNTRY = re.compile(r"^o['‘’ʻ`]?zbekiston", re.IGNORECASE)
+
+
+def local_terms(cs: ConceptSet) -> list[str]:
+    """Uzbek concept names for the local sources: there the country itself says nothing."""
+    names = [clean_term(c.name) for c in cs.concepts]
+    return [n for n in names if len(n) > 2 and not _COUNTRY.match(n)]
+
+
 def build_queries(cs: ConceptSet) -> BuiltQuery:
     terms: list[list[str]] = []
     for c in cs.concepts:

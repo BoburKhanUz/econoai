@@ -1,0 +1,557 @@
+{
+ "header": {
+  "numFound": 146,
+  "maxScore": 24.984192,
+  "queryTime": 752,
+  "page": 1,
+  "pageSize": 3
+ },
+ "results": [
+  {
+   "authors": [
+    {
+     "id": null,
+     "fullName": "Tulkin Imomkulov",
+     "name": "Tulkin",
+     "surname": "Imomkulov",
+     "rank": 1,
+     "pid": null
+    }
+   ],
+   "openAccessColor": "gold",
+   "publiclyFunded": false,
+   "eoscIfGuidelines": null,
+   "type": "publication",
+   "language": {
+    "code": "und",
+    "label": "Undetermined"
+   },
+   "countries": null,
+   "subjects": [
+    {
+     "subject": {
+      "scheme": "FOS",
+      "value": "0502 economics and business"
+     },
+     "provenance": null
+    },
+    {
+     "subject": {
+      "scheme": "FOS",
+      "value": "05 social sciences"
+     },
+     "provenance": null
+    },
+    {
+     "subject": {
+      "scheme": "SDG",
+      "value": "8. Economic growth"
+     },
+     "provenance": null
+    },
+    {
+     "subject": {
+      "scheme": "SDG",
+      "value": "1. No poverty"
+     },
+     "provenance": null
+    }
+   ],
+   "mainTitle": "THE IMPACT OF FOREIGN DIRECT INVESTMENT ON ECONOMIC GROWTH IN UZBEKISTAN",
+   "subTitle": null,
+   "descriptions": [
+    "<jats:p>The article is devoted to the role of foreign direct investment in promoting economic growth in Uzbekistan. The growth of direct investment and its impact on the level of income and the quality of the institutional environment, the long-term and interrelated effects of growth on the level of national income in many developing countries and the economic growth of direct investment in Uzbekistan are studied.</jats:p>"
+   ],
+   "publicationDate": "2023-12-29",
+   "publisher": "Tashkent State University of Economics",
+   "embargoEndDate": null,
+   "sources": [
+    "Crossref"
+   ],
+   "formats": null,
+   "contributors": null,
+   "coverages": null,
+   "bestAccessRight": {
+    "code": "c_abf2",
+    "label": "OPEN",
+    "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/"
+   },
+   "container": {
+    "name": "Economics and education",
+    "issnPrinted": "2010-6130",
+    "issnOnline": null,
+    "issnLinking": null,
+    "ep": "33",
+    "iss": null,
+    "sp": "28",
+    "vol": "24",
+    "edition": null,
+    "conferencePlace": null,
+    "conferenceDate": null
+   },
+   "documentationUrls": null,
+   "codeRepositoryUrl": null,
+   "programmingLanguage": null,
+   "contactPeople": null,
+   "contactGroups": null,
+   "tools": null,
+   "size": null,
+   "version": null,
+   "geoLocations": null,
+   "id": "doi_________::f1c1511146e454d88ef80fbc049b9f21",
+   "originalIds": [
+    "10.55439/eced/vol24_iss6/a4",
+    "50|doiboost____|f1c1511146e454d88ef80fbc049b9f21"
+   ],
+   "pids": [
+    {
+     "scheme": "doi",
+     "value": "10.55439/eced/vol24_iss6/a4"
+    }
+   ],
+   "dateOfCollection": null,
+   "lastUpdateTimeStamp": null,
+   "indicators": {
+    "citationImpact": {
+     "citationCount": 0.0,
+     "influence": 2.1220412e-09,
+     "popularity": 1.6017899e-09,
+     "impulse": 0.0,
+     "citationClass": "C5",
+     "influenceClass": "C5",
+     "impulseClass": "C5",
+     "popularityClass": "C5"
+    }
+   },
+   "projects": null,
+   "organizations": [
+    {
+     "legalName": "Tashkent State University of Economics",
+     "acronym": "TSUE",
+     "id": "openorgs____::fabcaff9ab0bb1124a553a9474bb4965",
+     "pids": [
+      {
+       "scheme": "orgref",
+       "value": "17013249"
+      },
+      {
+       "scheme": "ROR",
+       "value": "https://ror.org/05yh1yv02"
+      },
+      {
+       "scheme": "ROR",
+       "value": "https://ror.org/029t9db68"
+      },
+      {
+       "scheme": "GRID",
+       "value": "grid.444796.c"
+      },
+      {
+       "scheme": "wikidata",
+       "value": "Q2428356"
+      },
+      {
+       "scheme": "ISNI",
+       "value": "0000000404033045"
+      },
+      {
+       "scheme": "GRID",
+       "value": "grid.444829.7"
+      }
+     ],
+     "countries": [
+      {
+       "code": "UZ",
+       "label": "Uzbekistan"
+      }
+     ],
+     "websiteurl": "http://tsue.uz/"
+    }
+   ],
+   "communities": null,
+   "collectedFrom": [
+    {
+     "key": "openaire____::081b82f96300b6a6e3d282bad31cb6e2",
+     "value": "Crossref"
+    }
+   ],
+   "instances": [
+    {
+     "pids": [
+      {
+       "scheme": "doi",
+       "value": "10.55439/eced/vol24_iss6/a4"
+      }
+     ],
+     "license": "CC BY SA",
+     "accessRight": {
+      "code": "c_abf2",
+      "label": "OPEN",
+      "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/",
+      "openAccessRoute": "hybrid"
+     },
+     "type": "Article",
+     "urls": [
+      "https://doi.org/10.55439/eced/vol24_iss6/a4"
+     ],
+     "publicationDate": "2023-12-29",
+     "refereed": "peerReviewed",
+     "hostedBy": {
+      "key": "issn___print::57a6fef2cd01689a17ca51b4c64d20f6",
+      "value": "Economics and education"
+     },
+     "collectedFrom": {
+      "key": "openaire____::081b82f96300b6a6e3d282bad31cb6e2",
+      "value": "Crossref"
+     }
+    }
+   ],
+   "links": [],
+   "otherTitles": null,
+   "isGreen": false,
+   "isInDiamondJournal": false
+  },
+  {
+   "authors": [
+    {
+     "id": null,
+     "fullName": "Feruz Zaripov",
+     "name": "Feruz",
+     "surname": "Zaripov",
+     "rank": 1,
+     "pid": null
+    }
+   ],
+   "openAccessColor": null,
+   "publiclyFunded": false,
+   "eoscIfGuidelines": null,
+   "type": "publication",
+   "language": {
+    "code": "und",
+    "label": "Undetermined"
+   },
+   "countries": null,
+   "subjects": [
+    {
+     "subject": {
+      "scheme": "FOS",
+      "value": "0502 economics and business"
+     },
+     "provenance": null
+    },
+    {
+     "subject": {
+      "scheme": "FOS",
+      "value": "05 social sciences"
+     },
+     "provenance": null
+    }
+   ],
+   "mainTitle": "The impact of Foreign Direct Investment on Economic Growth: Evidence from Uzbekistan",
+   "subTitle": null,
+   "descriptions": [
+    "<jats:p>This paper explores the relationship between foreign direct investment (FDI) and economic growth in Uzbekistan, highlighting policy reforms, capital inflow trends, and sectoral impact. It provides data-backed insights for investors, development institutions, and policy-makers focused on emerging market transformation.</jats:p>"
+   ],
+   "publicationDate": "2025-01-01",
+   "publisher": "Elsevier BV",
+   "embargoEndDate": null,
+   "sources": [
+    "Crossref"
+   ],
+   "formats": null,
+   "contributors": null,
+   "coverages": null,
+   "bestAccessRight": null,
+   "container": null,
+   "documentationUrls": null,
+   "codeRepositoryUrl": null,
+   "programmingLanguage": null,
+   "contactPeople": null,
+   "contactGroups": null,
+   "tools": null,
+   "size": null,
+   "version": null,
+   "geoLocations": null,
+   "id": "doi_________::5cfa63a0b74190c4d52952d2894ea038",
+   "originalIds": [
+    "10.2139/ssrn.5204006",
+    "50|doiboost____|5cfa63a0b74190c4d52952d2894ea038"
+   ],
+   "pids": [
+    {
+     "scheme": "doi",
+     "value": "10.2139/ssrn.5204006"
+    }
+   ],
+   "dateOfCollection": null,
+   "lastUpdateTimeStamp": null,
+   "indicators": {
+    "citationImpact": {
+     "citationCount": 0.0,
+     "influence": 2.1220412e-09,
+     "popularity": 2.1386883e-09,
+     "impulse": 0.0,
+     "citationClass": "C5",
+     "influenceClass": "C5",
+     "impulseClass": "C5",
+     "popularityClass": "C5"
+    }
+   },
+   "projects": null,
+   "organizations": null,
+   "communities": null,
+   "collectedFrom": [
+    {
+     "key": "openaire____::081b82f96300b6a6e3d282bad31cb6e2",
+     "value": "Crossref"
+    }
+   ],
+   "instances": [
+    {
+     "pids": [
+      {
+       "scheme": "doi",
+       "value": "10.2139/ssrn.5204006"
+      }
+     ],
+     "type": "Article",
+     "urls": [
+      "https://doi.org/10.2139/ssrn.5204006"
+     ],
+     "publicationDate": "2025-01-01",
+     "refereed": "peerReviewed",
+     "hostedBy": {
+      "key": "openaire____::55045bd2a65019fd8e6741a755395c8c",
+      "value": "Unknown Repository"
+     },
+     "collectedFrom": {
+      "key": "openaire____::081b82f96300b6a6e3d282bad31cb6e2",
+      "value": "Crossref"
+     }
+    }
+   ],
+   "links": null,
+   "otherTitles": null,
+   "isGreen": false,
+   "isInDiamondJournal": false
+  },
+  {
+   "authors": [
+    {
+     "id": null,
+     "fullName": "Lochinbek Amirov",
+     "name": null,
+     "surname": null,
+     "rank": 1,
+     "pid": null
+    },
+    {
+     "id": "orcid_______::94462c57cc3b91d714ac222b71ffe070",
+     "fullName": "Nuriddin Avazov",
+     "name": null,
+     "surname": null,
+     "rank": 2,
+     "pid": {
+      "id": {
+       "scheme": "orcid",
+       "value": "0000-0001-6347-7445"
+      },
+      "provenance": null
+     }
+    }
+   ],
+   "openAccessColor": null,
+   "publiclyFunded": false,
+   "eoscIfGuidelines": null,
+   "type": "publication",
+   "language": {
+    "code": "eng",
+    "label": "English"
+   },
+   "countries": null,
+   "subjects": [
+    {
+     "subject": {
+      "scheme": "FOS",
+      "value": "0502 economics and business"
+     },
+     "provenance": null
+    },
+    {
+     "subject": {
+      "scheme": "FOS",
+      "value": "05 social sciences"
+     },
+     "provenance": null
+    }
+   ],
+   "mainTitle": "The Impact of Digital Infrastructure, Foreign Direct Investment and Trade Openness on Economic Growth: In the Case of Uzbekistan",
+   "subTitle": null,
+   "descriptions": null,
+   "publicationDate": "2023-01-01",
+   "publisher": "Springer Nature Switzerland",
+   "embargoEndDate": null,
+   "sources": [
+    "Crossref",
+    "Lecture Notes in Computer Science ISBN: 9783031302572"
+   ],
+   "formats": null,
+   "contributors": null,
+   "coverages": null,
+   "bestAccessRight": {
+    "code": "c_14cb",
+    "label": "CLOSED",
+    "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/"
+   },
+   "container": null,
+   "documentationUrls": null,
+   "codeRepositoryUrl": null,
+   "programmingLanguage": null,
+   "contactPeople": null,
+   "contactGroups": null,
+   "tools": null,
+   "size": null,
+   "version": null,
+   "geoLocations": null,
+   "id": "doi_dedup___::bb3b21666c3a13023046ea2b1055920c",
+   "originalIds": [
+    "10.1007/978-3-031-30258-9_27",
+    "50|doiboost____|bb3b21666c3a13023046ea2b1055920c",
+    "50|dblp________::c59f67c83ebab633005a0166ab2f3199"
+   ],
+   "pids": [
+    {
+     "scheme": "doi",
+     "value": "10.1007/978-3-031-30258-9_27"
+    }
+   ],
+   "dateOfCollection": null,
+   "lastUpdateTimeStamp": null,
+   "indicators": {
+    "citationImpact": {
+     "citationCount": 7.0,
+     "influence": 2.274481e-09,
+     "popularity": 5.765962e-09,
+     "impulse": 7.0,
+     "citationClass": "C5",
+     "influenceClass": "C5",
+     "impulseClass": "C4",
+     "popularityClass": "C4"
+    }
+   },
+   "projects": null,
+   "organizations": [
+    {
+     "legalName": "Tashkent State University of Economics",
+     "acronym": "TSUE",
+     "id": "openorgs____::fabcaff9ab0bb1124a553a9474bb4965",
+     "pids": [
+      {
+       "scheme": "orgref",
+       "value": "17013249"
+      },
+      {
+       "scheme": "ROR",
+       "value": "https://ror.org/05yh1yv02"
+      },
+      {
+       "scheme": "ROR",
+       "value": "https://ror.org/029t9db68"
+      },
+      {
+       "scheme": "GRID",
+       "value": "grid.444796.c"
+      },
+      {
+       "scheme": "wikidata",
+       "value": "Q2428356"
+      },
+      {
+       "scheme": "ISNI",
+       "value": "0000000404033045"
+      },
+      {
+       "scheme": "GRID",
+       "value": "grid.444829.7"
+      }
+     ],
+     "countries": [
+      {
+       "code": "UZ",
+       "label": "Uzbekistan"
+      }
+     ],
+     "websiteurl": "http://tsue.uz/"
+    }
+   ],
+   "communities": null,
+   "collectedFrom": [
+    {
+     "key": "openaire____::081b82f96300b6a6e3d282bad31cb6e2",
+     "value": "Crossref"
+    },
+    {
+     "key": "openaire____::d8b68cc0a53121f6f896883a7d60c1db",
+     "value": "DBLP"
+    }
+   ],
+   "instances": [
+    {
+     "pids": [
+      {
+       "scheme": "doi",
+       "value": "10.1007/978-3-031-30258-9_27"
+      }
+     ],
+     "license": "https://www.springernature.com/gp/researchers/text-and-data-mining",
+     "accessRight": {
+      "code": "c_14cb",
+      "label": "CLOSED",
+      "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/",
+      "openAccessRoute": null
+     },
+     "type": "Part of book or chapter of book",
+     "urls": [
+      "https://doi.org/10.1007/978-3-031-30258-9_27"
+     ],
+     "publicationDate": "2023-01-01",
+     "refereed": "peerReviewed",
+     "hostedBy": {
+      "key": "openaire____::55045bd2a65019fd8e6741a755395c8c",
+      "value": "Unknown Repository"
+     },
+     "collectedFrom": {
+      "key": "openaire____::081b82f96300b6a6e3d282bad31cb6e2",
+      "value": "Crossref"
+     }
+    },
+    {
+     "alternateIdentifiers": [
+      {
+       "scheme": "doi",
+       "value": "10.1007/978-3-031-30258-9_27"
+      }
+     ],
+     "type": "Conference object",
+     "urls": [
+      "https://dblp.org/rec/conf/new2an/AmirovA22.html",
+      "https://doi.org/10.1007/978-3-031-30258-9_27"
+     ],
+     "refereed": "nonPeerReviewed",
+     "hostedBy": {
+      "key": "openaire____::d8b68cc0a53121f6f896883a7d60c1db",
+      "value": "DBLP"
+     },
+     "collectedFrom": {
+      "key": "openaire____::d8b68cc0a53121f6f896883a7d60c1db",
+      "value": "DBLP"
+     }
+    }
+   ],
+   "links": [],
+   "otherTitles": null,
+   "isGreen": false,
+   "isInDiamondJournal": false
+  }
+ ]
+}

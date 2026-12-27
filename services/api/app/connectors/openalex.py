@@ -10,11 +10,12 @@ from pydantic import SecretStr
 
 from app.connectors.base import HttpConnector
 from app.connectors.text import clean_text
-from app.connectors.types import Author, Provenance, SearchQuery, Work, normalize_doi
+from app.connectors.types import Author, Provenance, SearchPage, SearchQuery, Work, normalize_doi
+from app.connectors.uzbek import plain
 
 SELECT = (
     "id,doi,display_name,publication_year,authorships,primary_location,"
-    "abstract_inverted_index,cited_by_count,open_access,type"
+    "abstract_inverted_index,cited_by_count,open_access,best_oa_location,type"
 )
 
 
@@ -56,6 +57,7 @@ class OpenAlexConnector(HttpConnector):
                 for a in w.get("authorships") or []
             ]
             doi = normalize_doi(w.get("doi"))
+            best = w.get("best_oa_location") or {}
             works.append(
                 Work(
                     source_id=w.get("id", ""),
@@ -68,11 +70,34 @@ class OpenAlexConnector(HttpConnector):
                     abstract=abstract_from_inverted_index(w.get("abstract_inverted_index")),
                     cited_by=w.get("cited_by_count"),
                     open_access_url=(w.get("open_access") or {}).get("oa_url"),
+                    pdf_url=best.get("pdf_url"),
+                    license=best.get("license"),
                     type=w.get("type"),
                     provenance=prov,
                 )
             )
         return (body.get("meta") or {}).get("count"), works
+
+
+class OpenAlexUzConnector(OpenAlexConnector):
+    """Works of Uzbekistan in OpenAlex (ADR-032): with Uzbek terms, works written in Uzbek; otherwise works
+    of the country's institutions. The general search ranks them far below foreign ones."""
+
+    source = "openalex_uz"
+    TERMS = 3  # OpenAlex wants all the words: more terms find nothing
+
+    def build_request(self, q: SearchQuery) -> tuple[str, dict[str, Any]]:
+        text = " ".join(plain(t) for t in q.terms_uz[: self.TERMS])
+        path, params = super().build_request(q.model_copy(update={"text": text}) if text else q)
+        only = "language:uz" if text else "institutions.country_code:UZ"
+        params["filter"] = ",".join(f for f in (only, params.get("filter")) if f)
+        return path, params
+
+    async def search(self, q: SearchQuery) -> SearchPage:
+        page = await super().search(q)
+        if page.status == "ok" and not page.works and len(q.terms_uz) > 1:
+            return await super().search(q.model_copy(update={"terms_uz": q.terms_uz[:1]}))
+        return page
 
 
 def abstract_from_inverted_index(index: dict[str, list[int]] | None) -> str | None:

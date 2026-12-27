@@ -126,8 +126,11 @@ berish mumkin:
 
 **AI vositani o‘zi tanlaydi (ADR-028).** Fayl biriktirilmagan savolda AI kerakli yo‘lni tanlaydi:
 - **Ilmiy qidiruv** — «Pul o‘tkazmalari haqida olimlar nima deydi?», «… bo‘yicha maqolalarni top». Ilmiy bazalardan
-  topilgan ishlar raqamlangan ro‘yxat bo‘lib chiqadi, AI ularning annotatsiyalari asosida qisqa xulosa yozadi.
-  Xulosadagi [1], [2] — ro‘yxatdagi ish raqami. AI faqat annotatsiyani o‘qiydi, maqolaning to‘liq matnini emas.
+  topilgan ishlar raqamlangan ro‘yxat bo‘lib chiqadi, AI ular asosida qisqa xulosa yozadi. Xulosadagi [1], [2] — ro‘yxatdagi
+  ish raqami. AI annotatsiyalarni o‘qiydi, 3 tagacha ishning esa ochiq PDF ini ham yuklab, savolga mos parchalarini
+  oladi: ish ostidagi **To‘liq matndan … parcha** tugmasi ularni beti va PDF havolasi bilan ko‘rsatadi. Sayt
+  yuklashga ruxsat bermasa yoki PDF skaner bo‘lsa, faqat annotatsiya ishlatiladi. Mahalliy ishlar OpenAlex dagi
+  o‘zbek ishlari va ZiyoNET dan olinadi.
 - **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javob ostida parchalar
   bo‘lim va sahifasi bilan ko‘rinadi.
 - **Rasmiy ma’lumot** — «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?», «Investitsiya YaIMga qanday
@@ -151,7 +154,7 @@ berish mumkin:
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,
-  Semantic Scholar va arXiv dan olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
+  DOAJ, OpenAIRE, arXiv, Semantic Scholar (kalit bilan) va ZiyoNET dan olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
 - **So‘rov generatori (AI):** savolni o‘zbek tilida yozasiz. AI asosiy tushunchalarni ajratadi, qidiruv
   matnini esa dastur tuzadi. Scopus so‘rovi faqat nusxa olish uchun matn sifatida beriladi.
 - **Scopus:** institutsional API kaliti sozlanmaguncha `not_configured` holatida turadi. Bu holatda Scopus

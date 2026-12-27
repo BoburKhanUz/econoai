@@ -1,0 +1,57 @@
+{
+ "rows": 3,
+ "os": 0,
+ "page": 1,
+ "total": 484,
+ "documents": {
+  "D23811621": {
+   "id": "23811621",
+   "docty": "Economic Updates and Modeling",
+   "lang": "English",
+   "entityids": {
+    "entityid": "000477144_20150116101016"
+   },
+   "docdt": "2015-01-16T05:00:00Z",
+   "abstracts": {
+    "cdata!": "In the third quarter of 2014 (Q3), the Philippine economy expanded by 5.3 percent its slowest pace in 11 quarters. Growth slowed down due to the contraction of government spending on the demand side and agricultural production on the supply side. The services sector the main engine of growth also slowed to its lowest level in 12 quarters. For Q3 2014 and for the first 3 quarters of 2014, Philippine growth is about average when compared to the major economies in the East Asia region. Capital outflows resulted in a full-year balance of payments deficit of about USD 3.4 billion, the first in a decade. However, the current account remains in strong surplus, supported by robust remittances, while international reserves continue to be at comfortable levels at more than 10 months of imports. Inflation started to moderate, with positive impact on both households and businesses while government spending contracted significantly in Q3 and constituted a further drag on growth. Sustaining government spending in the near-term will require significant improvements in budget planning and execution as the current 28-year old system, already at capacity, is hard pressed to support higher spending. Going forward, the Philippines needs to accelerate reforms that can translate higher growth into more inclusive growth the type that creates more and better jobs so that poverty can be reduced massively and prosperity shared by more people. Overall, the country has an investment gap (both physical and human capital) of around 6.8 percent of GDP as of 2014. The document outlines this investment gap."
+   },
+   "display_title": "Philippine economic update : making growth work for the poor",
+   "pdfurl": "http://documents.worldbank.org/curated/en/471411468057360432/pdf/935300ESW0P14900201500Final0Jan0160.pdf",
+   "guid": "471411468057360432",
+   "url": "http://documents.worldbank.org/curated/en/471411468057360432"
+  },
+  "D24040798": {
+   "id": "24040798",
+   "docty": "Working Paper (Numbered Series)",
+   "lang": "English",
+   "entityids": {
+    "entityid": "000477144_20150223161438"
+   },
+   "docdt": "2015-02-01T05:00:00Z",
+   "abstracts": {
+    "cdata!": "The Rwanda Economic Update reports on and synthesizes recent economic developments and places them in a medium-term and global context. It analyzes the implications of these developments and policies for the outlook for Rwandas economy. Rwandas economic growth recovered in the first three quarters of 2014. The economy grew 7.1 percent. Faster GDP growth reflected higher growth of the services sector, at 9.1 percent, up from 5.4 percent in 2013, when the economy suffered from the lagged impact of the 2012 aid shortfall. The first section on macroeconomic issues of this edition of the Rwanda Economic Update examines two key questions: What led to the growth recovery in the first three quarters of 2014, and what are growth prospects for 2014, 2015, and 2016? The growth recovery mainly reflected increased government expenditure, which boosted domestic demand such as private consumption and investment. The expansion of domestic demand was partially offset by lower external demand for Rwandas traditional commodities. Higher government expenditure contributed to growth recovery in the services sector through government consumption of private services. Inflation declined throughout 2014, reflecting lower growth in import prices. The recent decline in oil prices is expected to contribute not only to lower inflation but also to more stable exchange rate, an improved balance of payments, and smaller electricity subsidies. The special focus section of this report identifies and quantifies risks in the agriculture sector, with targeted interventions that complement the lessons learned under PSTA 2/CAADP 1 to more effectively manage these risks and to achieve further growth in the agriculture sector."
+   },
+   "display_title": "Rwanda economic update : Managing Uncertainty for Growth and Poverty Reduction",
+   "pdfurl": "http://documents.worldbank.org/curated/en/222901468296167698/pdf/944780NWP0P1510on0no-0700Feb-020150.pdf",
+   "guid": "222901468296167698",
+   "url": "http://documents.worldbank.org/curated/en/222901468296167698"
+  },
+  "D30323454": {
+   "id": "30323454",
+   "docty": "Journal Article",
+   "lang": "English",
+   "entityids": {
+    "entityid": "090224b085e4c045_1_0"
+   },
+   "docdt": "2015-06-10T04:00:00Z",
+   "abstracts": {
+    "cdata!": "Which foreign direct investments are most affected by political instability? Analysis of quarterly greenfield investment flows into countries in the Middle East and North Africa during the period from 2003 to 2012 shows that adverse political shocks are associated with significantly reduced investment inflows in the non-resource tradable sectors. By contrast, investments in natural resource sectors and non-tradable activities appear insensitive to such shocks. Political instability is thus associated with increased reliance on non-tradables and aggravated resource dependence."
+   },
+   "display_title": "Risky business : political instability and sectoral greenfield foreign direct investment in the Arab world",
+   "pdfurl": "http://documents.worldbank.org/curated/en/262811533277068331/pdf/129185-JRN-WBER-30-2-PUBLIC-Risky-Business.pdf",
+   "guid": "262811533277068331",
+   "url": "http://documents.worldbank.org/curated/en/262811533277068331"
+  },
+  "facets": {}
+ }
+}

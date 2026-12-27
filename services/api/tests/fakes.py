@@ -37,3 +37,20 @@ class FakeProvider:
 
     async def health(self):
         return Health("ok")
+
+
+class FakeReader:
+    """Stands for the full-text reader (app/connectors/fulltext.py): the same pages for every open PDF."""
+
+    def __init__(self, pages):
+        self.pages = pages
+
+    def readable(self, w):
+        return bool(w.pdf_url)
+
+    async def read(self, w):
+        from datetime import UTC, datetime
+
+        from app.connectors.fulltext import FullText
+
+        return FullText(w.pdf_url, w.license, self.pages, datetime.now(UTC))

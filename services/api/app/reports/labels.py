@@ -420,7 +420,7 @@ RESEARCH_DISCLAIMER = "AI matni xato bo‘lishi mumkin; da’volarni asl manbala
 # suhbat hisoboti (ADR-031)
 CONVERSATION_TITLE = "AI suhbat"
 ANSWER_LABELS = {
-    "search": "AI javobi: ilmiy bazalardan topilgan ishlar annotatsiyalari asosida",
+    "search": "AI javobi: ilmiy bazalardan topilgan ishlar (annotatsiya va ochiq matn parchalari) asosida",
     "documents": "AI javobi: foydalanuvchi hujjatlari asosida",
     "data": "AI sharhi: hisoblangan natija o‘chirilgan, faqat matn saqlangan",
     "chat": "AI javobi: manbasiz, raqam va faktlar tekshirilmagan",

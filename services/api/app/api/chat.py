@@ -11,7 +11,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.documents import EmbedderDep
-from app.api.search import ConnectorsDep
+from app.api.search import ConnectorsDep, FullTextDep
 from app.auth.deps import CurrentUser
 from app.chat import analysis_turn, service, tool_turn
 from app.chat.service import ChatError
@@ -164,6 +164,7 @@ def turn_in_conversation(
     db: SessionDep,
     runtime: RuntimeDep,
     connectors: ConnectorsDep,
+    reader: FullTextDep,
     embedder: EmbedderDep,
 ) -> Any:
     """A message the AI answers with the tool it picks (SSE): plain chat, academic search, the user's
@@ -175,7 +176,7 @@ def turn_in_conversation(
     except ChatError as e:
         return _err(e)
     return StreamingResponse(
-        tool_turn.stream(turn, runtime, connectors, embedder),
+        tool_turn.stream(turn, runtime, connectors, embedder, reader),
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )

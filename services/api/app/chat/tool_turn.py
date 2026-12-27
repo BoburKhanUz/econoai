@@ -4,8 +4,8 @@ official statistics (ADR-029).
 The tools are the existing ones (`connectors.service.run_search`, `documents.qa`); this module routes, streams
 and stores. What an answer cites is stored next to it (`messages.tool_data`), so a reopened conversation shows
 the same works and excerpts. Works come only from the real APIs with their provenance (rule 6); the summary
-may use only the numbered abstracts it was given; its [n] markers and numbers are checked in code
-(rules 10, 11).
+may use only the numbered abstracts and passages of open full texts (ADR-032)
+it was given; its [n] markers and numbers are checked in code (rules 10, 11).
 
 Privacy: a question with personal data or a confidential document makes the conversation local-only for good,
 and a local-only conversation never sends search words to outside databases.
@@ -38,8 +38,10 @@ from app.chat.analysis_turn import clarify_data, parse_event, prior_analyses
 from app.chat.service import ChatError, conversation_out, get_owned, history_for_model, make_title
 from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
+from app.connectors.fulltext import FullText, FullTextReader, Passage, coverage, passages
 from app.connectors.service import MergedWork, run_search
-from app.connectors.types import SearchQuery, SourceName
+from app.connectors.types import SearchQuery, SourceName, Work
+from app.connectors.uzbek import to_latin
 from app.core.config import get_settings
 from app.datasets.service import DatasetError
 from app.datasources.auto import AutoDataError, load_for_question
@@ -62,14 +64,18 @@ SEARCH_LIMIT = 10  # works asked from each source
 MAX_WORKS = 20  # works kept in the answer
 SUMMARY_WORKS = 6  # works whose abstracts the model reads
 ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
+ABSTRACT_WITH_TEXT = 500  # next to passages of the full text
+READ_CANDIDATES = 8  # first works among which open PDFs are looked for
 
 SEARCH_PROMPT = """Siz ilmiy qidiruv natijalarini tushuntirasiz. Sizga foydalanuvchi savoli va topilgan
-ishlarning raqamlangan ro‘yxati (sarlavha va annotatsiya) beriladi.
+ishlarning raqamlangan ro‘yxati beriladi: sarlavha, annotatsiya, ba’zilarida to‘liq matndan parchalar.
 
 Qoidalar:
-1. Faqat berilgan sarlavha va annotatsiyalardan foydalaning; o‘zingizdan fakt, raqam yoki muallif qo‘shmang.
+1. Faqat berilgan sarlavha, annotatsiya va parchalardan foydalaning; o‘zingizdan fakt, raqam yoki
+   muallif qo‘shmang.
 2. Har bir da’vodan keyin manba raqamini kvadrat qavsda yozing: [1] yoki [2, 3].
 3. Avval savolga 1–2 gapda qisqa javob bering, keyin 2–4 ta bandda ishlar nimani ko‘rsatishini yozing.
+   To‘liq matn parchasi bo‘lsa, aniq natijani (usul, davr, topilgan bog‘liqlik) shundan oling.
 4. Savolga aloqasi yo‘q ishlarni tilga olmang. Hech biri mos kelmasa, buni ochiq ayting va qidiruvni qanday
    aniqlashtirish mumkinligini taklif qiling.
 5. O‘zbek tilida (lotin yozuvida), sodda va qisqa yozing. Manbalar ro‘yxatini yozmang: uni dastur
@@ -366,15 +372,79 @@ def search_query(question: str, concepts: qb.ConceptSet | None) -> SearchQuery:
         text, year = built.search_text, built.years_from
     if len(text) < 2:
         text = qb.clean_term(question)
-    return SearchQuery(text=text[:300], year_from=year, limit=SEARCH_LIMIT)
+    terms = qb.local_terms(concepts) if concepts is not None else []
+    return SearchQuery(text=text[:300], year_from=year, limit=SEARCH_LIMIT, terms_uz=terms)
 
 
-def number_works(works: list[MergedWork]) -> list[dict[str, Any]]:
-    """Numbered works for the answer; those with an abstract come first: only they can be summarized."""
-    ordered = sorted(works, key=lambda m: not (m.work.abstract or "").strip())[:MAX_WORKS]
+def concept_names(q: SearchQuery, concepts: qb.ConceptSet | None) -> list[list[str]]:
+    """Names of each concept of the question, Uzbek and English."""
+    if concepts is None:
+        return [[w] for w in q.text.split() if len(w) > 3]
+    return [[c.name, *c.synonyms_en] for c in concepts.concepts]
+
+
+def rank_works(works: list[MergedWork], names: list[list[str]]) -> list[MergedWork]:
+    """The databases rank differently and some hardly at all, so the program orders the works by how many
+    concepts of the question the title and the abstract mention. Equal works keep the databases' order."""
+
+    def score(m: MergedWork) -> float:
+        title = to_latin(m.work.title)
+        return coverage(title, names) + coverage(f"{title} {to_latin(m.work.abstract or '')}", names)
+
+    return sorted(works, key=lambda m: -round(score(m), 1))
+
+
+async def read_works(
+    works: list[MergedWork], names: list[list[str]], reader: FullTextReader, most: int
+) -> dict[str, dict[str, Any]]:
+    """Passages of the open full text, by source_id, for the first works that have one (ADR-032). The answer
+    does not wait for slow sites once enough texts are read."""
+    out: dict[str, dict[str, Any]] = {}
+
+    async def read(w: Work) -> tuple[Work, FullText | None, list[Passage]]:
+        t = await reader.read(w)
+        return w, t, await asyncio.to_thread(passages, t.pages, names) if t else []
+
+    wanted = [m.work for m in works[:READ_CANDIDATES] if reader.readable(m.work)] if most > 0 else []
+    tasks = [asyncio.ensure_future(read(w)) for w in wanted]
+    try:
+        for done in asyncio.as_completed(tasks):
+            w, t, found = await done
+            if t is None or not found:  # a text that never mentions the question is not worth its place
+                continue
+            out[w.source_id] = {
+                "url": t.url,
+                "license": t.license,
+                "retrieved_at": t.retrieved_at.isoformat(),
+                "n_pages": len(t.pages),
+                "passages": [{"page": p.page, "text": p.text} for p in found],
+            }
+            if len(out) >= most:
+                break
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    return out
+
+
+def number_works(
+    works: list[MergedWork], read: dict[str, dict[str, Any]] | None = None
+) -> list[dict[str, Any]]:
+    """Numbered works for the answer; those the model can read (passages or an abstract) come first."""
+    read = read or {}
+
+    def unread(m: MergedWork) -> bool:
+        return m.work.source_id not in read and not (m.work.abstract or "").strip()
+
+    ordered = sorted(works, key=unread)
+    # A read work must be among the summarized ones, or it was read for nothing.
+    ordered.sort(key=lambda m: m.work.source_id not in read and m in ordered[SUMMARY_WORKS:])
     out = []
-    for n, m in enumerate(ordered, 1):
+    for n, m in enumerate(ordered[:MAX_WORKS], 1):
         row = m.model_dump(mode="json")
+        if m.work.source_id in read:
+            row["fulltext"] = read[m.work.source_id]
         abstract = row["work"].get("abstract")
         if abstract and len(abstract) > ABSTRACT_STORED:
             row["work"]["abstract"] = abstract[:ABSTRACT_STORED].rstrip() + "…"
@@ -385,9 +455,14 @@ def number_works(works: list[MergedWork]) -> list[dict[str, Any]]:
 def _work_line(row: dict[str, Any]) -> str:
     w = row["work"]
     abstract = (w.get("abstract") or "").strip()
-    if len(abstract) > ABSTRACT_FOR_MODEL:
-        abstract = abstract[:ABSTRACT_FOR_MODEL].rsplit(" ", 1)[0] + " …"
-    return f"[{row['n']}] {w['title']} ({w.get('year') or 'yil yo‘q'})\nAnnotatsiya: {abstract or '(yo‘q)'}"
+    text = row.get("fulltext")
+    room = ABSTRACT_WITH_TEXT if text else ABSTRACT_FOR_MODEL
+    if len(abstract) > room:
+        abstract = abstract[:room].rsplit(" ", 1)[0] + " …"
+    line = f"[{row['n']}] {w['title']} ({w.get('year') or 'yil yo‘q'})\nAnnotatsiya: {abstract or '(yo‘q)'}"
+    for p in text["passages"] if text else []:
+        line += f"\nTo‘liq matndan ({p['page']}-bet): {p['text']}"
+    return line
 
 
 async def _search(
@@ -395,37 +470,60 @@ async def _search(
     runtime: LLMRuntime,
     connectors: dict[SourceName, HttpConnector],
     concepts: qb.ConceptSet | None,
+    reader: FullTextReader | None,
 ) -> AsyncIterator[str]:
-    async def find() -> tuple[SearchQuery, Any]:
-        settings = get_settings()
-        q = search_query(turn.question, concepts or await _concepts(turn, runtime))
-        return q, await run_search(
+    settings = get_settings()
+
+    async def find() -> tuple[SearchQuery, list[list[str]], Any]:
+        known = concepts or await _concepts(turn, runtime)
+        q = search_query(turn.question, known)
+        return (
             q,
-            connectors,
-            session_factory=get_sessionmaker(),
-            ttl_hours=settings.search_cache_ttl_hours,
-            overall_timeout=settings.search_timeout_seconds + 5,
+            concept_names(q, known),
+            await run_search(
+                q,
+                connectors,
+                session_factory=get_sessionmaker(),
+                ttl_hours=settings.search_cache_ttl_hours,
+                overall_timeout=settings.search_timeout_seconds + 5,
+            ),
         )
 
     task = asyncio.ensure_future(find())
     try:
         async for ping in pings_while(task):
             yield ping
-        query, result = task.result()
+        query, names, result = task.result()
     finally:
         task.cancel()
-    works = number_works(result.works)
-    summarized = min(len(works), SUMMARY_WORKS)
+    found = rank_works(result.works, names)
+    works = number_works(found)
     turn.data = {
         "kind": "search",
         "query": {"search_text": query.text, "years_from": query.year_from},
         "works": works,
-        "summarized": summarized,
+        "summarized": 0,
+        "read": None,  # works whose full text was read; None while reading
         "sources": [
             {"source": s.source, "status": s.status, "detail": s.detail, "stale": s.stale}
             for s in result.sources
         ],
         "check": None,
+    }
+    if reader is not None and any(reader.readable(m.work) for m in found[:READ_CANDIDATES]):
+        yield sse_event("tool_data", {"data": turn.data})  # the works are shown while their texts are read
+        reading = asyncio.ensure_future(read_works(found, names, reader, settings.fulltext_max_works))
+        try:
+            async for ping in pings_while(reading):
+                yield ping
+            works = number_works(found, reading.result())
+        finally:
+            reading.cancel()
+    summarized = min(len(works), SUMMARY_WORKS)
+    turn.data |= {
+        "works": works,
+        "summarized": summarized,
+        "read": sum("fulltext" in w for w in works),
     }
     yield sse_event("tool_data", {"data": turn.data})
     if not works:
@@ -570,6 +668,7 @@ async def stream(
     runtime: LLMRuntime,
     connectors: dict[SourceName, HttpConnector],
     embedder: OllamaEmbedder | None,
+    reader: FullTextReader | None = None,
 ) -> AsyncIterator[str]:
     yield sse_event(
         "turn",
@@ -587,7 +686,7 @@ async def stream(
         turn.tool = route.tool
         yield sse_event("route", {"tool": route.tool, "by": route.by, "note": route.note})
         if route.tool == "search":
-            steps = _search(turn, runtime, connectors, route.concepts)
+            steps = _search(turn, runtime, connectors, route.concepts, reader)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)
         elif route.tool == "data":
