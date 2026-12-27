@@ -13,7 +13,7 @@ PUBLIC = {
     ("POST", "/api/auth/register"),
     ("POST", "/api/auth/logout"),
     # home page status panel and smoke test (before login): component states only, no user data.
-    # worker-check, jobs/{id} and system/llm need a login since QA-1.
+    # worker-check, jobs/{id} and system/llm need a login since QA-1 (the first two the admin role).
     ("GET", "/api/system/status"),
 }
 
@@ -54,3 +54,9 @@ def test_only_listed_endpoints_are_public():
 def test_admin_endpoints_require_the_admin_role():
     admin = {k: deps for k, deps in _table().items() if k[1].startswith("/api/admin")}
     assert admin and all("admin_user" in deps for deps in admin.values())
+
+
+def test_system_diagnostics_require_the_admin_role():
+    table = _table()
+    for key in (("POST", "/api/system/worker-check"), ("GET", "/api/jobs/{job_id}")):
+        assert "admin_user" in table[key], key

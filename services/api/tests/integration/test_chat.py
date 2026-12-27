@@ -294,13 +294,15 @@ def test_llm_status_is_refused_without_login(app_factory):
     assert r.status_code == 401 and r.json()["detail"] == "Tizimga kiring."
 
 
-def test_llm_status_shows_model_and_detail_to_signed_in_users(app_factory, users):
+def test_llm_status_shows_model_and_detail_to_admins_only(app_factory, users, session):
     rt = LLMRuntime(
         settings=Settings(_env_file=None, llm_ollama_model="ollama-model"),
         providers={"ollama": FakeProvider("ollama", "local")},
         book=ProviderHealthBook(60, 30),
     )
-    body = logged_in(app_factory(rt)).get("/api/system/llm").json()
+    create_user(session, "boss@uni.uz", PW, role="admin")
+    app = app_factory(rt)
+    body = logged_in(app, "boss@uni.uz").get("/api/system/llm").json()
     ollama = next(p for p in body["providers"] if p["name"] == "ollama")
     assert ollama == {
         "name": "ollama",
@@ -309,3 +311,9 @@ def test_llm_status_shows_model_and_detail_to_signed_in_users(app_factory, users
         "status": "ok",
         "detail": None,
     }
+    # an ordinary user sees the states (the chat page needs them), not model names or error details
+    body = logged_in(app).get("/api/system/llm").json()
+    ollama = next(p for p in body["providers"] if p["name"] == "ollama")
+    assert ollama == {"name": "ollama", "locality": "local", "model": None, "status": "ok", "detail": None}
+    anthropic = next(p for p in body["providers"] if p["name"] == "anthropic")
+    assert anthropic["status"] == "not_configured" and anthropic["detail"] is None

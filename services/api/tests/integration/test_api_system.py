@@ -22,10 +22,18 @@ def anon(session):
 
 @pytest.fixture
 def client(session):
-    """worker-check and jobs/{id} need a login (QA-1)."""
-    create_user(session, "sys@uni.uz", PW)
+    """worker-check and jobs/{id} are diagnostics for administrators."""
+    create_user(session, "sys@uni.uz", PW, role="admin")
     c = TestClient(create_app())
     assert c.post("/api/auth/login", json={"email": "sys@uni.uz", "password": PW}).status_code == 200
+    return c
+
+
+@pytest.fixture
+def member(session):
+    create_user(session, "talaba@uni.uz", PW)
+    c = TestClient(create_app())
+    assert c.post("/api/auth/login", json={"email": "talaba@uni.uz", "password": PW}).status_code == 200
     return c
 
 
@@ -89,3 +97,12 @@ def test_worker_check_reuses_a_waiting_check_instead_of_filling_the_queue(client
     assert queued == 1
     assert run_once(session, "w1")  # once processed, a new click gets a new check
     assert client.post("/api/system/worker-check").json()["job_id"] not in ids
+
+
+def test_ordinary_users_cannot_queue_or_read_worker_checks(member, client, session):
+    """Before: any signed-in user could run the worker diagnostic from the home page. Now it is for admins."""
+    r = member.post("/api/system/worker-check")
+    assert r.status_code == 403 and r.json()["detail"] == "Bu amal faqat administrator uchun."
+    assert session.execute(text("SELECT count(*) FROM jobs")).scalar() == 0
+    jid = client.post("/api/system/worker-check").json()["job_id"]
+    assert member.get(f"/api/jobs/{jid}").status_code == 403

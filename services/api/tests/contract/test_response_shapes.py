@@ -120,10 +120,14 @@ def test_auth_and_system_shapes(app):
     check(llm, "LlmStatus")
     assert {p["status"] for p in llm["providers"]} <= literal_union(API, "ProviderState")
 
-    job_id = c.post("/api/system/worker-check").json()["job_id"]
-    assert isinstance(job_id, int)
-    check(c.get(f"/api/jobs/{job_id}").json(), "JobInfo")
     assert c.post("/api/auth/logout").status_code == 204
+
+    # the worker check is for administrators
+    boss = login(app, "boss@uni.uz")
+    check(boss.get("/api/system/llm").json(), "LlmStatus")
+    job_id = boss.post("/api/system/worker-check").json()["job_id"]
+    assert isinstance(job_id, int)
+    check(boss.get(f"/api/jobs/{job_id}").json(), "JobInfo")
 
 
 def test_admin_rows(app):
