@@ -8,6 +8,10 @@ Signs are ignored (comparison is on absolute values), so a sign mistake is not c
 itself still exists in the result; `impossible_probabilities` finds the one sign mistake that is always wrong,
 a p-value written negative (or above 1). Anything else (e.g. a difference or ratio the LLM computed itself, or
 an invented value) is reported as *unverified* and shown to the user as such.
+
+A scale word after the number belongs to it: «192.97 milliard» is 192 970 000 000 and is compared as such.
+The number without the word counts only when the data itself is in that unit («mlrd so‘m» in a label, the
+question, …).
 """
 
 import re
@@ -42,6 +46,19 @@ _LATEX_E = re.compile(
 )
 _LATEX_DEC_COMMA = re.compile(r"(\d)\{,\}(\d)")
 _LATEX_THIN = re.compile(r"(\d)\\[,;:! ](?=\d{3}(?!\d))")
+# Real model, 2026-12-27 forecast of GDP in dollars: «192968702558 milliard» for 192968702558 — a billion
+# times too much, and the number check passed it, because it read only the digits.
+_SCALES = {
+    1e3: r"ming|тыс(?:яч)?|thousands?",
+    1e6: r"million|mln|миллион|млн",
+    1e9: r"milliard|mlrd|миллиард|млрд|billions?|bn",
+    1e12: r"trillion|trln|триллион|трлн",
+}
+_SCALE = re.compile("|".join(f"({words})" for words in _SCALES.values()), re.IGNORECASE)
+_SCALE_AFTER = re.compile(rf"[ \u00a0\u202f]*(?:{_SCALE.pattern})[^\W\d_]*", re.IGNORECASE)
+_SCALE_WORD = re.compile(rf"(?<![^\W\d_])(?:{_SCALE.pattern})", re.IGNORECASE)
+_SCALE_TWICE = re.compile(rf"(?<![^\W\d_])({'|'.join(_SCALES.values())})(?:\s+\1)+", re.IGNORECASE)
+RAW_IN_UNIT_MAX = 1e9  # «192968702558 milliard» is a mistake even where the data is in billions
 CONVENTIONAL = (0.001, 0.01, 0.05, 0.1)
 SMALL_INT_MAX = 10
 
@@ -50,6 +67,8 @@ SMALL_INT_MAX = 10
 class Number:
     token: str
     candidates: tuple[tuple[float, int], ...]  # (value, decimals shown); >1 when the separator is ambiguous
+    scale: float = 1.0  # of the word after it («192.97 milliard» -> 1e9); not applied to `candidates`
+    scale_text: str = ""  # that word as written, with the space before it
 
 
 def _parse(token: str) -> tuple[tuple[float, int], ...]:
@@ -90,6 +109,28 @@ def normalize_latex(text: str) -> str:
     return _LATEX_THIN.sub(r"\1 ", text)
 
 
+def _scale_of(m: re.Match[str]) -> float:
+    return next(size for size, word in zip(_SCALES, m.groups(), strict=True) if word)
+
+
+def scale_words(texts: Iterable[str]) -> set[float]:
+    """The scales named in the texts: «YaIM, mlrd so‘m» -> {1e9}."""
+    return {_scale_of(m) for t in texts for m in _SCALE_WORD.finditer(t or "")}
+
+
+def tidy_scales(text: str) -> str:
+    """«215.64 milliard milliard» -> «215.64 milliard» (real model, 2026-12-27): twice is a slip."""
+    return _SCALE_TWICE.sub(r"\1", text)
+
+
+def readable(v: float) -> str | None:
+    """«192.97 milliard» for 192968702558; None below a billion and where words do not help."""
+    for size, word in ((1e12, "trillion"), (1e9, "milliard")):
+        if size <= abs(v) < 1e15:
+            return f"{v / size:.2f} {word}"
+    return None
+
+
 def extract_numbers(text: str) -> list[Number]:
     text = normalize_latex(text or "")
     found: list[tuple[int, Number]] = []
@@ -103,8 +144,20 @@ def extract_numbers(text: str) -> list[Number]:
     for m in _NUM.finditer(rest):
         cands = _parse(m.group(0))
         if cands:
-            found.append((m.start(), Number(m.group(0), cands)))
+            scale, end = 1.0, m.end()
+            while word := _SCALE_AFTER.match(rest, end):  # «5 ming milliard» is 5 trillion
+                scale, end = scale * _scale_of(word), word.end()
+            found.append((m.start(), Number(m.group(0), cands, scale, rest[m.end() : end])))
     return [n for _, n in sorted(found, key=lambda x: x[0])]
+
+
+def _matches_scaled(n: Number, allowed: Iterable[float]) -> bool:
+    allowed = [abs(a) for a in allowed]
+    return any(
+        abs(v * n.scale - a) <= 0.5 * 10 ** (-d) * n.scale * (1 + 1e-6)
+        for v, d in n.candidates
+        for a in allowed
+    )
 
 
 def _matches(value: float, decimals: int, allowed: Iterable[float]) -> bool:
@@ -129,13 +182,18 @@ class NumberCheck:
 
 
 def allowed_from_texts(texts: Iterable[str]) -> list[float]:
-    return [v for t in texts for n in extract_numbers(t) for v, _ in n.candidates]
+    numbers = [n for t in texts for n in extract_numbers(t)]
+    return [v for n in numbers for v, _ in n.candidates] + [
+        v * n.scale for n in numbers if n.scale != 1 for v, _ in n.candidates
+    ]
 
 
 def check_numbers(
     text: str, result_values: Iterable[float], context_texts: Iterable[str] = ()
 ) -> NumberCheck:
+    context_texts = list(context_texts)
     allowed = [*result_values, *allowed_from_texts(context_texts), *CONVENTIONAL]
+    units = scale_words(context_texts)
     report = NumberCheck()
     for n in extract_numbers(text):
         report.checked += 1
@@ -143,9 +201,14 @@ def check_numbers(
             (d == 0 and v == int(v) and 0 <= v <= SMALL_INT_MAX) or _matches(v, d, allowed)
             for v, d in n.candidates
         )
+        token = n.token
+        if n.scale != 1:
+            in_unit = n.scale in units and all(v < RAW_IN_UNIT_MAX for v, _ in n.candidates)
+            ok = _matches_scaled(n, allowed) or (ok and in_unit)
+            token += n.scale_text
         bucket = report.verified if ok else report.unverified
-        if n.token not in bucket:  # each distinct number listed once; `checked` counts every occurrence
-            bucket.append(n.token)
+        if token not in bucket:  # each distinct number listed once; `checked` counts every occurrence
+            bucket.append(token)
     return report
 
 
@@ -158,7 +221,8 @@ def nearest(token: str, result_values: Iterable[float]) -> float | None:
     is within 5%. Only a hint for the rewrite request: the number stays unverified."""
     best: tuple[float, float] | None = None
     for n in extract_numbers(token):
-        for v, _ in n.candidates:
+        # «192.90 milliard» is near 192 968 702 558; so is «192968702558 milliard», whose word is the mistake.
+        for v in {c * k for c, _ in n.candidates for k in (1, n.scale)}:
             if v == 0:
                 continue
             for a in result_values:

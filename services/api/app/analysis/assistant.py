@@ -50,7 +50,7 @@ from app.analysis.followup import (
     last_was_clarification,
     prior_turns,
 )
-from app.analysis.numbers import check_numbers, nearest
+from app.analysis.numbers import check_numbers, nearest, readable, scale_words, tidy_scales
 from app.analysis.periods import Period, analysed_columns, detect_period
 from app.analysis.profitability import ProfitabilityParams
 from app.analysis.profitability import param_problem as profitability_problem
@@ -146,7 +146,8 @@ Qoidalar:
 _BASE_RULES = [
     "Faqat natijadagi raqamlarni keltiring. Yangi raqam hisoblamang va o‘ylab topmang: farq, nisbat, "
     "o‘rtacha yoki foiz o‘zgarishini ham o‘zingiz hisoblamang.",
-    "Raqamni natijadagidek yoki yaxlitlab (2–4 xona) keltiring.",
+    "Raqamni natijadagidek yoki yaxlitlab (2–4 xona) keltiring. «192.97 milliard» kabi yozilgan qiymatni "
+    "aynan shunday ko‘chiring; so‘zsiz raqamga «ming», «million», «milliard» qo‘shmang.",
     "Statistik ahamiyatni p-qiymat bo‘yicha (0.05 darajasida) tushuntiring.",
     "Korrelyatsiya yoki regressiya sababiyatni isbotlamaydi — buni hisobga oling.",
     "Natijadagi ogohlantirishlar (notes) bo‘lsa, ularni eslating.",
@@ -655,18 +656,33 @@ def _round(v: Any) -> Any:
     return v
 
 
-def result_for_prompt(tool: str, params: dict[str, Any], r: AnalysisResult) -> str:
+def result_for_prompt(
+    tool: str, params: dict[str, Any], r: AnalysisResult, labels: dict[str, str] | None = None
+) -> str:
+    """The result as JSON. Values from a billion up are written out («192.97 milliard»): the local model
+    made «1929.70 milliard» and «192968702558 milliard» of 192968702558 (real run, 2026-12-27).
+    Data that is already in thousands, millions or billions keeps its digits: «1.85 milliard mlrd so‘m» helps
+    nobody."""
+    in_units = scale_words((labels or {}).get(c) or c for c in used_columns(params))
+
+    def shown(v: Any) -> Any:
+        if isinstance(v, list):
+            return [shown(x) for x in v]
+        if isinstance(v, int | float) and not isinstance(v, bool) and not in_units and (text := readable(v)):
+            return text
+        return _round(v)
+
     payload: dict[str, Any] = {
         "tool": tool,
         "params": params,
         "n_obs": r.n_obs,
         "dropped_rows": r.dropped_rows,
-        "summary": {k: _round(v) for k, v in r.summary.items()},
+        "summary": {k: shown(v) for k, v in r.summary.items()},
         "tables": [
             {
                 "name": t.name,
                 "columns": t.columns,
-                "rows": [_round(row) for row in t.rows[:MAX_TABLE_ROWS]],
+                "rows": [shown(row) for row in t.rows[:MAX_TABLE_ROWS]],
                 **({"truncated_rows": len(t.rows) - MAX_TABLE_ROWS} if len(t.rows) > MAX_TABLE_ROWS else {}),
             }
             for t in r.tables
@@ -676,7 +692,7 @@ def result_for_prompt(tool: str, params: dict[str, Any], r: AnalysisResult) -> s
     hist = next((s for s in r.series if s.name == "history"), None)
     if hist is not None:
         payload["history_tail"] = [
-            [x, _round(y)] for x, y in list(zip(hist.x, hist.y, strict=True))[-HISTORY_TAIL:]
+            [x, shown(y)] for x, y in list(zip(hist.x, hist.y, strict=True))[-HISTORY_TAIL:]
         ]
     return json.dumps(payload, ensure_ascii=False)
 
@@ -721,7 +737,7 @@ def interpret_messages(
     period: Period | None = None,
 ) -> list[Message]:
     q = question or f"{TOOL_LABELS_UZ.get(tool, tool)} natijasini sharhlang."
-    user = f"Savol: {q}\n\nHisoblangan natija (JSON):\n{result_for_prompt(tool, params, r)}"
+    user = f"Savol: {q}\n\nHisoblangan natija (JSON):\n{result_for_prompt(tool, params, r, labels)}"
     for block in (
         labels_for_prompt(labels or {}, used_columns(params)),
         regression_roles(params, labels or {}),
@@ -951,7 +967,7 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
             log.exception("analysis.assistant: unexpected error", exc_info=item)
             yield _error("internal", "Ichki xatolik yuz berdi.")
             return
-    answer = "".join(text)
+    answer = tidy_scales("".join(text))
     contexts = context_texts(p.question, run["params"], r, ds)
     if period is not None:
         contexts.append(period.describe())  # the years shown to the model in the time unit line
@@ -993,7 +1009,7 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
                 if not isinstance(item, NoProviderAvailable | LLMError):
                     log.exception("analysis.assistant: unexpected rewrite error", exc_info=item)
                 break
-        new_text = strip_preamble("".join(again)) if failed is None else ""
+        new_text = tidy_scales(strip_preamble("".join(again))) if failed is None else ""
         new_check = check_of(new_text) if new_text.strip() else None
         if new_check is not None and _problems_of(new_check) <= _problems_of(check):
             answer, check = new_text, new_check
@@ -1026,7 +1042,8 @@ def _number_hints(check: dict[str, Any], r: AnalysisResult) -> list[str]:
         value = nearest(token, values)
         if value is not None:
             hints.append(
-                f"«{token}» natijada yo‘q; natijadagi eng yaqin qiymat {_round(value)} — shu qiymatni yozing "
+                f"«{token}» natijada yo‘q; natijadagi eng yaqin qiymat {readable(value) or _round(value)} — "
+                "shu qiymatni yozing "
                 "(yaxlitlasangiz, qoidaga ko‘ra yaxlitlang) yoki p-qiymat bo‘lsa «p < 0.001» deb yozing."
             )
     return hints
