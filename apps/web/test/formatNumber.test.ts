@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { formatNumber, groupDigits } from "../src/lib/formatNumber";
+import { formatNumber, groupDigits } from "@/lib/formatNumber";
 
 const plain = (s: string) => s.replace(/\u00a0/g, " ");
 
