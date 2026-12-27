@@ -23,6 +23,11 @@ keshlanmagan so‘rov va DOI aniq xato bilan qaytdi (`docs/audit/logs/2026-12-20
 o‘tdi: 50 s, ogohlantirishsiz. Kesh o‘sha kuni to‘ldirilgan edi, ya’ni manbalar muddati o‘tmagan keshdan
 berildi; muddati o‘tgan kesh + Wi‑Fi o‘chiq holati noutbukda sinalmagan (`docs/audit/logs/2026-12-23-rtx3060/README.md`).
 
+**OpenAlex limiti.** Kalitsiz kuniga taxminan 100 ta qidiruv beriladi va bu limit bitta tarmoqdagi (masalan,
+universitet Wi‑Fi si) hammaga umumiy; band paytda kalitsiz so‘rov vaqtincha rad etiladi (HTTP 429, 2026-12-27 da
+kuzatildi). Bepul kalit (openalex.org/settings/api) `.env` dagi `OPENALEX_API_KEY` ga yoziladi, so‘ng
+`docker compose up -d --wait`.
+
 **SIAT importi** (O‘zbekiston rasmiy statistikasi, «Ma’lumot tahlili» sahifasi) ham shu keshdan foydalanadi:
 katalog va har bir ko‘rsatkich fayli 24 soat saqlanadi, portal javob bermasa oxirgi haqiqiy nusxa beriladi
 («Diqqat: SIAT hozir javob bermadi — oxirgi saqlangan nusxa ishlatildi …» ogohlantirishi bilan).

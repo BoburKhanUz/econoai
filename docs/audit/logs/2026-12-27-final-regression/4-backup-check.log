@@ -1,0 +1,51 @@
+Before the backup:
+  PASS  login
+  PASS  dataset uploaded
+  PASS  OLS run computed
+  PASS  PDF uploaded
+  PASS  PDF parsed by Docling
+Drill (backup -> delete everything -> restore -> compare):
+1/4 api, worker va web to‘xtatiladi (manifest va zaxira bir holatda bo‘lishi uchun)
+2/4 zaxira
+→ <out>/final/drill/econoai-20261227-132848
+  db.dump    — PostgreSQL (pg_dump -Fc)
+  files.tar  — /data: uploads datasets
+  manifest   — 15 tables, 1047 rows, 20 files, Alembic 0014
+3/4 barcha ma’lumot o‘chiriladi
+    o‘chirishdan keyin: 0 jadval, 0 fayl
+4/4 tiklash va solishtirish
+✓ econoai-20261227-132848: db.dump va files.tar butun (sha256 mos), yaratilgan 2026-12-27T13:28:50+00:00
+  stopping api, worker, web …
+  database restored (Alembic 0014)
+  files restored
+    ok    admin_audit_log            53 →     53
+    ok    alembic_version             1 →      1
+    ok    analysis_runs              25 →     25
+    ok    connector_cache           478 →    478
+    ok    conversations              14 →     14
+    ok    datasets                   10 →     10
+    ok    document_chunks             4 →      4
+    ok    documents                   1 →      1
+    ok    jobs                      299 →    299
+    ok    messages                   48 →     48
+    ok    research_runs               0 →      0
+    ok    saved_works                 8 →      8
+    ok    user_sessions              38 →     38
+    ok    users                      32 →     32
+    ok    worker_heartbeats          36 →     36
+    files: 20/20 sha256 mos, hozir 20 ta
+  starting api, worker, web …
+DRILL PASSED
+  PASS  backup.py drill
+After the restore (new session, as after a real loss):
+  PASS  same user logs in with the same password
+  PASS  dataset and its preview (restored file)
+  PASS  stored run with the same result
+  PASS  parsed document
+  PASS  new computation on the restored dataset gives the same numbers
+temporary user removed; backup kept in <out>/final/drill
+BACKUP CHECK PASSED
+econoai-api-1 Up 13 seconds (healthy)
+econoai-postgres-1 Up 9 hours (healthy)
+econoai-web-1 Up 7 seconds (healthy)
+econoai-worker-1 Up 7 seconds (healthy)

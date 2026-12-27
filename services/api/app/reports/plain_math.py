@@ -1,6 +1,6 @@
-"""LaTeX the local model writes despite the prompt (such as an escaped r_squared between dollar signs) as plain
-text for the Word report. The same rules as apps/web/src/lib/plainMath.ts, so the report and the screen show the
-same text; the number and claim checks read the original."""
+"""LaTeX the local model writes despite the prompt (an escaped r_squared between dollar signs) as plain text
+for the Word report. The same rules as apps/web/src/lib/plainMath.ts, so the report and the screen agree; the
+number and claim checks read the original."""
 
 import re
 
