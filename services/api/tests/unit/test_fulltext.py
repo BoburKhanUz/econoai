@@ -1,0 +1,183 @@
+"""Open full texts (ADR-032): what may be downloaded, the text of a PDF, the choice of passages.
+No network."""
+
+from datetime import UTC, datetime
+
+import httpx
+import pytest
+
+from app.connectors import pdf_text
+from app.connectors.fulltext import FullTextReader, passages
+from app.connectors.types import Provenance, Work
+
+PDF = b"%PDF-1.4 test"
+TEXT = ["Remittances raise household consumption by 12.5 percent. " * 40]
+PROV = Provenance(source="openalex", retrieved_at=datetime(2026, 12, 27, tzinfo=UTC))
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+@pytest.fixture(autouse=True)
+def no_proxy(monkeypatch):
+    for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def work(url="https://journal.example.org/a.pdf", **kw):
+    return Work(source_id="w1", title="T", pdf_url=url, license="cc-by", provenance=PROV, **kw)
+
+
+def reader(pages, *, resolve=lambda host: ["93.184.216.34"], text=TEXT, seen=None, **kw):
+    """`pages`: url → (status, body, headers)."""
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        if seen is not None:
+            seen.append(str(req.url))
+        status, body, headers = pages.get(str(req.url), (404, b"", {}))
+        return httpx.Response(status, content=body, headers=headers)
+
+    async def extract(data):
+        return text
+
+    return FullTextReader(
+        user_agent="EconoAI/0.1 (test)",
+        transport=httpx.MockTransport(handler),
+        resolve=resolve,
+        extractor=extract,
+        **kw,
+    )
+
+
+@pytest.mark.anyio
+async def test_reads_an_open_pdf_and_keeps_its_address_and_licence():
+    t = await reader({"https://journal.example.org/a.pdf": (200, PDF, {})}).read(work())
+    assert t and t.url == "https://journal.example.org/a.pdf" and t.license == "cc-by" and t.pages == TEXT
+
+
+@pytest.mark.anyio
+async def test_robots_txt_is_respected():
+    seen: list[str] = []
+    pages = {
+        "https://journal.example.org/robots.txt": (200, b"User-agent: *\nDisallow: /", {}),
+        "https://journal.example.org/a.pdf": (200, PDF, {}),
+    }
+    assert await reader(pages, seen=seen).read(work()) is None
+    assert seen == ["https://journal.example.org/robots.txt"], "the file itself is never requested"
+    pages["https://journal.example.org/robots.txt"] = (503, b"", {})
+    assert await reader(pages).read(work()) is None, "rules that can not be read are not ignored"
+
+
+@pytest.mark.anyio
+async def test_a_refusal_is_final():
+    seen: list[str] = []
+    assert await reader({"https://journal.example.org/a.pdf": (403, b"", {})}, seen=seen).read(work()) is None
+    assert seen.count("https://journal.example.org/a.pdf") == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://db/a.pdf",
+        "http://localhost/a.pdf",
+        "http://127.0.0.1/a.pdf",
+        "http://169.254.169.254/latest/meta-data",
+        "http://[::1]/a.pdf",
+        "http://2130706433/a.pdf",
+        "https://journal.example.org:8000/a.pdf",
+        "https://user:pw@journal.example.org/a.pdf",
+        "file:///etc/passwd",
+        "ftp://journal.example.org/a.pdf",
+    ],
+)
+async def test_internal_addresses_are_never_requested(url):
+    seen: list[str] = []
+    assert await reader({}, seen=seen).read(work(url)) is None
+    assert seen == []
+
+
+@pytest.mark.anyio
+async def test_a_public_name_or_redirect_to_the_internal_network_is_refused():
+    seen: list[str] = []
+    ok = {"https://journal.example.org/a.pdf": (200, PDF, {})}
+    for addresses in (["10.0.0.5"], ["93.184.216.34", "192.168.1.1"], []):
+        assert await reader(ok, resolve=lambda h, a=addresses: a, seen=seen).read(work()) is None
+    assert seen == []
+    moved = {"https://journal.example.org/a.pdf": (302, b"", {"location": "http://127.0.0.1:80/x"})}
+    assert await reader(moved, seen=seen).read(work()) is None
+    assert not any("127.0.0.1" in u for u in seen)
+
+
+@pytest.mark.anyio
+async def test_not_a_pdf_too_large_or_without_text_is_not_used():
+    url = "https://journal.example.org/a.pdf"
+    assert await reader({url: (200, b"<html>login</html>", {})}).read(work()) is None
+    assert await reader({url: (200, PDF + b"x" * 5000, {})}, max_bytes=1000).read(work()) is None
+    assert await reader({url: (200, PDF, {})}, text=["", " 3 "]).read(work()) is None, "a scan"
+    assert await reader({url: (200, PDF, {})}, text=["#$%& 12 " * 500]).read(work()) is None, "garbled"
+    assert await reader({}).read(work(None)) is None
+
+
+@pytest.mark.anyio
+async def test_zenodo_works_are_read_through_its_api():
+    import json
+
+    file = "https://zenodo.org/api/records/7/files/a.pdf/content"
+    body = {"metadata": {"access_right": "open", "license": {"id": "cc-by-4.0"}}}
+    body["files"] = [{"key": "a.docx", "links": {"self": "x"}}, {"key": "a.pdf", "links": {"self": file}}]
+    pages = {"https://zenodo.org/api/records/7": (200, json.dumps(body).encode(), {}), file: (200, PDF, {})}
+    t = await reader(pages).read(work("https://zenodo.org/record/7", doi="10.5281/zenodo.7"))
+    assert t and t.url == file and t.license == "cc-by-4.0"
+    body["metadata"]["access_right"] = "restricted"
+    pages["https://zenodo.org/api/records/7"] = (200, json.dumps(body).encode(), {})
+    assert await reader(pages).read(work(None, doi="10.5281/zenodo.7")) is None
+
+
+def pdf_with(text: str) -> bytes:
+    stream = f"BT /F1 12 Tf 50 700 Td ({text}) Tj ET".encode()
+    return (
+        b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+        b"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+        b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R"
+        b"/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+        b"4 0 obj<</Length " + str(len(stream)).encode() + b">>stream\n" + stream + b"\nendstream endobj\n"
+        b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n"
+        b"trailer<</Root 1 0 R>>\n%%EOF"
+    )
+
+
+@pytest.mark.anyio
+async def test_pdf_text_is_extracted_in_a_separate_process():
+    pages = await pdf_text.extract(pdf_with("Real wages fell by 3.4 percent"))
+    assert len(pages) == 1 and "Real wages fell by 3.4 percent" in pages[0]
+    with pytest.raises(pdf_text.PdfTextError):
+        await pdf_text.extract(b"%PDF-1.4 broken")
+
+
+def test_passages_match_any_language_and_script_and_skip_contents_and_references():
+    filler = "Bu bobda umumiy tushunchalar bayon qilinadi va adabiyotlar ko‘rib chiqiladi. " * 9
+    result = (
+        "Natijalar shuni ko‘rsatdiki, investitsiyalarning o‘sishi yalpi ichki mahsulotni oshiradi. "
+        "Koeffitsiyent 0,42 ga teng va statistik ahamiyatli bo‘lib chiqdi, xulosalar shunga tayanadi."
+    )
+    pages = [
+        "Investitsiya va iqtisodiy o‘sish ……………… 12 Investitsiya va xulosa ……………… 45 " * 5,
+        filler,
+        result,
+        "Хорижий инвестициялар иқтисодий ўсишга ижобий таъсир кўрсатади, бу эса ҳудудлар бўйича фарқ қилади. "
+        * 2,
+        "Adabiyotlar ro‘yxati\n1. Karimov A. Investitsiya va iqtisodiy o‘sish natijalari. Toshkent, 2020. "
+        * 3,
+    ]
+    names = [["investitsiya", "investment"], ["iqtisodiy o‘sish", "economic growth"]]
+    found = passages(pages, names)
+    assert {p.page for p in found} == {3, 4} and "0,42" in found[0].text
+    assert passages([filler], [["inflyatsiya", "inflation"]]) == []
+
+
+def test_long_text_without_sentences_is_cut():
+    found = passages(["investment " * 2000], [["investment"]])
+    assert found and all(len(p.text) <= 700 for p in found)

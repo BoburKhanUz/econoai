@@ -5,7 +5,7 @@ import { useState } from "react";
 import { IconCheck } from "@/components/ui/icons";
 import type { SaveState } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
-import type { SourceName, Work } from "@/lib/api";
+import type { SourceName, Work, WorkFullText } from "@/lib/api";
 
 const t = uz.search;
 
@@ -15,6 +15,7 @@ export function WorkCard({
   n,
   id,
   sources,
+  fulltext,
   saveState,
   saveError,
   onSave,
@@ -25,12 +26,15 @@ export function WorkCard({
   /** target of the [n] links */
   id?: string;
   sources: SourceName[];
+  /** passages of the open full text the AI was given */
+  fulltext?: WorkFullText;
   saveState: SaveState;
   /** Backend reason of the last failed save (Uzbek). */
   saveError?: string;
   onSave: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [passages, setPassages] = useState(false);
   const authors = work.authors.slice(0, 4).map((a) => a.name).join(", ") + (work.authors.length > 4 ? ` ${t.etAl}` : "");
   const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
   return (
@@ -77,6 +81,17 @@ export function WorkCard({
             {t.showAbstract}
           </button>
         )}
+        {fulltext && (
+          <button
+            type="button"
+            className="link small"
+            onClick={() => setPassages(!passages)}
+            aria-expanded={passages}
+            data-testid="fulltext-toggle"
+          >
+            {t.fulltext(fulltext.passages.length)}
+          </button>
+        )}
         {saveState === "saved" ? (
           <span className="badge badge-ok" data-testid="saved">
             <IconCheck size={12} />
@@ -100,6 +115,23 @@ export function WorkCard({
         </p>
       )}
       {open && work.abstract && <p className="abstract">{work.abstract}</p>}
+      {passages && fulltext && (
+        <div data-testid="fulltext">
+          {fulltext.passages.map((p) => (
+            <p key={`${p.page}-${p.text.slice(0, 40)}`} className="abstract">
+              <strong>{t.fulltextPage(p.page)}</strong> {p.text}
+            </p>
+          ))}
+          <p className="muted small">
+            <a href={fulltext.url} target="_blank" rel="noreferrer noopener">
+              {t.fulltextSource}
+            </a>{" "}
+            {[t.fulltextPages(fulltext.n_pages), fulltext.license, t.retrievedAt(new Date(fulltext.retrieved_at).toLocaleString("uz"))]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
+      )}
     </article>
   );
 }

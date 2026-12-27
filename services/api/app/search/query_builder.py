@@ -9,7 +9,9 @@ import json
 import re
 from typing import Any
 
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
+
+from app.connectors.uzbek import to_latin
 
 SYSTEM = (
     "Siz ilmiy qidiruv yordamchisisiz. Foydalanuvchi savolidan ilmiy bazalarda qidirish uchun asosiy "
@@ -33,6 +35,16 @@ class Concept(BaseModel):
             if s and s.lower() not in (o.lower() for o in out):
                 out.append(s)
         return out[:3]
+
+    @model_validator(mode="after")
+    def _known(self) -> "Concept":
+        """«Pul o‘tkazmalari» alone means money sent by migrants; the real model searched for «cash transfers»
+        (2026-12-27). «Ijtimoiy pul o‘tkazmalari» keeps the model's terms."""
+        if to_latin(self.name).lower().startswith("pul o'tkazma"):
+            named = [s for s in self.synonyms_en if "remittance" in s.lower()] or ["Remittances"]
+            others = [s for s in self.synonyms_en if s not in named and "cash transfer" not in s.lower()]
+            self.synonyms_en = [*named, *others][:3]
+        return self
 
 
 class ConceptSet(BaseModel):
@@ -85,9 +97,36 @@ def parse_concepts(raw: str) -> ConceptSet:
         raise ValueError(f"invalid concept JSON: {type(e).__name__}") from e
 
 
+# Words about the relation, not the subject: «Correlation» in the query brought «Correlation analysis on the
+# environment protection industry» above the works on the question (real model, 2026-12-27).
+_RELATION = re.compile(
+    r"(?:(?:social|economic|statistical|causal|empirical)\s+)?"
+    r"(?:relationships?|correlations?|impacts?|effects?|influences?|associations?|links?|connections?"
+    r"|interdependence|analysis|stud(?:y|ies)|research|articles?|papers?|scientific\s+(?:articles?|papers?))",
+    re.IGNORECASE,
+)
+
+
+def subjects(cs: ConceptSet) -> list[Concept]:
+    """The concepts without «relationship», «impact» and the like; all of them when nothing else is left."""
+    rest = [
+        c for c in cs.concepts if not c.synonyms_en or not all(_RELATION.fullmatch(t) for t in c.synonyms_en)
+    ]
+    return rest or cs.concepts
+
+
+_COUNTRY = re.compile(r"^o['‘’ʻ`]?zbekiston", re.IGNORECASE)
+
+
+def local_terms(cs: ConceptSet) -> list[str]:
+    """Uzbek concept names for the local sources: there the country itself says nothing."""
+    names = [clean_term(c.name) for c in subjects(cs)]
+    return [n for n in names if len(n) > 2 and not _COUNTRY.match(n)]
+
+
 def build_queries(cs: ConceptSet) -> BuiltQuery:
     terms: list[list[str]] = []
-    for c in cs.concepts:
+    for c in subjects(cs):
         group = c.synonyms_en or ([clean_term(c.name)] if clean_term(c.name) else [])
         if group:
             terms.append(group)

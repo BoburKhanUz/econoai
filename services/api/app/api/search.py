@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.auth.deps import CurrentUser
 from app.connectors.base import HttpConnector
+from app.connectors.fulltext import FullTextReader
 from app.connectors.service import SearchResult, run_search
 from app.connectors.types import SearchQuery, SourceName
 from app.core.config import get_settings
@@ -17,10 +18,11 @@ from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.llm.types import Message
 from app.search import query_builder as qb
-from app.search.deps import get_connectors
+from app.search.deps import get_connectors, get_fulltext_reader
 
 router = APIRouter(prefix="/api/search", tags=["search"])
 ConnectorsDep = Annotated[dict[SourceName, HttpConnector], Depends(get_connectors)]
+FullTextDep = Annotated[FullTextReader, Depends(get_fulltext_reader)]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 
 

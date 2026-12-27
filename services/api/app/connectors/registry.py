@@ -3,17 +3,42 @@
 from app.connectors.arxiv import ArxivConnector
 from app.connectors.base import HttpConnector
 from app.connectors.crossref import CrossrefConnector
-from app.connectors.openalex import OpenAlexConnector
+from app.connectors.doaj import DoajConnector
+from app.connectors.hal import HalConnector
+from app.connectors.openaire import OpenAireConnector
+from app.connectors.openalex import OpenAlexConnector, OpenAlexUzConnector
 from app.connectors.scopus import ScopusConnector
 from app.connectors.semantic_scholar import SemanticScholarConnector
 from app.connectors.types import SourceName
+from app.connectors.worldbank_okr import WorldBankOkrConnector
+from app.connectors.ziyonet import ZiyonetConnector
 from app.core.config import Settings
 
-ALL_SOURCES: tuple[SourceName, ...] = ("openalex", "crossref", "semantic_scholar", "arxiv", "scopus")
+ALL_SOURCES: tuple[SourceName, ...] = (
+    "openalex",
+    "openalex_uz",
+    "crossref",
+    "doaj",
+    "openaire",
+    "hal",
+    "worldbank_okr",
+    "ziyonet",
+    "semantic_scholar",
+    "arxiv",
+    "scopus",
+)
+EXTRA_SOURCES: tuple[SourceName, ...] = (
+    "doaj",
+    "openaire",
+    "hal",
+    "worldbank_okr",
+)  # international, open (ADR-032)
+LOCAL_SOURCES: tuple[SourceName, ...] = ("openalex_uz", "ziyonet")  # Uzbekistan (ADR-032)
 
 
 def enabled_sources(settings: Settings) -> list[SourceName]:
-    wanted = [s.strip() for s in settings.search_sources.split(",") if s.strip()]
+    names = f"{settings.search_sources},{settings.search_extra_sources},{settings.search_local_sources}"
+    wanted = [s.strip() for s in names.split(",") if s.strip()]
     return [s for s in ALL_SOURCES if s in wanted]
 
 
@@ -21,6 +46,12 @@ def build_connectors(settings: Settings) -> dict[SourceName, HttpConnector]:
     common = {"user_agent": settings.search_user_agent, "timeout_seconds": settings.search_timeout_seconds}
     factories = {
         "openalex": lambda: OpenAlexConnector(api_key=settings.openalex_api_key, **common),
+        "openalex_uz": lambda: OpenAlexUzConnector(api_key=settings.openalex_api_key, **common),
+        "doaj": lambda: DoajConnector(**common),
+        "openaire": lambda: OpenAireConnector(**common),
+        "hal": lambda: HalConnector(**common),
+        "worldbank_okr": lambda: WorldBankOkrConnector(**common),
+        "ziyonet": lambda: ZiyonetConnector(**common),
         "crossref": lambda: CrossrefConnector(mailto=settings.crossref_mailto, **common),
         "semantic_scholar": lambda: SemanticScholarConnector(
             api_key=settings.semantic_scholar_api_key, **common

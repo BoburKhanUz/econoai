@@ -1,0 +1,2050 @@
+{
+ "id": null,
+ "scope": null,
+ "query": "foreign direct investment economic growth",
+ "appliedFilters": [
+  {
+   "filter": "dateIssued",
+   "operator": "equals",
+   "value": "[2020 TO 2100]",
+   "label": "[2020 TO 2100]"
+  }
+ ],
+ "sort": null,
+ "configuration": null,
+ "suggestedAlternativeQueries": null,
+ "type": "discover",
+ "_links": {
+  "self": {
+   "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals"
+  }
+ },
+ "_embedded": {
+  "searchResult": {
+   "_embedded": {
+    "objects": [
+     {
+      "hitHighlights": {
+       "dc.description.abstract": [
+        " and reduce extreme poverty has declined. Key downside risks include a further escalation of trade barriers and continued policy uncertainty. These challenges are exacerbated by subdued <em>foreign</em> <em>direct</em> <em>investment</em> into EMDEs. Global cooperation is needed",
+        " resilience. To accelerate job creation and long-term <em>growth</em>, structural reforms must focus on raising institutional quality, attracting private <em>investment</em>, and strengthening human capital and labor markets. Countries in fragile and conflict situations face"
+       ],
+       "dc.title": [
+        "Global <em>Economic</em> Prospects, January 2026"
+       ]
+      },
+      "type": "discover",
+      "_links": {
+       "indexableObject": {
+        "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616"
+       }
+      },
+      "_embedded": {
+       "indexableObject": {
+        "id": "bb904ec6-730f-4dd9-b1af-ad3153ee1616",
+        "uuid": "bb904ec6-730f-4dd9-b1af-ad3153ee1616",
+        "name": "Global Economic Prospects, January 2026",
+        "handle": "10986/44034",
+        "metadata": {
+         "dc.contributor.author": [
+          {
+           "value": "World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.accessioned": [
+          {
+           "value": "2025-12-05T14:52:35Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.available": [
+          {
+           "value": "2026-01-13",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.date.issued": [
+          {
+           "value": "2026-01-13",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.description.abstract": [
+          {
+           "value": "The global economy is facing another substantial headwind, emanating largely from an increase in trade tensions and heightened global policy uncertainty. For emerging market and developing economies (EMDEs), the ability to boost job creation and reduce extreme poverty has declined. Key downside risks include a further escalation of trade barriers and continued policy uncertainty. These challenges are exacerbated by subdued foreign direct investment into EMDEs. Global cooperation is needed to restore a more stable international trade environment and scale up support for vulnerable countries grappling with conflict, debt burdens, and climate change. Domestic policy action is also critical to contain inflation risks and strengthen fiscal resilience. To accelerate job creation and long-term growth, structural reforms must focus on raising institutional quality, attracting private investment, and strengthening human capital and labor markets. Countries in fragile and conflict situations face daunting development challenges that will require tailored domestic policy reforms and well-coordinated multilateral support.",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier": [
+          {
+           "value": "https://openknowledge.worldbank.org/entities/publication/bb904ec6-730f-4dd9-b1af-ad3153ee1616",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.UUID": [
+          {
+           "value": "bb904ec6-730f-4dd9-b1af-ad3153ee1616",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.citation": [
+          {
+           "value": "World Bank. 2026. Global Economic Prospects, January 2026. Washington, DC: World Bank. License: Creative Commons Attribution CC BY 3.0 IGO",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.doi": [
+          {
+           "value": "10.1596/978-1-4648-2267-4",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.uri": [
+          {
+           "value": "https://hdl.handle.net/10986/44034",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.language.iso": [
+          {
+           "value": "en_US",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.publisher": [
+          {
+           "value": "Washington, DC: World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.rights": [
+          {
+           "value": "CC BY 3.0 IGO",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.rights.holder": [
+          {
+           "value": "World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.rights.uri": [
+          {
+           "value": "http://creativecommons.org/licenses/by/3.0/igo",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.title": [
+          {
+           "value": "Global Economic Prospects, January 2026",
+           "language": "en",
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.type": [
+          {
+           "value": "Serial",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dspace.entity.type": [
+          {
+           "value": "Publication",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.associatedcontent": [
+          {
+           "value": "https://www.worldbank.org/en/news/press-release/2026/01/13/global-economic-prospects-january-2026-press-release Press Release",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.date.disclosure": [
+          {
+           "value": "2026-01-13",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "okr.guid": [
+          {
+           "value": "099710001132613726",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.citation": [
+          {
+           "value": "World Bank. 2026. Global Economic Prospects, January 2026. Advance edition. Washington, DC: World Bank. License: Creative Commons Attribution CC BY 3.0 IGO",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.doi": [
+          {
+           "value": "10.1596/978-1-4648-2267-4",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.report": [
+          {
+           "value": "207810",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.region.geographical": [
+          {
+           "value": "World",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.topic": [
+          {
+           "value": "Finance and Financial Sector Development::International Financial Markets",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "International Economics and Trade::Capital Flows",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          },
+          {
+           "value": "Macroeconomics and Economic Growth::Economic Conditions and Volatility",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 2
+          },
+          {
+           "value": "Macroeconomics and Economic Growth::Economic Forecasting",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 3
+          }
+         ]
+        },
+        "inArchive": true,
+        "discoverable": true,
+        "withdrawn": false,
+        "lastModified": "2026-04-10T14:08:28.406+00:00",
+        "entityType": "Publication",
+        "type": "item",
+        "_links": {
+         "accessStatus": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/accessStatus"
+         },
+         "bundles": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/bundles"
+         },
+         "identifiers": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/identifiers"
+         },
+         "mappedCollections": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/mappedCollections"
+         },
+         "owningCollection": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/owningCollection"
+         },
+         "relationships": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/relationships"
+         },
+         "version": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/version"
+         },
+         "templateItemOf": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/templateItemOf"
+         },
+         "thumbnail": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/thumbnail"
+         },
+         "accessConditions": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/accessConditions"
+         },
+         "citations": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/citations"
+         },
+         "doi": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/doi"
+         },
+         "relateditemlistconfigs": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616/relateditemlistconfigs"
+         },
+         "self": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/bb904ec6-730f-4dd9-b1af-ad3153ee1616"
+         }
+        }
+       }
+      }
+     },
+     {
+      "hitHighlights": {
+       "dc.description.abstract": [
+        " and reduce extreme poverty has declined. Key downside risks include a further escalation of trade barriers and continued policy uncertainty. These challenges are exacerbated by subdued <em>foreign</em> <em>direct</em> <em>investment</em> into EMDEs. Global cooperation is needed",
+        " resilience. To accelerate job creation and long-term <em>growth</em>, structural reforms must focus on raising institutional quality, attracting private <em>investment</em>, and strengthening human capital and labor markets. Countries in fragile and conflict situations face"
+       ],
+       "dc.title": [
+        "Global <em>Economic</em> Prospects, June 2025"
+       ]
+      },
+      "type": "discover",
+      "_links": {
+       "indexableObject": {
+        "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313"
+       }
+      },
+      "_embedded": {
+       "indexableObject": {
+        "id": "a2c8fea0-4059-490f-879f-4fda91c67313",
+        "uuid": "a2c8fea0-4059-490f-879f-4fda91c67313",
+        "name": "Global Economic Prospects, June 2025",
+        "handle": "10986/43168",
+        "metadata": {
+         "dc.contributor.author": [
+          {
+           "value": "World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.issued": [
+          {
+           "value": "2025-06-10",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.description.abstract": [
+          {
+           "value": "The global economy is facing another substantial headwind, emanating largely from an increase in trade tensions and heightened global policy uncertainty. For emerging market and developing economies (EMDEs), the ability to boost job creation and reduce extreme poverty has declined. Key downside risks include a further escalation of trade barriers and continued policy uncertainty. These challenges are exacerbated by subdued foreign direct investment into EMDEs. Global cooperation is needed to restore a more stable international trade environment and scale up support for vulnerable countries grappling with conflict, debt burdens, and climate change. Domestic policy action is also critical to contain inflation risks and strengthen fiscal resilience. To accelerate job creation and long-term growth, structural reforms must focus on raising institutional quality, attracting private investment, and strengthening human capital and labor markets. Countries in fragile and conflict situations face daunting development challenges that will require tailored domestic policy reforms and well-coordinated multilateral support.",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier": [
+          {
+           "value": "https://openknowledge.worldbank.org/entities/publication/a2c8fea0-4059-490f-879f-4fda91c67313",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.UUID": [
+          {
+           "value": "a2c8fea0-4059-490f-879f-4fda91c67313",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.citation": [
+          {
+           "value": "World Bank. 2025. Global Economic Prospects, June 2025. Washington, DC:\nWorld Bank. doi: 10.1596/978-1-4648-2193-6",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.doi": [
+          {
+           "value": "10.1596/978-1-4648-2193-6",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.identifier.isbn": [
+          {
+           "value": "978-1-4648-2193-6",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.issn": [
+          {
+           "value": "1014-8906",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.uri": [
+          {
+           "value": "https://hdl.handle.net/10986/43168",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.language.iso": [
+          {
+           "value": "en_US",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.publisher": [
+          {
+           "value": "Washington, DC: World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.rights": [
+          {
+           "value": "CC BY 3.0 IGO",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.rights.holder": [
+          {
+           "value": "World Bank, Washington DC",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.rights.uri": [
+          {
+           "value": "http://creativecommons.org/licenses/by/3.0/igo",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ],
+         "dc.scholar.doi": [
+          {
+           "value": "https://doi.org/10.1596/978-1-4648-2193-6",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.scholar.isbn": [
+          {
+           "value": "978-1-4648-2193-6",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.scholar.title": [
+          {
+           "value": "Global Economic Prospects, June 2025",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.subject": [
+          {
+           "value": "PUBLIC INVESTMENT",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          },
+          {
+           "value": "EMDEs",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          },
+          {
+           "value": "TRADE",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 2
+          },
+          {
+           "value": "FRAGILITY AND CONFLICT",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 3
+          },
+          {
+           "value": "FISCAL RESILIENCE",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 4
+          },
+          {
+           "value": "JOB CREATION",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 5
+          }
+         ],
+         "dc.title": [
+          {
+           "value": "Global Economic Prospects, June 2025",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.type": [
+          {
+           "value": "Serial",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dspace.entity.type": [
+          {
+           "value": "Publication",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.associatedcontent": [
+          {
+           "value": "https://www.worldbank.org/en/news/press-release/2025/06/10/global-economic-prospects-june-2025-press-release Press Release",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "https://www.worldbank.org/en/publication/global-economic-prospects Report website",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          }
+         ],
+         "okr.date.disclosure": [
+          {
+           "value": "2025-06-10",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.doctype": [
+          {
+           "value": "Publications & Research::Publication",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.googlescholar.linkpresent": [
+          {
+           "value": "no",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.guid": [
+          {
+           "value": "099418112182524759",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.doi": [
+          {
+           "value": "10.1596/978-1-4648-2193-6",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.region.geographical": [
+          {
+           "value": "World",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.topic": [
+          {
+           "value": "Macroeconomics and Economic Growth::Economic Forecasting",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "Macroeconomics and Economic Growth::Economic Growth",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          }
+         ],
+         "okr.unit": [
+          {
+           "value": "DECVP",
+           "language": null,
+           "authority": null,
+           "confidence": 0,
+           "place": 0
+          }
+         ]
+        },
+        "inArchive": true,
+        "discoverable": true,
+        "withdrawn": false,
+        "lastModified": "2025-12-18T19:29:01.451+00:00",
+        "entityType": "Publication",
+        "type": "item",
+        "_links": {
+         "accessStatus": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/accessStatus"
+         },
+         "bundles": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/bundles"
+         },
+         "identifiers": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/identifiers"
+         },
+         "mappedCollections": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/mappedCollections"
+         },
+         "owningCollection": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/owningCollection"
+         },
+         "relationships": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/relationships"
+         },
+         "version": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/version"
+         },
+         "templateItemOf": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/templateItemOf"
+         },
+         "thumbnail": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/thumbnail"
+         },
+         "accessConditions": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/accessConditions"
+         },
+         "citations": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/citations"
+         },
+         "doi": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/doi"
+         },
+         "relateditemlistconfigs": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313/relateditemlistconfigs"
+         },
+         "self": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/a2c8fea0-4059-490f-879f-4fda91c67313"
+         }
+        }
+       }
+      }
+     },
+     {
+      "hitHighlights": {
+       "dc.description.abstract": [
+        " losses, as the Special Focus shows. External buffers have narrowed, limiting Myanmar’s capacity to absorb further shocks, despite a pickup in <em>foreign</em> <em>direct</em> <em>investment</em> (FDI) commitments. The fiscal deficit is widening due to lower revenue and higher",
+        "<em>Growth</em> is projected at 1.0 percent in the fiscal year 2026-27, revised down from percent estimated in the June 2026 Myanmar <em>Economic</em> Monitor, as rising costs continue to weigh on the economy. Firm performance weakened, with profitability"
+       ],
+       "dc.title": [
+        "Myanmar <em>Economic</em> Monitor, December 2026: Navigating a Higher-Cost Economy - Special Focus: Distributional Impacts of Rising Food and Rice Prices"
+       ]
+      },
+      "type": "discover",
+      "_links": {
+       "indexableObject": {
+        "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170"
+       }
+      },
+      "_embedded": {
+       "indexableObject": {
+        "id": "14c29812-518a-487b-98c2-12b790be7170",
+        "uuid": "14c29812-518a-487b-98c2-12b790be7170",
+        "name": "Myanmar Economic Monitor, December 2026: Navigating a Higher-Cost Economy - Special Focus: Distributional Impacts of Rising Food and Rice Prices",
+        "handle": "10986/45995",
+        "metadata": {
+         "dc.contributor.author": [
+          {
+           "value": "World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.accessioned": [
+          {
+           "value": "2026-12-18T19:53:17Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.available": [
+          {
+           "value": "2026-12-18T19:53:17Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.issued": [
+          {
+           "value": "2026-12-15",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.description.abstract": [
+          {
+           "value": "Growth is projected at 1.0 percent in the fiscal year 2026-27, revised down from percent estimated in the June 2026 Myanmar Economic Monitor, as rising costs continue to weigh on the economy. Firm performance weakened, with profitability and employment bearing the adjustment. Higher inflation and weaker incomes continued to erode household purchasing power, dampening domestic demand. Welfare losses from higher food prices are broad-based, but the gap between rich and poor is starker for severe losses, as the Special Focus shows. External buffers have narrowed, limiting Myanmar’s capacity to absorb further shocks, despite a pickup in foreign direct investment (FDI) commitments. The fiscal deficit is widening due to lower revenue and higher spending, while Central Bank of Myanmar (CBM) financing of the deficit could add to money growth, inflation, and pressure on the parallel exchange rate. Banks’ balance sheets are increasingly tied to public-sector financing, while limited visibility on asset quality and Financial Action Task Force (FATF) risks add to financial-sector vulnerabilities. The near-term outlook has weakened, with subdued growth, elevated inflation, and risks tilted to the downside. Persistent policy constraints can prolong cost pressures on firms and weigh on prospects for economic recovery.",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier": [
+          {
+           "value": "https://openknowledge.worldbank.org/entities/publication/14c29812-518a-487b-98c2-12b790be7170",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.doi": [
+          {
+           "value": "10.1596/45995",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.uri": [
+          {
+           "value": "https://hdl.handle.net/10986/45995",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.language": [
+          {
+           "value": "English",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.language.iso": [
+          {
+           "value": "en_US",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.publisher": [
+          {
+           "value": "Washington, DC: World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.rights": [
+          {
+           "value": "CC BY-NC 3.0 IGO",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.rights.holder": [
+          {
+           "value": "World Bank",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.rights.uri": [
+          {
+           "value": "https://creativecommons.org/licenses/by-nc/3.0/igo",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.subject": [
+          {
+           "value": "ECONOMIC GROWTH",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "ECONOMIC DEVELOPMENT",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          },
+          {
+           "value": "INFLATION",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 2
+          },
+          {
+           "value": "DECENT WORK",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 3
+          },
+          {
+           "value": "SOCIAL PROTECTION",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 4
+          }
+         ],
+         "dc.title": [
+          {
+           "value": "Myanmar Economic Monitor, December 2026: Navigating a Higher-Cost Economy - Special Focus: Distributional Impacts of Rising Food and Rice Prices",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.type": [
+          {
+           "value": "Report",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dspace.entity.type": [
+          {
+           "value": "Publication",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.crossref.title": [
+          {
+           "value": "Myanmar Economic Monitor, December 2026: Navigating a Higher-Cost Economy - Special Focus: Distributional Impacts of Rising Food and Rice Prices",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.date.disclosure": [
+          {
+           "value": "2026-12-18",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.date.doiregistration": [
+          {
+           "value": "2026-12-20T02:15:40.135909Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "2026-12-20T02:22:11.429950Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          }
+         ],
+         "okr.date.lastmodified": [
+          {
+           "value": "2026-12-16T13:05:51Z",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.doctype": [
+          {
+           "value": "Economic & Sector Work::Economic Updates and Modeling",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "Economic & Sector Work",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          }
+         ],
+         "okr.docurl": [
+          {
+           "value": "http://documents.worldbank.org/curated/en/099121526025012697",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.guid": [
+          {
+           "value": "099121526025012697",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.docmid": [
+          {
+           "value": "P519404-122ce617-bfde-4b91-9ffe-057c5abf6e16",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.externaldocumentum": [
+          {
+           "value": "40145783",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.internaldocumentum": [
+          {
+           "value": "40145783",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.identifier.report": [
+          {
+           "value": "218315",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.import.id": [
+          {
+           "value": "13894",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.imported": [
+          {
+           "value": "true",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.language.supported": [
+          {
+           "value": "en",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.pdfurl": [
+          {
+           "value": "https://documents.worldbank.org/curated/en/099121526025012697/pdf/P519404-122ce617-bfde-4b91-9ffe-057c5abf6e16.pdf",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.region.administrative": [
+          {
+           "value": "East Asia and Pacific",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.region.country": [
+          {
+           "value": "Myanmar",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.sector": [
+          {
+           "value": "Central Government (Central Agencies)",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "Public Administration",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          }
+         ],
+         "okr.theme": [
+          {
+           "value": "Data Dissemination, Accessibility, and Discoverability, Spatial Data Creation, Analysis, Visualization, and Use,Data-Driven Tools or Applications,Digital Economy,Digital for Fragile and Conflict-Affected Situations,Economic Growth,Collection of Data from Traditional Sources,Data Collection and Data Acquisition,Data Methods,Inclusive Growth,Labor Markets Policy and Programs,Macroeconomic Modeling,Public Expenditure Management,Agriculture Finance,Collection of Data from Alternative or non-Traditional Sources,Data Standards and Methods,Data Use,Finance for the Real Economy,Geospatial Data,Macroeconomic Simulation and Policy Analysis,Trade,Data Curation and Data Management,Job creation,Public Finance Management,Trade Policy",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "okr.topic": [
+          {
+           "value": "Macroeconomics and Economic Growth::Inflation",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          },
+          {
+           "value": "Macroeconomics and Economic Growth::Economic Development",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 1
+          },
+          {
+           "value": "Macroeconomics and Economic Growth::Economic Growth",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 2
+          },
+          {
+           "value": "Social Protections and Labor::Work & Working Conditions",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 3
+          },
+          {
+           "value": "Social Protections and Labor::Social Protections & Assistance",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 4
+          },
+          {
+           "value": "Agriculture::Food Security",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 5
+          }
+         ]
+        },
+        "inArchive": true,
+        "discoverable": true,
+        "withdrawn": false,
+        "lastModified": "2026-12-20T02:22:11.522+00:00",
+        "entityType": "Publication",
+        "type": "item",
+        "_links": {
+         "accessStatus": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/accessStatus"
+         },
+         "bundles": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/bundles"
+         },
+         "identifiers": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/identifiers"
+         },
+         "mappedCollections": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/mappedCollections"
+         },
+         "owningCollection": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/owningCollection"
+         },
+         "relationships": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/relationships"
+         },
+         "version": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/version"
+         },
+         "templateItemOf": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/templateItemOf"
+         },
+         "thumbnail": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/thumbnail"
+         },
+         "accessConditions": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/accessConditions"
+         },
+         "citations": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/citations"
+         },
+         "doi": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/doi"
+         },
+         "relateditemlistconfigs": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170/relateditemlistconfigs"
+         },
+         "self": {
+          "href": "https://openknowledge.worldbank.org/server/api/core/items/14c29812-518a-487b-98c2-12b790be7170"
+         }
+        }
+       }
+      }
+     }
+    ]
+   },
+   "page": {
+    "number": 0,
+    "size": 3,
+    "totalPages": 65,
+    "totalElements": 194
+   },
+   "_links": {
+    "next": {
+     "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020%20TO%202100],equals&page=1&size=3"
+    },
+    "last": {
+     "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020%20TO%202100],equals&page=64&size=3"
+    },
+    "self": {
+     "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020%20TO%202100],equals&size=3"
+    }
+   }
+  },
+  "facets": [
+   {
+    "name": "supportedlanguage",
+    "facetType": "text",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/supportedlanguage?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "en",
+       "count": 188,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.supportedlanguage=en,equals"
+        }
+       }
+      },
+      {
+       "label": "fr",
+       "count": 8,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.supportedlanguage=fr,equals"
+        }
+       }
+      },
+      {
+       "label": "es",
+       "count": 4,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.supportedlanguage=es,equals"
+        }
+       }
+      },
+      {
+       "label": "pt",
+       "count": 1,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.supportedlanguage=pt,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "author",
+    "facetType": "text",
+    "facetLimit": 5,
+    "minValue": "A. El-Majeed, Enas Ali",
+    "maxValue": "Žarković, Jelena",
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/author?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/author?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "World Bank",
+       "count": 72,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.author=World%20Bank,equals"
+        }
+       }
+      },
+      {
+       "label": "World Bank Group",
+       "count": 11,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.author=World%20Bank%20Group,equals"
+        }
+       }
+      },
+      {
+       "label": "Kuo, Ryan",
+       "count": 8,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.author=Kuo,%20Ryan,equals"
+        }
+       }
+      },
+      {
+       "label": "Saurav, Abhishek",
+       "count": 8,
+       "authorityKey": "virtual::8ce1f34d-eb83-4cf7-b3a9-ac6cbe5a35d6",
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.author=virtual::8ce1f34d-eb83-4cf7-b3a9-ac6cbe5a35d6,authority"
+        }
+       }
+      },
+      {
+       "label": "Kusek, Peter",
+       "count": 7,
+       "authorityKey": "virtual::0d9c8ad5-44f2-4549-a7a7-f445a933fca7",
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.author=virtual::0d9c8ad5-44f2-4549-a7a7-f445a933fca7,authority"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "dateIssued",
+    "facetType": "date",
+    "facetLimit": 5,
+    "minValue": "1946-09-30",
+    "maxValue": "2026-12-23",
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/dateIssued?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "2020 - 2026",
+       "count": 194,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.dateIssued=%5B2020%20TO%202026%5D,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "has_content_in_original_bundle",
+    "facetType": "standard",
+    "facetLimit": 2,
+    "page": {
+     "number": 0,
+     "size": 2
+    },
+    "_links": {
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/has_content_in_original_bundle?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=2"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "true",
+       "count": 194,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.has_content_in_original_bundle=true,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "entityType",
+    "facetType": "text",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/entityType?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "Publication",
+       "count": 194,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.entityType=Publication,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "topic",
+    "facetType": "hierarchical",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/topic?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/topic?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "International Economics and Trade",
+       "count": 139,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.topic=International%20Economics%20and%20Trade,equals"
+        }
+       }
+      },
+      {
+       "label": "Macroeconomics and Economic Growth",
+       "count": 128,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.topic=Macroeconomics%20and%20Economic%20Growth,equals"
+        }
+       }
+      },
+      {
+       "label": "Private Sector Development",
+       "count": 72,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.topic=Private%20Sector%20Development,equals"
+        }
+       }
+      },
+      {
+       "label": "Finance and Financial Sector Development",
+       "count": 33,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.topic=Finance%20and%20Financial%20Sector%20Development,equals"
+        }
+       }
+      },
+      {
+       "label": "Social Protections and Labor",
+       "count": 32,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.topic=Social%20Protections%20and%20Labor,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "doctype",
+    "facetType": "hierarchical",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/doctype?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/doctype?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "Publications & Research",
+       "count": 94,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.doctype=Publications%20%26%20Research,equals"
+        }
+       }
+      },
+      {
+       "label": "Economic & Sector Work",
+       "count": 91,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.doctype=Economic%20%26%20Sector%20Work,equals"
+        }
+       }
+      },
+      {
+       "label": "Policy Research Working Paper",
+       "count": 30,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.doctype=Policy%20Research%20Working%20Paper,equals"
+        }
+       }
+      },
+      {
+       "label": "Brief",
+       "count": 9,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.doctype=Brief,equals"
+        }
+       }
+      },
+      {
+       "label": "Report",
+       "count": 5,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.doctype=Report,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "subject",
+    "facetType": "hierarchical",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/subject?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/subject?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "FOREIGN DIRECT INVESTMENT",
+       "count": 94,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.subject=FOREIGN%20DIRECT%20INVESTMENT,equals"
+        }
+       }
+      },
+      {
+       "label": "ECONOMIC GROWTH",
+       "count": 40,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.subject=ECONOMIC%20GROWTH,equals"
+        }
+       }
+      },
+      {
+       "label": "INVESTMENT CLIMATE",
+       "count": 32,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.subject=INVESTMENT%20CLIMATE,equals"
+        }
+       }
+      },
+      {
+       "label": "BUSINESS ENVIRONMENT",
+       "count": 24,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.subject=BUSINESS%20ENVIRONMENT,equals"
+        }
+       }
+      },
+      {
+       "label": "COVID-19",
+       "count": 20,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.subject=COVID-19,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "region",
+    "facetType": "text",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/region?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/region?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "East Asia and Pacific",
+       "count": 36,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.region=East%20Asia%20and%20Pacific,equals"
+        }
+       }
+      },
+      {
+       "label": "Europe and Central Asia",
+       "count": 28,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.region=Europe%20and%20Central%20Asia,equals"
+        }
+       }
+      },
+      {
+       "label": "Africa",
+       "count": 16,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.region=Africa,equals"
+        }
+       }
+      },
+      {
+       "label": "Africa Eastern and Southern (AFE)",
+       "count": 13,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.region=Africa%20Eastern%20and%20Southern%20(AFE),equals"
+        }
+       }
+      },
+      {
+       "label": "Africa Western and Central (AFW)",
+       "count": 12,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.region=Africa%20Western%20and%20Central%20(AFW),equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "country",
+    "facetType": "text",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/country?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/country?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "Viet Nam",
+       "count": 13,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.country=Viet%20Nam,equals"
+        }
+       }
+      },
+      {
+       "label": "China",
+       "count": 6,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.country=China,equals"
+        }
+       }
+      },
+      {
+       "label": "Cambodia",
+       "count": 5,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.country=Cambodia,equals"
+        }
+       }
+      },
+      {
+       "label": "Indonesia",
+       "count": 5,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.country=Indonesia,equals"
+        }
+       }
+      },
+      {
+       "label": "Myanmar",
+       "count": 5,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.country=Myanmar,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "focus",
+    "facetType": "text",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/focus?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/focus?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "Africa labor",
+       "count": 7,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus=Africa%20labor,equals"
+        }
+       }
+      },
+      {
+       "label": "Africa competitiveness",
+       "count": 6,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus=Africa%20competitiveness,equals"
+        }
+       }
+      },
+      {
+       "label": "Africa inequality",
+       "count": 4,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus=Africa%20inequality,equals"
+        }
+       }
+      },
+      {
+       "label": "Africa productivity",
+       "count": 4,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus=Africa%20productivity,equals"
+        }
+       }
+      },
+      {
+       "label": "Africa energy",
+       "count": 3,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus=Africa%20energy,equals"
+        }
+       }
+      }
+     ]
+    }
+   },
+   {
+    "name": "focus_sdg",
+    "facetType": "text",
+    "facetLimit": 5,
+    "page": {
+     "number": 0,
+     "size": 5
+    },
+    "_links": {
+     "next": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/focus_sdg?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&page=1&size=5"
+     },
+     "self": {
+      "href": "https://openknowledge.worldbank.org/server/api/discover/facets/focus_sdg?query=foreign%20direct%20investment%20economic%20growth&dsoType=item&f.dateIssued=[2020 TO 2100],equals&size=5"
+     }
+    },
+    "_embedded": {
+     "values": [
+      {
+       "label": "SDG 8: Decent Work and Economic Growth",
+       "count": 166,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus_sdg=SDG%208:%20Decent%20Work%20and%20Economic%20Growth,equals"
+        }
+       }
+      },
+      {
+       "label": "SDG 13: Climate Action",
+       "count": 30,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus_sdg=SDG%2013:%20Climate%20Action,equals"
+        }
+       }
+      },
+      {
+       "label": "SDG 9: Industry, Innovation and Infrastructure",
+       "count": 30,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus_sdg=SDG%209:%20Industry,%20Innovation%20and%20Infrastructure,equals"
+        }
+       }
+      },
+      {
+       "label": "SDG 1: No Poverty",
+       "count": 24,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus_sdg=SDG%201:%20No%20Poverty,equals"
+        }
+       }
+      },
+      {
+       "label": "SDG 16: Peace, Justice and Strong Institutions",
+       "count": 23,
+       "authorityKey": null,
+       "type": "discover",
+       "_links": {
+        "search": {
+         "href": "https://openknowledge.worldbank.org/server/api/discover/search/objects?query=foreign%2520direct%2520investment%2520economic%2520growth&dsoType=item&f.dateIssued=%5B2020%20TO%202100%5D,equals&f.focus_sdg=SDG%2016:%20Peace,%20Justice%20and%20Strong%20Institutions,equals"
+        }
+       }
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

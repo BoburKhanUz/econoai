@@ -164,14 +164,28 @@ function searchSteps(m: UIMessage, data: SearchToolData | null): AiStep[] {
     lookup.state = "error";
     lookup.detail = s.stopped;
   }
+  const read = data?.works.length ? data.read : undefined;
+  const reading: AiStep[] =
+    read === undefined
+      ? []
+      : [
+          {
+            id: "read",
+            title: s.read,
+            state: read !== null ? "done" : m.streaming ? "active" : "error",
+            detail: read !== null ? s.readDone(read) : m.streaming ? s.readWorking : s.stopped,
+          },
+        ];
+  const ready = found && read !== null;
   return [
     routeStep(m),
     lookup,
-    ...textSteps(m, found, data?.check ?? null, {
+    ...reading,
+    ...textSteps(m, ready, data?.check ?? null, {
       title: s.summary,
       working: s.summaryWorking,
       done: s.summaryDone(data?.summarized ?? 0),
-      none: found && !data?.summarized ? s.summaryNone : null,
+      none: ready && !data?.summarized ? s.summaryNone : null,
     }),
   ];
 }

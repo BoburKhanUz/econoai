@@ -204,14 +204,25 @@ export interface AnswerCheck {
 }
 
 /** A found work with the number the answer's [n] markers use. */
-export type ChatWork = FoundWork & { n: number };
+/** Parts of the open full text the model was given (ADR-032). */
+export interface WorkFullText {
+  url: string;
+  license: string | null;
+  retrieved_at: string;
+  n_pages: number;
+  passages: { page: number; text: string }[];
+}
+
+export type ChatWork = FoundWork & { n: number; fulltext?: WorkFullText };
 
 export interface SearchToolData {
   kind: "search";
   query: { search_text: string; years_from: number | null };
   works: ChatWork[];
-  /** only the first `summarized` works (their abstracts) were shown to the model */
+  /** only the first `summarized` works (abstracts and passages) were shown to the model */
   summarized: number;
+  /** works whose full text was read; null while reading, absent in answers saved before ADR-032 */
+  read?: number | null;
   sources: Pick<SourceSummary, "source" | "status" | "detail" | "stale">[];
   check: AnswerCheck | null;
 }
@@ -253,7 +264,18 @@ export interface ClarifyData {
 
 export type ToolData = SearchToolData | DocumentsToolData | DataToolData | ClarifyData;
 
-export type SourceName = "openalex" | "crossref" | "semantic_scholar" | "arxiv" | "scopus";
+export type SourceName =
+  | "openalex"
+  | "openalex_uz"
+  | "crossref"
+  | "doaj"
+  | "openaire"
+  | "hal"
+  | "worldbank_okr"
+  | "ziyonet"
+  | "semantic_scholar"
+  | "arxiv"
+  | "scopus";
 
 export interface SourceInfo {
   source: SourceName;

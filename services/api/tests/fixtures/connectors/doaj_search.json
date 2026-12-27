@@ -1,0 +1,253 @@
+{
+ "total": 2170,
+ "page": 1,
+ "pageSize": 3,
+ "timestamp": "2026-12-27T08:36:01.150794Z",
+ "query": "foreign direct investment economic growth",
+ "results": [
+  {
+   "last_updated": "2026-12-17T18:39:48Z",
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "10.1186/s43093-022-00177-x",
+      "type": "doi"
+     },
+     {
+      "id": "2314-7210",
+      "type": "eissn"
+     }
+    ],
+    "journal": {
+     "volume": "8",
+     "number": "1",
+     "country": "GB",
+     "issns": [
+      "2314-7202",
+      "2314-7210"
+     ],
+     "publisher": "SpringerOpen",
+     "language": [
+      "EN"
+     ],
+     "title": "Future Business Journal"
+    },
+    "month": "12",
+    "end_page": "11",
+    "keywords": [
+     "Industrialization",
+     "Economic growth",
+     "Manufacturing sector",
+     "Parsimonious model"
+    ],
+    "year": "2022",
+    "start_page": "1",
+    "subject": [
+     {
+      "code": "HF5001-6182",
+      "scheme": "LCC",
+      "term": "Business"
+     },
+     {
+      "code": "HG1-9999",
+      "scheme": "LCC",
+      "term": "Finance"
+     }
+    ],
+    "author": [
+     {
+      "name": "Eunice Jonathan Lugina",
+      "affiliations": [
+       "University of Dodoma"
+      ]
+     },
+     {
+      "name": "Adam Beni Swebe Mwakalobo",
+      "affiliations": [
+       "Department of Economics and Statistics, The University of Dodoma"
+      ]
+     },
+     {
+      "name": "Francis Lwesya",
+      "affiliations": [
+       "Department of Business Administration and Management, The University of Dodoma"
+      ]
+     }
+    ],
+    "link": [
+     {
+      "content_type": "HTML",
+      "type": "fulltext",
+      "url": "https://doi.org/10.1186/s43093-022-00177-x"
+     }
+    ],
+    "abstract": "Abstract This article examines the impact of industrialization on economic growth in Tanzania focusing on the drivers of structural changes in the manufacturing sector. We apply the vector error correction model based on a parsimonious model covering the period from 1970 to 2017. Our results demonstrate the existence of a positive relationship between the manufacturing sector through its value added and economic growth in Tanzania. We have also observed a similar pattern of relationship in other sectors of the economy such as construction, agriculture, and services. Furthermore, the interaction model shows that foreign direct investment inflows and net domestic credit are the drivers of manufacturing growth. However, the real exchange rate coefficient is negative and significant, suggesting that it has had a negative impact on manufacturing output. The results are consistent with postulations of economic models found in economic growth theories. The article also presents some policy implications regarding the need for consistent policy implementation in the manufacturing sector and further improvement of the investment climate.",
+    "title": "Effects of industrialization on Tanzania’s economic growth: a case of manufacturing sector"
+   },
+   "id": "000bba081df547d68f4e18fab93019bb",
+   "created_date": "2022-12-18T12:14:53Z"
+  },
+  {
+   "last_updated": "2026-12-17T21:00:31Z",
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "10.22054/JOER.2018.9834",
+      "type": "doi"
+     },
+     {
+      "id": "1735-210X",
+      "type": "pissn"
+     }
+    ],
+    "journal": {
+     "volume": "18",
+     "number": "71",
+     "country": "IR",
+     "issns": [
+      "1735-210X",
+      "2476-6453"
+     ],
+     "publisher": "Allameh Tabataba'i University Press",
+     "language": [
+      "FA"
+     ],
+     "title": "Faslnāmah-i Pizhūhish/Nāmah-i Iqtisādī"
+    },
+    "month": "1",
+    "end_page": "260",
+    "keywords": [
+     "economic growth  foreign direct investment  urbanization  capital  gmm"
+    ],
+    "year": "2019",
+    "start_page": "225",
+    "subject": [
+     {
+      "code": "HB71-74",
+      "scheme": "LCC",
+      "term": "Economics as a science"
+     }
+    ],
+    "author": [
+     {
+      "orcid_id": "",
+      "name": "alireza kazerooni ",
+      "affiliations": [
+       "Professor of Economics, University of Tabriz"
+      ]
+     },
+     {
+      "orcid_id": "",
+      "name": "khatereh alilou ",
+      "affiliations": [
+       "MSc Student in Economics, University of Tabriz"
+      ]
+     },
+     {
+      "orcid_id": "",
+      "name": "Zana Mozaffari ",
+      "affiliations": [
+       "PhD Student in Economics, University of Tabriz"
+      ]
+     }
+    ],
+    "link": [],
+    "abstract": "The main goal of every development plan is to achieve economic growth and mass production with considerations for the needs of economy and optimal utilization of resources and capital in the society. Urbanization is one of the most important aspects of the modern society, which embodies significant factors that can lead to economic growth. Urbanization is the relationship between population, employment, migration, physical construction and human environment, and its development at any time and in any geographical area is influenced by national and international conditions. Today, the effect of foreign direct investment on economic growth has been confirmed by theories and empirical evidence. This study examines the contemporaneous effects of urbanization and foreign direct investment on economic growth in Iranian provinces over period 2006-2015 by using Generalized Moment Method (GMM). Our results show that foreign direct investment, government size, capital stock and human capital index have a positive impact on economic growth in Iranian provinces. However, the effect of urbanization intensity on economic growth has been found to be negative.",
+    "title": "A Study of Contemporaneous Effect of Foreign Direct Investment and Urbanization on Economic Growth in Iranian Provinces (2006-2015)"
+   },
+   "id": "0048369be97f4cf9b843e2a3748520a9",
+   "created_date": "2020-06-26T17:20:13Z"
+  },
+  {
+   "last_updated": "2026-12-17T20:34:13Z",
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "10.3390/economies14080320",
+      "type": "doi"
+     },
+     {
+      "id": "2227-7099",
+      "type": "eissn"
+     }
+    ],
+    "journal": {
+     "volume": "14",
+     "number": "8",
+     "country": "CH",
+     "issns": [
+      "2227-7099"
+     ],
+     "publisher": "MDPI AG",
+     "language": [
+      "EN"
+     ],
+     "title": "Economies"
+    },
+    "month": "08",
+    "keywords": [
+     "economic growth",
+     "Digital Maturity Paradox",
+     "network readiness",
+     "developing economies",
+     "developed economies",
+     "comparative study"
+    ],
+    "year": "2026",
+    "start_page": "320",
+    "subject": [
+     {
+      "code": "HB71-74",
+      "scheme": "LCC",
+      "term": "Economics as a science"
+     }
+    ],
+    "author": [
+     {
+      "name": "Pahlaj Moolio",
+      "affiliations": [
+       "Department of Economics, Paragon International University, Phnom Penh 120407, Cambodia"
+      ]
+     },
+     {
+      "name": "Md Jamirul Haque",
+      "affiliations": [
+       "Faculty of Business and Economics, Paññāsāstra University of Cambodia, Phnom Penh 120407, Cambodia"
+      ]
+     },
+     {
+      "name": "Kazi Md. Nasir Uddin",
+      "affiliations": [
+       "Department of Accounting & Information Systems, Jagannath University, Dhaka 1100, Bangladesh"
+      ]
+     },
+     {
+      "name": "Kim Geok Tan",
+      "affiliations": [
+       "Faculty of Engineering and Technology, Multimedia University, Malacca 75450, Malaysia"
+      ]
+     },
+     {
+      "name": "Chia Pao Liew",
+      "affiliations": [
+       "School of Energy and Chemical Engineering, Xiamen University Malaysia, Sepang 43900, Malaysia"
+      ]
+     }
+    ],
+    "link": [
+     {
+      "content_type": "text/html",
+      "type": "fulltext",
+      "url": "https://www.mdpi.com/2227-7099/14/8/320"
+     }
+    ],
+    "abstract": "Contemporary economic growth trajectories are characterized by accelerating digital integration. However, the digital infrastructure required to accelerate growth remains unevenly distributed across development tiers. This study examines a “Digital Maturity Paradox” using a cross-sectional dataset of 121 countries, stratified into developing <inline-formula><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><semantics><mrow><mfenced separators=\"|\"><mrow><mi>N</mi><mo>=</mo><mn>76</mn></mrow></mfenced></mrow></semantics></math></inline-formula> and developed <inline-formula><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><semantics><mrow><mfenced separators=\"|\"><mrow><mi>N</mi><mo>=</mo><mn>45</mn></mrow></mfenced></mrow></semantics></math></inline-formula> cohorts. Statistically validated via the Chow Breakpoint Method <inline-formula><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><semantics><mrow><mfenced separators=\"|\"><mrow><mi>F</mi><mo>=</mo><mn>11.91</mn><mo>;</mo><mo> </mo><mi>p</mi><mo><</mo><mn>0.01</mn></mrow></mfenced></mrow></semantics></math></inline-formula>, the study demonstrates that growth drivers vary significantly based on developmental maturity. The findings indicate that digitalization and foreign direct investment (FDI) serve as primary catalysts for developing countries, supporting the “Leapfrogging Hypothesis” with statistically significant coefficients <inline-formula><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><semantics><mrow><mo>(</mo><mi>β</mi><mo>=</mo><mn>1.106</mn><mo>,</mo><mo> </mo><mi>p</mi><mo><</mo><mn>0.01</mn></mrow></semantics></math></inline-formula> and <inline-formula><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><semantics><mrow><mi>β</mi><mo>=</mo><mn>0.246</mn><mo>,</mo><mo> </mo><mi>p</mi><mo><</mo><mn>0.05</mn><mo>,</mo></mrow></semantics></math></inline-formula> respectively). Conversely, a “productivity paradox” emerges within the developed cohort, where the marginal returns of digitalization saturate and turn negative (<inline-formula><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><semantics><mrow><mi>β</mi><mo>=</mo><mo>−</mo><mn>0.734</mn><mo>,</mo><mo> </mo><mi>p</mi><mo><</mo><mn>0.10</mn><mo>)</mo></mrow></semantics></math></inline-formula>, and FDI becomes statistically insignificant. Sensitivity analysis isolating developed economies by excluding extreme maritime financial hubs <inline-formula><math xmlns=\"http://www.w3.org/1998/Math/MathML\" display=\"inline\"><semantics><mrow><mfenced separators=\"|\"><mrow><mi>N</mi><mo>=</mo><mn>43</mn></mrow></mfenced></mrow></semantics></math></inline-formula> confirms that the explanatory power of traditional vectors remains structurally compressed in the Global North (<i>R</i>-squared < 2%), mathematically solidifying the “Fitness Gap” against baseline model (<i>N</i> = 45, Adjusted <i>R</i>-squared = 1.61%). These findings suggest that while the traditional, infrastructure-led growth rules still govern the Global South, the Global North needs to transition toward Artificial Intelligence-driven total factor productivity to sustain economic growth.",
+    "title": "The Digital Maturity Paradox: The Divergent Impact of Network Readiness and FDI Across Development Tiers"
+   },
+   "id": "0094fe66c99b4bcaba1c1376632dc3ee",
+   "created_date": "2026-08-26T15:22:10Z"
+  }
+ ],
+ "next": "https://doaj.org/api/v4/search/articles/foreign%20direct%20investment%20economic%20growth?page=2&pageSize=3",
+ "last": "https://doaj.org/api/v4/search/articles/foreign%20direct%20investment%20economic%20growth?page=724&pageSize=3"
+}

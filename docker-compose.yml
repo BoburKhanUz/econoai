@@ -34,6 +34,12 @@ x-app-env: &app-env
   LLM_READ_TIMEOUT_SECONDS: ${LLM_READ_TIMEOUT_SECONDS:-120}
   # Academic search connectors (keys optional; missing key = not_configured).
   SEARCH_SOURCES: ${SEARCH_SOURCES:-openalex,crossref,arxiv,semantic_scholar,scopus}
+  # `-` and not `:-`: an empty value switches these off (ADR-032).
+  SEARCH_EXTRA_SOURCES: ${SEARCH_EXTRA_SOURCES-doaj,openaire,hal,worldbank_okr}
+  SEARCH_LOCAL_SOURCES: ${SEARCH_LOCAL_SOURCES-openalex_uz,ziyonet}
+  FULLTEXT_MAX_WORKS: ${FULLTEXT_MAX_WORKS:-3}
+  FULLTEXT_TIMEOUT_SECONDS: ${FULLTEXT_TIMEOUT_SECONDS:-12}
+  FULLTEXT_MAX_MB: ${FULLTEXT_MAX_MB:-25}
   SEARCH_CACHE_TTL_HOURS: ${SEARCH_CACHE_TTL_HOURS:-72}
   OPENALEX_API_KEY: ${OPENALEX_API_KEY:-}
   CROSSREF_MAILTO: ${CROSSREF_MAILTO:-}

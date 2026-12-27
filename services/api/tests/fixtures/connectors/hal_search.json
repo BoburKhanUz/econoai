@@ -1,0 +1,62 @@
+{
+ "response": {
+  "numFound": 163,
+  "start": 0,
+  "maxScore": 21.0858,
+  "numFoundExact": true,
+  "docs": [
+   {
+    "docid": "5270340",
+    "title_s": [
+     "The Relationship of Economic Growth and Foreign Direct Investment on Financial Development: Empirical Evidence from Palestine"
+    ],
+    "abstract_s": [
+     "Purpose: The purpose of this research is to investigate the impact and current link between economic growth and foreign direct investment (FDI) on financial development in Palestine, as well as the role of financial development in influencing this relationship. Design/Methodology/Approach: The logical reasoning approach associated with quantitative research was applied in this study, which was backed up by experience and positivism as philosophical viewpoints. Data on economic growth indicators, foreign direct investment (FDI), financial development, and other control variables were also used, spanning the years (1998 to 2019). To determine whether there is an effect and a relationship between economic growth, foreign direct investment (FDI), and financial development in Palestine, Johansen's co-integration analysis method will be used. Results: Johansen's co-integration discovered that economic growth, foreign direct investment (FDI), and financial development have a favourable influence and a Long-Term association. Furthermore, there was a statistically significant relationship between stock market financial development indices and foreign direct investment (FDI). Practical Implications: This study adds to the literature by evaluating whether foreign direct investment (FDI) drives growth through financial development networks and other factors that can drive growth in addition to foreign direct investment (FDI). A well-developed financial market, according to research, will boost the impact of indirect foreign direct investment (FDI) on economic growth. By offering enough liquidity services that increase links between local and global investors, a well-developed stock market will promote capital accumulation activities and output growth. Originality/Value: This study is unique in that it examines the impact and relationship between economic growth and foreign direct investment (FDI) in Palestine on financial development, which must be considered in all developing countries' Long-Term development plans. Simultaneously, this study is a step ahead in examining the relationship between economic growth and foreign direct investment (FDI) in Palestine, as well as their primary function in financial development."
+    ],
+    "journalTitle_s": "Asian Journal of Economics, Business and Accounting",
+    "authFullName_s": [
+     "Nemer Badwan"
+    ],
+    "halId_s": "hal-05270340",
+    "uri_s": "https://hal.science/hal-05270340v1",
+    "docType_s": "ART",
+    "producedDateY_i": 2021
+   },
+   {
+    "docid": "5731151",
+    "title_s": [
+     "Effect of Foreign Direct Investment on Economic Growth in Ecowas Countries"
+    ],
+    "abstract_s": [
+     "The main objective of the study was to examine the effect of foreign direct investment on economic growth in ECOWAS countries. The null hypothesis stated that foreign direct investment does not affect economic growth in ECOWAS countries. Foreign direct investment is regarded as a substantial facilitator of economic growth. The endogenous growth model maintains that FDI has a significant impact on improving human capital, managerial skills, and research and development, which in turn improve economic growth. However, because studies on foreign direct investment and economic growth have reported divergent findings, it remains unclear whether foreign direct investment affects economic growth in the selected ECOWAS countries. The study used World Bank data for a panel of 10 countries from 2005 to 2024. The study was anchored in the endogenous growth model and employed a correlational research design. The Hausman specification test was employed to ascertain whether the fixed-effects or random-effects model should be used for estimation. The fixed-effects regression results indicated that the natural logarithm of foreign direct investment had a positive and significant effect on the natural logarithm of economic growth at the one per cent level. The study concluded that FDI in the ECOWAS region plays a significant role in accelerating growth, although several limitations hamper its stimulation and expansion. The study recommends that ECOWAS countries accelerate economic growth through enhanced regional integration to attract market-seeking FDI."
+    ],
+    "journalTitle_s": "Journal of Global Economics, Management and Business Research",
+    "authFullName_s": [
+     "Wycliffe Mugun"
+    ],
+    "halId_s": "hal-05731151",
+    "uri_s": "https://hal.science/hal-05731151v1",
+    "docType_s": "ART",
+    "producedDateY_i": 2026
+   },
+   {
+    "docid": "3863069",
+    "title_s": [
+     "Term-Structure of Foreign Direct Investment Into Vietnam Economy"
+    ],
+    "abstract_s": [
+     "The paper investigates the term structure of foreign direct investment into Vietnam economy by dividing the short-term, medium-term and long-term contribution on the domestic economic growth. The data is an annual sample of Vietnam economy over 2007-2021. The empirical evidence records that the foreign direct investment stimulates the domestic economic growth by promoting the net exports in the medium-term and by the capital accumulation process in the long-term. In the short-term, the foreign direct investment also provides the foreign currency, which affect directly the equilibrium foreign exchange rate. Therefore, the foreign direct investment is a crucial growth engine for the Vietnam economy. The evidence suggests that the foreign direct investment can be a priority for the public policy to enhance the domestic economic growth rate. Beside the domestic sector, including the state-owned firms and private firms, the foreign direct investment needs to be managed so that its contribution to domestic economic growth is maximized."
+    ],
+    "authFullName_s": [
+     "Ly Dai Hung"
+    ],
+    "halId_s": "hal-03863069",
+    "uri_s": "https://hal.science/hal-03863069v1",
+    "docType_s": "UNDEFINED",
+    "producedDateY_i": 2022,
+    "fileMain_s": "https://hal.science/hal-03863069/document",
+    "licence_s": "https://about.hal.science/hal-authorisation-v1/"
+   }
+  ]
+ }
+}

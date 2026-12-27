@@ -1,0 +1,75 @@
+# Ilmiy bazalardan ma’lumot yig‘ish rejasi
+
+**Sana:** 2026-12-27. Shartlar shu kuni rasmiy sahifalardan o‘qilgan; o‘qib bo‘lmaganlari alohida aytilgan.
+Qaror: [ADR-032](../decisions/ADR-032-open-sources-full-text.md).
+
+## Tamoyil
+Ma’lumot rasmiy API, OAI-PMH yoki ochiq PDF orqali olinadi. Sayt sahifalarini yig‘ish (scraping) yopiq yoki
+taqiqlagan bazalarda ishlatilmaydi: IP bloklanadi, universitet obunasi xavf ostida qoladi, natija esa beqaror.
+Quyidagi yo‘l ko‘proq ish beradi, chunki shu nashriyotlarning maqolalari haqidagi ma’lumot ochiq bazalarda ham bor.
+
+## 1. Hozir ulangan (kalitsiz)
+| Baza | Nima beradi | Shart va chegara |
+|---|---|---|
+| OpenAlex | Barcha nashriyotlar metama’lumoti, annotatsiya, ochiq PDF manzili | CC0; kunlik bepul budjet |
+| Crossref | DOI metama’lumoti | Ba’zan 429 (limit) qaytaradi |
+| DOAJ | Ochiq jurnallar, annotatsiya | CC0; sekundiga 2 so‘rov |
+| OpenAIRE | Repozitoriy va nashriyotlar, annotatsiya | CC BY; ro‘yxatdan o‘tmasdan soatiga 60 so‘rov |
+| HAL | Fransiya milliy ochiq arxivi, annotatsiya va PDF | Metama’lumot CC0 |
+| World Bank OKR | Jahon banki hisobot va ishchi maqolalari, annotatsiya | Ishlarning ko‘pida CC litsenziyasi; robots.txt API ga ruxsat beradi |
+| arXiv | Preprint va PDF | 3 soniyada 1 so‘rov |
+| OpenAlex: O‘zbekiston | O‘zbek tilidagi yoki O‘zbekiston muassasalari ishlari | CC0 |
+| ZiyoNET | Dissertatsiya, avtoreferat, monografiya, darslik | Ochiq qidiruv; ziyonet.uz havolasi ko‘rsatiladi |
+
+O‘lchov (5 ta iqtisodiy mavzu, jonli so‘rov, 2026-12-27): yangi manbalar har mavzuda OpenAlex, Crossref va arXiv
+qaytarmagan 38–58 ta ish qo‘shdi (xalqaro 18–40, mahalliy 12–20), deyarli hammasida annotatsiya bor. Bu — topilgan
+ishlar soni; mavzuga mosligini dastur alohida tartiblaydi, ro‘yxatga 20 tasi chiqadi.
+
+## 2. Sizning qaroringiz yoki bepul kalit kerak
+| Baza | Foydasi | Nima qilish kerak |
+|---|---|---|
+| CGIAR/IFPRI (CGSpace) | Qishloq xo‘jaligi iqtisodiyoti, Markaziy Osiyo | API ochiq, 4 mavzuda 9–10 tadan yangi ish berdi. Shartlar sahifasi ochilmadi (429), ayrim yozuvlar «barcha huquqlar himoyalangan» — avval so‘rash |
+| ESCAP (BMT) | Osiyo-Tinch okeani hisobotlari | API ochiq; ta’lim uchun ruxsat bor, AI haqida aytilmagan |
+| Semantic Scholar | Annotatsiya, ochiq PDF | Bepul kalit: `SEMANTIC_SCHOLAR_API_KEY` |
+| OpenAlex kaliti | Kattaroq kunlik limit | Bepul: `OPENALEX_API_KEY` |
+| EconBiz (ZBW) | Iqtisodiyotga ixtisoslashgan qidiruv | Metama’lumot litsenziyasi yozilmagan — ZBW dan so‘rash; annotatsiya bermaydi |
+| CORE | Ochiq maqolalarning to‘liq matni | Tashkilot xizmati uchun avval ular bilan litsenziya kelishiladi |
+| Springer Nature | Nashriyot metama’lumoti | Bepul kalit; shartlar sahifasi ochilmadi — tekshirilmagan |
+
+## 3. Obuna yoki yozma ruxsat bilan
+| Baza | Yo‘l |
+|---|---|
+| Scopus, ScienceDirect | Rasmiy Elsevier API, universitet IP si yoki InstToken (kutubxona orqali). Scopus connectori kodda tayyor, haqiqiy obuna bilan sinalmagan |
+| Web of Science, Dimensions, Lens.org | Muassasa obunasi yoki ariza |
+| Unilibrary | API ruxsatsiz so‘rovni rad etadi — vazirlikka xat (press@edu.uz) |
+| slib.uz (374 jurnal, 50 793 maqola) | robots.txt AI javob tizimlarini nomma-nom taqiqlaydi (sabab: serverga yuk) — egasidan API yoki ruxsat so‘rash. Eng foydali mahalliy nomzod |
+| Navoiy nomidagi Milliy kutubxona | natlib.uz robots.txt avtomatik kirishni taqiqlaydi — kutubxonaga xat |
+| BASE, CyberLeninka, eLIBRARY.ru, NBER, IMF eLibrary, AgEcon Search, OAPEN/DOAB, OSF, FAO, AfDB, IDB | Dasturga ruxsat bermadi yoki rasmiy sahifasi ochilmadi — avval yozma so‘rash |
+| BMT raqamli kutubxonasi | robots.txt qidiruv sahifasini taqiqlaydi |
+
+## 4. Qilinmaydi
+Scopus, ScienceDirect, Web of Science, JSTOR, SSRN, Google Scholar sahifalarini yig‘ish; login, CAPTCHA yoki 403 ni
+aylanib o‘tish; Sci-Hub kabi noqonuniy nusxalar.
+
+## Bosqichlar
+1. **1-yanvargacha:** 1-jadval va ochiq PDF ni o‘qish; haqiqiy modelda tekshirish.
+2. **Namoyishdan keyin:** bepul kalitlar, ZBW va CORE javobi; chuqur tadqiqotni ham yangi manbalarga ulash.
+3. **Ruxsat kelgach:** Scopus/ScienceDirect, Unilibrary, Milliy kutubxona.
+4. **Lokal indeks:** quyidagi o‘zbek bazalari OAI-PMH orqali (yig‘ish uchun mo‘ljallangan protokol). Xalqaro
+   nomzodlar — MPRA, SSOAR, DergiPark (javob berdi, shartlari hali o‘qilmagan).
+
+## O‘zbek ilmiy bazalari (2026-12-27 da tekshirilgan)
+| Baza | Nima | Holat |
+|---|---|---|
+| OpenAlex: O‘zbekiston, ZiyoNET | O‘zbekcha maqolalar; dissertatsiya va darsliklar | Ulangan |
+| inlibrary.uz | Ilmiy elektron kutubxona, 133 158 yozuv | OAI-PMH ochiq |
+| in-academy.uz | Innovative Academy jurnallari, 70 641 yozuv | OAI-PMH ochiq |
+| tadqiqot.uz | Jurnallar, 14 715 yozuv | OAI-PMH ochiq |
+| yashil-iqtisodiyot-taraqqiyot.uz | «Yashil iqtisodiyot va taraqqiyot», 13 489 yozuv | OAI-PMH ochiq, sof iqtisodiyot |
+| iqtisodiyot.tsue.uz | TDIU «Iqtisodiyot va innovatsion texnologiyalar», 828 yozuv | OAI-PMH ochiq, sof iqtisodiyot |
+| econferences.ru | Konferensiya materiallari, 23 009 yozuv | OAI-PMH ochiq; sifati past bo‘lishi mumkin |
+| slib.uz, uzresearchers.com, imfaktor.uz | Jurnallar | robots.txt AI tizimlarini taqiqlaydi — ruxsat so‘raladi |
+| Unilibrary, Milliy kutubxona | Kitob, dissertatsiya | Yozma ruxsat kerak |
+| scienceweb.uz, nsp.gov.uz, oak.uz, imrs.uz, cer.uz, review.uz | Milliy tadqiqotlar bazasi, OAK, institut nashrlari | Ochiq API topilmadi yoki sayt bizga ochilmadi |
+
+OAI-PMH ochiqligi — texnik holat; har birining litsenziyasi yig‘ishdan oldin o‘qiladi.

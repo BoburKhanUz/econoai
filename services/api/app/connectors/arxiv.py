@@ -76,6 +76,7 @@ class ArxivConnector(HttpConnector):
                     url=abs_url,
                     abstract=" ".join((e.findtext("a:summary", "", NS) or "").split()) or None,
                     open_access_url=pdf,
+                    pdf_url=pdf,
                     type="preprint",
                     provenance=prov,
                 )
