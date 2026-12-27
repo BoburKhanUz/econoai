@@ -72,6 +72,9 @@ export const streamInterpret = (runId: number, onEvent: (e: AnalysisEvent) => vo
 export type ChatAnalysisEvent =
   | AnalysisEvent
   | { type: "turn"; user_message_id: number; conversation: Conversation }
+  /** The question is ambiguous: the AI asks back, nothing is computed. A `done` with the question's text follows. */
+  | { type: "clarify"; question: string; options: string[] }
+  | { type: "done"; text: string; clarify: true; check: null; latency_ms?: number | null }
   | { type: "saved"; message_id: number | null; run_id: number | null };
 
 /** POST /api/chat/conversations/{id}/analyze: the AI picks a tool for the attached dataset, the code computes it,

@@ -151,7 +151,7 @@ test("bosh sahifa: kirgan foydalanuvchiga yozish maydoni; savol suhbatga o‘tad
   await expect(page.getByTestId("home-ask-send")).toBeDisabled();
   await page.getByTestId("home-ask-input").fill("Inflyatsiya nima? Bir gap bilan javob bering.");
   const streamed = page.waitForResponse(
-    (r) => r.request().method() === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(new URL(r.url()).pathname),
+    (r) => r.request().method() === "POST" && /^\/api\/chat\/conversations\/[^/]+\/turn$/.test(new URL(r.url()).pathname),
   );
   await page.getByTestId("home-ask-send").click();
   await page.waitForURL("**/chat");

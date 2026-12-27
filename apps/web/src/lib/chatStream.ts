@@ -1,31 +1,11 @@
-// SSE client for POST /api/chat/conversations/{id}/messages.
-// EventSource only supports GET, so the stream is read with fetch + ReadableStream.
+// SSE reader shared by the AI streams (see analysisStream.ts, turnStream.ts, askStream.ts).
+// EventSource only supports GET, so the streams are read with fetch + ReadableStream.
 
 import { uz } from "@/i18n/uz";
-import { ApiError, errorFrom, type Conversation } from "@/lib/api";
-
-export type ChatEvent =
-  | {
-      type: "meta";
-      user_message_id: number;
-      conversation: Conversation;
-      route_reason: string;
-      local_only: boolean;
-      privacy_findings: string[];
-    }
-  | {
-      type: "start";
-      provider: string;
-      model: string;
-      locality: "local" | "cloud";
-      skipped: { provider: string; kind: string }[];
-    }
-  | { type: "delta"; text: string }
-  | { type: "done"; message_id: number; input_tokens: number | null; output_tokens: number | null; latency_ms: number }
-  | { type: "error"; code: string; message: string; message_id: number | null };
+import { ApiError } from "@/lib/api";
 
 /** Parse complete SSE blocks from `buffer`; returns events and the unparsed remainder. */
-export function parseSse<E = ChatEvent>(buffer: string): { events: E[]; rest: string } {
+export function parseSse<E = { type: string }>(buffer: string): { events: E[]; rest: string } {
   const events: E[] = [];
   const blocks = buffer.split("\n\n");
   const rest = blocks.pop() ?? "";
@@ -76,21 +56,4 @@ export async function readSse<E extends { type: string }>(
     throw new ApiError(0, uz.errors.streamCut, STREAM_CUT);
   }
   if (!finished) throw new ApiError(0, uz.errors.streamCut, STREAM_CUT);
-}
-
-export async function streamChat(
-  conversationId: string,
-  content: string,
-  onEvent: (e: ChatEvent) => void,
-  signal: AbortSignal,
-): Promise<void> {
-  const res = await fetch(`/api/chat/conversations/${conversationId}/messages`, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "text/event-stream" },
-    body: JSON.stringify({ content }),
-    credentials: "same-origin",
-    signal,
-  });
-  if (!res.ok || !res.body) throw await errorFrom(res);
-  await readSse<ChatEvent>(res.body, onEvent, signal);
 }

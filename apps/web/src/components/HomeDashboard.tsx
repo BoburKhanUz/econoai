@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { AppNav } from "@/components/AppNav";
-import { AttachData, AttachmentChip, type Attachment } from "@/components/chat/AttachData";
+import { AttachData, AttachmentChips, attachedPlaceholder } from "@/components/chat/AttachData";
+import { useAttachments } from "@/components/chat/useAttachments";
 import { AiMark, ComputedLabel } from "@/components/ui/ai";
 import {
   IconArrowRight,
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type User } from "@/lib/api";
+import { chatHref } from "@/lib/attachments";
 
 const h = uz.home;
 const s = uz.shell;
@@ -58,20 +60,18 @@ const MODULES: { id: "a" | "b"; letter: string; title: string; desc: string; too
   },
 ];
 
-/** Signed-in home: one text field. The question (and the attached dataset) opens the chat and is sent there. */
+/** Signed-in home: one text field. The question (and the attached dataset or documents) opens the chat and is sent there. */
 function AskBox() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const attachments = useAttachments();
   const ref = useRef<HTMLTextAreaElement | null>(null);
 
   function go(e?: FormEvent) {
     e?.preventDefault();
     const text = q.trim();
-    if (!text) return;
-    const params = new URLSearchParams({ q: text });
-    if (attachment) params.set("d", attachment.id);
-    router.push(`/chat?${params.toString()}`);
+    if (!text || attachments.block) return;
+    router.push(chatHref(text, attachments.dataset, attachments.docs));
   }
 
   return (
@@ -82,7 +82,7 @@ function AskBox() {
       </h2>
       <p className="muted">{h.askIntro}</p>
       <form className="composer composer-rich ask-composer" onSubmit={go}>
-        {attachment && <AttachmentChip a={attachment} onRemove={() => setAttachment(null)} />}
+        <AttachmentChips attachments={attachments} />
         <textarea
           ref={ref}
           value={q}
@@ -90,7 +90,7 @@ function AskBox() {
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) go(e);
           }}
-          placeholder={attachment ? uz.chat.placeholderData(attachment.title) : h.askPlaceholder}
+          placeholder={attachedPlaceholder(attachments) ?? h.askPlaceholder}
           aria-label={h.askTitle}
           aria-describedby="ask-shortcut"
           rows={2}
@@ -98,17 +98,11 @@ function AskBox() {
           data-testid="home-ask-input"
         />
         <div className="composer-bar">
-          <AttachData
-            confidential={false}
-            onAttach={(a) => {
-              setAttachment(a);
-              ref.current?.focus();
-            }}
-          />
+          <AttachData attachments={attachments} confidential={false} composerRef={ref} />
           <span id="ask-shortcut" className="muted small ask-shortcut">
             {h.askShortcut}
           </span>
-          <button type="submit" className="ai-action" disabled={!q.trim()} data-testid="home-ask-send">
+          <button type="submit" className="ai-action" disabled={!q.trim() || attachments.block !== null} data-testid="home-ask-send">
             <IconSend size={16} />
             {h.askSubmit}
           </button>

@@ -2,23 +2,24 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { AnswerWarnings } from "@/components/AnswerWarnings";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { DocSources } from "@/components/DocSources";
 import { CitedText, type CitedTextLabels } from "@/components/research/CitedText";
-import { AiMark, Caret, CheckChip, ModelBadge, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { AiMark, Caret, ModelBadge, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { InputAids } from "@/components/ui/ExampleChips";
 import { IconDocument, IconLock, IconSparkle, IconUpload } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DocumentInfo } from "@/lib/api";
 import { askCheck, streamAsk, type AskCheck, type AskEvent, type AskSource } from "@/lib/askStream";
+import { QUEUED_LONG_MS } from "@/lib/attachments";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 import { submitOnModEnter } from "@/lib/submitShortcut";
 
 const t = uz.documents;
 const citeLabels: CitedTextLabels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
 const POLL_MS = 3000;
-/** A document still queued after this long means the worker is probably not taking jobs. */
-const QUEUED_LONG_MS = 2 * 60 * 1000;
 
 function formatSize(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -74,48 +75,8 @@ function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => v
         ))}
       </div>
       {a.localOnly && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
-      {a.done && a.sources.length > 0 && (a.uncited || check) && (
-        <div className="review-check" data-testid="answer-check" aria-label={uz.ai.checks} role="group">
-          {a.uncited && (
-            <CheckChip kind="warn" role="status">
-              {t.uncited}
-            </CheckChip>
-          )}
-          {check && check.invalidMarkers.length > 0 && (
-            <CheckChip kind="warn" role="alert" testId="answer-invalid-markers">
-              {t.checkInvalid(check.invalidMarkers.join(", "))}
-            </CheckChip>
-          )}
-          {check && check.unverified.length > 0 && (
-            <CheckChip kind="unverified" role="alert" testId="answer-unverified">
-              {t.checkNumbers(check.unverified.join(", "))}
-            </CheckChip>
-          )}
-          {check && !a.uncited && !check.invalidMarkers.length && !check.unverified.length && (
-            <CheckChip kind="ok" testId="answer-check-ok">
-              {t.checkOk}
-            </CheckChip>
-          )}
-        </div>
-      )}
-      {a.sources.length > 0 && (
-        <details open className="sources">
-          <summary>{t.sources}</summary>
-          <ol>
-            {a.sources.map((s) => (
-              <li key={s.n} id={`${prefix}${s.n}`} className={a.cited.includes(s.n) ? "cited" : undefined} data-testid="source">
-                <strong>
-                  [{s.n}] {s.document_title}
-                </strong>
-                {s.heading && ` — ${t.section}: ${s.heading}`}
-                {s.page_label && `, ${s.page_label}`}
-                {s.kind === "table" && ` (${t.table})`}
-                <blockquote className={s.kind === "table" ? "table-excerpt" : undefined}>{s.excerpt}</blockquote>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+      {a.done && a.sources.length > 0 && <AnswerWarnings uncited={a.uncited} check={check} />}
+      <DocSources sources={a.sources} cited={a.cited} prefix={prefix} open />
     </article>
   );
 }

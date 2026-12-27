@@ -7,7 +7,6 @@ import { CheckSummary } from "@/components/CheckSummary";
 import { CitedText } from "@/components/research/CitedText";
 import { RewriteNote } from "@/components/research/RewriteNote";
 import { TrendChart } from "@/components/research/TrendChart";
-import { workKey } from "@/components/SearchApp";
 import { AiMark, Caret, ComputedLabel, ModelBadge, ModelLine, StreamingDots } from "@/components/ui/ai";
 import { InputAids } from "@/components/ui/ExampleChips";
 import { IconCheck, IconSparkle } from "@/components/ui/icons";
@@ -24,6 +23,7 @@ import {
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 import { submitOnModEnter } from "@/lib/submitShortcut";
 import { topicTitles } from "@/lib/topicTitles";
+import { workKey } from "@/lib/works";
 
 const t = uz.research.topics;
 const STAGES: TopicStage[] = ["query", "trend", "works", "write"];

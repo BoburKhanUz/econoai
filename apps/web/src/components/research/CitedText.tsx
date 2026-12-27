@@ -19,7 +19,19 @@ const BOLD = /\*\*([^*\n]+?)\*\*/; // a closed **bold** pair; an unclosed one (w
 const ITALIC = /(?<![*\p{L}\p{N}])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\p{L}\p{N}])/u;
 const BOLD_LINE = /^\s*\*\*([^*\n]+?)\*\*:?\s*$/; // a whole line in bold, used by models as a heading
 
-function Marker({ body, nSources, prefix, labels }: { body: string; nSources: number; prefix: string; labels: CitedTextLabels }) {
+function Marker({
+  body,
+  nSources,
+  prefix,
+  labels,
+  onCite,
+}: {
+  body: string;
+  nSources: number;
+  prefix: string;
+  labels: CitedTextLabels;
+  onCite?: (n: number) => void;
+}) {
   // Keep separators as written; link each number that is in the source list, flag the others.
   const parts = body.split(/(\d+)/);
   return (
@@ -30,7 +42,20 @@ function Marker({ body, nSources, prefix, labels }: { body: string; nSources: nu
         if (!/^\d+$/.test(p)) return <Fragment key={i}>{p}</Fragment>;
         const n = Number(p);
         return n >= 1 && n <= nSources ? (
-          <a key={i} href={`#${prefix}${n}`} className="cite-link" title={labels.citeTitle(n)} data-testid="cite">
+          <a
+            key={i}
+            href={`#${prefix}${n}`}
+            className="cite-link"
+            title={labels.citeTitle(n)}
+            onClick={
+              onCite &&
+              ((e) => {
+                e.preventDefault();
+                onCite(n);
+              })
+            }
+            data-testid="cite"
+          >
             {p}
           </a>
         ) : (
@@ -51,6 +76,7 @@ function Inline(props: {
   unverified: string[];
   labels: CitedTextLabels;
   resultHref?: string;
+  onCite?: (n: number) => void;
 }) {
   const { text, resultHref, labels } = props;
   if (BOLD.test(text)) {
@@ -111,12 +137,14 @@ function MarkedInline({
   prefix,
   unverified,
   labels,
+  onCite,
 }: {
   text: string;
   nSources: number;
   prefix: string;
   unverified: string[];
   labels: CitedTextLabels;
+  onCite?: (n: number) => void;
 }) {
   const out: ReactNode[] = [];
   let last = 0;
@@ -124,7 +152,7 @@ function MarkedInline({
     if (m.index > last) {
       out.push(<Highlighted key={`t${last}`} text={text.slice(last, m.index)} unverified={unverified} title={() => labels.unverifiedNumber} />);
     }
-    out.push(<Marker key={`m${m.index}`} body={m[1]} nSources={nSources} prefix={prefix} labels={labels} />);
+    out.push(<Marker key={`m${m.index}`} body={m[1]} nSources={nSources} prefix={prefix} labels={labels} onCite={onCite} />);
     last = m.index + m[0].length;
   }
   if (last < text.length) {
@@ -144,6 +172,7 @@ export function CitedText({
   unverified = [],
   labels,
   resultHref,
+  onCite,
 }: {
   text: string;
   nSources: number;
@@ -151,6 +180,8 @@ export function CitedText({
   unverified?: string[];
   labels: CitedTextLabels;
   resultHref?: string;
+  /** Handles a click on [n] instead of the plain anchor (e.g. the target is folded away). */
+  onCite?: (n: number) => void;
 }) {
   const blocks = text.split(/\n\s*\n/).filter((b) => b.trim());
   return (
@@ -170,6 +201,7 @@ export function CitedText({
                 unverified={unverified}
                 labels={labels}
                 resultHref={resultHref}
+                onCite={onCite}
               />
             </p>,
           );
@@ -188,6 +220,7 @@ export function CitedText({
                   unverified={unverified}
                   labels={labels}
                   resultHref={resultHref}
+                  onCite={onCite}
                 />
               </h3>,
             );
