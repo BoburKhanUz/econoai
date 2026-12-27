@@ -130,6 +130,7 @@ def prepare(db: Session, user_id: int, body: RecommendationsIn) -> Prepared:
 
 def messages(p: Prepared) -> list[Message]:
     label = TOOL_LABELS_UZ.get(p.tool, p.tool)
+    labels = column_labels(p.dataset)
     parts = []
     if p.question:
         parts.append(f"Masala: {p.question}")
@@ -137,9 +138,8 @@ def messages(p: Prepared) -> list[Message]:
         parts.append(f"Tahlil savoli yoki gipotezasi: {p.run_question}")
     parts.append(
         f"[R] — hisoblangan natija ({label}, «{p.dataset.title}»):\n"
-        + result_for_prompt(p.tool, p.params, p.result)
+        + result_for_prompt(p.tool, p.params, p.result, labels)
     )
-    labels = column_labels(p.dataset)
     for block in (labels_for_prompt(labels, used_columns(p.params)), regression_roles(p.params, labels)):
         if block:
             parts.append(block)

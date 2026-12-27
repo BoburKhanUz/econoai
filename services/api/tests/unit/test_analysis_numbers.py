@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.analysis.numbers import check_numbers, extract_numbers
+from app.analysis.numbers import check_numbers, extract_numbers, nearest, readable
 
 
 def tokens(text):
@@ -55,7 +55,7 @@ def test_context_small_ints_and_conventional_levels():
 
 
 def test_ambiguous_thousands_comma_accepts_either_reading():
-    assert check_numbers("YaIM 1,234 mlrd", [1234.0]).unverified == []
+    assert check_numbers("YaIM 1,234 so‘m", [1234.0]).unverified == []
     assert check_numbers("koeffitsient 1,234", [1.234]).unverified == []
 
 
@@ -129,7 +129,7 @@ def test_tiny_values_are_compared_to_their_shown_precision():
         ("p = 2.1\\text{e}{-}3", [0.0021], ["2.1e-3"]),
         ("p = 2.1\\mathrm{E}{-3}", [0.0021], ["2.1e-3"]),
         ("ulush 3{,}5 %", [3.5], ["3,5"]),
-        ("YaIM 12\\,345 mlrd", [12345], ["12 345"]),
+        ("YaIM 12\\,345 so‘m", [12345], ["12 345"]),
     ],
 )
 def test_latex_number_notation_is_read_as_one_number(text, values, expected):
@@ -142,3 +142,42 @@ def test_latex_notation_still_catches_wrong_values():
     assert check_numbers("p = 1.18\\text{e-}15", [1.1795e-16]).unverified == ["1.18e-15"]
     # Words in \text{} are not numbers and are left alone.
     assert tokens("$\\text{ln\\_Investitsiya}$ va $H0$") == []
+
+
+# --- «milliard» after a number (real model, 2026-12-27 forecast of GDP in dollars)
+
+GDP = [192968702558.2, 215635334898.1]
+
+
+@pytest.mark.parametrize(
+    ("text", "unverified"),
+    [
+        ("YaIM 192968702558 milliard dollar bo‘ladi.", ["192968702558 milliard"]),
+        ("YaIM 1929.70 milliardga yetadi.", ["1929.70 milliardga"]),
+        ("YaIM 192.97 million dollar.", ["192.97 million"]),
+        ("YaIM 192.97 milliard dollar, keyin 215,6 mlrd.", []),
+        ("YaIM 192 968.7 mln dollar, ya’ni 0.193 trillion.", []),
+        ("YaIM 192968702558 dollar.", []),
+    ],
+)
+def test_scale_word_belongs_to_the_number(text, unverified):
+    assert check_numbers(text, GDP).unverified == unverified
+
+
+def test_scale_word_of_the_data_itself():
+    label = ["Yalpi hududiy mahsulot, joriy narxlarda, mlrd so‘m"]
+    assert check_numbers("Mahsulot 1849.5 milliard so‘m.", [1849.5], label).unverified == []
+    assert check_numbers("Mahsulot 1849.5 milliard so‘m.", [1849.5]).unverified == ["1849.5 milliard"]
+    assert check_numbers("Mahsulot 1849.5 million so‘m.", [1849.5], label).unverified == ["1849.5 million"]
+    assert check_numbers("192968702558 milliard so‘m.", GDP, label).unverified == ["192968702558 milliard"]
+    # A source text says it in words: the same amount in another unit is the same amount.
+    source = ["Eksport hajmi 26 milliard dollarni tashkil etdi."]
+    assert check_numbers("Eksport 26 mlrd dollar (26000 mln).", [], source).unverified == []
+    assert check_numbers("Eksport 26 million dollar.", [], source).unverified == ["26 million"]
+
+
+def test_nearest_and_readable_for_scaled_numbers():
+    assert nearest("192968702558 milliard", GDP) == GDP[0]
+    assert nearest("192.9 milliard", GDP) == GDP[0]
+    assert readable(GDP[0]) == "192.97 milliard" and readable(-2.5e12) == "-2.50 trillion"
+    assert readable(1234567.0) is None and readable(1e19) is None
