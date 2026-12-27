@@ -107,7 +107,10 @@ Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
 
 Suhbatdagi **ilmiy qidiruv** so‘zlarini har safar model tanlaydi, shuning uchun oflayn holatda u keshdan
 topilmasligi mumkin: internet bo‘lmasa, «Ilmiy qidiruv» sahifasidagi qat’iy so‘rovlardan foydalaning yoki oldindan
-bajarilgan suhbatni ochib ko‘rsating. Suhbatning o‘zi oflayn holatda hali **sinalmagan**.
+bajarilgan suhbatni ochib ko‘rsating. Oldin internet bilan berilgan
+savollar oflayn holatda ham qayta bajariladi (2026-12-27 da stekda tekshirildi: 6-senariy to‘liq o‘tdi,
+`docs/audit/logs/2026-12-27-demo6-fulltext/`); yangi savolga ma’lumot topilmaydi. Noutbukda Wi‑Fi o‘chirib hali
+**sinalmagan**.
 
 «So‘rov generatori (AI)» lokal model bilan oflayn ham ishlaydi, lekin u har safar biroz boshqa inglizcha
 ibora yaratishi mumkin. Oflayn bo‘lsangiz, generator natijasini ko‘rsatgandan so‘ng qidiruv maydoniga
