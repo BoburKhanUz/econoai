@@ -54,3 +54,13 @@ unchanged); the availability and data files are stored exactly as served. Data: 
 
 Synthetic XML used by a few unit tests (NaN value, quarterly period, DOCTYPE, missing last-actual year, a
 `SCALE="9"` series) is written inside those tests and labelled there; it is not an IMF response.
+
+## Automatic data loading (`auto/`, ADR-029)
+
+Recorded real responses (2026-12-27, no key, User-Agent `EconoAI/0.1 (research prototype)`), values unchanged.
+
+| File | Request (recorded) | Kept |
+|---|---|---|
+| `wb_v2_<code>.json` | `data`: `GET api.worldbank.org/v2/country/UZB/indicator/<code>?format=json&source=2&per_page=1000&date=2010:2025&page=1`; `indicator`: `GET api.worldbank.org/v2/indicator/<code>?format=json` | UZB, 2010–2025; the long source note is removed |
+| `siat_<id>.json` | `GET https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_<id>.json` | codes 1700, 1703 (464: A, B), periods from 2010; responsible officer's rows removed |
+| `siat_catalog.json` | `GET https://api.siat.stat.uz/sdmx/json/` | 60 indicators chosen for the matching tests, only the fields the parser reads |

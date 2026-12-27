@@ -141,6 +141,9 @@ class ChatMessage(Base):
     dataset_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("datasets.id", ondelete="SET NULL")
     )
+    # Tool turns (ADR-028): what produced the answer and what it cites (user message: attached documents).
+    tool: Mapped[str | None] = mapped_column(String(16))
+    tool_data: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (

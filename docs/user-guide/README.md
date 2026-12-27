@@ -124,6 +124,23 @@ berish mumkin:
   qoladi (faqat lokal model).
 - Qo‘lda vosita va ustun tanlash kerak bo‘lsa — **Ma’lumot tahlili** sahifasi (4-bo‘lim).
 
+**AI vositani o‘zi tanlaydi (ADR-028).** Fayl biriktirilmagan savolda AI kerakli yo‘lni tanlaydi:
+- **Ilmiy qidiruv** — «Pul o‘tkazmalari haqida olimlar nima deydi?», «… bo‘yicha maqolalarni top». Ilmiy bazalardan
+  topilgan ishlar raqamlangan ro‘yxat bo‘lib chiqadi, AI ularning annotatsiyalari asosida qisqa xulosa yozadi.
+  Xulosadagi [1], [2] — ro‘yxatdagi ish raqami. AI faqat annotatsiyani o‘qiydi, maqolaning to‘liq matnini emas.
+- **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javob ostida parchalar
+  bo‘lim va sahifasi bilan ko‘rinadi.
+- **Rasmiy ma’lumot** — «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?», «Investitsiya YaIMga qanday
+  ta’sir qiladi?». Fayl kerak emas: dastur World Bank yoki SIAT dan yillik ko‘rsatkichni oladi, hisoblaydi, AI
+  sharhlaydi. Qaysi ko‘rsatkich olingani havolasi bilan ko‘rinadi — savolingizga mosligini tekshiring. Topilmasa,
+  yaqin nomlar aytiladi. Faqat respublika (yoki boshqa mamlakat) darajasidagi yillik qatorlar; hududlar uchun —
+  **Ma’lumot tahlili** sahifasi. Keyin «Endi 5 yilga prognoz qil» deb davom ettirish mumkin.
+- **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.
+- AI noto‘g‘ri yo‘lni tanlasa, vositani o‘zingiz tanlab savolni qayta yuboring.
+- Maxfiy suhbatda ilmiy qidiruv o‘chiq (qidiruv so‘zlari tashqi bazalarga yuboriladi). Maxfiy hujjatni AI o‘zi
+  o‘qimaydi — uni biriktirish kerak, shunda suhbat maxfiy bo‘lib qoladi.
+- Hujjat o‘chirilsa, uning parchalari suhbatdan ham o‘chadi; AI yozgan javob matni qoladi.
+
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,

@@ -4,12 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { AppNav, PageState } from "@/components/AppNav";
-import type { LiveInterpretation } from "@/components/analysis/RunCard";
-import { AnalysisAnswer, type AnalysisView } from "@/components/chat/AnalysisAnswer";
-import { AttachData, AttachmentChip, attachmentOf, type Attachment } from "@/components/chat/AttachData";
-import { AiMark, Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
-import { IconAlert, IconChart, IconChat, IconLock, IconPlus, IconSend, IconSparkle } from "@/components/ui/icons";
+import { AttachData, AttachmentChips, attachedPlaceholder } from "@/components/chat/AttachData";
+import { Message } from "@/components/chat/Message";
+import { useAttachments } from "@/components/chat/useAttachments";
+import { AiMark } from "@/components/ui/ai";
+import { IconChat, IconLock, IconPlus, IconSend, IconSparkle, IconUpload } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
+import { useSavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
 import {
   api,
@@ -17,46 +18,32 @@ import {
   currentPath,
   loginUrl,
   type ChatMessage,
+  type ChatTool,
   type Conversation,
   type LlmStatus,
   type User,
 } from "@/lib/api";
 import { analysisExamples } from "@/lib/analysisExamples";
-import { streamChatAnalysis, type ChatAnalysisEvent } from "@/lib/analysisStream";
-import { streamChat, type ChatEvent } from "@/lib/chatStream";
-import { plainMath } from "@/lib/plainMath";
+import { streamChatAnalysis } from "@/lib/analysisStream";
+import { attachmentOf, docAttachment, docsBlock, type Attachment, type DocAttachment } from "@/lib/attachments";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
+import { streamChatTurn, type TurnEvent } from "@/lib/turnStream";
+import {
+  applyEvent,
+  applyFailure,
+  lastAttachment,
+  settle,
+  startedAnalysis,
+  storedMessage,
+  toolOf,
+  type UIMessage,
+} from "@/lib/turnView";
 
 const t = uz.chat;
 
-type UIMessage = ChatMessage & { streaming?: boolean; errorMessage?: string; analysis?: AnalysisView };
-
-const blankLive: LiveInterpretation = {
-  text: "",
-  check: null,
-  provider: null,
-  locality: null,
-  error: null,
-  streaming: true,
-  rewriting: false,
-  rewrite: null,
-};
-
-/** A stored analysis answer: the run card reads the stored interpretation and check. */
-function storedView(m: ChatMessage): AnalysisView | undefined {
-  if (!m.analysis_run) return undefined;
-  const failed = m.status !== "complete" ? ((m.error_code && t.errorCodes[m.error_code]) ?? t.status[m.status]) : null;
-  return { plan: null, run: m.analysis_run, live: null, error: failed, streaming: false };
-}
-
-/** Opening a conversation keeps its last attached dataset attached (follow-up questions about the same file). */
-function lastAttachment(list: ChatMessage[]): Attachment | null {
-  for (let i = list.length - 1; i >= 0; i--) {
-    const d = list[i].dataset;
-    if (list[i].role === "user" && d) return { id: d.id, title: d.title };
-  }
-  return null;
-}
+/** Ways of answering the user can force; the rest is chosen by what is attached or by the AI. */
+const MODES = ["auto", "chat", "search"] as const;
+type Mode = (typeof MODES)[number];
 
 /** The last message sent, kept for «Qayta urinish» (FE-4). */
 type LastSend = {
@@ -67,14 +54,19 @@ type LastSend = {
   /** The question's bubble is already in the list: a retry adds only a new answer below the failed one. */
   userShown: boolean;
   /** Dataset attached to the question: the turn is an analysis (the AI picks a tool, the code computes it). */
-  attachment: Attachment | null;
+  dataset: Attachment | null;
+  /** Documents attached to the question: it is answered from their text. */
+  docs: DocAttachment[];
+  mode: Mode;
 };
 
 let tempId = -1;
 
 function draft(role: UIMessage["role"], content: string): UIMessage {
+  const id = tempId--;
   return {
-    id: tempId--,
+    id,
+    key: `new${id}`,
     role,
     content,
     status: "complete",
@@ -111,18 +103,26 @@ export function ChatApp() {
   const [messages, setMessages] = useState<UIMessage[]>([]);
   const [notices, setNotices] = useState<string[]>([]);
   const [input, setInput] = useState("");
-  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const attachments = useAttachments();
+  const { dataset, docs, attachDataset, attachDocs } = attachments;
+  const [mode, setMode] = useState<Mode>("auto");
   const [newConfidential, setNewConfidential] = useState(false);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Failure of the last send (stream cut, server `error` event, request error); not set after «To‘xtatish». */
   const [failure, setFailure] = useState<StreamFailure | null>(null);
   const lastSend = useRef<LastSend | null>(null);
+  /** Counts opened conversations: a slow answer for one that was left is dropped. */
+  const openRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  /** Where the list was last scrolled to by the page, and for how many messages. */
+  const scrolled = useRef({ top: 0, count: 0 });
   /** Latest `fromHome` (it reads state), called once after the session loads. */
   const fromHomeRef = useRef<() => Promise<void>>(async () => undefined);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const saved = useSavedWorks(messages.some((m) => toolOf(m) === "search"));
 
   useEffect(() => {
     let ignore = false;
@@ -143,28 +143,50 @@ export function ChatApp() {
   }, [router]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" });
+    const box = listRef.current;
+    const last = messages.at(-1);
+    if (!box || !last) return;
+    const { top, count } = scrolled.current;
+    // The user scrolled away while the answer was being written: leave them where they are.
+    if (count === messages.length && Math.abs(box.scrollTop - top) > 40) return;
+    const end = box.scrollHeight - box.clientHeight;
+    // These answers continue with a list of sources: the text on top stays in view, not the end of the list.
+    const tool = toolOf(last);
+    const question = [...box.querySelectorAll(".msg-user")].at(-1);
+    const start =
+      (tool === "search" || tool === "documents") && question
+        ? box.scrollTop + question.getBoundingClientRect().top - box.getBoundingClientRect().top - 8
+        : end;
+    box.scrollTop = Math.min(start, end);
+    scrolled.current = { top: box.scrollTop, count: messages.length };
   }, [messages]);
 
-  /** The home page's composer opens /chat?q=…&d=…: the question is sent at once, with the dataset attached. */
+  /** The home page's composer opens /chat?q=…&d=… (or &doc=…&doc=…): the question is sent at once, with the files. */
   async function fromHome() {
     const params = new URLSearchParams(window.location.search);
     const q = params.get("q")?.trim() ?? "";
     const d = params.get("d");
-    if (!q && !d) return;
+    const docIds = d ? [] : params.getAll("doc");
+    if (!q && !d && docIds.length === 0) return;
     window.history.replaceState(null, "", "/chat");
-    let a: Attachment | null = null;
-    if (d) {
-      try {
-        a = attachmentOf(await api.dataset(d));
-        setAttachment(a);
-      } catch {
-        setError(t.loadError);
-        return;
-      }
+    let data: Attachment | null = null;
+    let list: DocAttachment[] = [];
+    try {
+      if (d) data = attachmentOf(await api.dataset(d));
+      list = (await Promise.all(docIds.map((id) => api.document(id)))).map((x) => docAttachment(x, Date.now()));
+    } catch {
+      setInput(q);
+      setError(t.loadError);
+      return;
     }
-    if (q) void send({ content: q, attachment: a });
-    else composerRef.current?.focus();
+    if (data) attachDataset(data);
+    else if (list.length) attachDocs(list);
+    if (q && docsBlock(list) === null) {
+      void send({ content: q, dataset: data, docs: list });
+      return;
+    }
+    setInput(q);
+    composerRef.current?.focus();
   }
 
   useEffect(() => {
@@ -172,6 +194,9 @@ export function ChatApp() {
   });
 
   const active = conversations.find((c) => c.id === activeId) ?? null;
+  const confidentialContext = active ? active.local_only : newConfidential;
+  // A confidential conversation never sends search words to outside databases.
+  const usedMode: Mode = confidentialContext && mode === "search" ? "auto" : mode;
   const noProvider = llm !== null && !llm.providers.some((p) => p.status === "ok");
 
   function upsertConversation(c: Conversation) {
@@ -184,137 +209,89 @@ export function ChatApp() {
     setFailure(null);
     setNotices([]);
     setActiveId(id);
+    setMode("auto");
+    const seq = ++openRef.current;
+    scrolled.current.count = 0;
     try {
       const full = await api.conversation(id);
-      setMessages(full.messages.map((m) => ({ ...m, analysis: storedView(m) })));
-      setAttachment(lastAttachment(full.messages));
+      if (seq !== openRef.current) return;
+      setMessages(full.messages.map(storedMessage));
+      restoreAttachment(full.messages);
     } catch (e) {
+      if (seq !== openRef.current) return;
       setMessages([]);
       setError(e instanceof ApiError ? e.message : t.loadError);
     }
   }
 
+  /** A reopened conversation keeps its last file attached (follow-up questions). */
+  function restoreAttachment(list: ChatMessage[]) {
+    const last = lastAttachment(list);
+    if (last?.kind === "documents")
+      // stored with an answered question, so they had been parsed
+      attachDocs(last.documents.map((x) => docAttachment({ ...x, status: "ready", error: null }, Date.now())));
+    // Statistics the program loaded are not attached: the server knows the last table and decides whether the next
+    // question is about it («endi prognoz qil») or about something else.
+    else attachDataset(last && !last.loaded ? last.dataset : null);
+  }
+
   function startNew() {
     if (streaming) return;
+    openRef.current++;
     setActiveId(null);
     setMessages([]);
     setNotices([]);
     setError(null);
     setFailure(null);
-    setAttachment(null);
+    attachDataset(null);
+    setMode("auto");
   }
 
   function patchLast(update: (m: UIMessage) => UIMessage) {
     setMessages((list) => list.map((m, i) => (i === list.length - 1 ? update(m) : m)));
   }
 
-  function onEvent(e: ChatEvent) {
-    switch (e.type) {
-      case "meta":
-        upsertConversation(e.conversation);
-        if (e.privacy_findings.length) setNotices((n) => [...n, t.privacyNotice(e.privacy_findings.join(", "))]);
-        break;
-      case "start":
-        patchLast((m) => ({ ...m, provider: e.provider, model: e.model, locality: e.locality }));
-        if (e.skipped.length)
-          setNotices((n) => [...n, t.fallbackNotice(e.skipped.map((s) => s.provider).join(", "))]);
-        break;
-      case "delta":
-        patchLast((m) => ({ ...m, content: m.content + e.text }));
-        break;
-      case "done":
-        patchLast((m) => ({ ...m, id: e.message_id, streaming: false, latency_ms: e.latency_ms }));
-        break;
-      case "error":
-        patchLast((m) => ({
-          ...m,
-          id: e.message_id ?? m.id,
-          streaming: false,
-          status: m.content ? "partial" : "error",
-          error_code: e.code,
-          errorMessage: e.message,
-        }));
-        break;
-    }
+  function addNotice(text: string) {
+    setNotices((n) => (n.includes(text) ? n : [...n, text]));
   }
 
-  function patchAnalysis(update: (v: AnalysisView) => AnalysisView) {
-    patchLast((m) => (m.analysis ? { ...m, analysis: update(m.analysis) } : m));
-  }
-
-  function patchLive(update: (l: LiveInterpretation) => LiveInterpretation) {
-    patchAnalysis((v) => (v.live ? { ...v, live: update(v.live) } : v));
-  }
-
-  function onAnalysisEvent(e: ChatAnalysisEvent) {
-    switch (e.type) {
-      case "turn":
-        upsertConversation(e.conversation);
-        break;
-      case "meta":
-        if (e.privacy_findings.length) setNotices((n) => [...n, t.privacyNotice(e.privacy_findings.join(", "))]);
-        break;
-      case "plan":
-        patchAnalysis((v) => ({ ...v, plan: e }));
-        break;
-      case "result":
-        patchAnalysis((v) => ({ ...v, run: e.run, live: blankLive }));
-        break;
-      case "start":
-        patchLive((l) => ({ ...l, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
-        patchLast((m) => ({ ...m, provider: e.provider, model: e.model, locality: e.locality }));
-        break;
-      case "delta":
-        patchLive((l) => ({ ...l, text: l.text + e.text }));
-        break;
-      case "rewrite":
-        patchLive((l) => ({ ...l, text: "", rewriting: true }));
-        break;
-      case "done":
-        patchLive((l) => ({
-          ...l,
-          text: e.text ?? l.text,
-          check: e.check,
-          streaming: false,
-          rewriting: false,
-          rewrite: e.rewrites
-            ? { rewrites: e.rewrites, rewrite_kept: e.rewrite_kept ?? null, rewrite_error: e.rewrite_error ?? null }
-            : null,
-        }));
-        patchLast((m) => ({ ...m, content: e.text ?? m.content, latency_ms: e.latency_ms }));
-        break;
-      case "error":
-        patchAnalysis((v) =>
-          v.live ? { ...v, live: { ...v.live, error: e.message, streaming: false } } : { ...v, error: e.message },
-        );
-        break;
-      case "saved":
-        patchLast((m) => ({ ...m, id: e.message_id ?? m.id, analysis_run_id: e.run_id }));
-        break;
-    }
+  function onEvent(e: TurnEvent) {
+    if (e.type === "turn") upsertConversation(e.conversation);
+    if ((e.type === "turn" || e.type === "meta") && e.privacy_findings?.length)
+      addNotice(t.privacyNotice(e.privacy_findings.join(", ")));
+    if (e.type === "start" && e.skipped?.length)
+      addNotice(t.fallbackNotice(e.skipped.map((s) => s.provider).join(", ")));
+    patchLast((m) => applyEvent(m, e));
   }
 
   /**
    * Sends the composer text, or with `retry` the last message again (same text, same conversation) after a failure.
    * The failed answer stays visible, marked as incomplete; a retry does not repeat the question's bubble.
    */
-  async function send(opts: { retry?: boolean; content?: string; attachment?: Attachment | null } = {}) {
+  async function send(
+    opts: { retry?: boolean; content?: string; dataset?: Attachment | null; docs?: DocAttachment[] } = {},
+  ) {
     const retry = opts.retry ?? false;
     const last = retry ? lastSend.current : null;
     if (retry && !last) return;
     const content = last ? last.content : (opts.content ?? input).trim();
     if (!content || streaming) return;
+    const files = opts.docs ?? docs;
+    if (!last && docsBlock(files)) return; // a document is still being read; the note above the text field says so
     setError(null);
     setFailure(null);
     setStreaming(true);
+    openRef.current++;
     const req: LastSend = last ?? {
       content,
       convId: activeId,
       confidential: newConfidential,
       userShown: false,
-      attachment: opts.attachment !== undefined ? opts.attachment : attachment,
+      dataset: opts.dataset !== undefined ? opts.dataset : dataset,
+      docs: files,
+      mode: usedMode,
     };
-    const data = req.attachment;
+    const data = req.dataset;
     lastSend.current = req;
     const controller = new AbortController();
     let gotText = false;
@@ -326,40 +303,39 @@ export function ChatApp() {
         setActiveId(c.id);
         req.convId = c.id;
       }
-      if (!retry) setInput("");
+      if (!retry && opts.content === undefined) setInput("");
       const showUser = !req.userShown;
       const question: UIMessage = {
         ...draft("user", content),
         ...(data ? { dataset_id: data.id, dataset: { id: data.id, title: data.title } } : {}),
+        ...(req.docs.length ? { documents: req.docs.map(({ id, title }) => ({ id, title })) } : {}),
       };
       const answer: UIMessage = {
         ...draft("assistant", ""),
         streaming: true,
-        ...(data ? { analysis: { plan: null, run: null, live: null, error: null, streaming: true } } : {}),
+        ...(data ? { analysis: startedAnalysis } : { route: null }),
       };
       setMessages((list) => [...list, ...(showUser ? [question] : []), answer]);
       req.userShown = true;
       abortRef.current = controller;
-      if (data) {
-        await streamChatAnalysis(
+      const receive = (e: TurnEvent) => {
+        if (e.type === "delta" && e.text) gotText = true;
+        if (e.type === "error") serverError = e.message;
+        onEvent(e);
+      };
+      if (data)
+        await streamChatAnalysis(req.convId, { dataset_id: data.id, question: content }, receive, controller.signal);
+      else {
+        // What is attached decides; without files the user's choice, else the server chooses.
+        const tool: ChatTool | null = req.docs.length || req.mode === "auto" ? null : req.mode;
+        await streamChatTurn(
           req.convId,
-          { dataset_id: data.id, question: content },
-          (e) => {
-            if (e.type === "delta" && e.text) gotText = true;
-            if (e.type === "error") serverError = e.message;
-            onAnalysisEvent(e);
+          {
+            content,
+            ...(req.docs.length ? { document_ids: req.docs.map((x) => x.id) } : {}),
+            ...(tool ? { tool } : {}),
           },
-          controller.signal,
-        );
-      } else {
-        await streamChat(
-          req.convId,
-          content,
-          (e) => {
-            if (e.type === "delta" && e.text) gotText = true;
-            if (e.type === "error") serverError = e.message;
-            onEvent(e);
-          },
+          receive,
           controller.signal,
         );
       }
@@ -371,26 +347,12 @@ export function ChatApp() {
         stopped: t.stopped,
         fallback: uz.auth.networkError,
       });
-      // Text received before the failure stays visible, marked as incomplete.
-      if (!f.retryable) {
-        patchLast((m) => ({ ...m, streaming: false, status: "partial", errorMessage: t.stopped }));
-      } else {
-        patchLast((m) =>
-          m.streaming ? { ...m, streaming: false, status: m.content ? "partial" : "error", errorMessage: f.message } : m,
-        );
-        setFailure(f);
-      }
-      patchAnalysis((v) =>
-        v.live?.streaming
-          ? { ...v, live: { ...v.live, streaming: false, error: f.retryable ? f.message : t.stopped } }
-          : !v.run && !v.error
-            ? { ...v, error: f.retryable ? f.message : t.stopped }
-            : v,
-      );
+      patchLast((m) => applyFailure(m, f));
+      if (f.retryable) setFailure(f);
     } finally {
       abortRef.current = null;
       setStreaming(false);
-      patchLast((m) => (m.analysis ? { ...m, streaming: false, analysis: { ...m.analysis, streaming: false } } : m));
+      patchLast((m) => (m.role === "assistant" ? settle(m) : m));
     }
   }
 
@@ -401,8 +363,18 @@ export function ChatApp() {
     }
   }
 
-  const dataExamples = attachment?.columns ? analysisExamples(attachment.columns) : [];
-  const confidentialContext = active ? active.local_only : newConfidential;
+  const dataExamples = dataset?.columns ? analysisExamples(dataset.columns) : [];
+  const placeholder = attachedPlaceholder(attachments) ?? t.placeholder;
+
+  /** An answer to the AI's clarifying question: asked about the same dataset, even if it was detached since. */
+  function chooseOption(option: string) {
+    const asked = messages.findLast((m) => m.role === "user")?.dataset ?? null;
+    // statistics loaded by the program are not on the question; the answer names them
+    const loaded = messages.findLast((m) => m.tool_data?.kind === "data")?.tool_data;
+    const data = asked ?? (loaded?.kind === "data" ? loaded.dataset : dataset);
+    if (data && data.id !== dataset?.id) attachDataset(data);
+    void send({ content: option, dataset: data, docs: data ? [] : docs });
+  }
 
   async function markConfidential() {
     if (!active || !window.confirm(t.confirmConfidential)) return;
@@ -498,14 +470,14 @@ export function ChatApp() {
             </p>
           )}
 
-          <div className="messages" aria-live="polite">
+          <div className="messages" aria-live="polite" ref={listRef}>
             {messages.length === 0 && (
               <div className="chat-empty">
                 <AiMark size="lg" label={false} />
                 <h2>{t.emptyTitle}</h2>
                 <p>{t.emptyIntro}</p>
                 <p className="chat-data-hint">
-                  <IconChart size={15} />
+                  <IconUpload size={15} />
                   <span>{t.dataHint}</span>
                 </p>
                 <ul className="examples" aria-label={t.examplesLabel}>
@@ -529,55 +501,20 @@ export function ChatApp() {
                 </ul>
               </div>
             )}
-            {messages.map((m) => (
-              <article key={m.id} className={`msg msg-${m.role}`} data-testid={`msg-${m.role}`}>
-                {m.role === "assistant" && <AiMark size="md" />}
-                <div className="msg-inner">
-                  <div className="msg-who">{m.role === "user" ? t.you : t.assistant}</div>
-                  {m.role === "user" && m.dataset && (
-                    <div className="msg-dataset" data-testid="msg-dataset">
-                      <IconChart size={13} />
-                      <span className="sr-only">{t.attachedLabel}: </span>
-                      {m.dataset.title}
-                    </div>
-                  )}
-                  {m.analysis ? (
-                    <AnalysisAnswer view={m.analysis} />
-                  ) : (
-                    <div className="msg-body">
-                      {/* display only: LaTeX the model wrote is shown as plain text; the stored message is unchanged */}
-                      {m.role === "assistant" ? plainMath(m.content) : m.content}
-                      {m.streaming && (m.content ? <Caret /> : <StreamingDots label={t.thinking} />)}
-                    </div>
-                  )}
-                  {m.role === "assistant" && !m.analysis && (m.provider || m.status !== "complete") && (
-                    <div className="msg-meta">
-                      {m.locality && <ModelBadge locality={m.locality} testId="msg-locality" />}
-                      {m.provider && (
-                        <span>
-                          {m.provider} · {m.model}
-                        </span>
-                      )}
-                      {m.latency_ms !== null && <span>{(m.latency_ms / 1000).toFixed(1)} s</span>}
-                      {m.status !== "complete" && !m.streaming && (
-                        <span className="error msg-error" role="alert">
-                          <IconAlert size={13} />
-                          {t.status[m.status]}
-                          {": "}
-                          {m.errorMessage ?? (m.error_code && t.errorCodes[m.error_code]) ?? ""}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </article>
+            {messages.map((m, i) => (
+              <Message
+                key={m.key ?? m.id}
+                m={m}
+                saved={saved}
+                // an already answered clarifying question keeps no buttons
+                onOption={i === messages.length - 1 && !streaming ? chooseOption : undefined}
+              />
             ))}
             {notices.map((n, i) => (
               <p key={i} className="notice" role="status">
                 {n}
               </p>
             ))}
-            <div ref={bottomRef} />
           </div>
 
           {error && (
@@ -595,7 +532,7 @@ export function ChatApp() {
           )}
 
           {/* only before the first question: afterwards the answers show what to ask next */}
-          {attachment && !input.trim() && !streaming && messages.length === 0 && dataExamples.length > 0 && (
+          {dataset && !input.trim() && !streaming && messages.length === 0 && dataExamples.length > 0 && (
             <ul className="data-examples" aria-label={t.dataExamplesLabel}>
               {dataExamples.map((ex) => (
                 <li key={ex}>
@@ -621,37 +558,52 @@ export function ChatApp() {
               void send();
             }}
           >
-            {attachment && (
-              <AttachmentChip a={attachment} onRemove={() => setAttachment(null)} disabled={streaming} />
-            )}
+            <AttachmentChips attachments={attachments} disabled={streaming} />
             <textarea
               ref={composerRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={attachment ? t.placeholderData(attachment.title) : t.placeholder}
+              placeholder={placeholder}
               rows={2}
-              maxLength={attachment ? 2000 : 8000}
-              aria-label={attachment ? t.placeholderData(attachment.title) : t.placeholder}
+              maxLength={dataset ? 2000 : 8000}
+              aria-label={placeholder}
               data-testid="composer"
             />
             <div className="composer-bar">
               <AttachData
+                attachments={attachments}
                 confidential={confidentialContext}
                 disabled={streaming}
-                onAttach={(a) => {
-                  setAttachment(a);
-                  composerRef.current?.focus();
-                }}
+                composerRef={composerRef}
               />
+              {/* with a file attached there is nothing to choose: the question is about the file */}
+              {!dataset && docs.length === 0 && (
+                <label className="tool-mode">
+                  <span className="sr-only">{t.toolMode}</span>
+                  <select
+                    value={usedMode}
+                    onChange={(e) => setMode(e.target.value as Mode)}
+                    disabled={streaming}
+                    title={t.toolMode}
+                    data-testid="tool-mode"
+                  >
+                    {MODES.map((x) => (
+                      <option key={x} value={x} disabled={x === "search" && confidentialContext}>
+                        {t.toolModes[x]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {streaming ? (
                 <button type="button" className="secondary" onClick={() => abortRef.current?.abort()}>
                   {t.stop}
                 </button>
               ) : (
-                <button type="submit" className="ai-action" disabled={!input.trim()} data-testid="send">
+                <button type="submit" className="ai-action" disabled={!input.trim() || attachments.block !== null} data-testid="send">
                   <IconSend size={16} />
-                  {t.send}
+                  <span className="send-label">{t.send}</span>
                 </button>
               )}
             </div>

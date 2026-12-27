@@ -13,6 +13,8 @@ export interface AskSource {
   page_label: string;
   kind: "text" | "table";
   excerpt: string;
+  /** a stored chat answer whose document was deleted later: the excerpt is gone */
+  deleted?: boolean;
 }
 
 export type AskEvent =

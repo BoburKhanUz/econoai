@@ -1,0 +1,242 @@
+"""Chat turns with tools (ADR-028) on real PostgreSQL. Connectors use recorded responses; Docling and
+the model are test fakes; no network."""
+
+import httpx
+import pytest
+from sqlalchemy import text
+
+from app.connectors.openalex import OpenAlexConnector
+from app.core.config import Settings
+from app.db.models import Document
+from app.documents import service as documents
+from app.llm.router import ProviderHealthBook
+from app.llm.runtime import LLMRuntime, get_llm_runtime
+from app.search.deps import get_connectors
+from tests.fakes import FakeProvider
+from tests.integration.test_chat import parse_sse
+from tests.integration.test_documents import BLOCKS, fake_parse, login, upload
+from tests.integration.test_search_api import fixture_transport
+
+pytestmark = pytest.mark.integration
+SEARCH = (
+    '{"tool": "search", "concepts": [{"name": "pul", "synonyms_en": ["remittances"]}], "years_from": 2010}'
+)
+
+
+@pytest.fixture
+def env(session, migrated_db, tmp_path, monkeypatch):
+    from app.auth.service import create_user
+    from app.core.config import get_settings
+    from tests.integration.test_documents import PW
+
+    monkeypatch.setenv("STORAGE_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    with migrated_db.begin() as c:
+        c.execute(text("TRUNCATE documents, connector_cache CASCADE"))
+    create_user(session, "d1@uni.uz", PW)
+    create_user(session, "d2@uni.uz", PW)
+    return session
+
+
+class Model:
+    """Answers the router, the concept extractor and the writer; remembers what each was asked."""
+
+    def __init__(self, route='{"tool": "chat"}', answer="Javob [1]."):
+        self.route, self.answer = route, answer
+        self.provider = FakeProvider("ollama", "local", respond=self.respond)
+
+    def respond(self, messages):
+        system = messages[0].content
+        if "yo‘naltiruvchisiz" in system:
+            return self.route
+        if "asosiy tushunchalarni" in system or "tushunchalarni ajrating" in system:
+            return SEARCH
+        return self.answer
+
+    @property
+    def writer_calls(self):
+        return [c for c in self.provider.calls if "yo‘naltiruvchisiz" not in c[0].content]
+
+
+def client(model=None, email="d1@uni.uz", transport=None, urls=None):
+    c = login(email)
+    providers = {"ollama": model.provider} if model else {}
+    rt = LLMRuntime(Settings(_env_file=None), providers, ProviderHealthBook(60, 30))
+    urls = urls if urls is not None else []
+    oa = OpenAlexConnector(
+        user_agent="t", transport=transport or fixture_transport("openalex_search.json", urls)
+    )
+    c.app.dependency_overrides[get_llm_runtime] = lambda: rt
+    c.app.dependency_overrides[get_connectors] = lambda: {"openalex": oa}
+    return c
+
+
+def conversation(c, **body):
+    return c.post("/api/chat/conversations", json=body).json()["id"]
+
+
+def turn(c, conv, content, **body):
+    with c.stream("POST", f"/api/chat/conversations/{conv}/turn", json={"content": content, **body}) as r:
+        r.read()
+        return (r.status_code, parse_sse(r.text)) if r.status_code == 200 else (r.status_code, r.json())
+
+
+def kinds(events):
+    return [k for k, _ in events if k != "delta"]
+
+
+def stored(c, conv):
+    return c.get(f"/api/chat/conversations/{conv}").json()["messages"]
+
+
+def ready_document(env, c, **params):
+    d = upload(c, **params).json()
+    documents.process_document(env, d["id"], parse=fake_parse(BLOCKS), embedder=None)
+    env.expire_all()
+    assert c.get(f"/api/documents/{d['id']}").json()["status"] == "ready"
+    return d["id"]
+
+
+def test_plain_question_is_answered_as_chat(env):
+    m = Model(answer="Oddiy javob")
+    c = client(m)
+    conv = conversation(c)
+    status, ev = turn(c, conv, "Panel ma’lumot nima?")
+    assert status == 200 and kinds(ev) == ["turn", "route", "start", "done", "saved"]
+    assert dict(ev)["route"] == {"tool": "chat", "by": "ai", "note": None}
+    user, answer = stored(c, conv)
+    assert answer["content"] == "Oddiy javob" and answer["tool"] is None and answer["tool_data"] is None
+    assert dict(ev)["saved"]["message_id"] == answer["id"] and answer["provider"] == "ollama"
+    # The question is in the prompt once.
+    assert [x.content for x in m.writer_calls[-1]].count("Panel ma’lumot nima?") == 1
+
+
+def test_search_answer_keeps_works_provenance_and_check(env):
+    urls = []
+    m = Model(
+        route=SEARCH, answer="Pul o‘tkazmalari iste’molni oshiradi [1]. Boshqa ishda 987654 ta kuzatuv [99]."
+    )
+    c = client(m, urls=urls)
+    conv = conversation(c)
+    status, ev = turn(c, conv, "Pul o‘tkazmalari haqida olimlar nima deydi?")
+    assert status == 200 and kinds(ev) == ["turn", "route", "tool_data", "start", "done", "saved"]
+    data = dict(ev)["tool_data"]["data"]
+    assert data["kind"] == "search" and data["query"] == {"search_text": "remittances", "years_from": 2010}
+    assert len(urls) == 1 and "remittances" in urls[0]
+    assert [w["n"] for w in data["works"]] == list(range(1, len(data["works"]) + 1))
+    assert all(w["work"]["provenance"]["is_sample"] is False for w in data["works"])
+    assert data["summarized"] <= 6
+    check = dict(ev)["done"]["check"]
+    assert check["cited"] == [1] and check["invalid_markers"] == ["[99]"]
+    assert check["numbers"]["unverified"] == ["987654"]
+    answer = stored(c, conv)[1]
+    assert answer["tool"] == "search" and answer["tool_data"]["check"] == check
+    assert answer["tool_data"]["works"] == data["works"]
+
+    # The next plain question can refer to the numbered works.
+    m.route, m.answer = '{"tool": "chat"}', "Ha"
+    turn(c, conv, "Birinchisi haqida ayt")
+    history = " ".join(x.content for x in m.writer_calls[-1])
+    assert f"[1] {data['works'][0]['work']['title']}" in history
+
+
+def test_search_without_a_model_still_shows_the_works(env):
+    c = client(None)
+    conv = conversation(c)
+    status, ev = turn(c, conv, "Pul o‘tkazmalari bo‘yicha maqolalarni top")
+    assert status == 200 and kinds(ev) == ["turn", "route", "tool_data", "error", "saved"]
+    assert dict(ev)["route"]["by"] == "rule" and dict(ev)["tool_data"]["data"]["works"]
+    answer = stored(c, conv)[1]
+    assert answer["status"] == "error" and answer["error_code"] == "no_provider"
+    assert answer["tool_data"]["works"]
+
+
+def test_databases_down_is_said_plainly(env):
+    down = httpx.MockTransport(lambda req: httpx.Response(503))
+    c = client(Model(route=SEARCH), transport=down)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Pul o‘tkazmalari haqida maqola top")
+    data = dict(ev)["tool_data"]["data"]
+    assert data["works"] == [] and data["sources"][0]["status"] != "ok"
+    assert "javob bermadi" in dict(ev)["done"]["text"] and dict(ev)["done"]["check"] is None
+
+
+def test_confidential_conversation_sends_nothing_outside(env):
+    urls = []
+    c = client(Model(answer="Lokal javob"), urls=urls)
+    conv = conversation(c, local_only=True)
+    _, ev = turn(c, conv, "Inflyatsiya haqida maqola top")
+    assert dict(ev)["route"]["tool"] == "chat" and "Maxfiy suhbatda" in dict(ev)["route"]["note"]
+    status, body = turn(c, conv, "Inflyatsiya", tool="search")
+    assert status == 409 and "Maxfiy suhbatda" in body["detail"]
+    status, _ = turn(c, conversation(c), "Karta 8600 1234 5678 9012 haqida", tool="search")
+    assert status in (409, 422) and urls == []
+
+
+def test_attached_document_answer_cites_and_is_stored(env):
+    m = Model(answer="Hausman testi qo‘llanadi [1].")
+    c = client(m)
+    doc, conv = ready_document(env, c, title="Maqola"), conversation(c)
+    status, ev = turn(c, conv, "Hausman testi", document_ids=[doc])
+    assert status == 200 and kinds(ev) == ["turn", "route", "tool_data", "start", "done", "saved"]
+    assert dict(ev)["route"] == {"tool": "documents", "by": "attachment", "note": None}
+    data = dict(ev)["tool_data"]["data"]
+    assert data["documents"] == [{"id": doc, "title": "Maqola"}] and data["sources"][0]["document_id"] == doc
+    assert dict(ev)["done"]["check"]["cited"] == [1]
+    user, answer = stored(c, conv)
+    assert user["documents"] == [{"id": doc, "title": "Maqola"}] and user["tool_data"] is None
+    assert answer["tool"] == "documents" and answer["tool_data"]["sources"] == data["sources"]
+
+    # Deleting the document removes its excerpts from the conversation; the answer text stays.
+    assert c.delete(f"/api/documents/{doc}").status_code == 204
+    user, answer = stored(c, conv)
+    assert user["documents"] is None and answer["content"].startswith("Hausman")
+    assert answer["tool_data"]["documents"] == []
+    assert all(s["excerpt"] == "" and s["deleted"] for s in answer["tool_data"]["sources"])
+
+
+def test_no_matching_excerpt_is_answered_without_the_model(env):
+    m = Model()
+    c = client(m)
+    doc, conv = ready_document(env, c), conversation(c)
+    _, ev = turn(c, conv, "zzz qqq", document_ids=[doc])
+    assert dict(ev)["tool_data"]["data"]["no_sources"] is True and "topilmadi" in dict(ev)["done"]["text"]
+    assert m.writer_calls == []
+
+
+def test_the_ai_reads_only_non_confidential_documents_by_itself(env):
+    m = Model(route='{"tool": "documents"}', answer="Javob [1].")
+    c = client(m)
+    secret = ready_document(env, c, title="Sir", confidential="true")
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Hausman testi haqida nima yozilgan?")
+    assert dict(ev)["route"]["by"] == "fallback"  # nothing to offer: the choice is not accepted
+    assert "Sir" not in m.provider.calls[0][0].content
+
+    # Attached by the user: read by the local model, and the conversation stays confidential.
+    _, ev = turn(c, conv, "Hausman testi haqida nima yozilgan?", document_ids=[secret])
+    assert dict(ev)["turn"]["conversation"]["local_only"] is True and dict(ev)["done"]["check"]["cited"] == [
+        1
+    ]
+
+
+def test_refusals(env):
+    c, other = client(Model()), client(Model(), email="d2@uni.uz")
+    doc, conv = ready_document(env, c), conversation(c)
+    assert turn(c, conv, "  ")[0] == 422
+    assert turn(other, conv, "Salom")[0] == 404
+    assert turn(other, conversation(other), "Salom", document_ids=[doc])[0] == 404
+    assert turn(other, conversation(other), "Salom", tool="documents")[0] == 409
+    assert turn(c, conv, "Salom", tool="shell")[0] == 422
+    assert env.get(Document, __import__("uuid").UUID(doc)) is not None
+
+
+def test_interrupted_answer_is_kept_as_partial(env):
+    m = Model(answer="Uzun javob matni")
+    m.provider.fail_after = 4
+    c = client(m)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Savol", tool="chat")
+    assert kinds(ev)[-2:] == ["error", "saved"]
+    answer = stored(c, conv)[1]
+    assert answer["status"] == "partial" and answer["content"] == "Uzun"

@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { AiMark, ModelBadge, StreamingDots } from "@/components/ui/ai";
-import { IconCheck, IconSearch, IconSparkle } from "@/components/ui/icons";
+import { IconSearch, IconSparkle } from "@/components/ui/icons";
+import { useSavedWorks } from "@/components/useSavedWorks";
+import { WorkCard } from "@/components/WorkCard";
 import { uz } from "@/i18n/uz";
-import { api, ApiError, type BuiltQuery, type SearchResult, type SourceInfo, type Work } from "@/lib/api";
+import { api, ApiError, type BuiltQuery, type SearchResult, type SourceInfo } from "@/lib/api";
 
 const t = uz.search;
 
@@ -15,97 +17,6 @@ function stateClass(status: string): string {
   if (status === "ok" || status === "configured") return "ok";
   if (status === "not_configured") return "idle";
   return "error";
-}
-
-export const workKey = (w: Work) => (w.doi ? `doi:${w.doi}` : `${w.provenance.source}:${w.source_id}`);
-
-type SaveState = "idle" | "saving" | "saved" | "failed";
-
-function WorkCard({
-  work,
-  sources,
-  saveState,
-  saveError,
-  onSave,
-}: {
-  work: Work;
-  sources: string[];
-  saveState: SaveState;
-  /** Backend reason of the last failed save (Uzbek). */
-  saveError?: string;
-  onSave: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const authors = work.authors.slice(0, 4).map((a) => a.name).join(", ") + (work.authors.length > 4 ? ` ${t.etAl}` : "");
-  const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
-  return (
-    <article className="work" data-testid="work">
-      <h3>
-        {link ? (
-          <a href={link} target="_blank" rel="noreferrer noopener">
-            {work.title}
-          </a>
-        ) : (
-          work.title
-        )}
-      </h3>
-      <p className="muted small">
-        {[authors, work.year, work.venue].filter(Boolean).join(" · ")}
-      </p>
-      <div className="work-meta">
-        {sources.map((s, i) => (
-          <span key={s} className={`badge ${i === 0 ? "badge-source" : ""}`} title={i === 0 ? undefined : t.alsoIn}>
-            {t.sourceNames[s] ?? s}
-          </span>
-        ))}
-        {work.provenance.cached && (
-          <span className="badge" title={t.retrievedAt(new Date(work.provenance.retrieved_at).toLocaleString("uz"))}>
-            {t.cached}
-          </span>
-        )}
-        {work.doi ? (
-          <a className="small" href={`https://doi.org/${work.doi}`} target="_blank" rel="noreferrer noopener" data-testid="doi">
-            doi:{work.doi}
-          </a>
-        ) : (
-          <span className="muted small">{t.noDoi}</span>
-        )}
-        {work.cited_by !== null && <span className="muted small">{t.citedBy(work.cited_by)}</span>}
-        {work.open_access_url && (
-          <a className="small" href={work.open_access_url} target="_blank" rel="noreferrer noopener">
-            {t.openAccess}
-          </a>
-        )}
-        {work.abstract && (
-          <button type="button" className="link small" onClick={() => setOpen(!open)} aria-expanded={open}>
-            {t.showAbstract}
-          </button>
-        )}
-        {saveState === "saved" ? (
-          <span className="badge badge-ok" data-testid="saved">
-            <IconCheck size={12} />
-            {t.saved}
-          </span>
-        ) : (
-          <button
-            type="button"
-            className="secondary small-button"
-            onClick={onSave}
-            disabled={saveState === "saving"}
-            data-testid="save-work"
-          >
-            {saveState === "saving" ? t.saving : saveState === "failed" ? `${t.saveFailed} — ${t.save}` : t.save}
-          </button>
-        )}
-      </div>
-      {saveState === "failed" && saveError && (
-        <p className="error small" role="alert">
-          {saveError}
-        </p>
-      )}
-      {open && work.abstract && <p className="abstract">{work.abstract}</p>}
-    </article>
-  );
 }
 
 export function SearchApp() {
@@ -124,31 +35,12 @@ export function SearchApp() {
   const [built, setBuilt] = useState<BuiltQuery | null>(null);
   const [builderError, setBuilderError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
-  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  const saved = useSavedWorks(!!user);
 
   useEffect(() => {
     if (!user) return;
     api.searchSources().then(setSources).catch(() => setSources([]));
-    api
-      .library("apa")
-      .then((lib) =>
-        setSaveStates(Object.fromEntries(lib.items.filter((i) => i.doi).map((i) => [`doi:${i.doi}`, "saved" as const]))),
-      )
-      .catch(() => undefined);
   }, [user]);
-
-  async function save(work: Work) {
-    const key = workKey(work);
-    setSaveStates((s) => ({ ...s, [key]: "saving" }));
-    try {
-      await api.saveWork(work);
-      setSaveStates((s) => ({ ...s, [key]: "saved" }));
-    } catch (e) {
-      setSaveStates((s) => ({ ...s, [key]: "failed" }));
-      setSaveErrors((m) => ({ ...m, [key]: e instanceof ApiError ? e.message : uz.chat.loadError }));
-    }
-  }
 
   async function runSearch(q = text, from = yearFrom) {
     if (q.trim().length < 2) return;
@@ -365,9 +257,7 @@ export function SearchApp() {
                   key={`${w.work.provenance.source}:${w.work.source_id}`}
                   work={w.work}
                   sources={w.sources}
-                  saveState={saveStates[workKey(w.work)] ?? "idle"}
-                  saveError={saveErrors[workKey(w.work)]}
-                  onSave={() => void save(w.work)}
+                  {...saved.cardProps(w.work)}
                 />
               ))}
             </div>

@@ -356,8 +356,46 @@ check(
     [e for e, _, _ in events] == ["meta", "delta", "done"] or events[0][1]["retrieval"] == "hybrid",
     [e for e, _, _ in events],
 )
+# Chat tools (ADR-028): the attached document and a requested academic search, inside one conversation.
+status, tool_conv, _ = call("/api/chat/conversations", "POST", {})
+turn_path = f"/api/chat/conversations/{tool_conv['id']}/turn"
+events = stream_sse(
+    turn_path, {"content": "Hausman testi nima uchun ishlatiladi?", "document_ids": [doc["id"]]}
+)
+kinds = [e for e, _, _ in events]
+by_kind = {e: d for e, d, _ in events}
+check(
+    "chat: attached document -> documents tool with numbered excerpts",
+    kinds[:3] == ["turn", "route", "tool_data"]
+    and by_kind["route"]["tool"] == "documents"
+    and by_kind["tool_data"]["data"]["sources"],
+    kinds,
+)
+check("chat: tool answer is stored", kinds[-1] == "saved" and by_kind["saved"]["message_id"], events[-1][:2])
+if args.expect_llm:
+    check("chat: document answer completed by the local model", "done" in kinds and "delta" in kinds, kinds)
+events = stream_sse(turn_path, {"content": "remittances household consumption", "tool": "search"})
+by_kind = {e: d for e, d, _ in events}
+found = by_kind["tool_data"]["data"]
+check(
+    "chat: search tool returns real works with provenance, or says which source failed",
+    all(w["work"]["provenance"]["is_sample"] is False for w in found["works"])
+    and (found["works"] or all(x["status"] != "ok" or x["detail"] for x in found["sources"])),
+    found["sources"],
+)
+print(f"INFO  chat search: {len(found['works'])} works, summarized={found['summarized']}")
+
 status, _, _ = call(f"/api/documents/{doc['id']}", "DELETE")
 check("document deleted", status == 204, status)
+_, full, _ = call(f"/api/chat/conversations/{tool_conv['id']}")
+answers = [m for m in full["messages"] if m["role"] == "assistant"]
+check(
+    "chat: a deleted document leaves no excerpt in the conversation; found works stay",
+    [m["tool"] for m in answers] == ["documents", "search"]
+    and not any(x["excerpt"] for x in answers[0]["tool_data"]["sources"])
+    and len(answers[1]["tool_data"]["works"]) == len(found["works"]),
+    [m["tool"] for m in answers],
+)
 
 # Word (.docx) upload (P1-3): a minimal synthetic DOCX package built here with the standard library.
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"

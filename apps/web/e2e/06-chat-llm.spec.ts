@@ -11,9 +11,11 @@ test("AI suhbat: javob oqim bilan keladi va lokal model belgisi bilan tugaydi", 
   await page.goto("/chat");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.newChat);
 
+  // Plain chat is chosen here, so this test does not depend on how a tiny model routes the question.
+  await page.getByTestId("tool-mode").selectOption("chat");
   await page.getByTestId("composer").fill("Inflyatsiya nima? Bir gap bilan javob bering.");
   const streamed = page.waitForResponse(
-    (r) => r.request().method() === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(new URL(r.url()).pathname),
+    (r) => r.request().method() === "POST" && /^\/api\/chat\/conversations\/[^/]+\/turn$/.test(new URL(r.url()).pathname),
   );
   await page.getByTestId("send").click();
   const response = await streamed;

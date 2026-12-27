@@ -17,6 +17,7 @@ bosh sahifadagi yozish maydoni).
 1. **Tahlil — suhbatning bir qadami.** `POST /api/chat/conversations/{id}/analyze` (`dataset_id`, `question`)
    mavjud `assistant.prepare` + `assistant.stream_ask` ni o‘raydi va hodisalarni o‘zgartirmay uzatadi. Oldidan
    `turn` (foydalanuvchi xabari saqlandi), oxirida `saved` (javob saqlandi, `run_id`) hodisasi qo‘shiladi.
+   Ixtiyoriy `tool` va `params` berilsa, vositani model tanlamaydi: shu vosita hisoblanadi, model faqat sharhlaydi.
 2. **Saqlash.** Foydalanuvchi xabarida `dataset_id`, AI javobida `analysis_run_id` (ikkalasi ham
    `ON DELETE SET NULL`): run yoki fayl o‘chirilsa, sharh matni suhbatda qoladi. Jadval va grafik har safar
    saqlangan run dan olinadi — xabarda raqam nusxasi saqlanmaydi (CLAUDE.md 10-qoida).

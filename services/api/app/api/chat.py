@@ -10,8 +10,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.api.documents import EmbedderDep
+from app.api.search import ConnectorsDep
 from app.auth.deps import CurrentUser
-from app.chat import analysis_turn, service
+from app.chat import analysis_turn, service, tool_turn
 from app.chat.service import ChatError
 from app.chat.sse import SSE_HEADERS
 from app.db.models import Conversation
@@ -43,6 +45,12 @@ class AnalyzeIn(BaseModel):
     # as in /api/analysis/ask: the user picks the tool, no planning by the model
     tool: str | None = None
     params: dict[str, Any] | None = None
+
+
+class TurnIn(BaseModel):
+    content: str = Field(max_length=100_000)
+    document_ids: list[uuid.UUID] | None = Field(default=None, max_length=10)
+    tool: tool_turn.ToolName | None = Field(default=None, description="the user's choice; absent = automatic")
 
 
 def _err(e: ChatError) -> JSONResponse:
@@ -145,4 +153,29 @@ def analyze_in_conversation(
         return _err(e)
     return StreamingResponse(
         analysis_turn.stream(turn, runtime), media_type="text/event-stream", headers=SSE_HEADERS
+    )
+
+
+@router.post("/conversations/{conversation_id}/turn", response_model=None)
+def turn_in_conversation(
+    conversation_id: uuid.UUID,
+    body: TurnIn,
+    user: CurrentUser,
+    db: SessionDep,
+    runtime: RuntimeDep,
+    connectors: ConnectorsDep,
+    embedder: EmbedderDep,
+) -> Any:
+    """A message the AI answers with the tool it picks (SSE): plain chat, academic search, the user's
+    documents or official statistics with a computed analysis. What the answer cites is stored with it."""
+    try:
+        turn = tool_turn.prepare(
+            db, runtime, user.id, conversation_id, body.content, body.document_ids, body.tool
+        )
+    except ChatError as e:
+        return _err(e)
+    return StreamingResponse(
+        tool_turn.stream(turn, runtime, connectors, embedder),
+        media_type="text/event-stream",
+        headers=SSE_HEADERS,
     )

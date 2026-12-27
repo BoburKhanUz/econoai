@@ -88,7 +88,7 @@ def prepare(
     )
 
 
-def _parse(chunk: str) -> tuple[str | None, dict[str, Any]]:
+def parse_event(chunk: str) -> tuple[str | None, dict[str, Any]]:
     kind, data = None, ""
     for line in chunk.split("\n"):
         if line.startswith("event: "):
@@ -131,7 +131,7 @@ async def stream(turn: AnalysisTurn, runtime: LLMRuntime) -> AsyncIterator[str]:
     yield sse_event("turn", {"user_message_id": turn.user_message_id, "conversation": turn.conversation})
     try:
         async for chunk in assistant.stream_ask(turn.prepared, runtime):
-            kind, data = _parse(chunk)
+            kind, data = parse_event(chunk)
             if kind == "result":
                 turn.run_id = data["run"]["id"]
             elif kind == "start":

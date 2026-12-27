@@ -200,18 +200,16 @@ def build_frame(
     return Parsed(frame=frame, columns=cols, report=report)
 
 
-async def import_worldbank(
-    db: Session,
-    user_id: int,
+async def prepare_worldbank(
     codes: list[str],
     countries: list[str],
     year_from: int,
     year_to: int,
     *,
-    title: str = "",
     client: WorldBankClient | None = None,
     ttl_hours: float | None = None,
-) -> Dataset:
+) -> tuple[Parsed, dict[str, Any], str]:
+    """(table, provenance, default title) of an import, not saved (also used by app/datasources/auto.py)."""
     if year_from > year_to:
         raise DatasetError(422, "Boshlang‘ich yil oxirgi yildan katta bo‘lmasligi kerak.")
     client = client or client_from_settings()
@@ -268,6 +266,24 @@ async def import_worldbank(
         "is_sample": False,
     }
     default_title = f"World Bank: {', '.join(codes)} ({', '.join(countries)}, {year_from}–{year_to})"
+    return parsed, provenance, default_title
+
+
+async def import_worldbank(
+    db: Session,
+    user_id: int,
+    codes: list[str],
+    countries: list[str],
+    year_from: int,
+    year_to: int,
+    *,
+    title: str = "",
+    client: WorldBankClient | None = None,
+    ttl_hours: float | None = None,
+) -> Dataset:
+    parsed, provenance, default_title = await prepare_worldbank(
+        codes, countries, year_from, year_to, client=client, ttl_hours=ttl_hours
+    )
     return save_frame(
         db, user_id, parsed, title=(title.strip() or default_title), source="worldbank", provenance=provenance
     )

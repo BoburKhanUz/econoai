@@ -36,9 +36,10 @@ export function plainMath(text: string): string {
   if (!/[\\$]|\^\{/.test(text)) return text;
   let out = text;
   // "$$...$$" and TeX-style "$...$" (no space just inside the delimiters, not right after a digit), so dollar
-  // amounts in prose ("100$ dan 200$ gacha", "$100 va $200") are left alone.
+  // amounts in prose ("100$ dan 200$ gacha", "$100 va $200") and the World Bank's
+  // "(current US$)" are left alone.
   out = out.replace(/\$\$([^$\n]{1,200}?)\$\$/g, "$1");
-  out = out.replace(/(?<![\d$\\])\$(?![\s$])([^$\n]{1,200}?)(?<![\s\\])\$(?!\d)/g, "$1");
+  out = out.replace(/(?<![\d$\\]|US)\$(?![\s$])([^$\n]{1,200}?)(?<![\s\\])\$(?!\d)/g, "$1");
   for (let i = 0; i < 3; i++) out = out.replace(WRAP, "$1"); // up to 3 levels: \text{\textit{..}}
   out = out.replace(/\\([_%&#$])/g, "$1"); // \_ \% \& \# \$
   for (const [re, rep] of SYMBOLS) out = typeof rep === "string" ? out.replace(re, rep) : out.replace(re, rep);

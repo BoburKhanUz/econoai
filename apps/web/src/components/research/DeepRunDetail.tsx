@@ -3,11 +3,11 @@ import Link from "next/link";
 import { CitedText } from "@/components/research/CitedText";
 import type { SaveState } from "@/components/research/DeepResearchTab";
 import { PartCheck, Stages, StatusChip, formatTime, liveText, markers } from "@/components/research/deepParts";
-import { workKey } from "@/components/SearchApp";
 import { AiMark, ModelBadge } from "@/components/ui/ai";
 import { uz } from "@/i18n/uz";
 import type { Work } from "@/lib/api";
 import type { DeepResult, DeepRun, DeepSource } from "@/lib/deepResearch";
+import { workKey } from "@/lib/works";
 
 import styles from "./DeepResearchTab.module.css";
 

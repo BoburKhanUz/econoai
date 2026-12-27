@@ -3,6 +3,7 @@
 // The session lives in an httpOnly cookie: JavaScript never sees the token.
 
 import { uz } from "@/i18n/uz";
+import type { AskSource } from "@/lib/askStream";
 
 export type ComponentState = "ok" | "error" | "not_running";
 
@@ -176,8 +177,79 @@ export interface ChatMessage {
   /** Filled by GET /api/chat/conversations/{id} (null when the run or the dataset was deleted). */
   analysis_run?: AnalysisRun | null;
   dataset?: { id: string; title: string } | null;
+  /** How the answer was made (`/turn`); null or absent: a plain chat answer or an attached-dataset analysis. */
+  tool?: Exclude<ChatTool, "chat"> | null;
+  /** What the tool found (works, document excerpts, loaded statistics); the same JSON as in the stream. */
+  tool_data?: ToolData | null;
+  /** User message: the attached documents (deleted ones are left out). */
+  documents?: TitledRef[] | null;
   created_at: string;
 }
+
+export interface TitledRef {
+  id: string;
+  title: string;
+}
+
+/** Ways the chat can answer a question; the user may force one (`tool` in the `/turn` request). */
+export type ChatTool = "chat" | "search" | "documents" | "data";
+
+/** Deterministic check of a finished answer with [n] markers. */
+export interface AnswerCheck {
+  cited: number[];
+  uncited: boolean;
+  /** markers to sources that were not given (invented citations) */
+  invalid_markers: string[];
+  numbers: { checked: number; verified: string[]; unverified: string[] };
+}
+
+/** A found work with the number the answer's [n] markers use. */
+export type ChatWork = FoundWork & { n: number };
+
+export interface SearchToolData {
+  kind: "search";
+  query: { search_text: string; years_from: number | null };
+  works: ChatWork[];
+  /** only the first `summarized` works (their abstracts) were shown to the model */
+  summarized: number;
+  sources: Pick<SourceSummary, "source" | "status" | "detail" | "stale">[];
+  check: AnswerCheck | null;
+}
+
+export interface DocumentsToolData {
+  kind: "documents";
+  documents: TitledRef[];
+  sources: AskSource[];
+  retrieval: "hybrid" | "fulltext";
+  notes: string[];
+  check: AnswerCheck | null;
+  no_sources: boolean;
+}
+
+/** An official indicator the program loaded for the question. */
+export interface LoadedIndicator {
+  source: "siat" | "worldbank";
+  id: string;
+  name: string;
+  unit: string | null;
+  url: string | null;
+}
+
+export interface DataToolData {
+  kind: "data";
+  dataset: TitledRef;
+  indicators: LoadedIndicator[];
+  notes: string[];
+}
+
+/** The analysis assistant asked back instead of computing: a question and ready answers. */
+export interface ClarifyData {
+  kind: "clarify";
+  question: string;
+  options: string[];
+}
+
+export type ToolData = SearchToolData | DocumentsToolData | DataToolData | ClarifyData;
 
 export type SourceName = "openalex" | "crossref" | "semantic_scholar" | "arxiv" | "scopus";
 
@@ -214,10 +286,16 @@ export interface SourceSummary {
   detail: string | null;
 }
 
+/** A search result merged over the sources that returned it. */
+export interface FoundWork {
+  work: Work;
+  sources: SourceName[];
+}
+
 export interface SearchResult {
   query: { text: string; year_from: number | null; year_to: number | null; limit: number };
   sources: SourceSummary[];
-  works: { work: Work; sources: SourceName[] }[];
+  works: FoundWork[];
 }
 
 export interface BuiltQuery {

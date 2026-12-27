@@ -97,6 +97,15 @@ def worldbank_reference(retrieved: list[str]) -> Reference:
     )
 
 
+def worldbank_provenance(ds: Dataset) -> dict | None:
+    """Provenance of the World Bank data in a dataset: all of it, or one part of a table that the chat joined
+    from World Bank and SIAT (ADR-029; stored as SIAT with both originals under `sources`)."""
+    prov = ds.provenance or {}
+    if ds.source == "worldbank":
+        return prov
+    return (prov.get("sources") or {}).get("worldbank")
+
+
 def is_siat(ds: Dataset) -> bool:
     """A dataset whose file declared SIAT (CC BY 4.0) as its source (app/datasets/declared_source.py)."""
     return (ds.provenance or {}).get("source") == "siat"
@@ -219,9 +228,9 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     refs += [src.reference for sources in reviews.values() for src in sources]
     refs += [src.reference for _, sources in research.values() for src in sources]
     wb_dates = [
-        str((d.provenance or {}).get("retrieved_at", ""))[:10]
+        str(wb.get("retrieved_at", ""))[:10]
         for d in datasets.values()
-        if d.source == "worldbank"
+        if (wb := worldbank_provenance(d)) is not None
     ]
     wb_ref = worldbank_reference([x for x in wb_dates if x]) if wb_dates else None
     if wb_ref:
@@ -300,7 +309,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
                 citation=(
                     wb_cite
                     if ds.source == "worldbank"
-                    else siat_cite
+                    else " ".join(c for c in (worldbank_provenance(ds) and wb_cite, siat_cite) if c)
                     if is_siat(ds)
                     else imf_cite
                     if is_imf(ds)

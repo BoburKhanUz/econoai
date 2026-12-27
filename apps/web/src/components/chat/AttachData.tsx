@@ -1,87 +1,129 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
-import { IconChart, IconClose, IconPlus, IconUpload } from "@/components/ui/icons";
+import type { Attachments } from "@/components/chat/useAttachments";
+import { IconAlert, IconChart, IconCheck, IconClose, IconDocument, IconPlus, IconUpload } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
-import { api, ApiError, type DatasetInfo } from "@/lib/api";
+import { api, ApiError, type DatasetInfo, type DocumentInfo } from "@/lib/api";
+import { attachmentOf, isParsing, MAX_DOCS, type Attachment, type DocAttachment } from "@/lib/attachments";
 
 const t = uz.chat;
 const RECENT = 8;
 
-/** What the composer needs to know about the attached dataset (the list gives columns for example questions). */
-export interface Attachment {
-  id: string;
-  title: string;
-  rows?: number;
-  columns?: DatasetInfo["columns"];
+const errorText = (e: unknown) => (e instanceof ApiError ? e.message : t.loadError);
+
+function UploadButton({
+  label,
+  accept,
+  busy,
+  disabled,
+  onFile,
+  testId,
+}: {
+  label: string;
+  accept: string;
+  busy: boolean;
+  disabled: boolean;
+  onFile: (file: File) => void;
+  testId: string;
+}) {
+  return (
+    <label className="button secondary file-button attach-upload">
+      <IconUpload size={15} />
+      {busy ? t.uploading : label}
+      <input
+        type="file"
+        accept={accept}
+        disabled={disabled}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ""; // the same file can be chosen again after an error
+          if (file) onFile(file);
+        }}
+        data-testid={testId}
+      />
+    </label>
+  );
 }
 
-export const attachmentOf = (d: DatasetInfo): Attachment => ({
-  id: d.id,
-  title: d.title,
-  rows: d.rows,
-  columns: d.columns,
-});
-
 /**
- * «Ma'lumot fayli»: attach a dataset to the next questions. Upload a CSV/XLSX here (marked confidential in a
- * confidential conversation) or pick one uploaded before; World Bank, SIAT and IMF imports stay on /analysis.
+ * «Fayl biriktirish»: attach a dataset (CSV/XLSX, for an analysis) or documents (PDF/DOCX, for an answer from their
+ * text) to the next questions — uploaded here (confidential in a confidential conversation) or uploaded before.
+ * World Bank, SIAT and IMF imports stay on /analysis.
  */
 export function AttachData({
+  attachments,
   confidential,
   disabled,
-  onAttach,
+  composerRef,
 }: {
+  attachments: Attachments;
   /** the conversation is (or will be) local-only: an upload here is confidential too */
   confidential: boolean;
   disabled?: boolean;
-  onAttach: (a: Attachment) => void;
+  /** gets the focus once a file is attached */
+  composerRef: RefObject<HTMLTextAreaElement | null>;
 }) {
+  const { docs, attachDataset, attachDoc, detachDoc } = attachments;
   const [open, setOpen] = useState(false);
-  const [list, setList] = useState<DatasetInfo[] | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [datasets, setDatasets] = useState<DatasetInfo[] | null>(null);
+  const [ready, setReady] = useState<DocumentInfo[] | null>(null);
+  const [uploading, setUploading] = useState<"dataset" | "document" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
 
+  // Read again every time the panel opens: documents become ready in the background.
   useEffect(() => {
-    if (!open || list !== null) return;
+    if (!open) return;
     let ignore = false;
+    const fail = (e: unknown) => !ignore && setError(errorText(e));
     api
       .datasets()
-      .then((d) => !ignore && setList(d))
-      .catch((e) => !ignore && setError(e instanceof ApiError ? e.message : t.loadError));
+      .then((d) => !ignore && setDatasets(d))
+      .catch(fail);
+    api
+      .documents()
+      .then((d) => !ignore && setReady(d.filter((x) => x.status === "ready")))
+      .catch(fail);
     return () => {
       ignore = true;
     };
-  }, [open, list]);
+  }, [open]);
 
   function close() {
     setOpen(false);
     buttonRef.current?.focus();
   }
 
-  function pick(d: DatasetInfo) {
-    onAttach(attachmentOf(d));
-    close();
+  function attached() {
+    setOpen(false);
+    composerRef.current?.focus();
   }
 
-  async function upload(file: File) {
-    setUploading(true);
+  function pick(d: DatasetInfo) {
+    attachDataset(attachmentOf(d));
+    attached();
+  }
+
+  async function upload(kind: "dataset" | "document", file: File) {
+    setUploading(kind);
     setError(null);
     try {
-      const d = await api.uploadDataset(file, confidential);
-      setList((l) => [d, ...(l ?? [])]);
-      pick(d);
+      if (kind === "dataset") pick(await api.uploadDataset(file, confidential));
+      else {
+        attachDoc(await api.uploadDocument(file, confidential));
+        attached();
+      }
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t.loadError);
+      setError(errorText(e));
     } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
+      setUploading(null);
     }
   }
+
+  const full = docs.length >= MAX_DOCS;
 
   return (
     <div className="attach">
@@ -91,7 +133,10 @@ export function AttachData({
         className="secondary small-button attach-button"
         aria-expanded={open}
         aria-controls="attach-panel"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          setError(null);
+          setOpen(!open);
+        }}
         disabled={disabled}
         data-testid="attach-data"
       >
@@ -113,70 +158,166 @@ export function AttachData({
               <IconClose size={14} />
             </button>
           </div>
-          <label className="button file-button">
-            <IconUpload size={16} />
-            {uploading ? t.uploading : t.uploadNew}
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              disabled={uploading}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void upload(file);
-              }}
-              data-testid="attach-upload"
-            />
-          </label>
           {confidential && <p className="muted small">{t.confidentialUploadNote}</p>}
           {error && (
             <p className="error small" role="alert">
               {error}
             </p>
           )}
-          <p className="attach-sub">{t.recent}</p>
-          {list === null && !error && <p className="muted small">{uz.admin.loading}</p>}
-          {list?.length === 0 && <p className="muted small">{t.noDatasets}</p>}
-          {list && list.length > 0 && (
-            <ul className="attach-list">
-              {list.slice(0, RECENT).map((d) => (
-                <li key={d.id}>
-                  <button type="button" className="attach-item" onClick={() => pick(d)} data-testid="attach-item">
-                    <IconChart size={14} />
-                    <span className="attach-item-title">{d.title}</span>
-                    <span className="muted small">{t.attachedRows(d.rows)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <Link className="small" href="/analysis">
-            {t.moreSources} →
-          </Link>
+
+          <section className="attach-group" aria-label={t.dataGroup}>
+            <p className="attach-group-title">
+              <IconChart size={15} />
+              {t.dataGroup}
+            </p>
+            <UploadButton
+              label={t.uploadNew}
+              accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              busy={uploading === "dataset"}
+              disabled={uploading !== null}
+              onFile={(f) => void upload("dataset", f)}
+              testId="attach-upload"
+            />
+            {datasets === null && !error && <p className="muted small">{uz.admin.loading}</p>}
+            {datasets?.length === 0 && <p className="muted small">{t.noDatasets}</p>}
+            {datasets && datasets.length > 0 && (
+              <ul className="attach-list" aria-label={t.recent}>
+                {datasets.slice(0, RECENT).map((d) => (
+                  <li key={d.id}>
+                    <button type="button" className="attach-item" onClick={() => pick(d)} data-testid="attach-item">
+                      <span className="attach-item-title">{d.title}</span>
+                      <span className="muted small">{t.attachedRows(d.rows)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link className="small" href="/analysis">
+              {t.moreSources} →
+            </Link>
+          </section>
+
+          <section className="attach-group" aria-label={t.docGroup}>
+            <p className="attach-group-title">
+              <IconDocument size={15} />
+              {t.docGroup}
+            </p>
+            <UploadButton
+              label={t.docUploadNew}
+              accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
+              busy={uploading === "document"}
+              disabled={uploading !== null || full}
+              onFile={(f) => void upload("document", f)}
+              testId="attach-doc-upload"
+            />
+            {full && <p className="muted small">{t.docLimit(MAX_DOCS)}</p>}
+            {ready?.length === 0 && <p className="muted small">{t.noDocs}</p>}
+            {ready && ready.length > 0 && (
+              <>
+                <p className="muted small">{t.docRecent}</p>
+                <ul className="attach-list" aria-label={t.docRecent}>
+                  {ready.map((d) => {
+                    const on = docs.some((x) => x.id === d.id);
+                    return (
+                      <li key={d.id}>
+                        {/* several may be chosen: the panel stays open */}
+                        <button
+                          type="button"
+                          className="attach-item"
+                          aria-pressed={on}
+                          disabled={!on && full}
+                          onClick={() => (on ? detachDoc(d.id) : attachDoc(d))}
+                          data-testid="attach-doc-item"
+                        >
+                          <span className="attach-item-title">{d.title}</span>
+                          {on && <IconCheck size={14} />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
         </div>
       )}
     </div>
   );
 }
 
-/** The attached dataset above the text field; × detaches it (the next question goes to plain chat). */
-export function AttachmentChip({ a, onRemove, disabled }: { a: Attachment; onRemove: () => void; disabled?: boolean }) {
+function RemoveButton({ title, onRemove, disabled, testId }: { title: string; onRemove: () => void; disabled?: boolean; testId: string }) {
+  return (
+    <button
+      type="button"
+      className="link"
+      onClick={onRemove}
+      disabled={disabled}
+      aria-label={t.removeAttachment(title)}
+      data-testid={testId}
+    >
+      <IconClose size={13} />
+    </button>
+  );
+}
+
+function DatasetChip({ a, onRemove, disabled }: { a: Attachment; onRemove: () => void; disabled?: boolean }) {
   return (
     <div className="attachment-chip" data-testid="attachment">
       <IconChart size={14} />
       <span className="sr-only">{t.attachedLabel}: </span>
       <span className="attachment-title">{a.title}</span>
       {a.rows !== undefined && <span className="muted small">{t.attachedRows(a.rows)}</span>}
-      <button
-        type="button"
-        className="link"
-        onClick={onRemove}
-        disabled={disabled}
-        aria-label={t.removeAttachment(a.title)}
-        data-testid="attachment-remove"
-      >
-        <IconClose size={13} />
-      </button>
+      <RemoveButton title={a.title} onRemove={onRemove} disabled={disabled} testId="attachment-remove" />
     </div>
   );
+}
+
+function DocChip({ d, onRemove, disabled }: { d: DocAttachment; onRemove: () => void; disabled?: boolean }) {
+  const failed = d.status === "failed";
+  return (
+    <div
+      className={`attachment-chip ${failed ? "attachment-failed" : ""}`.trim()}
+      data-testid="attachment-doc"
+      data-status={d.status}
+    >
+      {failed ? <IconAlert size={14} /> : <IconDocument size={14} />}
+      <span className="sr-only">{t.attachedLabel}: </span>
+      <span className="attachment-title">{d.title}</span>
+      {isParsing(d) && <span className="attachment-state">{t.docParsing}</span>}
+      {failed && <span className="attachment-state">{t.docFailed}</span>}
+      <RemoveButton title={d.title} onRemove={onRemove} disabled={disabled} testId="attachment-doc-remove" />
+    </div>
+  );
+}
+
+/** What is attached, above the text field (× detaches), and why the question has to wait, if it has to. */
+export function AttachmentChips({ attachments, disabled }: { attachments: Attachments; disabled?: boolean }) {
+  const { dataset, docs, block, attachDataset, detachDoc } = attachments;
+  if (!dataset && docs.length === 0) return null;
+  const failed = docs.filter((d) => d.status === "failed");
+  return (
+    <div className="attachments">
+      {dataset && <DatasetChip a={dataset} onRemove={() => attachDataset(null)} disabled={disabled} />}
+      {docs.map((d) => (
+        <DocChip key={d.id} d={d} onRemove={() => detachDoc(d.id)} disabled={disabled} />
+      ))}
+      {failed.length > 0 && (
+        <p className="attachment-note attachment-note-error" role="alert" data-testid="attachment-note">
+          {failed.map((d) => t.docFailedNote(d.title, d.error || t.docUnknownError)).join(" ")} {t.docRemoveHint}
+        </p>
+      )}
+      {block === "parsing" && (
+        <p className="attachment-note" role="status" data-testid="attachment-note">
+          {docs.some((d) => d.slow) ? uz.documents.queuedLong : t.docWait}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Placeholder of the text field for what is attached; null when nothing is. */
+export function attachedPlaceholder({ dataset, docs }: Pick<Attachments, "dataset" | "docs">): string | null {
+  if (dataset) return t.placeholderData(dataset.title);
+  if (docs.length === 0) return null;
+  return docs.length === 1 ? t.placeholderData(docs[0].title) : t.placeholderDocs(docs.length);
 }

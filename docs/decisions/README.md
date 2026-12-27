@@ -32,3 +32,5 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [025](ADR-025-profitability.md) | Foyda va rentabellik tahlili `profitability`: yig‘indilar nisbati, xarajatlar tarkibi, zararsizlik nuqtasi (oxirgi davr), foyda/zarar xulosasi tekshiruvi (B modul, mikro tahlil) | Qabul qilingan |
 | [026](ADR-026-admin-panel-audit-log.md) | Boshqaruv paneli: faqat sonlardan iborat faollik ko‘rinishi, fon vazifalari va xatolar, `admin_audit_log` harakatlar jurnali (parolsiz) | Qabul qilingan |
 | [027](ADR-027-chat-analysis-turns.md) | Chatga asoslangan interfeys: fayl biriktirilgan savol — suhbat ichidagi tahlil (AI qadamlari, saqlangan run), rejimni qoida tanlaydi | Qabul qilingan |
+| [028](ADR-028-chat-tool-router.md) | Chatda vositani AI tanlaydi: ilmiy qidiruv va hujjatlar, manbalar javob bilan saqlanadi, maxfiy suhbatda qidiruv yo‘q | Qabul qilingan |
+| [029](ADR-029-auto-data.md) | Savoldan rasmiy ma’lumotni avtomatik topish: LLM faqat atamani ajratadi, kod World Bank/SIAT ko‘rsatkichini tanlaydi, taxmin qilinmaydi | Qabul qilingan |
