@@ -24,9 +24,20 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
    Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
 3. **Boshqaruv paneli** (`/admin`, chap menyudagi «Boshqaruv» guruhi) faqat administratorga ko‘rinadi. Uning
-   uchta bo‘limi bor: **Foydalanuvchilar**, **Tizim holati** (ma’lumotlar bazasi, pgvector, worker va
-   «Tekshirish» tugmasi) va **Til modellari** (model nomlari, qaysi `.env` o‘zgaruvchisi kerakligi). Bosh
-   sahifada texnik bloklar yo‘q. `/admin` ni ochgan oddiy foydalanuvchi bosh sahifaga qaytariladi (API ham
+   beshta bo‘limi bor:
+   - **Umumiy ko‘rinish** — foydalanuvchilar soni, hozir tizimda va 7 kunda kirganlar, savollar, tahlillar,
+     hujjatlar, ma’lumot fayllari, chuqur tadqiqotlar va xatolar soni; so‘nggi 14 kunlik faollik grafigi
+     (jadval ko‘rinishi ham bor; kunlar Toshkent vaqti bo‘yicha) va har bir foydalanuvchi nima qilgani.
+     Faqat sonlar ko‘rsatiladi: savollar, fayllar va javoblarning matni bu yerda ko‘rinmaydi;
+   - **Foydalanuvchilar** — qo‘shish, rol, faollik, parolni tiklash (pastda batafsil);
+   - **Vazifalar va xatolar** — oxirgi 50 ta fon vazifasi (hujjatni o‘qish, chuqur tadqiqot, worker
+     tekshiruvi): holati, urinishlar soni, egasi va xato matni; holat bo‘yicha filtr;
+   - **Harakatlar tarixi** — administratorlar hisoblar bilan nima qilgani (yaratish, rol, faollik, parol
+     tiklash), kim, kimga va qachon. Parol hech qachon yozilmaydi, faqat «vaqtinchalik parol berildi» belgisi;
+   - **Tizim va modellar** — ma’lumotlar bazasi, pgvector, worker va «Tekshirish» tugmasi, til modellari
+     (model nomlari, qaysi `.env` o‘zgaruvchisi kerakligi).
+
+   Bosh sahifada texnik bloklar yo‘q. `/admin` ni ochgan oddiy foydalanuvchi bosh sahifaga qaytariladi (API ham
    uni rad etadi). Model ishlamasa, oddiy foydalanuvchi buni AI suhbat sahifasidagi ogohlantirishdan biladi.
 
 **Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi

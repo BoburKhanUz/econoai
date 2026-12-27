@@ -277,7 +277,7 @@ test("bosh sahifa: ichki bosqich qatori yo‘q; LLM paneli va .env maslahatlari 
   try {
     expect((await ctx.request.post("/api/auth/login", { data: admin })).status()).toBe(200);
     const adminPage = await ctx.newPage();
-    await adminPage.goto("/admin#modellar");
+    await adminPage.goto("/admin#tizim");
     await expect(adminPage.locator('[data-testid^="llm-"]').first()).toBeVisible();
     // Rows that need set-up carry the .env hint for the administrator (only if this stack has such a provider).
     const rows = adminPage.locator('[data-testid^="llm-"][data-state="not_configured"], [data-testid^="llm-"][data-state="disabled"]');

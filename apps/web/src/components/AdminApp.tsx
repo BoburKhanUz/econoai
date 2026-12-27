@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 
+import { AuditTab } from "@/components/admin/AuditTab";
+import { JobsTab } from "@/components/admin/JobsTab";
+import { OverviewTab } from "@/components/admin/OverviewTab";
 import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
 import { LlmStatusPanel } from "@/components/LlmStatusPanel";
 import { StatusPanel } from "@/components/StatusPanel";
@@ -17,9 +20,11 @@ const t = uz.admin;
 
 // The URL hash names the open tab (/admin#tizim), so the sidebar links switch tabs like on /research.
 const TABS = [
+  { id: "overview", hash: "umumiy", label: t.tabs.overview },
   { id: "users", hash: "foydalanuvchilar", label: t.tabs.users },
+  { id: "jobs", hash: "vazifalar", label: t.tabs.jobs },
+  { id: "audit", hash: "tarix", label: t.tabs.audit },
   { id: "system", hash: "tizim", label: t.tabs.system },
-  { id: "models", hash: "modellar", label: t.tabs.models },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -34,7 +39,8 @@ interface Secret {
 }
 
 /**
- * Admin panel (P1 roles): user management, system status with the worker check, and the LLM set-up.
+ * Admin panel (P1 roles): usage overview, user management, background jobs, the audit log, and the system
+ * status with the worker check and the LLM set-up.
  * The API enforces the role; ordinary users are sent to the home page.
  * Creating a user and resetting a password show the server-generated temporary password once.
  */
@@ -42,7 +48,9 @@ export function AdminApp() {
   const { user, failed } = useRequireUser();
   const router = useRouter();
   const hash = useSyncExternalStore(subscribeHash, getHash, getServerHash);
-  const tab: TabId = TABS.find((x) => `#${x.hash}` === hash)?.id ?? "users";
+  const tab: TabId = TABS.find((x) => `#${x.hash}` === hash)?.id ?? "overview";
+  /** Bumped after an account change, so the audit tab reloads. */
+  const [auditVersion, setAuditVersion] = useState(0);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +98,7 @@ export function AdminApp() {
     try {
       const updated = await api.updateAdminUser(row.id, patch);
       setRows((prev) => prev?.map((r) => (r.id === updated.id ? updated : r)) ?? null);
+      setAuditVersion((v) => v + 1);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : t.loadError);
@@ -126,6 +135,7 @@ export function AdminApp() {
       });
       form.reset();
       setRows((prev) => (prev ? [...prev, result.user] : [result.user]));
+      setAuditVersion((v) => v + 1);
       showResult(result, t.create.created(result.user.email));
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : t.loadError);
@@ -140,6 +150,7 @@ export function AdminApp() {
     try {
       const result = await api.resetAdminPassword(row.id);
       setRows((prev) => prev?.map((r) => (r.id === result.user.id ? result.user : r)) ?? null);
+      setAuditVersion((v) => v + 1);
       setError(null);
       showResult(result, t.resetDone(row.email));
     } catch (e) {
@@ -212,6 +223,15 @@ export function AdminApp() {
         </div>
 
         {/* Panels stay mounted, so a one-time password or a running worker check survives a tab switch. */}
+        <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" hidden={tab !== "overview"}>
+          <OverviewTab active={tab === "overview"} />
+        </div>
+        <div role="tabpanel" id="panel-jobs" aria-labelledby="tab-jobs" hidden={tab !== "jobs"}>
+          <JobsTab active={tab === "jobs"} />
+        </div>
+        <div role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" hidden={tab !== "audit"}>
+          <AuditTab active={tab === "audit"} version={auditVersion} />
+        </div>
         <div role="tabpanel" id="panel-system" aria-labelledby="tab-system" hidden={tab !== "system"}>
           <div className="tab-body">
             <div className="system-grid">
@@ -220,10 +240,6 @@ export function AdminApp() {
                 <WorkerCheck />
               </div>
             </div>
-          </div>
-        </div>
-        <div role="tabpanel" id="panel-models" aria-labelledby="tab-models" hidden={tab !== "models"}>
-          <div className="tab-body">
             <LlmStatusPanel isAdmin />
           </div>
         </div>

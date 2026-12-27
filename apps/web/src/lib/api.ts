@@ -63,6 +63,77 @@ export interface AdminUserRow {
   last_login_at: string | null;
 }
 
+/** Admin panel overview: counts only (no user content). Days are in `activity_time_zone`. */
+export interface AdminActivityDay {
+  day: string;
+  analysis: number;
+  chat: number;
+  documents: number;
+  datasets: number;
+  research: number;
+}
+
+export interface AdminOverview {
+  users: { total: number; active: number; admins: number; logged_in_7d: number };
+  sessions: { sessions: number; users: number };
+  content: {
+    datasets: number;
+    analysis_runs: number;
+    analysis_runs_7d: number;
+    conversations: number;
+    questions: number;
+    answer_errors: number;
+    saved_works: number;
+  };
+  documents: Record<string, number>;
+  research_runs: Record<string, number>;
+  jobs: Record<string, number>;
+  activity: AdminActivityDay[];
+  activity_time_zone: string;
+}
+
+export interface AdminUsageRow {
+  id: number;
+  email: string;
+  full_name: string;
+  role: "user" | "admin";
+  is_active: boolean;
+  last_login_at: string | null;
+  datasets: number;
+  documents: number;
+  analysis_runs: number;
+  conversations: number;
+  questions: number;
+  saved_works: number;
+  research_runs: number;
+  last_activity_at: string | null;
+}
+
+export type JobStatus = "queued" | "running" | "succeeded" | "failed";
+
+export interface AdminJob {
+  id: number;
+  type: string;
+  status: JobStatus;
+  attempts: number;
+  max_attempts: number;
+  error: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  owner_email: string | null;
+}
+
+export type AuditAction = "user_created" | "role_changed" | "deactivated" | "activated" | "password_reset";
+
+export interface AdminAuditEntry {
+  id: number;
+  actor_email: string;
+  action: AuditAction;
+  target_email: string;
+  detail: Record<string, unknown>;
+  created_at: string | null;
+}
+
 /** Created user or reset password; `temporary_password` is set only when the server generated it (shown once). */
 export interface AdminPasswordResult {
   user: AdminUserRow;
@@ -654,6 +725,11 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 export const api = {
   adminUsers: () => request<AdminUserRow[]>("/api/admin/users"),
+  adminOverview: () => request<AdminOverview>("/api/admin/overview"),
+  adminUsage: () => request<AdminUsageRow[]>("/api/admin/usage"),
+  adminJobs: (status?: JobStatus) =>
+    request<AdminJob[]>(status ? `/api/admin/jobs?status=${status}` : "/api/admin/jobs"),
+  adminAudit: () => request<AdminAuditEntry[]>("/api/admin/audit"),
   updateAdminUser: (id: number, patch: { is_active?: boolean; role?: "user" | "admin" }) =>
     request<AdminUserRow>(`/api/admin/users/${id}`, json("PATCH", patch)),
   createAdminUser: (body: AdminNewUser) => request<AdminPasswordResult>("/api/admin/users", json("POST", body)),
