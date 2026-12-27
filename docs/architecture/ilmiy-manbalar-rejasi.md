@@ -64,8 +64,8 @@ aylanib o‘tish; Sci-Hub kabi noqonuniy nusxalar.
 5. **NotebookLM (Gemini Notebook) ga eksport** — namoyishdan keyin, pastga qarang.
 
 ## NotebookLM ga eksport (3-yanvardan keyin; hali boshlanmagan)
-Maqsad: foydalanuvchi o‘zi tanlagan ochiq maqolalar va hisobotni o‘z daftariga bitta tugma bilan yuboradi (audio
-suhbat, konspekt o‘sha yerda yaratiladi). Bu bir tomonlama eksport: qidiruv, javob va hisob EconoAI da qoladi.
+Maqsad: foydalanuvchi o‘zi tanlagan ochiq maqolalar va hisobotni NotebookLM daftariga bitta tugma bilan yuboradi
+(audio suhbat, konspekt o‘sha yerda yaratiladi). Bu bir tomonlama eksport: qidiruv, javob va hisob EconoAI da qoladi.
 
 2026-12-27 dagi holat ([hujjat](https://developers.google.com/notebook/docs),
 [reja](https://developers.google.com/notebook/docs/roadmap)):
@@ -73,13 +73,23 @@ suhbat, konspekt o‘sha yerda yaratiladi). Bu bir tomonlama eksport: qidiruv, j
 - daftar ochadi va manba qo‘shadi (veb-sahifa, matn, fayl); daftardan ma’lumot olish hali rejada;
 - kirish faqat OAuth 2.0 orqali, API kaliti yo‘q.
 
+Qaror (2026-12-27): daftarlar bitta umumiy — admin ulagan — Google akkauntida turadi. Admin bir marta ulaydi,
+foydalanuvchidan Google akkaunti so‘ralmaydi. Bundan kelib chiqadi:
+- tugmada «Daftar admin akkauntida ochiladi, admin uni ko‘radi» deb yoziladi;
+- daftar nomida kim yuborgani va mavzusi bo‘ladi; daftarni foydalanuvchiga admin qo‘lda ulashadi (API da ulashish
+  hujjatda topilmadi);
+- akkaunt limiti hammaga umumiy: har foydalanuvchiga kunlik chegara va admin panelda hisob kerak;
+- Google tokeni faqat serverda, shifrlangan holda saqlanadi; admin istalgan payt uzadi;
+- boshlashdan oldin Google shartlari bitta akkauntdan ko‘pchilik foydalanishiga ruxsat berishi tekshiriladi; ruxsat
+  bermasa, har kim o‘z akkaunti bilan kiradigan yo‘lga o‘tiladi.
+
 Shartlar:
 - norasmiy kutubxonalar (ichki interfeys, brauzer cookie si) ishlatilmaydi;
 - maxfiy to‘plam va hujjatlar yuborilmaydi; har yuborishdan oldin nima ketishi ko‘rsatiladi va tasdiq so‘raladi;
 - maqolaning faqat ochiq litsenziyali matni yoki havolasi yuboriladi;
 - default o‘chiq; boshlashdan oldin ADR, API shartlari va narxi qayta o‘qiladi.
 
-Foydalanuvchidan kerak: Google Cloud loyihasi va OAuth mijoz identifikatori.
+Admindan kerak: Google Cloud loyihasi va OAuth mijoz identifikatori.
 Hozirgi yo‘l: Word hisobotni yuklab olib, NotebookLM ga qo‘lda qo‘shish.
 
 ## O‘zbek ilmiy bazalari (2026-12-27 da tekshirilgan)
