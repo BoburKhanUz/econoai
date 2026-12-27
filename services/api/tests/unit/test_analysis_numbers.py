@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.analysis.numbers import check_numbers, extract_numbers, nearest, readable
+from app.analysis.numbers import check_numbers, extract_numbers, nearest, readable, tidy_scales
 
 
 def tokens(text):
@@ -181,3 +181,13 @@ def test_nearest_and_readable_for_scaled_numbers():
     assert nearest("192.9 milliard", GDP) == GDP[0]
     assert readable(GDP[0]) == "192.97 milliard" and readable(-2.5e12) == "-2.50 trillion"
     assert readable(1234567.0) is None and readable(1e19) is None
+
+
+def test_scale_word_written_twice():
+    assert tidy_scales("215.64 milliard milliard, keyin 236.63 milliard Milliardga") == (
+        "215.64 milliard, keyin 236.63 milliardga"
+    )
+    assert tidy_scales("5 ming milliard so‘m") == "5 ming milliard so‘m"
+    assert check_numbers("5 ming milliard so‘m, 215.64 milliard milliard.", [5e12, GDP[1]]).unverified == [
+        "215.64 milliard milliard"
+    ]

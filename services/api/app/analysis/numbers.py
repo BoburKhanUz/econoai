@@ -57,6 +57,7 @@ _SCALES = {
 _SCALE = re.compile("|".join(f"({words})" for words in _SCALES.values()), re.IGNORECASE)
 _SCALE_AFTER = re.compile(rf"[ \u00a0\u202f]*(?:{_SCALE.pattern})[^\W\d_]*", re.IGNORECASE)
 _SCALE_WORD = re.compile(rf"(?<![^\W\d_])(?:{_SCALE.pattern})", re.IGNORECASE)
+_SCALE_TWICE = re.compile(rf"(?<![^\W\d_])({'|'.join(_SCALES.values())})(?:\s+\1)+", re.IGNORECASE)
 RAW_IN_UNIT_MAX = 1e9  # «192968702558 milliard» is a mistake even where the data is in billions
 CONVENTIONAL = (0.001, 0.01, 0.05, 0.1)
 SMALL_INT_MAX = 10
@@ -117,6 +118,11 @@ def scale_words(texts: Iterable[str]) -> set[float]:
     return {_scale_of(m) for t in texts for m in _SCALE_WORD.finditer(t or "")}
 
 
+def tidy_scales(text: str) -> str:
+    """«215.64 milliard milliard» -> «215.64 milliard» (real model, 2026-12-27): twice is a slip."""
+    return _SCALE_TWICE.sub(r"\1", text)
+
+
 def readable(v: float) -> str | None:
     """«192.97 milliard» for 192968702558; None below a billion and where words do not help."""
     for size, word in ((1e12, "trillion"), (1e9, "milliard")):
@@ -138,9 +144,10 @@ def extract_numbers(text: str) -> list[Number]:
     for m in _NUM.finditer(rest):
         cands = _parse(m.group(0))
         if cands:
-            word = _SCALE_AFTER.match(rest, m.end())
-            scale = _scale_of(word) if word else 1.0
-            found.append((m.start(), Number(m.group(0), cands, scale, word.group(0) if word else "")))
+            scale, end = 1.0, m.end()
+            while word := _SCALE_AFTER.match(rest, end):  # «5 ming milliard» is 5 trillion
+                scale, end = scale * _scale_of(word), word.end()
+            found.append((m.start(), Number(m.group(0), cands, scale, rest[m.end() : end])))
     return [n for _, n in sorted(found, key=lambda x: x[0])]
 
 

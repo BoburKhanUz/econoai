@@ -50,7 +50,7 @@ from app.analysis.followup import (
     last_was_clarification,
     prior_turns,
 )
-from app.analysis.numbers import check_numbers, nearest, readable, scale_words
+from app.analysis.numbers import check_numbers, nearest, readable, scale_words, tidy_scales
 from app.analysis.periods import Period, analysed_columns, detect_period
 from app.analysis.profitability import ProfitabilityParams
 from app.analysis.profitability import param_problem as profitability_problem
@@ -967,7 +967,7 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
             log.exception("analysis.assistant: unexpected error", exc_info=item)
             yield _error("internal", "Ichki xatolik yuz berdi.")
             return
-    answer = "".join(text)
+    answer = tidy_scales("".join(text))
     contexts = context_texts(p.question, run["params"], r, ds)
     if period is not None:
         contexts.append(period.describe())  # the years shown to the model in the time unit line
@@ -1009,7 +1009,7 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
                 if not isinstance(item, NoProviderAvailable | LLMError):
                     log.exception("analysis.assistant: unexpected rewrite error", exc_info=item)
                 break
-        new_text = strip_preamble("".join(again)) if failed is None else ""
+        new_text = tidy_scales(strip_preamble("".join(again))) if failed is None else ""
         new_check = check_of(new_text) if new_text.strip() else None
         if new_check is not None and _problems_of(new_check) <= _problems_of(check):
             answer, check = new_text, new_check
