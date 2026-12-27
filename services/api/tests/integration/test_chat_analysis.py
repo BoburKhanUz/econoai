@@ -168,3 +168,26 @@ def test_deleting_the_run_or_the_dataset_keeps_the_conversation_text(env, sessio
     user, _ = c.get(f"/api/chat/conversations/{conv}").json()["messages"]
     assert user["dataset_id"] is None and user["dataset"] is None and user["content"]
     assert session.execute(text("SELECT count(*) FROM messages")).scalar() == 2
+
+
+def test_question_back_about_an_attached_file_and_the_answer_in_context(env):
+    ask_back = '{"clarify": {"question": "Nima kerak?", "options": ["x va y korrelyatsiyasi", "y prognozi"]}}'
+    replies = [ask_back, OLS_PLAN, OLS_PLAN]
+    plans = []
+
+    def respond(messages):
+        if "rejalashtiruvchisisiz" in messages[0].content:
+            plans.append(messages[-1].content)
+            return replies.pop(0)
+        return "Sharh."
+
+    c = client(FakeProvider("ollama", "local", respond=respond))
+    ds, conv = dataset(c), conversation(c)
+    _, events = analyze(c, conv, dataset_id=ds, question="Tahlil qiling")
+    assert [k for k, _ in events if k != "delta"] == ["turn", "meta", "clarify", "done", "saved"]
+    messages = c.get(f"/api/chat/conversations/{conv}").json()["messages"]
+    assert messages[1]["content"] == "Nima kerak?" and messages[1]["tool_data"]["dataset_id"] == ds
+    _, events = analyze(c, conv, dataset_id=ds, question="x y ga qanday ta’sir qiladi?")
+    assert dict(events)["saved"]["run_id"] and "Nima kerak?" in plans[1]
+    analyze(c, conv, dataset_id=ds, question="Endi buni logarifmda")
+    assert '"tool": "ols"' in plans[2]

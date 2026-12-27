@@ -89,6 +89,7 @@ class RouteInput:
     document_titles: list[str] = field(default_factory=list)  # documents the AI may choose to read
     history: list[Message] = field(default_factory=list)
     previous_dataset: str | None = None  # title of the table the last analysis in this conversation used
+    answers_clarification: bool = False  # the AI asked back about that table and this is the answer
 
     @property
     def external_allowed(self) -> bool:
@@ -175,6 +176,8 @@ def parse_route(raw: str, offered: list[str]) -> Route:
 def rule_route(r: RouteInput) -> Route | None:
     if r.attached_documents:
         return Route("documents", "attachment")
+    if r.answers_clarification and r.forced in (None, "data"):
+        return Route("data", "rule", reuse_dataset=True)
     if r.forced:
         return Route(r.forced, "user")
     if _SEARCH_RULE.search(r.question):

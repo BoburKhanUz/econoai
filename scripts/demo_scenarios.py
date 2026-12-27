@@ -16,6 +16,10 @@
      (without a model the tool and columns are given) -> profit, loss-making crop, cost structure, AI
      interpretation with number and claim checks -> break-even with rent as the fixed cost, chart ->
      recommendations from that run [R].
+  6. AI suhbat (ADR-028, 029, 031): one conversation without any file -> the program loads official
+     indicators (live World Bank / SIAT, or the cache) and computes -> the follow-up question is computed on
+     the same table -> scientific search -> the whole conversation as a Word report. Needs a model that can
+     plan (--expect-llm); without it only the search and the report are required.
 
 Every repetition uses a new temporary user (created and deleted with `docker compose exec api python -m
 app.cli`) and deletes everything it uploaded. Datasets are the committed files in demo/: the SIAT files
@@ -63,6 +67,9 @@ FARM_COSTS = ["urug", "ogit", "yoqilgi", "ish_haqi", "ijara"]
 # Totals of the sample farm, computed from the workbook (sums of its columns; see scripts/make_demo_farm.py):
 FARM_REVENUE, FARM_COSTS_TOTAL = 9401050, 7314000
 FARM_RECOMMENDATION_QUESTION = "Xo‘jalik foydasini oshirish va zararni kamaytirish uchun nima qilish kerak?"
+CHAT_DATA_QUESTION = "O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?"
+CHAT_FOLLOW_UP = "Endi YaIMni keyingi 3 yilga prognoz qil"
+CHAT_SEARCH = "Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top"
 PDFS = [ROOT / "demo/docs/pul_massasi_inflyatsiya.pdf", ROOT / "demo/docs/panel_regressiya.pdf"]
 TOPIC = "O‘zbekistonda inflyatsiya va pul massasi bog‘liqligi"
 SEARCH_TEXT = "money supply inflation"
@@ -706,12 +713,97 @@ def scenario_farm(c: Client, state: dict) -> None:
     assistant_recommendations(c, run["id"], [], FARM_RECOMMENDATION_QUESTION, "profitability")
 
 
+# --- scenario 6 ------------------------------------------------------------------------------------
+
+
+def chat_turn(c: Client, conv: str, content: str) -> tuple[list, dict]:
+    """(events, the event payloads by name: the last of each kind)."""
+    t0 = time.monotonic()
+    events = c.sse(f"/api/chat/conversations/{conv}/turn", {"content": content})
+    by = dict(events)
+    route = by.get("route") or {}
+    info(f"«{content}» -> {route.get('tool')} (tanladi: {route.get('by')}), {time.monotonic() - t0:.0f} s")
+    return [e for e in events if e[0] != "saved"], by  # `llm_step` reads the last event of the answer
+
+
+def chat_analysis(c: Client, conv: str, state: dict, question: str) -> tuple[dict, dict] | None:
+    """A question answered from official data: (tool_data, run); None without a model."""
+    events, by = chat_turn(c, conv, question)
+    data = (by.get("tool_data") or {}).get("data") or {}
+    if data.get("kind") == "data":
+        state.setdefault("datasets", []).append(data["dataset"]["id"])
+    if not args.expect_llm and "result" not in by:
+        step("official data question (or a plain Uzbek error without a model)", bool(by.get("error", {}).get("message")), sse_diag(events))
+        return None
+    step("AI uses official data, no file attached", (by.get("route") or {}).get("tool") == "data", sse_diag(events))
+    step("computed and saved in the conversation", "result" in by and by["saved"]["run_id"] is not None, sse_diag(events))
+    done = llm_step("AI interpretation in Uzbek streamed", events, ("result", "delta"))
+    if done is not None:
+        chk = done["check"]
+        info(f"number check: {chk['checked']} numbers, unverified={chk['unverified']}; {' '.join(done['text'].split())[:240]}")
+        report_rewrite("chat interpretation", done)
+        report_claims("chat interpretation", chk.get("claims"))
+    return data, by["result"]["run"]
+
+
+def scenario_chat(c: Client, state: dict, keep: pathlib.Path | None) -> None:
+    print("Senariy 6 — AI suhbat: faylsiz savol, davom savoli, ilmiy qidiruv, Word hisobot")
+    status, conv, _ = c.call("/api/chat/conversations", "POST", {})
+    step("conversation created", status == 201, conv)
+    conv = conv["id"]
+    state.setdefault("conversations", []).append(conv)
+    first = chat_analysis(c, conv, state, CHAT_DATA_QUESTION)
+    if first:
+        data, run = first
+        ids = [i["id"] for i in data["indicators"]]
+        step("both indicators of the question loaded, each with its source link",
+             len(ids) >= 2 and all(i["url"].startswith("https://") for i in data["indicators"]), data)
+        info(f"ko‘rsatkichlar: {[i['name'] for i in data['indicators']]}; vosita: {run['tool']}")
+        second = chat_analysis(c, conv, state, CHAT_FOLLOW_UP)
+        if second:
+            step("follow-up computed on the same table: forecast",
+                 second[0]["dataset"]["id"] == data["dataset"]["id"] and second[1]["tool"] == "forecast",
+                 (second[0]["dataset"], second[1]["tool"], second[1]["params"]))
+    events, by = chat_turn(c, conv, CHAT_SEARCH)
+    found = (by.get("tool_data") or {}).get("data") or {}
+    step("scientific search chosen from the question", found.get("kind") == "search", sse_diag(events))
+    works = found.get("works") or []
+    if works:
+        step(f"{len(works)} real works, none sample", not any(w["work"]["provenance"]["is_sample"] for w in works))
+        llm_step("AI summary of the abstracts streamed", events)
+        chk = found.get("check") or (by.get("done") or {}).get("check")
+        if chk and (chk["uncited"] or chk["invalid_markers"] or chk["numbers"]["unverified"]):
+            warn(f"search summary check: {json.dumps(chk, ensure_ascii=False)[:300]}")
+    else:
+        warn(f"search found nothing: {found.get('query')} {found.get('sources')}")
+    status, blob, headers = c.call(f"/api/reports/conversations/{conv}", "POST", {}, timeout=180)
+    if status == 422 and not first and not args.expect_llm:
+        info(f"no finished answer without a model: {blob}")
+        return
+    step(f"conversation as DOCX ({len(blob) if isinstance(blob, bytes) else 0} bytes)",
+         status == 200 and isinstance(blob, bytes) and blob[:2] == b"PK", (status, blob))
+    z = zipfile.ZipFile(io.BytesIO(blob))
+    text = re.sub(r"<[^>]+>", "", z.read("word/document.xml").decode())
+    step("report has every question as a section", all(q in text for q in (
+        [CHAT_DATA_QUESTION, CHAT_FOLLOW_UP] if first else []) + ([CHAT_SEARCH] if "done" in by else [])), text[:400])
+    if first:
+        step("report has the computed charts and the data source",
+             any(n.startswith("word/media/") for n in z.namelist())
+             and ("World Bank" in text or "siat.stat.uz" in text), z.namelist())
+    if args.render:
+        render(blob, "suhbat")
+    if keep:
+        (keep / "suhbat_hisoboti.docx").write_bytes(blob)
+
+
 # --- driver ----------------------------------------------------------------------------------------
 
 
 def cleanup(c: Client, state: dict) -> None:
     for run_id in state.get("deep_runs", []):
         c.call(f"/api/research/deep/{run_id}", "DELETE")
+    for conv_id in state.get("conversations", []):
+        c.call(f"/api/chat/conversations/{conv_id}", "DELETE")
     for doc_id in state.get("docs", []):
         c.call(f"/api/documents/{doc_id}", "DELETE")
     for ds_id in state.get("datasets", []):
@@ -744,6 +836,8 @@ def run_once(n: int, keep: pathlib.Path | None) -> float:
             scenario_assistant(c, state, keep)
         if wanted(5):
             scenario_farm(c, state)
+        if wanted(6):
+            scenario_chat(c, state, keep)
     finally:
         cleanup(c, state)
         r = compose_cli("delete-user", "--email", email)

@@ -95,3 +95,10 @@ def test_png_for_reports(df):
     png = render_chart("forecast", r.model_dump(mode="json"), params, lambda: df, "png")
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     assert len(png) > 10_000
+
+
+def test_large_values_get_a_unit_in_the_axis_label_instead_of_1e11(df):
+    big = df.assign(big=df["y"] * 1e9)
+    t = texts(svg_of("ols", big, {"y": "big", "x": ["x1"]}))
+    assert "big, mlrd" in t and "1e" not in t
+    assert "mlrd" not in texts(svg_of("ols", df, {"y": "y", "x": ["x1"]}))

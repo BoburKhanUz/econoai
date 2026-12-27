@@ -81,6 +81,9 @@ Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
    yaratadi, ular keshda bo‘lmaydi).
 6. Ixtiyoriy: `python3 scripts/demo_scenarios.py --expect-llm` — barcha ssenariylar bir marta; faqat xo‘jalik
    (5-senariy, namuna ma’lumot) — `--only 5`.
+   **AI suhbat (6-senariy) uchun majburiy:** `python3 scripts/demo_scenarios.py --only 6 --expect-llm` — suhbatdagi
+   savollarning World Bank javoblari keshga yoziladi (`warm_cache.py` ularni qamramaydi). Buni **2027-yil yanvarida**
+   bajaring: yillar oralig‘i o‘tgan yilgacha olinadi, 2026-yilda yozilgan kesh yanvarda boshqa so‘rov bo‘ladi.
 7. Hammasi tayyor bo‘lgach, zaxira oling: `python3 scripts/backup.py create --with-models`, so‘ng `verify`.
    Zaxirani tashqi diskka ham nusxalang. Namoyish kuni nimadir buzilsa:
    `python3 scripts/backup.py restore <papka> --yes` (`docs/user-guide/backup.md`).
@@ -95,6 +98,12 @@ Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
 | Tadqiqot yordamchisi → Mavzu | Inglizcha kalit so‘zlar (ixtiyoriy) | `regional investment economic growth Uzbekistan` |
 | Ma’lumot tahlili → IMF ko‘rsatkichlari | Mamlakatlar = `UZB`; qidiruv | `NGDP_RPCH`, `PCPIPCH` (yillar bo‘sh, prognoz belgilanmagan) |
 | Ma’lumot tahlili → World Bank | Sukut qiymatlar: inflyatsiya (`FP.CPI.TOTL.ZG`), `UZB`, 2000–2024 | — (formani o‘zgartirmang) |
+| Suhbat | Yangi suhbat, fayl biriktirilmagan | `O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?` |
+| Suhbat | O‘sha suhbat davomida | `Endi YaIMni keyingi 3 yilga prognoz qil` |
+
+Suhbatdagi **ilmiy qidiruv** so‘zlarini har safar model tanlaydi, shuning uchun oflayn holatda u keshdan
+topilmasligi mumkin: internet bo‘lmasa, «Ilmiy qidiruv» sahifasidagi qat’iy so‘rovlardan foydalaning yoki oldindan
+bajarilgan suhbatni ochib ko‘rsating. Suhbatning o‘zi oflayn holatda hali **sinalmagan**.
 
 «So‘rov generatori (AI)» lokal model bilan oflayn ham ishlaydi, lekin u har safar biroz boshqa inglizcha
 ibora yaratishi mumkin. Oflayn bo‘lsangiz, generator natijasini ko‘rsatgandan so‘ng qidiruv maydoniga
@@ -125,6 +134,7 @@ Internetni (Wi‑Fi) o‘chiring va namoyish akkaunti bilan brauzerda tekshiring
 - [ ] Ma’lumot tahlili → SIAT: 1299 va 1326 import qilinadi.
 - [ ] Ma’lumot tahlili → IMF: `UZB`, `NGDP_RPCH` va `PCPIPCH` → import; to‘plam manbasida IMF va olingan sana.
 - [ ] Ma’lumot tahlili → World Bank: sukut so‘rov (`FP.CPI.TOTL.ZG`, `UZB`, 2000–2024) → import, hisobotda «keshdan».
+- [ ] Suhbat: 6-senariyning 1- va 2-savoli hisob, grafik va sharh beradi; «Word hisobot» yuklanadi.
 - [ ] PDF yuklash va savol (oflayn Docling).
 - [ ] Wi‑Fi ni yoqing va `python3 scripts/warm_cache.py` ni qayta ishga tushiring (hamma qator `OK`).
 

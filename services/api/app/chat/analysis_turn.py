@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.analysis import assistant
@@ -43,6 +44,7 @@ class AnalysisTurn:
     conversation: dict[str, Any]
     # filled while streaming
     run_id: int | None = None
+    clarify: dict[str, Any] | None = None  # the assistant asked back: stored as tool_data (ADR-030)
     text: list[str] = field(default_factory=list)
     final: str | None = None
     error_code: str | None = None
@@ -63,10 +65,12 @@ def prepare(
     if not question:
         raise ChatError(422, "Savolni yozing.")
     conv = get_owned(db, user_id, conversation_id)
+    prior = prior_analyses(db, conv.id)
     try:
         p = assistant.prepare(db, user_id, dataset_id, question, tool, params)
     except (DatasetError, RunError) as e:
         raise ChatError(e.status, e.detail) from e
+    p.context, p.allow_clarify = prior, True
     if conv.local_only:
         p.local_only = True
     elif p.local_only:
@@ -86,6 +90,23 @@ def prepare(
     return AnalysisTurn(
         conversation_id=conv.id, user_message_id=msg.id, prepared=p, conversation=conversation_out(conv)
     )
+
+
+def prior_analyses(db: Session, conversation_id: uuid.UUID) -> list[assistant.PriorTurn]:
+    rows = db.scalars(
+        select(ChatMessage).where(ChatMessage.conversation_id == conversation_id).order_by(ChatMessage.id)
+    )
+    return assistant.prior_turns(db, rows.all())
+
+
+def clarify_data(event: dict[str, Any], dataset_id: uuid.UUID) -> dict[str, Any]:
+    """`tool_data` of a clarifying question; the dataset is the one the answer will be about."""
+    return {
+        "kind": "clarify",
+        "question": event["question"],
+        "options": event["options"],
+        "dataset_id": str(dataset_id),
+    }
 
 
 def parse_event(chunk: str) -> tuple[str | None, dict[str, Any]]:
@@ -116,6 +137,7 @@ def _save(turn: AnalysisTurn, status: str, latency_ms: int | None) -> int | None
             latency_ms=latency_ms,
             error_code=turn.error_code,
             analysis_run_id=turn.run_id,
+            tool_data=turn.clarify,
         )
         db.add(m)
         conv = db.get(Conversation, turn.conversation_id)
@@ -134,6 +156,8 @@ async def stream(turn: AnalysisTurn, runtime: LLMRuntime) -> AsyncIterator[str]:
             kind, data = parse_event(chunk)
             if kind == "result":
                 turn.run_id = data["run"]["id"]
+            elif kind == "clarify":
+                turn.clarify = clarify_data(data, turn.prepared.dataset_id)
             elif kind == "start":
                 turn.provider = data
             elif kind == "rewrite":

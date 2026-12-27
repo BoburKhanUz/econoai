@@ -14,6 +14,9 @@ The LLM never produces a number of its own (rule 10):
    `rewrite` event, then the new text); the rewrite is kept only when it has no more problems than the draft.
    The final text and its check are what the user sees and what is stored; problems that remain are reported,
    never hidden.
+In a conversation (ADR-030) the planner also gets the previous turns (`Prepared.context`: question, tool,
+parameters — never a computed number; the interpretation step does not see them) and may, when
+`Prepared.allow_clarify` is set, ask back once instead of guessing (`clarify` event; no run is stored).
 Privacy (ADR-009): a confidential dataset or sensitive data in the question makes every call local-only.
 Tools stay usable without any LLM (manual /api/analysis/runs).
 """
@@ -27,7 +30,7 @@ import re
 import textwrap
 import time
 from collections.abc import AsyncIterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import pandas as pd
@@ -35,6 +38,18 @@ import pandas as pd
 from app.analysis import runs
 from app.analysis.claims import check_claims, undermining_notes, warning_notes
 from app.analysis.did import DidParams, param_problem
+from app.analysis.followup import (
+    CLARIFY_RULE,
+    ClarifyError,
+    PriorTurn,
+    answered_question,
+    clean_clarify,
+    context_block,
+    data_allows_uz,
+    forecast_choice,
+    last_was_clarification,
+    prior_turns,
+)
 from app.analysis.numbers import check_numbers, nearest
 from app.analysis.periods import Period, analysed_columns, detect_period
 from app.analysis.profitability import ProfitabilityParams
@@ -63,6 +78,14 @@ from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, LLMError, Message
 from app.research.rewrite import problem_count, problems, rewrite_messages, strip_preamble
+
+__all__ = [
+    "Prepared",
+    "PriorTurn",
+    "prepare",
+    "prior_turns",
+    "stream_ask",
+]  # conversation interface (ADR-030)
 
 log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
@@ -307,16 +330,29 @@ def tool_signatures() -> str:
     return "\n".join(lines)
 
 
-def plan_messages(ds: Dataset, question: str, structure: Structure | None = None) -> list[Message]:
+def plan_messages(
+    ds: Dataset,
+    question: str,
+    structure: Structure | None = None,
+    context: list[PriorTurn] | None = None,
+    allow_clarify: bool = False,
+) -> list[Message]:
     cols = columns_for_prompt(ds, missing=True)
     hint = describe_uz(structure) if structure else ""
     system = PLAN_PROMPT.format(
         tools=tool_signatures(), title=ds.title, rows=ds.rows, columns=cols, structure=hint
     )
-    return [Message("system", system), Message("user", f"Savol: {question}")]
+    if allow_clarify:
+        system += CLARIFY_RULE
+    user = f"Savol: {question}"
+    if context:
+        block = context_block(context, {c["name"] for c in ds.columns}, COLUMN_FIELDS)
+        if block:
+            user = f"{block}\n\n{user}"
+    return [Message("system", system), Message("user", user)]
 
 
-def parse_plan(text: str) -> dict[str, Any]:
+def parse_plan(text: str, allow_clarify: bool = False) -> dict[str, Any]:
     cleaned = re.sub(r"```(?:json)?", "", text or "")
     start, end = cleaned.find("{"), cleaned.rfind("}")
     if start < 0 or end <= start:
@@ -325,6 +361,8 @@ def parse_plan(text: str) -> dict[str, Any]:
         data = json.loads(cleaned[start : end + 1])
     except json.JSONDecodeError as e:
         raise PlanError(f"JSON o‘qilmadi ({e.msg}).") from e
+    if allow_clarify and isinstance(data, dict) and data.get("clarify") and data.get("tool") is None:
+        return {"tool": None, "clarify": data["clarify"]}
     if not isinstance(data, dict) or "tool" not in data:
         raise PlanError("«tool» maydoni yo‘q.")
     return data
@@ -430,7 +468,11 @@ def tool_rule_problem(tool: str, params: dict[str, Any]) -> str | None:
 
 
 def adjust_plan(
-    tool: str, params: dict[str, Any], structure: Structure | None, frame: pd.DataFrame | None = None
+    tool: str,
+    params: dict[str, Any],
+    structure: Structure | None,
+    frame: pd.DataFrame | None = None,
+    question: str = "",
 ) -> tuple[str, dict[str, Any], list[str]]:
     """Deterministic fixes of a validated LLM plan, each reported to the user (P0-2 findings D1–D3).
 
@@ -447,6 +489,8 @@ def adjust_plan(
         (standard errors clustered by it) and time column (period means, parallel trends check).
     D6: profitability with a volume column (harvest, tonnes, pieces) as revenue gets the dataset's one
         money-income column (tushum, daromad, sotuv) as revenue; the volume becomes the output column.
+    D7: profitability with only some of the cost columns gets the other ones too, unless the question names
+        a cost: a profit without all costs is too high.
     """
     params = dict(params)
     notes: list[str] = []
@@ -493,6 +537,7 @@ def adjust_plan(
                 notes.append(f"{what} ustuni «{col}» qo‘yildi (farqlar farqi, panel ma’lumot)")
     if tool == "profitability" and frame is not None:
         notes += _revenue_not_output(params, frame)
+        notes += _missing_costs(params, frame, question)
     if tool == "granger" and not params.get("differences") and frame is not None:
         roots = granger_level_unit_roots(
             frame, params["y"], params["x"], params.get("time"), params["max_lag"]
@@ -542,6 +587,38 @@ def _revenue_not_output(params: dict[str, Any], frame: pd.DataFrame) -> list[str
         params["output"] = revenue
         note += f", «{revenue}» — ishlab chiqarish hajmi"
     return [note]
+
+
+_COST_NAME = re.compile(
+    r"xarajat|harajat|tannarx|ish_?haqi|oylik|maosh|ijara|yoqilg|yonilg|urug|o[‘’'`]?g[‘’'`]?it|kimyo|dori|material|"
+    r"xom_?ashyo|amortizats|elektr|energiya|transport|ta[‘’'`]?mir|soliq|kredit|foiz_?to|"
+    r"cost|expens|wage|salar|rent$|fuel|seed|fertili|затрат|расход|зарплат|аренд",
+    re.IGNORECASE,
+)
+
+
+def _missing_costs(params: dict[str, Any], frame: pd.DataFrame, question: str) -> list[str]:
+    """D7. Real model, 2026-12-27 («Qaysi ekin zarar ko‘rgan?»): two of the five cost columns were planned,
+    so the profit was too high and the loss-making crop looked profitable."""
+    if _COST_NAME.search(question):
+        return []
+    costs = list(params.get("costs", []))
+    taken = {*costs, *(params.get(k) for k in ("revenue", "group", "time", "area", "output"))}
+    missing = [
+        str(c)
+        for c in frame.columns
+        if str(c) not in taken
+        and _COST_NAME.search(str(c))
+        and not re.search(r"jami|umumiy|total|итого|всего", str(c), re.IGNORECASE)
+        and pd.api.types.is_numeric_dtype(frame[c])
+    ]
+    # a total («jami_xarajat») already holds its parts
+    if not missing or any(
+        re.search(r"jami|umumiy|total|tannarx|итого|всего", c, re.IGNORECASE) for c in costs
+    ):
+        return []
+    params["costs"] = [*costs, *missing]
+    return [f"qolgan xarajat ustunlari ham qo‘shildi: {', '.join(f'«{c}»' for c in missing)}"]
 
 
 def _frame_structure(ds: Dataset) -> tuple[Structure, pd.DataFrame | None]:
@@ -681,6 +758,9 @@ class Prepared:
     params: dict[str, Any] | None = None
     run_id: int | None = None
     notes: list[str] = field(default_factory=list)
+    # Conversation turns, set by the caller (ADR-030). The defaults keep a stand-alone question as it was.
+    context: list[PriorTurn] | None = None  # see `prior_turns`
+    allow_clarify: bool = False  # never two in a row: ignored right after a clarifying question
 
 
 def prepare(
@@ -753,8 +833,11 @@ async def _plan(
     structure: Structure | None = None,
     frame: pd.DataFrame | None = None,
 ) -> tuple[str | None, dict | None, dict]:
-    """LLM plan with one repair round. Returns (tool, params, info); tool None = not applicable."""
-    messages = plan_messages(ds, p.question or "", structure)
+    """LLM plan with one repair round. Returns (tool, params, info); tool None = not applicable, or a
+    clarifying question in info["clarify"]."""
+    allow_clarify = p.allow_clarify and not last_was_clarification(p.context)
+    question, context = answered_question(p.question or "", p.context, ds)
+    messages = plan_messages(ds, question, structure, context, allow_clarify)
     info: dict[str, Any] = {"attempts": 0}
     last_error = ""
     for _ in range(2):
@@ -769,14 +852,23 @@ async def _plan(
         )
         info.update(provider=c.provider, model=c.model, locality=c.locality)
         try:
-            plan = parse_plan(c.text)
+            plan = parse_plan(c.text, allow_clarify)
+            if plan.get("clarify"):
+                info["clarify"] = _clarify(plan["clarify"], ds, p, structure)
+                return None, None, info
             if plan.get("tool") is None:
                 info["reason"] = str(plan.get("reason") or "")[:300]
                 return None, None, info
             tool, params, corrections = validate_plan(plan, ds)
+            if tool == "forecast" and allow_clarify and not any(t.tool for t in p.context or []):
+                time_column = params.get("time") or (structure.time if structure else None)
+                choice = forecast_choice(p.question or "", ds, params["value"], time_column)
+                if choice:
+                    info["clarify"] = choice
+                    return None, None, info
             if corrections:
                 info["column_corrections"] = corrections
-            tool, params, adjustments = adjust_plan(tool, params, structure, frame)
+            tool, params, adjustments = adjust_plan(tool, params, structure, frame, p.question or "")
             if adjustments:
                 info["adjustments"] = adjustments
             return tool, params, info
@@ -788,6 +880,15 @@ async def _plan(
                 Message("user", REPAIR_PROMPT.format(error=last_error)),
             ]
     raise PlanError(last_error)
+
+
+def _clarify(raw: Any, ds: Dataset, p: Prepared, structure: Structure | None) -> dict[str, Any]:
+    known = [p.question or "", describe_uz(structure) if structure else ""]
+    known += [t.question for t in p.context or []]
+    try:
+        return clean_clarify(raw, ds, TOOL_LABELS_UZ, known)
+    except ClarifyError as e:
+        raise PlanError(str(e)) from e
 
 
 async def _relay(plan: RoutePlan, messages: list[Message], runtime: LLMRuntime) -> AsyncIterator[Any]:
@@ -846,6 +947,10 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
     contexts = context_texts(p.question, run["params"], r, ds)
     if period is not None:
         contexts.append(period.describe())  # the years shown to the model in the time unit line
+    if any("ci_low" in t.columns for t in r.tables):
+        contexts.append(
+            "95%"
+        )  # the level of the interval columns; flagged «95» cost a rewrite of a right text
     unit_contexts = [p.question or "", *column_labels(ds).values(), *r.notes]
 
     def check_of(t: str) -> dict[str, Any]:
@@ -929,6 +1034,9 @@ def _problems_of(check: dict[str, Any]) -> int:
 
 
 async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
+    started = time.monotonic()
+    if any(detect_sensitive(t.question) for t in p.context or []):
+        p = replace(p, local_only=True, sensitive=True)  # the earlier question is in the planner's prompt
     ds = await _with_db(_dataset, p.dataset_id)
     yield sse_event(
         "meta",
@@ -959,14 +1067,25 @@ async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
                 f"AI mos tahlil rejasini tuza olmadi ({e}). Vositani qo‘lda tanlab ko‘ring.",
             )
             return
+        clarify = plan_info.pop("clarify", None)
+        if clarify is not None:
+            yield sse_event("clarify", clarify)
+            yield sse_event(
+                "done",
+                {
+                    "text": clarify["question"],
+                    "clarify": True,
+                    "check": None,
+                    "latency_ms": int((time.monotonic() - started) * 1000),
+                },
+            )
+            return
         info = {"source": "llm", **plan_info}
         if tool is None:
             yield sse_event("plan", {"tool": None, "params": None, **info})
             yield _error(
                 "not_applicable",
-                "Bu savol uchun mos tahlil vositasi topilmadi. Mavjud vositalar: "
-                + ", ".join(TOOL_LABELS_UZ.values())
-                + ".",
+                f"Bu savol uchun mos tahlil vositasi topilmadi. {data_allows_uz(ds, structure)}",
             )
             return
     yield sse_event("plan", {"tool": tool, "params": params, **info})

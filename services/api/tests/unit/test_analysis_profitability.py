@@ -384,3 +384,16 @@ def test_profitability_rules_have_no_statistical_test_rules(farm):
     rules = interpret_rules(run_tool("profitability", farm, FULL))
     assert not any("p-qiymat bo‘yicha" in rule or "H0 orqali" in rule or "1.18e-16" in rule for rule in rules)
     assert RULE_PROFIT_PLAIN in rules and RULE_PROFIT_MEASURES in rules
+
+
+def test_left_out_cost_columns_are_added_unless_the_question_names_a_cost(farm):
+    """D7. Real model, 2026-12-27: «Qaysi ekin zarar ko‘rgan?» was planned with two of the cost columns."""
+    params = {"revenue": "tushum", "costs": COSTS[:2], "group": "ekin"}
+    tool, fixed, notes = adjust_plan("profitability", params, None, farm, "Qaysi ekin zarar ko‘rgan?")
+    assert fixed["costs"] == COSTS and len(notes) == 1 and COSTS[-1] in notes[0]
+    asked = "Faqat urug‘ va o‘g‘it xarajatlari bilan foyda qancha?"
+    assert adjust_plan("profitability", params, None, farm, asked)[1]["costs"] == COSTS[:2]
+    total = farm.assign(jami_xarajat=1.0)
+    one = {**params, "costs": ["jami_xarajat"]}
+    assert adjust_plan("profitability", one, None, total, "Foyda?")[1]["costs"] == ["jami_xarajat"]
+    assert "jami_xarajat" not in adjust_plan("profitability", params, None, total, "Foyda?")[1]["costs"]

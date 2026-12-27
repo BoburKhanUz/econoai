@@ -8,7 +8,7 @@ import { AttachData, AttachmentChips, attachedPlaceholder } from "@/components/c
 import { Message } from "@/components/chat/Message";
 import { useAttachments } from "@/components/chat/useAttachments";
 import { AiMark } from "@/components/ui/ai";
-import { IconChat, IconLock, IconPlus, IconSend, IconSparkle, IconUpload } from "@/components/ui/icons";
+import { IconChat, IconDocument, IconLock, IconPlus, IconSend, IconSparkle, IconUpload } from "@/components/ui/icons";
 import { RetryError } from "@/components/ui/RetryError";
 import { useSavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
@@ -26,6 +26,7 @@ import {
 import { analysisExamples } from "@/lib/analysisExamples";
 import { streamChatAnalysis } from "@/lib/analysisStream";
 import { attachmentOf, docAttachment, docsBlock, type Attachment, type DocAttachment } from "@/lib/attachments";
+import { saveFile } from "@/lib/saveFile";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 import { streamChatTurn, type TurnEvent } from "@/lib/turnStream";
 import {
@@ -97,6 +98,7 @@ export function ChatApp() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [llm, setLlm] = useState<LlmStatus | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -366,12 +368,12 @@ export function ChatApp() {
   const dataExamples = dataset?.columns ? analysisExamples(dataset.columns) : [];
   const placeholder = attachedPlaceholder(attachments) ?? t.placeholder;
 
-  /** An answer to the AI's clarifying question: asked about the same dataset, even if it was detached since. */
+  /**
+   * An answer to the AI's clarifying question: asked about the same attached dataset, even if it was detached since.
+   * Statistics the program loaded are not attached: the server knows which table it asked about.
+   */
   function chooseOption(option: string) {
-    const asked = messages.findLast((m) => m.role === "user")?.dataset ?? null;
-    // statistics loaded by the program are not on the question; the answer names them
-    const loaded = messages.findLast((m) => m.tool_data?.kind === "data")?.tool_data;
-    const data = asked ?? (loaded?.kind === "data" ? loaded.dataset : dataset);
+    const data = messages.findLast((m) => m.role === "user")?.dataset ?? null;
     if (data && data.id !== dataset?.id) attachDataset(data);
     void send({ content: option, dataset: data, docs: data ? [] : docs });
   }
@@ -393,6 +395,19 @@ export function ChatApp() {
       startNew();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t.loadError);
+    }
+  }
+
+  async function downloadReport() {
+    if (!active) return;
+    setReporting(true);
+    setError(null);
+    try {
+      saveFile(await api.conversationDocx(active.id));
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t.loadError);
+    } finally {
+      setReporting(false);
     }
   }
 
@@ -445,6 +460,19 @@ export function ChatApp() {
             <h1>{active?.title || t.newChat}</h1>
             {active && (
               <div className="chat-actions">
+                {messages.some((m) => m.role === "assistant" && !m.streaming) && (
+                  <button
+                    type="button"
+                    className="secondary small-button"
+                    onClick={downloadReport}
+                    disabled={streaming || reporting}
+                    title={t.wordReportHint}
+                    data-testid="conversation-report"
+                  >
+                    <IconDocument size={14} />
+                    {reporting ? t.wordReportWorking : t.wordReport}
+                  </button>
+                )}
                 {active.local_only ? (
                   <span className="badge badge-local" data-testid="confidential-badge">
                     <IconLock size={12} />

@@ -47,6 +47,12 @@ test("chat: faylsiz savol — rasmiy ma’lumot topiladi, hisoblanadi, sharhlana
 
   const loaded = first.tool_data?.kind === "data";
   if (EXPECT_PLAN) expect(loaded, "official data is loaded").toBe(true);
+  if (first.tool_data?.kind === "clarify") {
+    // Allowed (ADR-030), but not for the demo model on this question: both indicators are named.
+    await expect(shown.getByTestId("clarify-option")).toHaveCount(first.tool_data.options.length);
+    test.info().annotations.push({ type: "warning", description: "the model asked back" });
+    return;
+  }
   if (!loaded) {
     // The tiny CI model named no usable indicator, or both services were down: said plainly, nothing computed.
     await expect(shown.getByTestId("step-data")).toHaveAttribute("data-state", "error");

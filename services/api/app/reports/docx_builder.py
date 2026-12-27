@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 from app.analysis.types import Table
 from app.reports import labels as L
-from app.reports.spec import ReportData, ResearchBlock, ReviewBlock, RunBlock, TextBlock
+from app.reports.spec import AnswerBlock, ReportData, ResearchBlock, ReviewBlock, RunBlock, TextBlock
 
 WARN = RGBColor(0xB0, 0x2A, 0x2A)
 MUTED = RGBColor(0x59, 0x59, 0x59)
@@ -23,21 +23,32 @@ FONT = "Times New Roman"
 MAX_TABLE_ROWS = 60
 
 
+def _group(v: int) -> str:
+    return f"{v:,}".replace(",", "\u00a0")
+
+
+def _group_digits(text: str) -> str:
+    """Long whole numbers in AI text; the same rule as groupDigits in apps/web."""
+    return re.sub(r"(?<![\w.,/])\d{7,15}(?![\w/]|[.,]\d)", lambda m: _group(int(m.group())), text)
+
+
 def format_value(v: Any) -> str:
-    """Same rules as formatValue in apps/web (RunCard.tsx), so report and UI show identical numbers."""
+    """Same rules as formatNumber in apps/web (lib/formatNumber.ts): report and UI show the same numbers."""
     if v is None:
         return "—"
     if isinstance(v, bool):
         return L.YES if v else L.NO
     if isinstance(v, int):
-        return str(v)
+        return _group(v) if abs(v) >= 1e6 else str(v)
     if isinstance(v, float):
         if not math.isfinite(v):
             return "—"
-        if v.is_integer() and abs(v) < 1e15:
-            return str(int(v))
         a = abs(v)
-        if a != 0 and (a >= 1e6 or a < 1e-4):
+        if 1e6 <= a < 1e15:
+            return _group(math.floor(a + 0.5) * (1 if v > 0 else -1))
+        if v.is_integer() and a < 1e15:
+            return str(int(v))
+        if a != 0 and (a >= 1e15 or a < 1e-4):
             mantissa, exp = f"{v:.3e}".split("e")
             return f"{mantissa}e{int(exp):+d}"
         return repr(round(v, 4))
@@ -357,7 +368,9 @@ class _Builder:
         self.doc.add_heading(L.AI_TITLE, level=2)
         self.model_line([meta])
         unverified = list((check or {}).get("unverified") or [])
-        self.body_text(b.interpretation or "", highlight=unverified)
+        self.body_text(
+            _group_digits(b.interpretation or ""), highlight=[_group_digits(u) for u in unverified]
+        )
         if check is None:
             self.para(L.AI_UNCHECKED, bold=True, color=WARN)
         elif unverified:
@@ -414,6 +427,26 @@ class _Builder:
                 self.para(w, bold=True, color=WARN)
         self.para(L.RESEARCH_DISCLAIMER, italic=True, color=MUTED, size=10)
 
+    def answer_block(self, n: int, b: AnswerBlock) -> None:
+        self.doc.add_heading(f"{n}. {b.heading}", level=1)
+        self.para(b.label, italic=True, color=MUTED, size=10)
+        if b.model:
+            self.model_line([b.model])
+        check = b.check or {}
+        numbers = (check.get("numbers") or {}).get("unverified") or []
+        self.body_text(b.text, highlight=[*(check.get("invalid_markers") or []), *numbers])
+        if b.excerpts:
+            self.para(L.ANSWER_EXCERPTS, bold=True, size=10)
+            for line in b.excerpts:
+                self.para(line, size=10)
+        if b.check is not None:
+            warnings = self.check_warnings({**check, "no_citations": check.get("uncited")})
+            for w in warnings:
+                self.para(w, bold=True, color=WARN)
+            if not warnings:
+                self.para(L.ANSWER_OK, color=MUTED, size=10)
+        self.para(L.AI_DISCLAIMER, italic=True, color=MUTED, size=10)
+
     def references(self) -> None:
         if not self.data.references:
             return
@@ -437,6 +470,8 @@ class _Builder:
                 self.review_block(n, block)
             elif isinstance(block, ResearchBlock):
                 self.research_block(n, block)
+            elif isinstance(block, AnswerBlock):
+                self.answer_block(n, block)
             else:
                 self.text_block(n, block)
         self.references()

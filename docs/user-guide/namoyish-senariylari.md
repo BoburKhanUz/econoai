@@ -1,6 +1,6 @@
 # Namoyish senariylari (MVP, 2027-01-17)
 
-Beshta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
+Oltita senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
 1–4-senariylar qabul sinovidan (3 marta ketma-ket) o‘tgan — CPU da va RTX 3060 noutbukda (`--deep --render`,
 3/3: 142, 127, 158 s). Wi‑Fi o‘chiq holatda (`--deep` siz) bir marta o‘tdi, 50 s (pastga qarang).
 Ma’lumotlar haqiqiy: SIAT (Statistika agentligi, CC BY 4.0). O‘quv PDF lari namoyish uchun yozilgan va shunday
@@ -266,6 +266,29 @@ tushuntiradi va maslahat beradi. Har bir raqamni esa dastur hisoblaydi va sharhd
 
 ---
 
+## 6-senariy. AI suhbat: savoldan Word hisobotgacha
+
+Fayl ham, sahifa ham tanlanmaydi: foydalanuvchi suhbatda savol yozadi, AI kerakli vositani o‘zi tanlaydi.
+Ma’lumot haqiqiy (World Bank, CC BY 4.0), internet yoki oldindan to‘ldirilgan kesh kerak.
+
+| Qadam | Suhbatda yoziladi | Nima ko‘rinadi |
+|---|---|---|
+| 1 | `O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?` | Rasmiy ko‘rsatkichlar topiladi va yuklanadi, regressiya hisoblanadi, grafik, tekshirilgan AI sharhi |
+| 2 | `Endi YaIMni keyingi 3 yilga prognoz qil` | O‘sha jadval davom etadi: prognoz va ishonch oralig‘i |
+| 3 | `Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top` | Haqiqiy ishlar (DOI bilan) va ularning annotatsiyalari asosida qisqa sharh |
+| 4 | «Word hisobot» tugmasi | Butun suhbat DOCX da: jadvallar, grafiklar, manbalar, adabiyotlar ro‘yxati |
+
+Avtomatik tekshiruv: `python3 scripts/demo_scenarios.py --only 6 --expect-llm --render`.
+
+**Qo‘shimcha ko‘rsatish mumkin:** «Ma’lumot biriktirish» orqali `demo/data/respublika_2010_2025.xlsx` ni qo‘shib,
+`5 yilga prognoz qiling` deb yozing. Ko‘rsatkich aytilmagani uchun AI taxmin qilmaydi: «Qaysi ko‘rsatkichni
+prognoz qilay?» deb so‘raydi va variantlar beradi.
+
+**Halol ayting:** regressiya bog‘liqlikni ko‘rsatadi, sabab-oqibatni isbotlamaydi; dasturning o‘zi ham
+avtokorrelyatsiya va kuzatuvlar kamligi haqida ogohlantiradi.
+
+---
+
 ## Qabul mezonlari va oxirgi tekshiruv natijasi
 
 | Mezon | Holat |
@@ -274,4 +297,5 @@ tushuntiradi va maslahat beradi. Har bir raqamni esa dastur hisoblaydi va sharhd
 | 1–3-senariylar boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
 | 4-senariy (Tadqiqot yordamchisi) | ✅ 2026-12-22: `--repeat 3 --expect-llm --deep`, `04916f1` — 3/3 o‘tdi (4695 s, 2562 s, 3756 s), ogohlantirishsiz (`docs/audit/logs/2026-12-22-regress-demo-x3-deep-04916f1.log`). Oldingi holat — 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan); o‘sha paytda 3 marta ketma-ket bajarilmagan edi. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
 | RTX 3060 noutbuk (GPU) | ✅ 2026-12-23, `c8758df`: `--expect-llm --render --deep` — 1/1 o‘tdi (137 s, 66 PASS, 1 WARN — tekshiruvchining soxta signali); Wi‑Fi o‘chiq, `--expect-llm` — 1/1 o‘tdi (50 s, ogohlantirishsiz). `31b79e6`: `--repeat 3 --expect-llm --render --deep` — 3/3 o‘tdi (142, 127, 158 s; 2 WARN, ikkalasi to‘g‘ri topilgan); `08b7da5`: 3/3 o‘tdi (663, 772, 332 s — sekinlik sababi aniqlanmagan; 2 WARN, biri soxta signal — PR #66) (`docs/audit/logs/2026-12-23-rtx3060/README.md`) |
+| 6-senariy (AI suhbat) | 🟡 2026-12-27: `--only 6 --expect-llm --render`, lokal `gemma4:e4b` (CPU) — 1/1 o‘tdi (476 s, ogohlantirishsiz). 3 marta ketma-ket va GPU noutbukda hali **sinalmagan** |
 | Kichik model (`qwen2.5:0.5b`) bilan | ❌ hujjat javoblarida [n] iqtibos bermaydi — namoyish uchun yaramaydi (faqat CI texnik sinovi uchun) |
