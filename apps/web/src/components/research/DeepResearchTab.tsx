@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DeepRunDetail } from "@/components/research/DeepRunDetail";
 import { StatusChip, formatTime } from "@/components/research/deepParts";
-import { workKey } from "@/components/SearchApp";
 import { CheckChip } from "@/components/ui/ai";
 import { InputAids } from "@/components/ui/ExampleChips";
 import { IconSparkle } from "@/components/ui/icons";
@@ -12,6 +11,7 @@ import { uz } from "@/i18n/uz";
 import { api, ApiError, type Work } from "@/lib/api";
 import { deepApi, isActive, type DeepRun, type DeepRunSummary } from "@/lib/deepResearch";
 import { submitOnModEnter } from "@/lib/submitShortcut";
+import { workKey } from "@/lib/works";
 
 import styles from "./DeepResearchTab.module.css";
 
