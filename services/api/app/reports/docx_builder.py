@@ -14,6 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 from app.analysis.types import Table
 from app.reports import labels as L
+from app.reports.plain_math import plain_math
 from app.reports.spec import AnswerBlock, ReportData, ResearchBlock, ReviewBlock, RunBlock, TextBlock
 
 WARN = RGBColor(0xB0, 0x2A, 0x2A)
@@ -170,6 +171,10 @@ class _Builder:
         self.doc.paragraphs[-1].paragraph_format.keep_with_next = True
         self.figures += 1
         self.caption(L.FIGURE_CAPTION.format(n=self.figures, name=name)).alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    def ai_text(self, text: str, highlight: list[str] | None = None) -> None:
+        """Text written by the model: LaTeX markup becomes plain text, as on the screen."""
+        self.body_text(plain_math(text), highlight=[plain_math(t) for t in highlight or []])
 
     def body_text(self, text: str, highlight: list[str] | None = None) -> None:
         """Plain text with light Markdown (paragraphs, '-'/'*' bullets, '#' headings, **bold**)."""
@@ -368,9 +373,7 @@ class _Builder:
         self.doc.add_heading(L.AI_TITLE, level=2)
         self.model_line([meta])
         unverified = list((check or {}).get("unverified") or [])
-        self.body_text(
-            _group_digits(b.interpretation or ""), highlight=[_group_digits(u) for u in unverified]
-        )
+        self.ai_text(_group_digits(b.interpretation or ""), highlight=[_group_digits(u) for u in unverified])
         if check is None:
             self.para(L.AI_UNCHECKED, bold=True, color=WARN)
         elif unverified:
@@ -384,7 +387,7 @@ class _Builder:
     def review_block(self, n: int, b: ReviewBlock) -> None:
         self.doc.add_heading(f"{n}. {b.heading}", level=1)
         self.para(L.REVIEW_LABEL, italic=True, color=MUTED, size=10)
-        self.body_text(b.text, highlight=b.highlight)
+        self.ai_text(b.text, highlight=b.highlight)
         c = b.check
         warnings = self.check_warnings(c)
         for w in warnings:
@@ -422,7 +425,7 @@ class _Builder:
             self.para(note, color=MUTED, size=10)
         for part in b.parts:
             self.doc.add_heading(part.heading, level=2)
-            self.body_text(part.text, highlight=part.highlight)
+            self.ai_text(part.text, highlight=part.highlight)
             for w in self.check_warnings(part.check, L.RESEARCH_INVALID):
                 self.para(w, bold=True, color=WARN)
         self.para(L.RESEARCH_DISCLAIMER, italic=True, color=MUTED, size=10)
@@ -434,7 +437,7 @@ class _Builder:
             self.model_line([b.model])
         check = b.check or {}
         numbers = (check.get("numbers") or {}).get("unverified") or []
-        self.body_text(b.text, highlight=[*(check.get("invalid_markers") or []), *numbers])
+        self.ai_text(b.text, highlight=[*(check.get("invalid_markers") or []), *numbers])
         if b.excerpts:
             self.para(L.ANSWER_EXCERPTS, bold=True, size=10)
             for line in b.excerpts:
