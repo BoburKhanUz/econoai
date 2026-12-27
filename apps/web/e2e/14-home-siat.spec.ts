@@ -22,7 +22,7 @@ test.describe("bosh sahifa: tizim holati bo‘limi yo‘q", () => {
     await page.goto("/");
     await expect(page.locator(".sidebar-user")).toBeVisible();
     await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: uz.shell.systemStatus })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: uz.shell.adminSystem })).toHaveCount(0);
   });
 });
 

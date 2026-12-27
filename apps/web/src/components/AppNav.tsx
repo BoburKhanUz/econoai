@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, typ
 
 import { AiMark } from "@/components/ui/ai";
 import {
+  IconAlert,
   IconBulb,
   IconChart,
   IconChat,
@@ -20,7 +21,6 @@ import {
   IconMenu,
   IconSearch,
   IconServer,
-  IconSparkle,
 } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, currentPath, loginUrl, type User } from "@/lib/api";
@@ -99,13 +99,15 @@ const ADMIN_GROUP: (typeof NAV_GROUPS)[number] = {
   id: "admin",
   label: s.admin,
   items: [
+    { href: "/admin", hash: "umumiy", label: s.adminOverview, icon: <IconChart /> },
     { href: "/admin", hash: "foydalanuvchilar", label: s.users, icon: <IconLock /> },
-    { href: "/admin", hash: "tizim", label: s.systemStatus, icon: <IconServer /> },
-    { href: "/admin", hash: "modellar", label: s.llmModels, icon: <IconSparkle /> },
+    { href: "/admin", hash: "vazifalar", label: s.adminJobs, icon: <IconAlert /> },
+    { href: "/admin", hash: "tarix", label: s.adminAudit, icon: <IconLibrary /> },
+    { href: "/admin", hash: "tizim", label: s.adminSystem, icon: <IconServer /> },
   ],
 };
-/** Admin tabs other than the default (users); see AdminApp. */
-const ADMIN_HASHES = ["#tizim", "#modellar"];
+/** Admin tabs other than the default (overview); see AdminApp. */
+const ADMIN_HASHES = ["#foydalanuvchilar", "#vazifalar", "#tarix", "#tizim"];
 
 function isCurrent(item: NavItem, path: string, hash: string): boolean {
   if (item.href !== path) return false;

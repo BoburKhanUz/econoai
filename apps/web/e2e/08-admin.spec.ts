@@ -123,7 +123,7 @@ test.describe("administrator", () => {
     try {
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await loginForm(page, admin.email, admin.password);
-      await page.goto("/admin");
+      await page.goto("/admin#foydalanuvchilar"); // the users tab (the panel opens on the overview)
 
       // 1. Create: no password typed, the server generates one and it is shown once.
       const form = page.getByTestId("admin-create");
@@ -211,35 +211,53 @@ test.describe("administrator", () => {
   });
 });
 
-test.describe("boshqaruv paneli: tizim holati va til modellari", () => {
+test.describe("boshqaruv paneli", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("administrator bo‘limlarni menyu va tablar orqali ochadi", async ({ page }) => {
-    const admin = {
-      email: `e2e-panel-${randomBytes(4).toString("hex")}@example.invalid`,
-      password: randomBytes(18).toString("base64url"),
-    };
+  test("umumiy ko‘rinish, vazifalar, harakatlar tarixi va tizim bo‘limlari", async ({ page }) => {
+    const tag = randomBytes(4).toString("hex");
+    const admin = { email: `e2e-panel-${tag}@example.invalid`, password: randomBytes(18).toString("base64url") };
+    const member = `e2e-panel-member-${tag}@example.invalid`;
     appCli(["create-user", "--email", admin.email, "--name", "E2E Admin", "--admin", "--password-stdin"], `${admin.password}\n`);
     expect((await page.request.post("/api/auth/login", { data: admin })).status()).toBe(200);
 
-    // The home page has no system section, not even for an admin: it lives in the admin panel now.
+    // The home page has no system section, not even for an admin: it lives in the admin panel.
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
     await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
 
-    await page.getByRole("link", { name: uz.shell.systemStatus }).click();
+    // Overview (default tab): tiles with real counts and a row per user.
+    await page.getByRole("link", { name: uz.shell.adminOverview }).click();
+    await expect(page).toHaveURL(/\/admin#umumiy$/);
+    await expect(page.getByTestId("admin-tab-overview")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("tile-users").locator(".stat-value")).toHaveText(/^\d+$/);
+    await expect(page.getByTestId(`usage-row-${admin.email}`)).toBeVisible();
+    await expect(page.getByTestId("admin-activity")).toBeVisible();
+
+    // An account change shows up in the audit log.
+    await page.getByTestId("admin-tab-users").click();
+    const form = page.getByTestId("admin-create");
+    await form.getByLabel(t.create.email).fill(member);
+    await form.getByRole("button", { name: t.create.submit }).click();
+    await expect(page.getByTestId("temp-password")).toBeVisible();
+    await page.getByRole("link", { name: uz.shell.adminAudit }).click();
+    await expect(page).toHaveURL(/\/admin#tarix$/);
+    const audit = page.getByTestId("admin-audit");
+    await expect(audit.getByRole("row").filter({ hasText: member }).first()).toContainText(t.audit.actions.user_created);
+    await expect(audit).not.toContainText(await page.getByTestId("temp-password-value").innerText());
+
+    // Jobs: the worker check from the system tab appears in the job list.
+    await page.getByTestId("admin-tab-system").click();
     await expect(page).toHaveURL(/\/admin#tizim$/);
-    await expect(page.getByTestId("admin-tab-system")).toHaveAttribute("aria-selected", "true");
     const system = page.locator("#panel-system");
     await expect(system.getByRole("heading", { name: uz.status.title })).toBeVisible();
-    await expect(system.getByRole("heading", { name: uz.workerCheck.title })).toBeVisible();
+    await expect(system.getByRole("heading", { name: uz.llm.title })).toBeVisible();
+    await system.getByRole("button", { name: uz.workerCheck.run }).click();
+    await expect(page.getByTestId("worker-check-result")).toHaveAttribute("data-phase", "succeeded", { timeout: 30_000 });
+    await page.getByTestId("admin-tab-jobs").click();
+    await expect(page.getByTestId("admin-jobs")).toContainText(t.jobs.types.ping);
+    await page.getByTestId("admin-jobs-filter").selectOption("succeeded");
+    await expect(page.getByTestId("admin-jobs").getByRole("row").nth(1)).toContainText(t.jobs.statuses.succeeded);
     await expect(page.locator("#panel-users")).toBeHidden();
-
-    await page.getByTestId("admin-tab-models").click();
-    await expect(page).toHaveURL(/\/admin#modellar$/);
-    await expect(page.locator("#panel-models").getByRole("heading", { name: uz.llm.title })).toBeVisible();
-
-    await page.getByTestId("admin-tab-users").click();
-    await expect(page.getByTestId("admin-users")).toBeVisible();
   });
 });
