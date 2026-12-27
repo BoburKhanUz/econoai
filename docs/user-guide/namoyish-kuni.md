@@ -1,6 +1,6 @@
 # Namoyish kuni: tayyorgarlik va oflayn rejim
 
-Bu ro‘yxat 2027-01-17 namoyishi uchun. Maqsad: internet bo‘lmasa ham asosiy ssenariylar ishlashi.
+Bu ro‘yxat 2027-01-03 namoyishi uchun. Maqsad: internet bo‘lmasa ham asosiy ssenariylar ishlashi.
 Noutbukni va modelni tayyorlash — [namoyish-noutbuk.md](namoyish-noutbuk.md); ssenariylarning o‘zi —
 [namoyish-senariylari.md](namoyish-senariylari.md).
 

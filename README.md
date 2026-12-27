@@ -1,7 +1,7 @@
 # EconoAI
 
 **Economic Intelligence & Research Platform** — iqtisodiy ilmiy tadqiqotlar va iqtisodiy muammolarni
-professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 17-yanvar**.
+professional tahlil qilish uchun AI platforma. MVP namoyishi: **2027-yil 3-yanvar**.
 
 > Holat: **5-bosqich — tadqiqot yordamchilari** (`feature/research`), 1–4-bosqichlar ustiga.
 > Ishlaydi:

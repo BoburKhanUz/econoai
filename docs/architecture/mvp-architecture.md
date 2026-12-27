@@ -3,7 +3,7 @@
 **Holat:** loyiha (draft v3 — 1-tur spike natijalari va 0-bosqich skeleti bilan moslashtirilgan), 2026-12-19 · **Asos:** `docs/audit/2026-12-19-repository-audit.md` va foydalanuvchi qarorlari (2026-12-19)
 **Qarorlar:** `docs/decisions/` (ADR-001 … ADR-016) · **Spike natijalari:** `docs/audit/2026-12-19-spike-results.md`
 
-> Bu hujjat MVP (2027-01-17 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
+> Bu hujjat MVP (2027-01-03 namoyishi) uchun. "Spike bilan tasdiqlanadi" deb belgilangan joylar hali sinalmagan.
 >
 > **Spike 5 (LLM va embedding)** CPU da bajarildi (spike hisobotining 2-turi). Taklif — ADR-010: lokal `gemma4:e4b`, embedding `bge-m3`.
 > RTX 3060 noutbukda 2026-12-23 da o‘lchandi: `100% GPU`, 79–95 tok/s (`docs/user-guide/namoyish-noutbuk.md`).

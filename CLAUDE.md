@@ -5,7 +5,7 @@ Manba: asosiy loyiha topshirig‘i (2026-12-19) va `docs/audit/2026-12-19-reposi
 
 ## Loyiha
 EconoAI — Economic Intelligence & Research Platform. Iqtisodiyot fakulteti o‘qituvchilari, tadqiqotchilar,
-doktorant/magistrant va talabalar uchun (dastlab 10–30 foydalanuvchi). MVP namoyishi: **2027-01-17**.
+doktorant/magistrant va talabalar uchun (dastlab 10–30 foydalanuvchi). MVP namoyishi: **2027-01-03**.
 Tamoyil: «Ko‘rsatilmaydi! Bajariladi.»
 
 ## Qat’iy doira — faqat ikkita yo‘nalish

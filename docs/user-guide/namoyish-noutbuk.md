@@ -1,6 +1,6 @@
 # Namoyish noutbukini tayyorlash (RTX 3060, lokal GPU)
 
-Bu hujjat 2027-01-17 namoyishi uchun noutbukni tayyorlash tartibini beradi. Stek lokal ishga tushadi
+Bu hujjat 2027-01-03 namoyishi uchun noutbukni tayyorlash tartibini beradi. Stek lokal ishga tushadi
 (`docker compose up`); Ollama esa noutbukning o‘zida (konteynersiz) GPU bilan ishlaydi.
 
 > **Holat (2026-12-23):** qadamlar RTX 3060 Laptop (6 GB) noutbukda bajarildi: model `100% GPU` da,
@@ -90,7 +90,7 @@ shart emas.
 > u yerdagi o‘lchovlar (pastda) **GPU benchmarki emas** va RTX 3060 natijasi sifatida ishlatilmaydi.
 
 Repozitoriy ildizida, stek ishga tushirilgandan keyin (`docker compose up -d --build --wait`), quyidagi
-buyruqlarni ketma-ket bajaring. `SANA` o‘rniga sinov sanasini yozing (masalan `2027-01-10`).
+buyruqlarni ketma-ket bajaring. `SANA` o‘rniga sinov sanasini yozing (masalan `2027-01-02`).
 Windows (PowerShell) da `python3` o‘rniga `python`, `tee` o‘rniga `Tee-Object` ishlating.
 
 1. GPU va drayverni tekshirish:
