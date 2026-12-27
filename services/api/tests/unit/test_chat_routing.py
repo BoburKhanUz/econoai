@@ -135,3 +135,14 @@ def test_two_known_indicators_and_a_relation_are_computed_without_asking_the_mod
     r = run(inp(q), p)
     assert r.tool == tool and (r.by == "rule") == (tool == "data") and bool(p.calls) == (tool != "data")
     assert run(inp(q, sensitive=True), p).tool == "chat"  # nothing is sent out for personal data
+
+
+def test_previous_question_joins_the_search_only_when_the_new_one_points_back():
+    from app.chat.tool_turn import concept_question
+    from app.llm.types import Message
+
+    history = [Message("user", "YaIMni 3 yilga prognoz qil"), Message("assistant", "…")]
+    full = "Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top"
+    assert concept_question(full, history) == full
+    for q in ("Shu mavzu bo‘yicha oxirgi yillardagi maqolalarni top", "Ilmiy maqolalar top"):
+        assert "3 yilga" in concept_question(q, history) and concept_question(q, []) == q

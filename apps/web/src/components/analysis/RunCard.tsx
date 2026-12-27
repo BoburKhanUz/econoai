@@ -45,7 +45,7 @@ export function formatValue(v: unknown): string {
 function paramsSummary(params: Record<string, unknown>): string {
   return Object.entries(params)
     .filter(([, v]) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0))
-    .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(", ") : String(v)}`)
+    .map(([k, v]) => `${t.paramNames[k] ?? k}: ${Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? formatValue(v) : String(v)}`)
     .join(" · ");
 }
 
@@ -68,7 +68,7 @@ function DataTable({ table, confidence }: { table: ResultTable; confidence?: num
       <thead>
         <tr>
           {table.columns.map((c, i) => (
-            <th key={i} scope="col">
+            <th key={i} scope="col" className={table.rows.some((r) => typeof r[i] === "number") ? "num" : undefined}>
               {header(c, i)}
             </th>
           ))}

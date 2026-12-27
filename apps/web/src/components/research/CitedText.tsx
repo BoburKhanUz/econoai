@@ -190,41 +190,51 @@ export function CitedText({
         const lines = block.split("\n");
         const nodes: ReactNode[] = [];
         let para: string[] = [];
+        let items: string[] = [];
+        const inline = (s: string) => (
+          <Inline
+            text={s}
+            nSources={nSources}
+            prefix={prefix}
+            unverified={unverified}
+            labels={labels}
+            resultHref={resultHref}
+            onCite={onCite}
+          />
+        );
+        const flushList = (key: string) => {
+          if (items.length) {
+            nodes.push(
+              <ul key={key}>
+                {items.map((s, i) => (
+                  <li key={i}>{inline(s)}</li>
+                ))}
+              </ul>,
+            );
+          }
+          items = [];
+        };
         const flush = (key: string) => {
+          flushList(`u${key}`);
           if (!para.length) return;
           nodes.push(
-            <p key={key}>
-              <Inline
-                text={para.join("\n")}
-                nSources={nSources}
-                prefix={prefix}
-                unverified={unverified}
-                labels={labels}
-                resultHref={resultHref}
-                onCite={onCite}
-              />
-            </p>,
+            <p key={key}>{inline(para.join("\n"))}</p>,
           );
           para = [];
         };
         lines.forEach((line, li) => {
+          const bullet = /^\s*[*•-]\s+(\S.*)$/.exec(line);
           const h = /^\s*#{1,6}\s+(.*)$/.exec(line) ?? BOLD_LINE.exec(line);
           if (h) {
             flush(`p${bi}-${li}`);
             nodes.push(
-              <h3 key={`h${bi}-${li}`}>
-                <Inline
-                  text={h[1].replace(/\*\*/g, "")}
-                  nSources={nSources}
-                  prefix={prefix}
-                  unverified={unverified}
-                  labels={labels}
-                  resultHref={resultHref}
-                  onCite={onCite}
-                />
-              </h3>,
+              <h3 key={`h${bi}-${li}`}>{inline(h[1].replace(/\*\*/g, ""))}</h3>,
             );
+          } else if (bullet) {
+            if (!items.length) flush(`p${bi}-${li}`);
+            items.push(bullet[1]);
           } else {
+            flushList(`l${bi}-${li}`);
             para.push(line);
           }
         });

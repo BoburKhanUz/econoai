@@ -578,3 +578,13 @@ def test_a_negated_conclusion_is_not_a_significance_claim():
     assert claims_of("Mehnat ulushi YHMga ahamiyatli ta'sir ko'rsatadi.", r) == [
         ("Mehnat_ulushi", "ahamiyatli")
     ]
+
+
+def test_not_causal_rule_goes_with_regressions_and_correlations_only():
+    from app.analysis.assistant import interpret_rules
+
+    def has(tool):
+        return any("olib keladi" in r for r in interpret_rules(AnalysisResult(tool=tool)))
+
+    assert has("ols") and has("panel") and has("correlation")
+    assert not has("irf") and not has("forecast")

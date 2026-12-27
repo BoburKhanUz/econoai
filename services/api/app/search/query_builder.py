@@ -7,6 +7,7 @@ The Scopus string is shown to the user as text to copy into Scopus: it is NOT a 
 
 import json
 import re
+from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
@@ -21,7 +22,7 @@ FORMAT = '{"concepts": [{"name": "...", "synonyms_en": ["..."]}], "years_from": 
 
 class Concept(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    synonyms_en: list[str] = Field(default_factory=list, max_length=6)
+    synonyms_en: list[str] = Field(default_factory=list)
 
     @field_validator("synonyms_en")
     @classmethod
@@ -36,7 +37,19 @@ class Concept(BaseModel):
 
 class ConceptSet(BaseModel):
     concepts: list[Concept] = Field(min_length=1, max_length=8)
-    years_from: int | None = Field(default=None, ge=1900, le=2100)
+    years_from: int | None = None
+
+    @field_validator("concepts", mode="before")
+    @classmethod
+    def _most(cls, v: Any) -> Any:
+        return v[:8] if isinstance(v, list) else v
+
+    @field_validator("years_from", mode="before")
+    @classmethod
+    def _year(cls, v: Any) -> int | None:
+        """A wrong year must not throw the English terms away (real model, 2026-12-27: «3 yilga» → 3)."""
+        year = int(v) if isinstance(v, int | str) and str(v).strip().isdigit() else 0
+        return year if 1900 <= year <= 2100 else None
 
 
 class BuiltQuery(BaseModel):

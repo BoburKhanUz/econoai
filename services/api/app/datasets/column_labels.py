@@ -24,7 +24,9 @@ def column_labels(ds: Any) -> dict[str, str]:
     for m in meta.values():
         if not isinstance(m, dict):
             continue
-        col, name, unit = m.get("column"), m.get("name"), m.get("unit")
+        # An indicator the program chose also has an Uzbek name (World Bank names are English only).
+        col, name = m.get("column"), m.get("label_uz") or m.get("name")
+        unit = m.get("unit_uz") or m.get("unit")
         if not (isinstance(col, str) and col in names and isinstance(name, str) and name.strip()):
             continue
         label = " ".join(name.split())

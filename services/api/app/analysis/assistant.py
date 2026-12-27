@@ -180,6 +180,12 @@ RULE_COEFFICIENTS = (
     "ahamiyatsiz» deb yozing. Bu yakuniy xulosa gapiga ham tegishli («ijobiy bog‘liqlikni ko‘rsatadi» ham "
     "demang)."
 )
+# Real model, 2026-12-27, an OLS coefficient: «investitsiya oshishi YaIM ning oshishiga olib keladi».
+RULE_NOT_CAUSAL = (
+    "Koeffitsiyent yoki korrelyatsiya — bog‘liqlik, sabab emas: «olib keladi», «sabab bo‘ladi», «natijasida "
+    "oshadi» demang.\nNoto‘g‘ri: «A ning oshishi B ning oshishiga olib keladi.»\n"
+    "To‘g‘ri: «A yuqori bo‘lgan yillarda B ham yuqori; bu bog‘liqlik, sabab-oqibat isboti emas.»"
+)
 RULE_ADF = (
     "ADF testida H0: qatorda birlik ildiz bor (statsionar emas); p < 0.05 bo‘lsa H0 rad etiladi: qator "
     "statsionar.\nNoto‘g‘ri: «H0: birlik ildiz rad etilmadi, bu natija H0 rad etildi degan xulosani beradi.»"
@@ -253,6 +259,8 @@ def interpret_rules(r: AnalysisResult | None = None, period: Period | None = Non
         rules.append(RULE_DIAGNOSTICS)
     if names is None or any("coefficients" in n for n in names):
         rules.append(RULE_COEFFICIENTS)
+    if r is None or r.tool in {"ols", "panel", "correlation"}:
+        rules.append(RULE_NOT_CAUSAL)
     if names is None or names & ADF_TABLES:
         rules.append(RULE_ADF)
     if r is None or period is not None:

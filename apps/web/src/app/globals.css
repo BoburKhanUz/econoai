@@ -1385,6 +1385,9 @@ mark.unverified {
   text-align: left;
   white-space: nowrap;
 }
+.data-table td:not(.num) {
+  white-space: normal; /* long test names and conclusions wrap instead of being cut off */
+}
 .data-table tbody tr:last-child td {
   border-bottom: 0;
 }
@@ -1430,7 +1433,8 @@ mark.unverified {
 }
 .summary {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  /* wide enough for a 12-digit number on one line */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
   gap: 8px;
   margin: 0;
 }
@@ -1785,6 +1789,9 @@ p.doc-queued-long {
 }
 .conv-panel .new-chat {
   width: 100%;
+}
+.conv-panel .conv-toggle {
+  display: none;
 }
 .conv-panel .check {
   font-size: var(--fs-xs);
@@ -2826,6 +2833,12 @@ button.tab.active:hover:not(:disabled) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.cited-text ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+}
 .topic-sources {
   list-style: none;
   margin: 10px 0 0;
@@ -3158,9 +3171,33 @@ li.cited .src-n {
     grid-template-rows: auto minmax(0, 1fr);
     height: calc(100dvh - var(--topbar-h));
   }
+  /* The list opens on demand: on a phone the answer needs the height. */
   .conv-panel {
-    max-height: 34dvh;
-    padding: 12px;
+    flex-flow: row wrap;
+    align-items: center;
+    max-height: 60dvh;
+    padding: 8px 14px;
+  }
+  .conv-panel .new-chat {
+    width: auto;
+  }
+  .conv-panel .conv-toggle {
+    display: inline-flex;
+  }
+  .conv-panel:not([data-open="true"]) > :not(.new-chat, .conv-toggle) {
+    display: none;
+  }
+  .conv-panel .sidebar-title {
+    display: none;
+  }
+  .conv-panel .check,
+  .conv-panel .conv-list {
+    flex: 1 0 100%;
+  }
+  .conv-panel .conv-list {
+    max-height: 40dvh;
+  }
+  .conv-panel {
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
