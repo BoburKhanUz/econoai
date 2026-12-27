@@ -66,7 +66,9 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
   // Finished: the send button is back.
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 7 * 60_000 });
 
-  const planned = (await answer.getByTestId("step-plan").getAttribute("data-state")) === "done";
+  // A small model may ask back instead of planning (ADR-030): its only step is then a finished plan step.
+  const askedBack = (await answer.getByTestId("clarify").count()) > 0;
+  const planned = !askedBack && (await answer.getByTestId("step-plan").getAttribute("data-state")) === "done";
   if (EXPECT_PLAN) expect(planned, "the demo model picks a tool from the question").toBe(true);
   if (planned) {
     await expect(answer.getByTestId("step-plan")).toHaveAttribute("data-state", "done");
@@ -85,6 +87,9 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
     await expect(page.getByTestId("msg-user").getByTestId("msg-dataset")).toBeVisible();
     await expect(page.getByTestId("msg-assistant").getByTestId("run")).toBeVisible();
     await expect(page.getByTestId("attachment")).toBeVisible();
+  } else if (askedBack) {
+    await expect(answer.getByTestId("run")).toHaveCount(0);
+    test.info().annotations.push({ type: "warning", description: "the model asked back" });
   } else {
     // No model, or the tiny CI model wrote no valid plan: the plan step says so, and nothing is computed.
     await expect(answer.getByTestId("step-plan")).toHaveAttribute("data-state", "error");
@@ -158,6 +163,36 @@ test("bosh sahifa: kirgan foydalanuvchiga yozish maydoni; savol suhbatga o‘tad
   expect((await streamed).status()).toBe(200);
   await expect(page.getByTestId("msg-user")).toContainText("Inflyatsiya nima?");
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 5 * 60_000 });
+
+  const confirmed = acceptNextDialog(page);
+  await page.getByRole("button", { name: t.delete, exact: true }).click();
+  expect(await confirmed).toBe(t.confirmDelete);
+});
+
+// ADR-030: a forecast without an indicator is asked back; an option is a button that continues the same table.
+test("chat: noaniq savolda AI variant so‘raydi, variant bosilganda hisoblaydi", async ({ page }) => {
+  test.skip(!EXPECT_PLAN, "needs a model that plans the forecast");
+  test.setTimeout(10 * 60_000);
+  const up = await page.request.post("/api/datasets?filename=respublika_savol_e2e.xlsx&confidential=false", {
+    data: readFileSync(REPUBLIC_XLSX),
+    headers: { "content-type": "application/octet-stream" },
+  });
+  expect(up.status()).toBe(201);
+  datasetId = ((await up.json()) as { id: string }).id;
+  await page.goto(`/chat?d=${datasetId}`);
+  await expect(page.getByTestId("attachment")).toBeVisible();
+  await page.getByTestId("composer").fill("5 yilga prognoz qiling");
+  await page.getByTestId("send").click();
+  const options = page.getByTestId("clarify-option");
+  await expect(options.first()).toBeVisible({ timeout: 4 * 60_000 });
+  expect(await options.count()).toBeGreaterThanOrEqual(2);
+  const option = (await options.first().textContent())!;
+  await options.first().click();
+  await expect(page.getByTestId("msg-user").nth(1)).toContainText(option);
+  await expect(options).toHaveCount(0); // answered: no buttons any more
+  await expect(page.getByTestId("send")).toBeVisible({ timeout: 7 * 60_000 });
+  const run = page.getByTestId("msg-assistant").nth(1).getByTestId("run");
+  await expect(run.getByText(uz.ai.computed).first()).toBeVisible();
 
   const confirmed = acceptNextDialog(page);
   await page.getByRole("button", { name: t.delete, exact: true }).click();
