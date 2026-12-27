@@ -18,6 +18,12 @@ export const EXPECT_LLM = process.env.E2E_EXPECT_LLM === "1";
  */
 export const EXPECT_CITATIONS = EXPECT_LLM && process.env.E2E_EXPECT_CITATIONS === "1";
 
+/**
+ * `E2E_EXPECT_PLAN=1` (with E2E_EXPECT_LLM=1): the model must choose a valid analysis tool from the question alone.
+ * Set it for the real demo model; CI leaves it unset (its 0.5b model cannot write a valid plan).
+ */
+export const EXPECT_PLAN = EXPECT_LLM && process.env.E2E_EXPECT_PLAN === "1";
+
 /** Backend messages that are not UI strings (src/i18n/uz.ts); the same texts scripts/smoke_test.py checks. */
 export const BACKEND = {
   wrongPassword: "Email yoki parol noto‘g‘ri.",

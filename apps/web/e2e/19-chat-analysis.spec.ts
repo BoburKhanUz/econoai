@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { uz } from "../src/i18n/uz";
-import { EXPECT_LLM } from "./env";
+import { EXPECT_LLM, EXPECT_PLAN } from "./env";
 import { acceptNextDialog, expect, test } from "./fixtures";
 
 const t = uz.chat;
@@ -65,7 +66,9 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
   // Finished: the send button is back.
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 7 * 60_000 });
 
-  if (EXPECT_LLM) {
+  const planned = (await answer.getByTestId("step-plan").getAttribute("data-state")) === "done";
+  if (EXPECT_PLAN) expect(planned, "the demo model picks a tool from the question").toBe(true);
+  if (planned) {
     await expect(answer.getByTestId("step-plan")).toHaveAttribute("data-state", "done");
     await expect(answer.getByTestId("step-compute")).toHaveAttribute("data-state", "done");
     await expect(answer.getByTestId("step-interpret")).toHaveAttribute("data-state", "done");
@@ -83,15 +86,56 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
     await expect(page.getByTestId("msg-assistant").getByTestId("run")).toBeVisible();
     await expect(page.getByTestId("attachment")).toBeVisible();
   } else {
-    // Without a model the planner cannot run: the plan step ends with an Uzbek error, nothing is computed.
+    // No model, or the tiny CI model wrote no valid plan: the plan step says so, and nothing is computed.
     await expect(answer.getByTestId("step-plan")).toHaveAttribute("data-state", "error");
     await expect(answer.getByTestId("run")).toHaveCount(0);
-    test.info().annotations.push({ type: "warning", description: "no model: plan step ended with an error" });
+    test.info().annotations.push({ type: "warning", description: "no valid plan from this model" });
   }
 
   // Detach: the next question would go to plain chat.
   await page.getByTestId("attachment-remove").click();
   await expect(page.getByTestId("attachment")).toHaveCount(0);
+
+  const confirmed = acceptNextDialog(page);
+  await page.getByRole("button", { name: t.delete, exact: true }).click();
+  expect(await confirmed).toBe(t.confirmDelete);
+});
+
+// The same turn with the tool given (no planning), so every model covers compute → store → card → history.
+test("chat: vosita aniq berilganda tahlil hisoblanadi, saqlanadi va suhbatda ochiladi", async ({ page }) => {
+  test.setTimeout(6 * 60_000);
+  await page.goto("/chat");
+  const up = await page.request.post("/api/datasets?filename=respublika_chat_e2e.xlsx&confidential=false", {
+    data: readFileSync(REPUBLIC_XLSX),
+    headers: { "content-type": "application/octet-stream" },
+  });
+  expect(up.status()).toBe(201);
+  datasetId = ((await up.json()) as { id: string }).id;
+  const conv = (await (await page.request.post("/api/chat/conversations", { data: {} })).json()) as { id: string };
+  const r = await page.request.post(`/api/chat/conversations/${conv.id}/analyze`, {
+    data: {
+      dataset_id: datasetId,
+      question: QUESTION,
+      tool: "ols",
+      params: { y: "ln_YHM", x: ["ln_Investitsiya"] },
+    },
+    timeout: 5 * 60_000,
+  });
+  expect(r.status()).toBe(200);
+  const events = await r.text();
+  for (const kind of ["turn", "plan", "result", "saved"]) expect(events).toContain(`event: ${kind}\n`);
+
+  await page.reload();
+  await page.locator(".conv").first().click();
+  await expect(page.getByTestId("msg-user")).toContainText(QUESTION);
+  await expect(page.getByTestId("msg-user").getByTestId("msg-dataset")).toBeVisible();
+  const answer = page.getByTestId("msg-assistant");
+  await expect(answer.getByTestId("step-plan")).toHaveAttribute("data-state", "done");
+  await expect(answer.getByTestId("step-compute")).toHaveAttribute("data-state", "done");
+  const run = answer.getByTestId("run");
+  await expect(run.getByText(uz.ai.computed).first()).toBeVisible();
+  await expect(run).toContainText("ln_Investitsiya");
+  if (EXPECT_LLM) await expect(answer.getByTestId("step-interpret")).toHaveAttribute("data-state", "done");
 
   const confirmed = acceptNextDialog(page);
   await page.getByRole("button", { name: t.delete, exact: true }).click();
