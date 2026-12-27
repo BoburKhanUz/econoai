@@ -1913,11 +1913,8 @@ button.conv.active {
 }
 .msg-assistant .msg-inner {
   display: grid;
-  gap: 8px;
-  padding: 14px 18px;
-  border: 1px solid var(--ai-border);
-  border-radius: 4px 16px 16px 16px;
-  background: var(--ai-bg);
+  gap: 10px;
+  padding: 6px 0;
   min-width: 0;
 }
 .msg-assistant .ai-mark {
@@ -3429,8 +3426,9 @@ button.chip .icon {
 }
 
 /* Chat-first: attachments, AI steps, analysis answers --------------------- */
-.chat-main .composer-rich {
+.composer-rich {
   flex-direction: column;
+  flex-wrap: nowrap;
   align-items: stretch;
   gap: 6px;
 }
@@ -3450,8 +3448,10 @@ button.chip .icon {
   left: 0;
   z-index: 20;
   width: min(360px, calc(100vw - 48px));
+  max-height: min(560px, 62dvh);
+  overflow-y: auto;
   display: grid;
-  gap: 8px;
+  gap: 10px;
   padding: 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-lg);
@@ -3464,21 +3464,33 @@ button.chip .icon {
   align-items: center;
   gap: 8px;
 }
-.attach-sub {
-  margin: 4px 0 0;
-  color: var(--text-3);
-  font-size: var(--fs-xs);
+.attach-panel p {
+  margin: 0;
+}
+.attach-group {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.attach-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-sm);
   font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+}
+.attach-group > .file-button {
+  justify-self: start;
 }
 .attach-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
-  max-height: 220px;
+  max-height: 150px;
   overflow-y: auto;
 }
 button.attach-item {
@@ -3496,12 +3508,64 @@ button.attach-item {
 button.attach-item:hover {
   background: var(--surface-hover);
 }
+button.attach-item[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
 .attach-item-title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.attachment-chip.attachment-failed {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+.attachment-chip.attachment-failed button.link {
+  color: var(--danger-text);
+}
+.attachment-state {
+  flex: none;
+  font-weight: 500;
+}
+.attachment-note {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.attachment-note-error {
+  color: var(--danger-text);
+}
+.attach-button {
+  white-space: nowrap;
+}
+.tool-mode {
+  margin-right: auto;
+  min-width: 0;
+}
+.tool-mode select {
+  min-height: 32px;
+  padding-block: 4px;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tool-mode select:hover:not(:disabled) {
+  background-color: var(--surface-hover);
 }
 .attachment-chip,
 .msg-dataset {
@@ -3568,10 +3632,62 @@ button.chip-button:hover {
   border-radius: var(--r-pill);
   color: var(--brand-text) !important;
 }
-.analysis-answer {
+/* answers: steps, text and sources directly on the page, without a frame around them */
+.tool-answer {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
+}
+.answer-sub {
+  margin: 0 0 4px;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+.works-in-chat {
+  gap: 0;
+  margin-top: 6px;
+}
+.works-in-chat .work {
+  padding: 12px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  scroll-margin: 80px;
+}
+.works-in-chat .work h3 {
+  font-size: var(--fs-base);
+}
+.works-in-chat .work-meta {
+  margin-top: 6px;
+}
+.work-n {
+  color: var(--brand-text);
+  font-variant-numeric: tabular-nums;
+}
+.works-in-chat .work:focus,
+.tool-answer .sources li:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+  background: var(--brand-soft);
+}
+.indicators {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: var(--fs-sm);
+}
+.clarify-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .ai-steps {
   list-style: none;
@@ -3637,7 +3753,9 @@ button.chip-button:hover {
   color: var(--text-3);
 }
 .run-in-chat {
-  background: var(--surface);
+  padding: 0;
+  border: 0;
+  background: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-step-active .ai-step-mark {
@@ -3646,6 +3764,7 @@ button.chip-button:hover {
 }
 .ask-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 22px 24px;
   border: 1px solid var(--ai-border);
@@ -3668,6 +3787,12 @@ button.chip-button:hover {
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+}
+/* near the top of the home page: the panel opens downwards */
+.ask-composer .attach-panel {
+  top: calc(100% + 8px);
+  width: min(360px, calc(100vw - 80px));
+  bottom: auto;
 }
 .ask-composer:focus-within {
   border-color: var(--ring);
@@ -3694,5 +3819,13 @@ button.chip-button:hover {
 @media (max-width: 640px) {
   .ask-shortcut {
     display: none;
+  }
+  /* icon only; the text stays for screen readers */
+  .send-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
