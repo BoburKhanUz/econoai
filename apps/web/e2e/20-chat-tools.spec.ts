@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import type { Page } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
 import type { ChatMessage, DocumentsToolData, SearchToolData } from "../src/lib/api";
-import { EXPECT_CITATIONS, EXPECT_LLM, EXPECT_PLAN } from "./env";
+import { BACKEND, EXPECT_CITATIONS, EXPECT_LLM, EXPECT_PLAN } from "./env";
 import { acceptNextDialog, expect, test } from "./fixtures";
-import { docx } from "./ooxml";
+import { docx, zipText } from "./ooxml";
 
 const t = uz.chat;
 const TURN = /^\/api\/chat\/conversations\/([^/]+)\/turn$/;
@@ -114,6 +115,18 @@ test("chat: «Ilmiy qidiruv» — qadamlar, topilgan ishlar havolasi bilan, tari
       await cite.click();
       await expect(works.filter({ hasText: `[${n}]` }).first()).toBeFocused();
     }
+  }
+
+  // The conversation as a Word file (ADR-031): the question and the found works are in it. Without a model the works
+  // are stored with a failed answer, which the report leaves out.
+  if (stored.status === "complete") {
+    const downloaded = page.waitForEvent("download");
+    await page.getByTestId("conversation-report").click();
+    const file = await downloaded;
+    expect(file.suggestedFilename()).toMatch(/\.docx$/);
+    const xml = zipText(readFileSync((await file.path())!), "word/document.xml");
+    expect(xml).toContain("Remittances and household consumption");
+    expect(xml).toContain(BACKEND.reportReferences);
   }
 
   // The choice is per conversation: a new one starts with the automatic mode again.

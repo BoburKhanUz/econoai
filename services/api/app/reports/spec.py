@@ -58,6 +58,24 @@ class ReportSpec(BaseModel):
     include_software: bool = Field(default=True, description="cite statsmodels/linearmodels when used")
 
 
+class AnswerSection(BaseModel):
+    """A stored chat answer. Not part of `ReportSpec`: a client cannot send one, so a report never shows
+    client text as a checked AI answer."""
+
+    kind: Literal["answer"] = "answer"
+    heading: str
+    text: str
+    label: str
+    check: dict[str, Any] | None = None  # stored by the server with the answer
+    works: list[dict[str, Any]] = Field(default_factory=list)  # {"n", "work"} of a scientific search
+    excerpts: list[str] = Field(default_factory=list)  # lines naming the document parts [n]
+    model: dict[str, Any] | None = None
+
+
+class ConversationReport(ReportSpec):
+    sections: list[Annotated[RunSection | AnswerSection, Field(discriminator="kind")]] = Field(min_length=1)
+
+
 @dataclass
 class TextBlock:
     heading: str
@@ -108,10 +126,22 @@ class ResearchBlock:
 
 
 @dataclass
+class AnswerBlock:
+    heading: str
+    text: str  # markers of found works already converted to the report's citation style
+    label: str
+    check: dict[str, Any] | None = None
+    excerpts: list[str] = field(default_factory=list)
+    model: dict[str, Any] | None = None
+
+
+@dataclass
 class ReportData:
     title: str
     author: str
     style: Style
     created: date
-    blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock] = field(default_factory=list)
+    blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock | AnswerBlock] = field(
+        default_factory=list
+    )
     references: list[Formatted] = field(default_factory=list)

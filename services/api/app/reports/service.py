@@ -23,6 +23,8 @@ from app.reports import labels as L
 from app.reports.docx_builder import build_docx
 from app.reports.spec import (
     MAX_RUN_SECTIONS,
+    AnswerBlock,
+    AnswerSection,
     ReportData,
     ReportSpec,
     ResearchBlock,
@@ -222,11 +224,20 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
         if isinstance(s, ResearchSection):
             research[i] = _load_research(db, user_id, s)
 
+    # Works found in a chat search: the cited ones, or all when the answer cites none.
+    found: dict[int, dict[int, Reference]] = {}
+    for i, s in enumerate(spec.sections):
+        if isinstance(s, AnswerSection):
+            cited = set((s.check or {}).get("cited") or [])
+            items = [w for w in s.works if not cited or w["n"] in cited]
+            found[i] = {src.n: src.reference for src in deep_checks.to_sources(items)}
+
     # Reference list: chosen works + reviewed / researched works + data sources (World Bank, SIAT, IMF)
     # + software.
     refs: list[Reference] = [library.reference_of(r) for r in saved]
     refs += [src.reference for sources in reviews.values() for src in sources]
     refs += [src.reference for _, sources in research.values() for src in sources]
+    refs += [ref for works in found.values() for ref in works.values()]
     wb_dates = [
         str(wb.get("retrieved_at", ""))[:10]
         for d in datasets.values()
@@ -260,7 +271,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     siat_cite = _in_text(siat_ref, number_of[_ref_key(siat_ref)], spec.style) if siat_ref else None
     imf_cite = _in_text(imf_ref, number_of[_ref_key(imf_ref)], spec.style) if imf_ref else None
 
-    blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock] = []
+    blocks: list[TextBlock | RunBlock | ReviewBlock | ResearchBlock | AnswerBlock] = []
     for i, s in enumerate(spec.sections):
         if isinstance(s, TextSection):
             blocks.append(TextBlock(heading=s.heading.strip(), body=s.body))
@@ -276,6 +287,18 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
                     text=convert_markers(s.text, local, number_of, spec.style),
                     check=check,
                     highlight=[*check["invalid_markers"], *check["numbers"]["unverified"]],
+                )
+            )
+            continue
+        if isinstance(s, AnswerSection):
+            blocks.append(
+                AnswerBlock(
+                    heading=s.heading,
+                    text=convert_markers(s.text, found[i], number_of, spec.style) if s.works else s.text,
+                    label=s.label,
+                    check=s.check,
+                    excerpts=s.excerpts,
+                    model=s.model,
                 )
             )
             continue

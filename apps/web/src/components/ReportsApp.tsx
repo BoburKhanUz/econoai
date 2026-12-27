@@ -21,6 +21,7 @@ import {
 } from "@/lib/api";
 import { deepApi, type DeepRunSummary } from "@/lib/deepResearch";
 import { EMPTY_REPORT, loadReport, saveReport, type SavedReport } from "@/lib/reportStore";
+import { saveFile } from "@/lib/saveFile";
 import { streamReview, type ReviewEvent } from "@/lib/reviewStream";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 
@@ -258,7 +259,7 @@ export function ReportsApp() {
     setReportError(null);
     try {
       const references = items.filter((i) => selected.includes(i.id)).map((i) => i.id);
-      const { blob, filename } = await api.reportDocx({
+      const file = await api.reportDocx({
         title: title.trim(),
         author: author.trim(),
         style,
@@ -266,14 +267,7 @@ export function ReportsApp() {
         references,
         include_software: includeSoftware,
       });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      saveFile(file);
     } catch (e) {
       setReportError(e instanceof ApiError ? e.message : t.loadError);
     } finally {

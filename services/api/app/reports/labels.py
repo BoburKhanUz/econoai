@@ -416,3 +416,15 @@ RESEARCH_NOT_OK = (
 )
 RESEARCH_INVALID = "Diqqat: ro‘yxatda yo‘q yoki bu qismga berilmagan manbaga ishora (sariq rangda): {items}"
 RESEARCH_DISCLAIMER = "AI matni xato bo‘lishi mumkin; da’volarni asl manbalardan tekshiring."
+
+# suhbat hisoboti (ADR-031)
+CONVERSATION_TITLE = "AI suhbat"
+ANSWER_LABELS = {
+    "search": "AI javobi: ilmiy bazalardan topilgan ishlar annotatsiyalari asosida",
+    "documents": "AI javobi: foydalanuvchi hujjatlari asosida",
+    "data": "AI sharhi: hisoblangan natija o‘chirilgan, faqat matn saqlangan",
+    "chat": "AI javobi: manbasiz, raqam va faktlar tekshirilmagan",
+}
+ANSWER_EXCERPTS = "Hujjat parchalari:"
+ANSWER_DELETED_DOC = "hujjat o‘chirilgan"
+ANSWER_OK = "Tekshiruv: havolalar berilgan manbalarga mos, raqamlar manbalarda bor."

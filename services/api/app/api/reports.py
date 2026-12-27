@@ -1,22 +1,30 @@
 """Report endpoints (login required): build a DOCX from stored runs and saved works (ADR-014)."""
 
 import re
+import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser
 from app.db.session import get_session
+from app.references.styles import Style
+from app.reports.conversation import conversation_report
 from app.reports.service import ReportError, build_report
 from app.reports.spec import ReportSpec
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
 SessionDep = Annotated[Session, Depends(get_session)]
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+class ConversationReportIn(BaseModel):
+    style: Style = "apa"
 
 
 def filename_for(title: str) -> str:
@@ -30,7 +38,24 @@ def report_docx(spec: ReportSpec, user: CurrentUser, db: SessionDep) -> Any:
         content = build_report(db, user.id, spec)
     except ReportError as e:
         return JSONResponse({"detail": e.detail}, status_code=e.status)
-    name = filename_for(spec.title)
+    return _docx_response(content, spec.title)
+
+
+@router.post("/conversations/{conversation_id}", response_model=None)
+def conversation_docx(
+    conversation_id: uuid.UUID, body: ConversationReportIn, user: CurrentUser, db: SessionDep
+) -> Any:
+    """The whole conversation as a Word file: stored answers, computed tables and charts, sources."""
+    try:
+        spec = conversation_report(db, user.id, conversation_id, body.style)
+        content = build_report(db, user.id, spec)
+    except ReportError as e:
+        return JSONResponse({"detail": e.detail}, status_code=e.status)
+    return _docx_response(content, spec.title)
+
+
+def _docx_response(content: bytes, title: str) -> Response:
+    name = filename_for(title)
     ascii_name = name.encode("ascii", "ignore").decode() or "hisobot.docx"
     return Response(
         content,

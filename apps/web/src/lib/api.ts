@@ -915,21 +915,25 @@ export const api = {
   deleteSaved: (id: string) => request<void>(`/api/library/${id}`, { method: "DELETE" }),
 
   /** Builds the report on the server and returns the .docx file with its suggested name. */
-  reportDocx: async (spec: ReportSpec): Promise<{ blob: Blob; filename: string }> => {
-    const res = await fetch("/api/reports/docx", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(spec),
-      credentials: "same-origin",
-      cache: "no-store",
-    });
-    if (!res.ok) throw await errorFrom(res);
-    const disposition = res.headers.get("content-disposition") ?? "";
-    const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
-    const plain = /filename="([^"]+)"/i.exec(disposition);
-    const filename = star ? decodeURIComponent(star[1]) : plain ? plain[1] : "hisobot.docx";
-    return { blob: await res.blob(), filename };
-  },
+  reportDocx: (spec: ReportSpec) => postForFile("/api/reports/docx", spec),
+  /** A whole chat conversation as a .docx report. */
+  conversationDocx: (id: string) => postForFile(`/api/reports/conversations/${id}`, {}),
 };
+
+async function postForFile(url: string, body: unknown): Promise<{ blob: Blob; filename: string }> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await errorFrom(res);
+  const disposition = res.headers.get("content-disposition") ?? "";
+  const star = /filename\*=UTF-8''([^;]+)/i.exec(disposition);
+  const plain = /filename="([^"]+)"/i.exec(disposition);
+  const filename = star ? decodeURIComponent(star[1]) : plain ? plain[1] : "hisobot.docx";
+  return { blob: await res.blob(), filename };
+}
 
 export { errorFrom };
