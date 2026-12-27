@@ -47,3 +47,9 @@ test("plainMath: partial (streaming) text with an unclosed $ is left readable", 
   assert.equal(plainMath("koeffitsient $0.85"), "koeffitsient $0.85");
   assert.equal(plainMath("koeffitsient $0.85$ [2]"), "koeffitsient 0.85 [2]");
 });
+
+test("plainMath: the currency in World Bank indicator names is not a formula", () => {
+  const name = "Investitsiya (current US$) ning GDP (current US$) (yaim) ga ta’siri";
+  assert.equal(plainMath(name), name);
+  assert.equal(plainMath("GDP (current US$), $R^2$ = 0,9"), "GDP (current US$), R² = 0,9");
+});

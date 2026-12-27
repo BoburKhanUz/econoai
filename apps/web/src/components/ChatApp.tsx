@@ -216,7 +216,7 @@ export function ChatApp() {
       const full = await api.conversation(id);
       if (seq !== openRef.current) return;
       setMessages(full.messages.map(storedMessage));
-      restoreAttachment(full.messages, seq);
+      restoreAttachment(full.messages);
     } catch (e) {
       if (seq !== openRef.current) return;
       setMessages([]);
@@ -225,18 +225,14 @@ export function ChatApp() {
   }
 
   /** A reopened conversation keeps its last file attached (follow-up questions). */
-  function restoreAttachment(list: ChatMessage[], seq: number) {
+  function restoreAttachment(list: ChatMessage[]) {
     const last = lastAttachment(list);
     if (last?.kind === "documents")
       // stored with an answered question, so they had been parsed
       attachDocs(last.documents.map((x) => docAttachment({ ...x, status: "ready", error: null }, Date.now())));
+    // Statistics the program loaded are not attached: the server knows the last table and decides whether the next
+    // question is about it («endi prognoz qil») or about something else.
     else attachDataset(last && !last.loaded ? last.dataset : null);
-    // Statistics the program loaded: the answer keeps their description even after the dataset is deleted.
-    if (last?.kind === "dataset" && last.loaded)
-      api
-        .dataset(last.dataset.id)
-        .then((d) => seq === openRef.current && attachDataset(attachmentOf(d)))
-        .catch(() => undefined);
   }
 
   function startNew() {
@@ -265,8 +261,6 @@ export function ChatApp() {
       addNotice(t.privacyNotice(e.privacy_findings.join(", ")));
     if (e.type === "start" && e.skipped?.length)
       addNotice(t.fallbackNotice(e.skipped.map((s) => s.provider).join(", ")));
-    // Statistics loaded for an answer stay attached: the next questions are about them.
-    if (e.type === "tool_data" && e.data.kind === "data") attachDataset(e.data.dataset);
     patchLast((m) => applyEvent(m, e));
   }
 
@@ -375,8 +369,9 @@ export function ChatApp() {
   /** An answer to the AI's clarifying question: asked about the same dataset, even if it was detached since. */
   function chooseOption(option: string) {
     const asked = messages.findLast((m) => m.role === "user")?.dataset ?? null;
-    // statistics loaded by the program are not on the question, but they are still attached
-    const data = asked ?? dataset;
+    // statistics loaded by the program are not on the question; the answer names them
+    const loaded = messages.findLast((m) => m.tool_data?.kind === "data")?.tool_data;
+    const data = asked ?? (loaded?.kind === "data" ? loaded.dataset : dataset);
     if (data && data.id !== dataset?.id) attachDataset(data);
     void send({ content: option, dataset: data, docs: data ? [] : docs });
   }
