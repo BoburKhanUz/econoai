@@ -114,3 +114,17 @@ def test_rounded_mean_copied_from_the_prompt_is_verified():
     text = "Investitsiyaning o‘rtacha qiymati 179144 ga teng."
     assert check_numbers(text, result_numbers(r)).unverified == []
     assert check_numbers("O‘rtacha 179144.0.", result_numbers(r)).unverified == ["179144.0"]
+
+
+def test_large_values_reach_the_model_in_words():
+    """Real model, 2026-12-27: it turned 192968702558 into «192968702558 milliard» by itself."""
+    r = AnalysisResult(
+        tool="forecast",
+        summary={"n_obs": 20},
+        tables=[Table(name="forecast", columns=["davr", "forecast"], rows=[["2026", 192968702558.2]])],
+    )
+    params = {"value": "yaim", "time": "Yil"}
+    assert '["2026", "192.97 milliard"]' in result_for_prompt(
+        "forecast", params, r, {"yaim": "YaIM, AQSh dollari"}
+    )
+    assert '["2026", 192968702558]' in result_for_prompt("forecast", params, r, {"yaim": "YaIM, mlrd so‘m"})
