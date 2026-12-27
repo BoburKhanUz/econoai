@@ -4,8 +4,6 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { AppNav } from "@/components/AppNav";
-import { LlmStatusPanel } from "@/components/LlmStatusPanel";
-import { StatusPanel } from "@/components/StatusPanel";
 import { AiMark, ComputedLabel } from "@/components/ui/ai";
 import {
   IconArrowRight,
@@ -18,7 +16,6 @@ import {
   IconSearch,
   IconSparkle,
 } from "@/components/ui/icons";
-import { WorkerCheck } from "@/components/WorkerCheck";
 import { uz } from "@/i18n/uz";
 import { api, type User } from "@/lib/api";
 
@@ -150,23 +147,6 @@ export function HomeDashboard() {
           ))}
         </div>
 
-        {/* System status, the LLM set-up and the worker check are for administrators only: ordinary users
-            and visitors do not need provider names, versions or diagnostics on their home page. */}
-        {user?.role === "admin" && (
-          <section aria-labelledby="system-title" className="tab-body" data-testid="home-system">
-            <div className="section-title">
-              <h2 id="system-title">{h.systemTitle}</h2>
-              <p className="muted">{h.systemIntro}</p>
-            </div>
-            <div className="system-grid">
-              <StatusPanel />
-              <div className="system-side">
-                <LlmStatusPanel isAdmin />
-                <WorkerCheck />
-              </div>
-            </div>
-          </section>
-        )}
       </main>
     </>
   );

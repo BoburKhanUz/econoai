@@ -1,21 +1,19 @@
-import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 import { uz } from "../src/i18n/uz";
-import { appCli } from "./env";
 import { expect, test } from "./fixtures";
 
-const h = uz.home;
 const t = uz.analysis;
 
-test.describe("bosh sahifa: tizim holati faqat administratorga", () => {
+// The system status, the LLM set-up and the worker check live in the admin panel (08-admin), not on the home page.
+test.describe("bosh sahifa: tizim holati bo‘limi yo‘q", () => {
   test.describe("kirmagan foydalanuvchi", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
     test("tizim holati, LLM va worker panellari ko‘rinmaydi", async ({ page }) => {
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
-      await expect(page.getByTestId("home-system")).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
       await expect(page.getByTestId("worker-check-result")).toHaveCount(0);
     });
   });
@@ -23,30 +21,8 @@ test.describe("bosh sahifa: tizim holati faqat administratorga", () => {
   test("oddiy foydalanuvchi: tizim holati bo‘limi yo‘q", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator(".sidebar-user")).toBeVisible();
-    await expect(page.getByTestId("home-system")).toHaveCount(0);
-    await expect(page.getByText(h.systemTitle, { exact: true })).toHaveCount(0);
-  });
-
-  test.describe("administrator", () => {
-    test.use({ storageState: { cookies: [], origins: [] } });
-
-    test("tizim holati, LLM va worker tekshiruvi ko‘rinadi", async ({ page }) => {
-      const admin = {
-        email: `e2e-home-admin-${randomBytes(4).toString("hex")}@example.invalid`,
-        password: randomBytes(18).toString("base64url"),
-      };
-      appCli(
-        ["create-user", "--email", admin.email, "--name", "E2E Admin", "--admin", "--password-stdin"],
-        `${admin.password}\n`,
-      );
-      expect((await page.request.post("/api/auth/login", { data: admin })).status()).toBe(200);
-      await page.goto("/");
-      const system = page.getByTestId("home-system");
-      await expect(system).toBeVisible();
-      await expect(system.locator("#system-title")).toHaveText(h.systemTitle);
-      await expect(system.getByRole("heading", { name: uz.workerCheck.title })).toBeVisible();
-      await expect(system.getByText(h.systemIntro)).toBeVisible();
-    });
+    await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: uz.shell.systemStatus })).toHaveCount(0);
   });
 });
 

@@ -23,11 +23,11 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    yoki terminaldan (`docker compose exec api python -m app.cli create-user --email ...`).
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
    Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
-3. Bosh sahifadagi **Tizim holati** bloki (ma’lumotlar bazasi, worker, til modellari, model nomlari, qaysi
-   `.env` o‘zgaruvchisi kerakligi va **worker tekshiruvi** tugmasi) faqat **administratorga** ko‘rinadi.
-   Oddiy foydalanuvchi va mehmon bu blokni ko‘rmaydi; `/admin` sahifasini ochgan oddiy foydalanuvchi bosh
-   sahifaga qaytariladi (API ham uni rad etadi). Model ishlamasa, oddiy foydalanuvchi buni AI suhbat
-   sahifasidagi ogohlantirishdan biladi.
+3. **Boshqaruv paneli** (`/admin`, chap menyudagi «Boshqaruv» guruhi) faqat administratorga ko‘rinadi. Uning
+   uchta bo‘limi bor: **Foydalanuvchilar**, **Tizim holati** (ma’lumotlar bazasi, pgvector, worker va
+   «Tekshirish» tugmasi) va **Til modellari** (model nomlari, qaysi `.env` o‘zgaruvchisi kerakligi). Bosh
+   sahifada texnik bloklar yo‘q. `/admin` ni ochgan oddiy foydalanuvchi bosh sahifaga qaytariladi (API ham
+   uni rad etadi). Model ishlamasa, oddiy foydalanuvchi buni AI suhbat sahifasidagi ogohlantirishdan biladi.
 
 **Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
 ☰ tugmasi bilan ochiladi):
