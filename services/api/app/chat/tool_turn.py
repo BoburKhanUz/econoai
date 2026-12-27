@@ -440,8 +440,13 @@ def number_works(
         return m.work.source_id not in read and not (m.work.abstract or "").strip()
 
     ordered = sorted(works, key=unread)
-    # A read work must be among the summarized ones, or it was read for nothing.
-    ordered.sort(key=lambda m: m.work.source_id not in read and m in ordered[SUMMARY_WORKS:])
+    # A read work must be among the summarized ones, or it was read for nothing: it takes the place of the
+    # last summarized work that was not read.
+    top, rest = ordered[:SUMMARY_WORKS], ordered[SUMMARY_WORKS:]
+    late = [m for m in rest if m.work.source_id in read]
+    spare = [m for m in top if m.work.source_id not in read][-len(late) :] if late else []
+    late = late[: len(spare)]
+    ordered = [m for m in top if m not in spare] + late + spare + [m for m in rest if m not in late]
     out = []
     for n, m in enumerate(ordered[:MAX_WORKS], 1):
         row = m.model_dump(mode="json")
