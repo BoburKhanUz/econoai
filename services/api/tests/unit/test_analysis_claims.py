@@ -338,6 +338,23 @@ def test_negation_in_the_next_clause_does_not_cancel_the_claim(text):
     assert found(text, panel(inv_fe_p=0.0738517)) == [("Mehnat_ulushi", "ahamiyatli")]
 
 
+def test_although_not_significant_is_not_a_significance_claim():
+    # demo regression 2026-12-27 (real model, recommendations): a true sentence was flagged as «ahamiyatli»
+    text = (
+        "Garchi ln_Investitsiya koeffitsienti statistika jihatdan ahamiyatli bo'lmasa-da (p = 0.0738517), "
+        "ushbu o'zgaruvchi YHMga ijobiy yo'nalishda bog'langan ."
+    )
+    assert found(text, panel(inv_fe_p=0.0738517)) == []
+    assert found(text.replace("bo'lmasa-da", "bo‘lmasa ham"), panel(inv_fe_p=0.0738517)) == []
+    # «although significant» stays a claim, and «although not significant» is one when the result is
+    assert found(text.replace("bo'lmasa-da", "bo'lsa-da"), panel(inv_fe_p=0.0738517)) == [
+        ("ln_Investitsiya", "ahamiyatli")
+    ]
+    assert found(text.replace("0.0738517", "0.001"), panel(inv_fe_p=0.001)) == [
+        ("ln_Investitsiya", "ahamiyatsiz")
+    ]
+
+
 def test_significance_claims_still_found_next_to_unrelated_words():
     # baseline recommendations #6 (real model): a true contradiction that must stay flagged
     text = (
