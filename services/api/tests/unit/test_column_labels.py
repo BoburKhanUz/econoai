@@ -110,3 +110,11 @@ def test_regression_roles_name_y_and_x_for_the_interpreter():
     assert regression_roles({"value": "siat_1299"}, {}) == ""  # forecast: no y/x
     user = interpret_messages("?", "panel", params, RESULT, column_labels(SIAT))[1].content
     assert "Hisoblangan regressiya yo‘nalishi" in user and "teskari yo‘nalish" in user
+
+
+def test_uzbek_name_of_an_indicator_the_program_chose_comes_first():
+    meta = {"column": "yaim", "name": "GDP (current US$)", "label_uz": "YaIM", "unit": None}
+    ds = SimpleNamespace(columns=[{"name": "yaim"}], provenance={"indicator_meta": {"NY.GDP.MKTP.CD": meta}})
+    assert column_labels(ds) == {"yaim": "YaIM"}
+    meta["unit_uz"] = "joriy narxlarda, AQSh dollari"
+    assert column_labels(ds) == {"yaim": "YaIM, joriy narxlarda, AQSh dollari"}

@@ -17,7 +17,11 @@ export function columnLabels(
   const out: Record<string, string> = {};
   for (const m of Object.values(meta as Record<string, unknown>)) {
     if (!m || typeof m !== "object") continue;
-    const { column, name, unit } = m as Record<string, unknown>;
+    const raw = m as Record<string, unknown>;
+    // An indicator the program chose has an Uzbek name next to the source's own (World Bank: English only).
+    const column = raw.column;
+    const name = raw.label_uz || raw.name;
+    const unit = raw.unit_uz || raw.unit;
     if (
       typeof column !== "string" ||
       !names.has(column) ||

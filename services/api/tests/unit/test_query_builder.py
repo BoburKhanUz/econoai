@@ -45,3 +45,16 @@ def test_build_queries_is_deterministic_and_safe():
 
 def test_clean_term():
     assert clean_term('  a (b) "c"*: d ') == "a b c d"
+
+
+def test_a_wrong_year_or_long_lists_keep_the_english_terms():
+    """Real model, 2026-12-27: «3 yilga» in the previous question gave years_from 3, and the whole answer was
+    dropped: the Uzbek sentence itself was sent to the databases."""
+    raw = '{"concepts": [{"name": "Investitsiya", "synonyms_en": ["Investment"]}], "years_from": %s}'
+    for bad in ("3", '"oxirgi"', "2500", "true", "null"):
+        cs = parse_concepts(raw % bad)
+        assert cs.years_from is None and build_queries(cs).search_text == "Investment"
+    assert parse_concepts(raw % '"2015"').years_from == 2015
+    many = {"concepts": [{"name": f"n{i}", "synonyms_en": [f"t{k}" for k in range(9)]} for i in range(10)]}
+    cs = ConceptSet.model_validate(many)
+    assert len(cs.concepts) == 8 and len(cs.concepts[0].synonyms_en) == 3

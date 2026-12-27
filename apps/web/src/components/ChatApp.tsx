@@ -109,6 +109,7 @@ export function ChatApp() {
   const { dataset, docs, attachDataset, attachDocs } = attachments;
   const [mode, setMode] = useState<Mode>("auto");
   const [newConfidential, setNewConfidential] = useState(false);
+  const [listOpen, setListOpen] = useState(false); // phones only: the list is always open on a wide screen
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Failure of the last send (stream cut, server `error` event, request error); not set after «To‘xtatish». */
@@ -207,6 +208,7 @@ export function ChatApp() {
 
   async function openConversation(id: string) {
     if (streaming) return;
+    setListOpen(false);
     setError(null);
     setFailure(null);
     setNotices([]);
@@ -239,6 +241,7 @@ export function ChatApp() {
 
   function startNew() {
     if (streaming) return;
+    setListOpen(false);
     openRef.current++;
     setActiveId(null);
     setMessages([]);
@@ -417,10 +420,19 @@ export function ChatApp() {
     <>
       <AppNav user={user} />
       <div className="chat-layout">
-        <aside className="conv-panel" aria-label={t.conversations}>
+        <aside className="conv-panel" aria-label={t.conversations} data-open={listOpen}>
           <button type="button" className="new-chat" onClick={startNew} disabled={streaming} data-testid="new-chat">
             <IconPlus size={16} />
             {t.newChat}
+          </button>
+          <button
+            type="button"
+            className="conv-toggle secondary small-button"
+            aria-expanded={listOpen}
+            onClick={() => setListOpen((v) => !v)}
+            data-testid="conv-toggle"
+          >
+            {t.title} ({conversations.length})
           </button>
           <label className="check">
             <input

@@ -84,3 +84,9 @@ test("columnOption and usedColumns", () => {
     ["siat_1299"],
   );
 });
+
+test("the Uzbek name of an indicator the program chose comes first", () => {
+  const meta = { column: "yaim", name: "GDP (current US$)", label_uz: "YaIM", unit: "x", unit_uz: "AQSh dollari" };
+  const ds = { columns: [{ name: "yaim" }], provenance: { indicator_meta: { "NY.GDP.MKTP.CD": meta } } } as never;
+  assert.deepEqual(columnLabels(ds), { yaim: "YaIM, AQSh dollari" });
+});

@@ -400,7 +400,7 @@ async def _worldbank_part(choices: list[Choice], country: str, y1: int, y2: int)
     names = {code: c.column for code, c in codes.items()}
     shown = {}
     for code, c in codes.items():
-        prov["indicator_meta"][code]["column"] = c.column  # app/datasets/column_labels.py
+        prov["indicator_meta"][code] |= {"column": c.column, "label_uz": c.label, "unit_uz": c.unit}
         name = f"{c.label} — {prov['indicators'][code]}"
         shown[c.column] = _public("worldbank", code, name, c.unit, WB_PAGE.format(code=code))
     return Part("worldbank", _national_table(parsed, {"year": "Yil", **names}), prov, shown)

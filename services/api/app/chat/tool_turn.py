@@ -19,6 +19,7 @@ assistant's events (plan, result, start, delta, rewrite, done | error) after too
 
 import asyncio
 import logging
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -329,9 +330,21 @@ def _plan(turn: ToolTurn, runtime: LLMRuntime) -> RoutePlan:
 # --- academic search ------------------------------------------------------------------------------
 
 
+SHORT_QUESTION = 4  # words
+_REFERS = re.compile(r"\b(shu|bu|ular|ushbu|yuqoridagi)\w*\b", re.IGNORECASE)
+
+
+def concept_question(question: str, history: list[Message]) -> str:
+    """The question for the concept prompt. The previous one is added only when this one points back to it
+    («shu haqda maqolalar top»): next to a complete question it brings foreign terms and numbers."""
+    asked = [m.content for m in history if m.role == "user"][-1:]
+    if asked and (len(question.split()) <= SHORT_QUESTION or _REFERS.search(question)):
+        return f"{question} (oldingi savol: {asked[0][:300]})"
+    return question
+
+
 async def _concepts(turn: ToolTurn, runtime: LLMRuntime) -> qb.ConceptSet | None:
-    asked = [m.content for m in turn.route_input.history if m.role == "user"][-1:]
-    question = f"{turn.question} (oldingi savol: {asked[0][:300]})" if asked else turn.question
+    question = concept_question(turn.question, turn.route_input.history)
     try:
         answer = await complete(
             runtime,
