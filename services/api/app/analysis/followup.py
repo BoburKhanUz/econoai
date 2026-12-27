@@ -258,6 +258,30 @@ def _words(text: str) -> list[str]:
     return re.findall(r"[\w']+", _norm(text))
 
 
+def answered_question(
+    question: str, context: Sequence[PriorTurn] | None, ds: Any
+) -> tuple[str, list[PriorTurn]]:
+    """(question, context) for the planner when the user answers a clarifying question.
+
+    An answer that only names columns («Aholi») is joined to the question it completes: alone it was planned
+    as «no tool fits» by the real model, although the clarification was in the context block. Any other text
+    is a question of its own and stays as it is.
+    """
+    turns = list(context or [])
+    if not last_was_clarification(turns):
+        return question, turns
+    labels = column_labels(ds)
+    parts = {w for c in ds.columns for w in _words(f"{c['name']} {labels.get(c['name'], '')}")}
+    words = _words(question)
+    named = [w for w in words if any(_says(w, p) for p in parts)]
+    if not named or any(w not in named and not _GENERIC.fullmatch(w) for w in words):
+        return question, turns
+    first = " ".join(turns[-1].question.split()).rstrip(" .?!:")
+    if _norm(question).startswith(_norm(first)):  # an option that repeats the question
+        return question, turns[:-1]
+    return f"{first}: {question}", turns[:-1]
+
+
 def forecast_choice(question: str, ds: Any, column: str, time: str | None) -> dict[str, Any] | None:
     """A clarifying question built by code when a forecast was planned for a column the user did not choose.
 

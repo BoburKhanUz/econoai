@@ -16,6 +16,7 @@ from app.analysis.followup import (
     CLARIFY_RULE,
     ClarifyError,
     PriorTurn,
+    answered_question,
     clean_clarify,
     context_block,
     data_allows_uz,
@@ -189,6 +190,35 @@ def test_a_single_candidate_is_not_asked_back():
 def test_a_wage_is_not_mistaken_for_a_month():
     ds = _ds("oylik_maosh", "narx")
     assert forecast_choice("Oylikni prognoz qiling", ds, "oylik_maosh", "yil") is None
+
+
+# --- the answer to a clarifying question ------------------------------------------------------------
+
+ASKED = PriorTurn("5 yilga prognoz qiling.", None, None, "Qaysi ko‘rsatkich?")
+
+
+@pytest.mark.parametrize(
+    "answer,planned",
+    [
+        (
+            "Eksport",
+            "5 yilga prognoz qiling: Eksport",
+        ),  # real model: planned as «no tool fits» when sent alone
+        ("YaIM jon boshiga", "5 yilga prognoz qiling: YaIM jon boshiga"),
+        ("5 yilga prognoz qiling: Eksport", "5 yilga prognoz qiling: Eksport"),
+    ],
+)
+def test_a_bare_answer_completes_the_clarified_question(answer, planned):
+    earlier = PriorTurn("q", "describe", {}, "")
+    assert answered_question(answer, [earlier, ASKED], DS) == (planned, [earlier])
+
+
+def test_a_new_question_after_a_clarification_stands_alone():
+    for q in ("Eksport va YaIM korrelyatsiyasi qanday?", "Boshqa savol", "Ha"):
+        assert answered_question(q, [ASKED], DS) == (q, [ASKED])
+    earlier = PriorTurn("q", "describe", {}, "")
+    assert answered_question("Eksport", [earlier], DS) == ("Eksport", [earlier])
+    assert answered_question("Eksport", None, DS) == ("Eksport", [])
 
 
 # --- conversation rows ----------------------------------------------------------------------------

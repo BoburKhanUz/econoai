@@ -42,6 +42,7 @@ from app.analysis.followup import (
     CLARIFY_RULE,
     ClarifyError,
     PriorTurn,
+    answered_question,
     clean_clarify,
     context_block,
     data_allows_uz,
@@ -796,7 +797,8 @@ async def _plan(
     """LLM plan with one repair round. Returns (tool, params, info); tool None = not applicable, or a
     clarifying question in info["clarify"]."""
     allow_clarify = p.allow_clarify and not last_was_clarification(p.context)
-    messages = plan_messages(ds, p.question or "", structure, p.context, allow_clarify)
+    question, context = answered_question(p.question or "", p.context, ds)
+    messages = plan_messages(ds, question, structure, context, allow_clarify)
     info: dict[str, Any] = {"attempts": 0}
     last_error = ""
     for _ in range(2):

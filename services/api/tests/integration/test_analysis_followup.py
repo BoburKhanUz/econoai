@@ -118,7 +118,8 @@ def test_no_second_clarification_in_a_row(env, session):  # noqa: F811
     events = run(prepared(session, ds, "y", allow_clarify=True, context=[asked]), llm)
     assert "clarify" not in kinds(events) and dict(events)["plan"]["attempts"] == 2
     assert '"clarify"' not in llm.calls[0][0].content
-    assert "aniqlashtiruvchi savol berildi: «Qaysi biri kerak?»" in llm.calls[0][-1].content
+    # a bare column name as the answer completes the question that was asked back
+    assert llm.calls[0][-1].content == "Savol: Prognoz: y"
 
 
 def test_a_bad_clarification_goes_to_the_repair_round(env, session):  # noqa: F811
