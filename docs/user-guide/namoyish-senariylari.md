@@ -1,4 +1,4 @@
-# Namoyish senariylari (MVP, 2027-01-17)
+# Namoyish senariylari (MVP, 2027-01-03)
 
 Beshta senariy platformaning ikki yo‘nalishini boshidan oxirigacha ko‘rsatadi. Barcha fayllar `demo/` papkasida.
 1–4-senariylar qabul sinovidan (3 marta ketma-ket) o‘tgan — CPU da va RTX 3060 noutbukda (`--deep --render`,

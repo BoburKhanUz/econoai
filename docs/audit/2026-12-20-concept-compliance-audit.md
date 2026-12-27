@@ -520,6 +520,10 @@ keyin o‘chirildi: `logs/2026-12-26-orphan-cleanup-stack/README.md`.
 
 ## 16. 28 kunlik namoyishga tayyorgarlik rejasi (2026-12-20 → 2027-01-17)
 
+> **Yangilandi (2026-12-27):** namoyish **2027-01-03** ga ko‘chdi. Amaldagi jadval: 31-dekabr – 1-yanvar — to‘liq
+> regressiya va kod muzlatish, 2-yanvar — noutbukda repetitsiya, 3-yanvar — namoyish. `develop` → `main` faqat
+> foydalanuvchi ruxsati bilan. Quyidagi jadval tarixiy.
+
 | Davr | Ish | Natija mezoni |
 |---|---|---|
 | 20–27 dekabr | P0-1 GPU sinovi; P0-2 AI vosita tanlashi real sinovi; P0-3 MS Word | loglar `docs/audit/logs/` da; qabul mezonlari `namoyish-noutbuk.md` bo‘yicha |
