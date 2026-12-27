@@ -130,6 +130,11 @@ berish mumkin:
   Xulosadagi [1], [2] — ro‘yxatdagi ish raqami. AI faqat annotatsiyani o‘qiydi, maqolaning to‘liq matnini emas.
 - **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javob ostida parchalar
   bo‘lim va sahifasi bilan ko‘rinadi.
+- **Rasmiy ma’lumot** — «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?», «Investitsiya YaIMga qanday
+  ta’sir qiladi?». Fayl kerak emas: dastur World Bank yoki SIAT dan yillik ko‘rsatkichni oladi, hisoblaydi, AI
+  sharhlaydi. Qaysi ko‘rsatkich olingani havolasi bilan ko‘rinadi — savolingizga mosligini tekshiring. Topilmasa,
+  yaqin nomlar aytiladi. Faqat respublika (yoki boshqa mamlakat) darajasidagi yillik qatorlar; hududlar uchun —
+  **Ma’lumot tahlili** sahifasi. Keyin «Endi 5 yilga prognoz qil» deb davom ettirish mumkin.
 - **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.
 - AI noto‘g‘ri yo‘lni tanlasa, vositani o‘zingiz tanlab savolni qayta yuboring.
 - Maxfiy suhbatda ilmiy qidiruv o‘chiq (qidiruv so‘zlari tashqi bazalarga yuboriladi). Maxfiy hujjatni AI o‘zi

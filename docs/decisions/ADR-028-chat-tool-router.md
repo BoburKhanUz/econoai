@@ -33,4 +33,4 @@
 - Aniq bo‘lmagan savolda bitta qo‘shimcha qisqa model chaqiruvi bor (kechikish).
 - Kichik model noto‘g‘ri vosita tanlashi mumkin; foydalanuvchi rejimni qo‘lda tanlab tuzatadi.
 - `/search` va `/documents` sahifalari o‘zgarmaydi.
-- Savoldan ma’lumotni avtomatik topish (SIAT, World Bank) — ADR-029.
+- Rasmiy statistika (`data` vositasi: SIAT, World Bank) shu yo‘naltirgich orqali ishlaydi — ADR-029.

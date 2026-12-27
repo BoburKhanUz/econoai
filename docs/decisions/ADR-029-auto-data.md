@@ -1,6 +1,7 @@
 # ADR-029: Savoldan rasmiy ma’lumotni avtomatik topish va yuklash
 
-**Holat:** Qabul qilingan (backend moduli `app/datasources/auto.py`, `auto_match.py`; chatga ulash — alohida ish).
+**Holat:** Qabul qilingan (backend moduli `app/datasources/auto.py`, `auto_match.py`; chatda —
+`app/chat/tool_turn.py`, `data` vositasi, ADR-028).
 
 **Sana:** 2026-12-27
 
@@ -49,6 +50,10 @@
 10. **Maxfiylik.** Statistika API lariga faqat ko‘rsatkich kodi, mamlakat va yillar ketadi, savol matni emas.
     `sensitive` bo‘lsa, hech qanday so‘rov yuborilmaydi. `local_only` faqat LLM provayderini cheklaydi.
 
+11. **Chatda.** Router (ADR-028) `data` vositasini tanlasa, jadval yuklanadi va mavjud tahlil yordamchisi
+    o‘zgarishsiz ishlaydi: reja, hisob, sharh, raqamlar tekshiruvi; run suhbat xabariga bog‘lanadi. «Endi prognoz
+    qil» kabi davom savolida router oldingi tahlil jadvalini tanlashi mumkin — yangi so‘rov yuborilmaydi.
+
 ## Oqibatlar
 - Chat jadval yuklanmagan savolga rasmiy ma’lumot bilan tahlil boshlay oladi; manba va sana har doim saqlanadi.
 - Lokal modelda (CPU) atamalarni ajratish 26–72 soniya oldi. Chat o‘z router so‘rovida atamalarni birga so‘rab
@@ -58,5 +63,5 @@
   - hududlar kesimida bo‘lmagan (tasniflagichli) SIAT ko‘rsatkichlari olinmaydi;
   - jadvalda yo‘q atama boshqa mamlakat uchun topilmaydi (SIAT faqat O‘zbekiston);
   - model atamani umumlashtirib yuborsa («paxta eksporti» o‘rniga «eksport»), kod buni bilmaydi — shuning uchun
-    tanlangan ko‘rsatkich nomi javobda ko‘rsatilishi kerak;
-  - aralash to‘plamning DOCX adabiyotlar ro‘yxatida faqat SIAT chiqadi (World Bank matndagi manba qatorida).
+    tanlangan ko‘rsatkich nomi javobda ko‘rsatilishi kerak.
+- Aralash to‘plam bo‘yicha DOCX hisobotda ikkala manba ham matnda va adabiyotlar ro‘yxatida ko‘rsatiladi.
