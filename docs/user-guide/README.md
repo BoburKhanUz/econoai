@@ -23,10 +23,11 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    yoki terminaldan (`docker compose exec api python -m app.cli create-user --email ...`).
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
    Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
-3. Bosh sahifadagi **Tizim holati** bloki ma’lumotlar bazasi va worker holatini ko‘rsatadi. Til modellari holati
-   va **worker tekshiruvi** tugmasi faqat tizimga kirgandan keyin ko‘rinadi. Sozlanmagan yoki o‘chirilgan
-   model uchun qaysi `.env` o‘zgaruvchisi kerakligi faqat administratorga ko‘rsatiladi; oddiy foydalanuvchi
-   faqat «Sozlanmagan» / «O‘chirilgan» holatini ko‘radi.
+3. Bosh sahifadagi **Tizim holati** bloki (ma’lumotlar bazasi, worker, til modellari, model nomlari, qaysi
+   `.env` o‘zgaruvchisi kerakligi va **worker tekshiruvi** tugmasi) faqat **administratorga** ko‘rinadi.
+   Oddiy foydalanuvchi va mehmon bu blokni ko‘rmaydi; `/admin` sahifasini ochgan oddiy foydalanuvchi bosh
+   sahifaga qaytariladi (API ham uni rad etadi). Model ishlamasa, oddiy foydalanuvchi buni AI suhbat
+   sahifasidagi ogohlantirishdan biladi.
 
 **Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
 ☰ tugmasi bilan ochiladi):

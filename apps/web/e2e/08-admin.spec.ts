@@ -31,14 +31,17 @@ async function readTempPassword(page: Page, email: string): Promise<string> {
   return value;
 }
 
-test("oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin sahifasi rad etiladi", async ({ page }) => {
+test("oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin bosh sahifaga qaytaradi", async ({ page }) => {
   await page.goto("/chat");
   await expect(page.locator(".sidebar-user")).toBeVisible();
   await expect(page.getByRole("link", { name: uz.shell.users })).toHaveCount(0);
 
+  // The page is not shown at all: the browser is sent to the home page (the API refuses the user anyway).
   await page.goto("/admin");
-  await expect(page.getByTestId("admin-forbidden")).toHaveText(t.forbidden);
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId("admin-users")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: t.title })).toHaveCount(0);
+  expect((await page.request.get("/api/admin/users")).status()).toBe(403);
 });
 
 test.describe("administrator", () => {

@@ -150,32 +150,23 @@ export function HomeDashboard() {
           ))}
         </div>
 
-        <section aria-labelledby="system-title" className="tab-body">
-          <div className="section-title">
-            <h2 id="system-title">{h.systemTitle}</h2>
-            <p className="muted">{user || userLoading ? h.systemIntro : h.systemIntroAnon}</p>
-          </div>
-          <div className="system-grid">
-            <StatusPanel />
-            {/* LLM status and the worker check need a session (QA-1); anonymous visitors see component states only,
-                and the right column says where the rest is instead of staying empty. */}
-            {user && (
+        {/* System status, the LLM set-up and the worker check are for administrators only: ordinary users
+            and visitors do not need provider names, versions or diagnostics on their home page. */}
+        {user?.role === "admin" && (
+          <section aria-labelledby="system-title" className="tab-body" data-testid="home-system">
+            <div className="section-title">
+              <h2 id="system-title">{h.systemTitle}</h2>
+              <p className="muted">{h.systemIntro}</p>
+            </div>
+            <div className="system-grid">
+              <StatusPanel />
               <div className="system-side">
-                <LlmStatusPanel isAdmin={user.role === "admin"} />
+                <LlmStatusPanel isAdmin />
                 <WorkerCheck />
               </div>
-            )}
-            {!userLoading && !user && (
-              <section className="card" aria-labelledby="system-more-title" data-testid="system-login-hint">
-                <h3 id="system-more-title">{h.systemMoreTitle}</h3>
-                <p className="muted">{h.systemMoreText}</p>
-                <Link className="button secondary" href="/login">
-                  {h.ctaLogin}
-                </Link>
-              </section>
-            )}
-          </div>
-        </section>
+            </div>
+          </section>
+        )}
       </main>
     </>
   );

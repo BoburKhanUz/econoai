@@ -112,7 +112,6 @@ export const uz = {
     eyebrow: "Boshqaruv (administrator)",
     intro:
       "Platforma foydalanuvchilari ro‘yxati. Bu yerda yangi foydalanuvchi qo‘shish va parolni tiklash mumkin. Faolsizlantirilgan foydalanuvchi tizimga kira olmaydi va uning barcha seanslari darhol tugaydi; ma’lumotlari saqlanib qoladi.",
-    forbidden: "Bu sahifa faqat administrator uchun.",
     tableCaption: "Foydalanuvchilar ro‘yxati",
     columns: {
       user: "Foydalanuvchi",
@@ -221,10 +220,6 @@ export const uz = {
     },
     systemTitle: "Tizim holati",
     systemIntro: "Backend, ma’lumotlar bazasi, fon vazifalari va til modellarining joriy holati.",
-    systemIntroAnon: "Backend, ma’lumotlar bazasi va fon vazifalarining joriy holati.",
-    systemMoreTitle: "Batafsil holat",
-    systemMoreText:
-      "Til modeli (LLM) holati va fon vazifalari tekshiruvi tizimga kirgan foydalanuvchilarga ko‘rsatiladi.",
   },
   auth: {
     loginTitle: "Tizimga kirish",
