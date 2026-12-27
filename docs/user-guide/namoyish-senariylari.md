@@ -269,23 +269,42 @@ tushuntiradi va maslahat beradi. Har bir raqamni esa dastur hisoblaydi va sharhd
 ## 6-senariy. AI suhbat: savoldan Word hisobotgacha
 
 Fayl ham, sahifa ham tanlanmaydi: foydalanuvchi suhbatda savol yozadi, AI kerakli vositani o‘zi tanlaydi.
-Ma’lumot haqiqiy (World Bank, CC BY 4.0), internet yoki oldindan to‘ldirilgan kesh kerak.
+Ma’lumot haqiqiy (World Bank, CC BY 4.0). Ilmiy maqolalarni ham AI o‘zi topadi va ochiq to‘liq matnini o‘zi
+yuklab o‘qiydi (ADR-032) — fayl yuklash kerak emas. Internet yoki oldindan to‘ldirilgan kesh kerak.
 
 | Qadam | Suhbatda yoziladi | Nima ko‘rinadi |
 |---|---|---|
 | 1 | `O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?` | Rasmiy ko‘rsatkichlar topiladi va yuklanadi, regressiya hisoblanadi, grafik, tekshirilgan AI sharhi |
 | 2 | `Endi YaIMni keyingi 3 yilga prognoz qil` | O‘sha jadval davom etadi: prognoz va ishonch oralig‘i |
-| 3 | `Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top` | Haqiqiy ishlar (DOI bilan) va ularning annotatsiyalari asosida qisqa sharh |
-| 4 | «Word hisobot» tugmasi | Butun suhbat DOCX da: jadvallar, grafiklar, manbalar, adabiyotlar ro‘yxati |
+| 3 | `Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top` | Qadamlar: «Qidiruv» (inglizcha so‘zlar) → «To‘liq matn» (nechta maqola o‘qildi) → «Xulosa» → «Tekshiruv». 20 tagacha haqiqiy ish va [n] havolali qisqa sharh |
+| 4 | Ish kartasida «To‘liq matndan N ta parcha» | AI o‘qigan parchalar: beti, litsenziyasi, olingan vaqti va asl PDF havolasi |
+| 5 | «Word hisobot» tugmasi | Butun suhbat DOCX da: jadvallar, grafiklar, manbalar, adabiyotlar ro‘yxati |
 
 Avtomatik tekshiruv: `python3 scripts/demo_scenarios.py --only 6 --expect-llm --render`.
+
+**4-qadamda nima deyiladi:** «Bu parchani AI maqolaning o‘zidan oldi. Mana beti, mana asl PDF — ochib solishtirish
+mumkin.» Bitta parchani asl PDF bilan solishtirib ko‘rsating. Yopiq bazalar (Scopus, ScienceDirect) chetlab
+o‘tilmaydi: faqat ochiq litsenziyali yoki muallif ochiq qo‘ygan matnlar o‘qiladi.
+
+**Ikkinchi savol (ixtiyoriy):** `Pul o‘tkazmalari kambag‘allikka qanday ta’sir qilishi haqida ilmiy maqolalarni top`.
+Qidiruv «Remittances poverty» so‘zlari bilan ketadi; xalqaro manbalardan tashqari o‘zbek ishlari ham chiqishi mumkin.
 
 **Qo‘shimcha ko‘rsatish mumkin:** «Ma’lumot biriktirish» orqali `demo/data/respublika_2010_2025.xlsx` ni qo‘shib,
 `5 yilga prognoz qiling` deb yozing. Ko‘rsatkich aytilmagani uchun AI taxmin qilmaydi: «Qaysi ko‘rsatkichni
 prognoz qilay?» deb so‘raydi va variantlar beradi.
 
 **Halol ayting:** regressiya bog‘liqlikni ko‘rsatadi, sabab-oqibatni isbotlamaydi; dasturning o‘zi ham
-avtokorrelyatsiya va kuzatuvlar kamligi haqida ogohlantiradi.
+avtokorrelyatsiya va kuzatuvlar kamligi haqida ogohlantiradi. Maqolalar sharhini kichik lokal model yozadi: ayrim
+so‘zlar noto‘g‘ri tarjima bo‘lishi mumkin, shuning uchun parcha va manba yonida turadi.
+
+**Muammo bo‘lsa:**
+
+| Holat | Nima qilish kerak |
+|---|---|
+| «Ochiq to‘liq matn olinmadi — annotatsiyalar ishlatiladi» | Xato emas: saytlar PDF bermadi. Javob annotatsiyalar asosida, [n] havolalar bilan yoziladi. Davom eting |
+| Ayrim manba javob bermadi (arXiv, Crossref limiti) | Qolgan manbalar natija beradi. Bir daqiqadan keyin qayta so‘rash mumkin |
+| Internet yo‘q | Oldindan bajarilgan suhbatni oching: ishlar, parchalar va sharh suhbat tarixida saqlangan |
+| Lokal model sekin (GPU siz bitta savol 3–5 daqiqa) | Savolni namoyishdan oldin berib qo‘ying va tayyor suhbatni ko‘rsating |
 
 ---
 

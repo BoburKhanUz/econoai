@@ -84,6 +84,9 @@ Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
    **AI suhbat (6-senariy) uchun majburiy:** `python3 scripts/demo_scenarios.py --only 6 --expect-llm` — suhbatdagi
    savollarning World Bank javoblari keshga yoziladi (`warm_cache.py` ularni qamramaydi). Buni **2027-yil yanvarida**
    bajaring: yillar oralig‘i o‘tgan yilgacha olinadi, 2026-yilda yozilgan kesh yanvarda boshqa so‘rov bo‘ladi.
+   **So‘ng namoyish akkaunti bilan 6-senariyni brauzerda bir marta bajaring** (vaqtinchalik foydalanuvchining
+   suhbati o‘chiriladi). Suhbat tarixida ishlar, AI o‘qigan parchalar va sharh saqlanadi — internet yoki tezlik
+   muammosida shu suhbatni ochib ko‘rsatasiz.
 7. Hammasi tayyor bo‘lgach, zaxira oling: `python3 scripts/backup.py create --with-models`, so‘ng `verify`.
    Zaxirani tashqi diskka ham nusxalang. Namoyish kuni nimadir buzilsa:
    `python3 scripts/backup.py restore <papka> --yes` (`docs/user-guide/backup.md`).
@@ -100,6 +103,7 @@ Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
 | Ma’lumot tahlili → World Bank | Sukut qiymatlar: inflyatsiya (`FP.CPI.TOTL.ZG`), `UZB`, 2000–2024 | — (formani o‘zgartirmang) |
 | Suhbat | Yangi suhbat, fayl biriktirilmagan | `O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?` |
 | Suhbat | O‘sha suhbat davomida | `Endi YaIMni keyingi 3 yilga prognoz qil` |
+| Suhbat | O‘sha suhbat davomida | `Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top` |
 
 Suhbatdagi **ilmiy qidiruv** so‘zlarini har safar model tanlaydi, shuning uchun oflayn holatda u keshdan
 topilmasligi mumkin: internet bo‘lmasa, «Ilmiy qidiruv» sahifasidagi qat’iy so‘rovlardan foydalaning yoki oldindan

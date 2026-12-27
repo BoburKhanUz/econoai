@@ -18,8 +18,9 @@
      recommendations from that run [R].
   6. AI suhbat (ADR-028, 029, 031): one conversation without any file -> the program loads official
      indicators (live World Bank / SIAT, or the cache) and computes -> the follow-up question is computed on
-     the same table -> scientific search -> the whole conversation as a Word report. Needs a model that can
-     plan (--expect-llm); without it only the search and the report are required.
+     the same table -> scientific search, where the program reads the open full text of up to 3 works
+     (ADR-032; none read is a warning: the publishers' sites decide) -> the whole conversation as a Word report.
+     Needs a model that can plan (--expect-llm); without it only the search and the report are required.
 
 Every repetition uses a new temporary user (created and deleted with `docker compose exec api python -m
 app.cli`) and deletes everything it uploaded. Datasets are the committed files in demo/: the SIAT files
@@ -713,6 +714,26 @@ def scenario_farm(c: Client, state: dict) -> None:
     assistant_recommendations(c, run["id"], [], FARM_RECOMMENDATION_QUESTION, "profitability")
 
 
+def chat_fulltext(found: dict) -> None:
+    """The open full texts the program read by itself, with where each one came from."""
+    works = found["works"]
+    info(f"qidiruv: «{found.get('query')}», manbalar: "
+         + ", ".join(f"{x['source']}={x['status']}" for x in found.get("sources") or []))
+    read = [w for w in works if w.get("fulltext")]
+    if not read:
+        return warn("no open full text could be read; the answer uses abstracts only")
+    step(f"{len(read)} open full texts read, each among the {found['summarized']} works of the answer",
+         found["read"] == len(read) and all(w["n"] <= found["summarized"] for w in read), found["read"])
+    step("every passage has its page, every text its PDF link and time",
+         all(w["fulltext"]["passages"] and w["fulltext"]["url"].startswith("http") and w["fulltext"]["retrieved_at"]
+             and all(1 <= p["page"] <= w["fulltext"]["n_pages"] and p["text"] for p in w["fulltext"]["passages"])
+             for w in read), [w["fulltext"] for w in read])
+    for w in read:
+        t = w["fulltext"]
+        info(f"[{w['n']}] {w['work']['title'][:90]} — betlar: {[p['page'] for p in t['passages']]} / {t['n_pages']}, "
+             f"litsenziya: {t['license'] or 'ko‘rsatilmagan'}")
+
+
 # --- scenario 6 ------------------------------------------------------------------------------------
 
 
@@ -770,7 +791,8 @@ def scenario_chat(c: Client, state: dict, keep: pathlib.Path | None) -> None:
     works = found.get("works") or []
     if works:
         step(f"{len(works)} real works, none sample", not any(w["work"]["provenance"]["is_sample"] for w in works))
-        llm_step("AI summary of the abstracts streamed", events)
+        chat_fulltext(found)
+        llm_step("AI summary of the works streamed", events)
         chk = found.get("check") or (by.get("done") or {}).get("check")
         if chk and (chk["uncited"] or chk["invalid_markers"] or chk["numbers"]["unverified"]):
             warn(f"search summary check: {json.dumps(chk, ensure_ascii=False)[:300]}")
