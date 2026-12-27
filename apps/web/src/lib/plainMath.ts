@@ -49,6 +49,7 @@ export function plainMath(text: string): string {
     const s = braced ?? single ?? "";
     return superscript(s.replace(/\s+/g, "")) ?? `^(${s})`;
   });
+  out = out.replace(/_\{([^{}]{1,60})\}/g, "_$1"); // β_{investitsiya} → β_investitsiya
   out = out.replace(/\\[,;:! ]/g, " "); // LaTeX spacing commands
   out = out.replace(/\{,\}/g, ","); // 3{,}5 → 3,5
   return out;

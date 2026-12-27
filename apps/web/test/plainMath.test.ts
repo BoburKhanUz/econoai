@@ -22,6 +22,7 @@ test("plainMath: powers, symbols and spacing", () => {
   assert.equal(plainMath("$3.5 \\times 10^{-24}$"), "3.5 × 10⁻²⁴");
   assert.equal(plainMath("$x^{ab}$"), "x^(ab)");
   assert.equal(plainMath("$\\alpha = 0.05$, $\\beta_1 \\geq 0$"), "α = 0.05, β_1 ≥ 0");
+  assert.equal(plainMath("H0: $\\beta_{\\text{investitsiya}} = 0$"), "H0: β_investitsiya = 0");
   assert.equal(plainMath("$3{,}5$ va $12\\,345$"), "3,5 va 12 345");
   assert.equal(plainMath("$\\frac{a}{b}$"), "(a)/(b)");
   assert.equal(plainMath("$\\ln Y$"), "ln Y");
