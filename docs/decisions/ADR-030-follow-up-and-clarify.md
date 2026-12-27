@@ -57,9 +57,11 @@ Faqat reja bosqichi, har savol bir marta (temperature 0). «Makro» — faqat us
 
 ## Oqibatlar
 - Standart qiymatlarda (`context=None`, `allow_clarify=False`) reja so‘rovi avvalgisi bilan aynan bir xil (test bor).
-- Variantlar `messages` da saqlanmaydi, faqat savol matni. «Ikkinchisi» kabi javob tushunilmaydi; UI variant
-  matnini to‘liq yuborishi kerak.
-- `prior_turns` run siz saqlangan javobni «?» bilan tugaydigan qisqa matn bo‘lsa, aniqlashtirish deb oladi.
+- Savol va variantlar javob xabarining `tool_data` sida saqlanadi (`kind: clarify`, `dataset_id`). Variant matni
+  yoki ustun nomi yozilsa, chat router modeli chaqirilmaydi: savol shu jadval bo‘yicha davom etadi. «Ikkinchisi»
+  kabi javob tushunilmaydi; boshqa matn yangi savol sifatida routerga boradi.
+- `/turn` da oldingi tahlillar faqat o‘sha jadval davom ettirilganda beriladi; yangi rasmiy ma’lumot so‘ralgan
+  savol mustaqil rejalashtiriladi.
 - Dastur qoidasi (3) faqat prognoz uchun; boshqa vositalarda noaniqlikni model aniqlaydi.
 - Tushib qolgan xarajat ustunlari foydani oshirib ko‘rsatadi va hozir ogohlantirilmaydi. Bu shu ADR dan oldingi
   kamchilik, alohida tuzatish kerak.

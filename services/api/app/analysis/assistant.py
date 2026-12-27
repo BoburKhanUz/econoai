@@ -468,7 +468,11 @@ def tool_rule_problem(tool: str, params: dict[str, Any]) -> str | None:
 
 
 def adjust_plan(
-    tool: str, params: dict[str, Any], structure: Structure | None, frame: pd.DataFrame | None = None
+    tool: str,
+    params: dict[str, Any],
+    structure: Structure | None,
+    frame: pd.DataFrame | None = None,
+    question: str = "",
 ) -> tuple[str, dict[str, Any], list[str]]:
     """Deterministic fixes of a validated LLM plan, each reported to the user (P0-2 findings D1–D3).
 
@@ -485,6 +489,8 @@ def adjust_plan(
         (standard errors clustered by it) and time column (period means, parallel trends check).
     D6: profitability with a volume column (harvest, tonnes, pieces) as revenue gets the dataset's one
         money-income column (tushum, daromad, sotuv) as revenue; the volume becomes the output column.
+    D7: profitability with only some of the cost columns gets the other ones too, unless the question names
+        a cost: a profit without all costs is too high.
     """
     params = dict(params)
     notes: list[str] = []
@@ -531,6 +537,7 @@ def adjust_plan(
                 notes.append(f"{what} ustuni «{col}» qo‘yildi (farqlar farqi, panel ma’lumot)")
     if tool == "profitability" and frame is not None:
         notes += _revenue_not_output(params, frame)
+        notes += _missing_costs(params, frame, question)
     if tool == "granger" and not params.get("differences") and frame is not None:
         roots = granger_level_unit_roots(
             frame, params["y"], params["x"], params.get("time"), params["max_lag"]
@@ -580,6 +587,38 @@ def _revenue_not_output(params: dict[str, Any], frame: pd.DataFrame) -> list[str
         params["output"] = revenue
         note += f", «{revenue}» — ishlab chiqarish hajmi"
     return [note]
+
+
+_COST_NAME = re.compile(
+    r"xarajat|harajat|tannarx|ish_?haqi|oylik|maosh|ijara|yoqilg|yonilg|urug|o[‘’'`]?g[‘’'`]?it|kimyo|dori|material|"
+    r"xom_?ashyo|amortizats|elektr|energiya|transport|ta[‘’'`]?mir|soliq|kredit|foiz_?to|"
+    r"cost|expens|wage|salar|rent$|fuel|seed|fertili|затрат|расход|зарплат|аренд",
+    re.IGNORECASE,
+)
+
+
+def _missing_costs(params: dict[str, Any], frame: pd.DataFrame, question: str) -> list[str]:
+    """D7. Real model, 2026-12-27 («Qaysi ekin zarar ko‘rgan?»): two of the five cost columns were planned,
+    so the profit was too high and the loss-making crop looked profitable."""
+    if _COST_NAME.search(question):
+        return []
+    costs = list(params.get("costs", []))
+    taken = {*costs, *(params.get(k) for k in ("revenue", "group", "time", "area", "output"))}
+    missing = [
+        str(c)
+        for c in frame.columns
+        if str(c) not in taken
+        and _COST_NAME.search(str(c))
+        and not re.search(r"jami|umumiy|total|итого|всего", str(c), re.IGNORECASE)
+        and pd.api.types.is_numeric_dtype(frame[c])
+    ]
+    # a total («jami_xarajat») already holds its parts
+    if not missing or any(
+        re.search(r"jami|umumiy|total|tannarx|итого|всего", c, re.IGNORECASE) for c in costs
+    ):
+        return []
+    params["costs"] = [*costs, *missing]
+    return [f"qolgan xarajat ustunlari ham qo‘shildi: {', '.join(f'«{c}»' for c in missing)}"]
 
 
 def _frame_structure(ds: Dataset) -> tuple[Structure, pd.DataFrame | None]:
@@ -829,7 +868,7 @@ async def _plan(
                     return None, None, info
             if corrections:
                 info["column_corrections"] = corrections
-            tool, params, adjustments = adjust_plan(tool, params, structure, frame)
+            tool, params, adjustments = adjust_plan(tool, params, structure, frame, p.question or "")
             if adjustments:
                 info["adjustments"] = adjustments
             return tool, params, info
@@ -908,6 +947,10 @@ async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: D
     contexts = context_texts(p.question, run["params"], r, ds)
     if period is not None:
         contexts.append(period.describe())  # the years shown to the model in the time unit line
+    if any("ci_low" in t.columns for t in r.tables):
+        contexts.append(
+            "95%"
+        )  # the level of the interval columns; flagged «95» cost a rewrite of a right text
     unit_contexts = [p.question or "", *column_labels(ds).values(), *r.notes]
 
     def check_of(t: str) -> dict[str, Any]:

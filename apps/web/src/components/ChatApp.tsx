@@ -368,12 +368,12 @@ export function ChatApp() {
   const dataExamples = dataset?.columns ? analysisExamples(dataset.columns) : [];
   const placeholder = attachedPlaceholder(attachments) ?? t.placeholder;
 
-  /** An answer to the AI's clarifying question: asked about the same dataset, even if it was detached since. */
+  /**
+   * An answer to the AI's clarifying question: asked about the same attached dataset, even if it was detached since.
+   * Statistics the program loaded are not attached: the server knows which table it asked about.
+   */
   function chooseOption(option: string) {
-    const asked = messages.findLast((m) => m.role === "user")?.dataset ?? null;
-    // statistics loaded by the program are not on the question; the answer names them
-    const loaded = messages.findLast((m) => m.tool_data?.kind === "data")?.tool_data;
-    const data = asked ?? (loaded?.kind === "data" ? loaded.dataset : dataset);
+    const data = messages.findLast((m) => m.role === "user")?.dataset ?? null;
     if (data && data.id !== dataset?.id) attachDataset(data);
     void send({ content: option, dataset: data, docs: data ? [] : docs });
   }

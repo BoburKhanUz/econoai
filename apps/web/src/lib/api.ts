@@ -247,6 +247,8 @@ export interface ClarifyData {
   kind: "clarify";
   question: string;
   options: string[];
+  /** The dataset the answer will be about; absent while the answer is still streaming. */
+  dataset_id?: string;
 }
 
 export type ToolData = SearchToolData | DocumentsToolData | DataToolData | ClarifyData;

@@ -64,13 +64,6 @@ class PriorTurn:
         return self.tool is None and bool(self.summary)
 
 
-def is_clarifying_text(text: str) -> bool:
-    """A saved answer without a run is a clarifying question or an interpretation whose run was deleted;
-    `clean_clarify` guarantees the first is short and ends with «?»."""
-    t = text.strip()
-    return t.endswith("?") and len(t) <= MAX_CLARIFY_QUESTION
-
-
 def prior_turns(db: Session, conversation_messages: Iterable[ChatMessage]) -> list[PriorTurn]:
     """The last `MAX_PRIOR_TURNS` analysis turns (oldest first) of a conversation's messages.
 
@@ -82,10 +75,7 @@ def prior_turns(db: Session, conversation_messages: Iterable[ChatMessage]) -> li
         if m.role == "user":
             asked = m
         elif m.role == "assistant" and asked is not None:
-            clarify = (
-                m.status == "complete" and asked.dataset_id is not None and is_clarifying_text(m.content)
-            )
-            if m.analysis_run_id is not None or clarify:
+            if m.analysis_run_id is not None or (m.tool_data or {}).get("kind") == "clarify":
                 pairs.append((asked, m))
             asked = None
     pairs = pairs[-MAX_PRIOR_TURNS:]

@@ -233,9 +233,9 @@ class _Db:
         return SimpleNamespace(all=lambda: self.rows)
 
 
-def _msg(i, role, content, run=None, dataset="d", status="complete"):
+def _msg(i, role, content, run=None, data=None, status="complete"):
     return SimpleNamespace(
-        id=i, role=role, content=content, analysis_run_id=run, status=status, dataset_id=dataset
+        id=i, role=role, content=content, analysis_run_id=run, status=status, tool_data=data
     )
 
 
@@ -245,14 +245,14 @@ def test_prior_turns_keep_the_last_three_analysis_turns():
         _msg(2, "assistant", "s", run=11),
         _msg(3, "user", "q2"),
         _msg(4, "assistant", "s", run=12),
-        _msg(5, "user", "oddiy savol", dataset=None),
+        _msg(5, "user", "oddiy savol"),
         _msg(6, "assistant", "Yaxshimisiz?"),
         _msg(7, "user", "xato bergan savol"),
         _msg(8, "assistant", "", status="error"),
         _msg(9, "user", "run o‘chirilgan"),
         _msg(10, "assistant", "Koeffitsiyent 0.81 ga teng."),
         _msg(11, "user", "prognoz"),
-        _msg(12, "assistant", "Qaysi ko‘rsatkich?"),
+        _msg(12, "assistant", "Qaysi ko‘rsatkich?", data={"kind": "clarify"}),
         _msg(13, "user", "q3"),
         _msg(14, "assistant", "qisman", run=13, status="partial"),
         _msg(15, "user", "hozirgi savol"),

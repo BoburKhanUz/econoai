@@ -26,13 +26,14 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.analysis import assistant
+from app.analysis.followup import answered_question
 from app.analysis.runs import RunError
 from app.chat import prompts, routing
-from app.chat.analysis_turn import parse_event
+from app.chat.analysis_turn import clarify_data, parse_event, prior_analyses
 from app.chat.service import ChatError, conversation_out, get_owned, history_for_model, make_title
 from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
@@ -92,6 +93,7 @@ class ToolTurn:
     findings: list[str]
     document_ids: list[uuid.UUID]  # documents the answer may read
     previous_dataset_id: uuid.UUID | None = None  # the table of the last analysis in this conversation
+    prior: list[assistant.PriorTurn] = field(default_factory=list)  # for follow-ups about that table
     # filled while streaming
     tool: str = "chat"
     data: dict[str, Any] | None = None
@@ -165,6 +167,7 @@ def prepare(
     conv.updated_at = datetime.now(UTC)
     history = history_for_model(db, conv.id, settings.chat_history_messages)
     previous = _previous_dataset(db, conv.id)
+    prior = prior_analyses(db, conv.id)
     msg = ChatMessage(
         conversation_id=conv.id,
         role="user",
@@ -189,24 +192,54 @@ def prepare(
             document_titles=[d.title for d in readable],
             history=history,
             previous_dataset=previous.title if previous else None,
+            answers_clarification=_answers_clarification(db, conv.id, content, prior, previous),
         ),
         messages=[Message("system", prompts.SYSTEM_PROMPT), *history, Message("user", content)],
         findings=[f.label_uz for f in findings],
         document_ids=[d.id for d in readable],
         previous_dataset_id=previous.id if previous else None,
+        prior=prior,
     )
 
 
 def _previous_dataset(db: Session, conversation_id: uuid.UUID) -> Dataset | None:
-    """The dataset of the conversation's last computed analysis, for questions like «endi prognoz qil»."""
-    return db.scalars(
-        select(Dataset)
-        .join(AnalysisRun, AnalysisRun.dataset_id == Dataset.id)
-        .join(ChatMessage, ChatMessage.analysis_run_id == AnalysisRun.id)
-        .where(ChatMessage.conversation_id == conversation_id)
+    """The dataset of the conversation's last analysis (or of the AI's question back about one), for
+    questions like «endi prognoz qil»."""
+    last = db.scalars(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation_id,
+            or_(ChatMessage.analysis_run_id.is_not(None), ChatMessage.tool_data["kind"].astext == "clarify"),
+        )
         .order_by(ChatMessage.id.desc())
         .limit(1)
     ).first()
+    if last is None:
+        return None
+    if last.analysis_run_id is None:
+        return db.get(Dataset, uuid.UUID(last.tool_data["dataset_id"]))
+    run = db.get(AnalysisRun, last.analysis_run_id)
+    return db.get(Dataset, run.dataset_id) if run else None
+
+
+def _answers_clarification(
+    db: Session,
+    conversation_id: uuid.UUID,
+    content: str,
+    prior: list[assistant.PriorTurn],
+    ds: Dataset | None,
+) -> bool:
+    """The last answer was a question back and this message is one of its options or names a column. Anything
+    else is a new question, which the router sees as usual."""
+    last = db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation_id, ChatMessage.role == "assistant")
+        .order_by(ChatMessage.id.desc())
+        .limit(1)
+    ).first()
+    if ds is None or last is None or (last.tool_data or {}).get("kind") != "clarify":
+        return False
+    return content in last.tool_data["options"] or len(answered_question(content, prior, ds)[1]) < len(prior)
 
 
 def _save(turn: ToolTurn, status: str) -> None:
@@ -492,10 +525,15 @@ async def _data(turn: ToolTurn, runtime: LLMRuntime, route: routing.Route) -> As
         yield _fail(turn, "dataset_unavailable", e.detail)
         return
     prepared.local_only = prepared.local_only or turn.local_only
+    prepared.allow_clarify = True
+    if route.reuse_dataset:  # a question about new data stands alone
+        prepared.context = turn.prior
     async for chunk in assistant.stream_ask(prepared, runtime):
         kind, data = parse_event(chunk)
         if kind == "result":
             turn.run_id = data["run"]["id"]
+        elif kind == "clarify":
+            turn.data = clarify_data(data, dataset_id)
         elif kind == "start":
             turn.provider = {k: data.get(k) for k in ("provider", "model", "locality")}
         elif kind == "rewrite":

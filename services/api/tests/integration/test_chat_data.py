@@ -140,3 +140,67 @@ def test_services_down_is_an_error_message(env):
     c = client(Model())
     _, ev = turn(c, conversation(c), "Inflyatsiya qanday o‘zgargan?")
     assert "error" in kinds(ev) and kinds(ev)[-1] == "saved" and env.datasets() == 0
+
+
+CLARIFY = (
+    '{"clarify": {"question": "Qaysi tahlil kerak?", '
+    '"options": ["inflyatsiya prognozi", "inflyatsiya tavsifiy statistika"]}}'
+)
+
+
+def test_question_back_is_stored_and_its_option_continues_on_the_same_table(env):
+    m = Model(plan=CLARIFY)
+    c = client(m)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "O‘zbekistonda inflyatsiya")
+    assert [k for k in kinds(ev) if k != "ping"] == [
+        "turn",
+        "route",
+        "tool_data",
+        "meta",
+        "clarify",
+        "done",
+        "saved",
+    ]
+    options = dict(ev)["clarify"]["options"]
+    answer = stored(c, conv)[1]
+    assert answer["content"] == "Qaysi tahlil kerak?" and answer["status"] == "complete"
+    assert answer["tool_data"]["kind"] == "clarify" and answer["tool_data"]["options"] == options
+    assert answer["analysis_run"] is None and env.datasets() == 1
+
+    m.plan, urls, asked = PLAN, len(env.urls), len(m.provider.calls)
+    _, ev = turn(c, conv, options[0])
+    assert dict(ev)["route"]["by"] == "rule" and dict(ev)["route"]["tool"] == "data"
+    assert dict(ev)["result"]["run"]["tool"] == "forecast"
+    assert dict(ev)["tool_data"]["data"]["dataset"]["id"] == answer["tool_data"]["dataset_id"]
+    assert env.datasets() == 1 and len(env.urls) == urls  # nothing is loaded again
+    prompts = [x[0].content for x in m.provider.calls[asked:]]
+    assert not any("yo‘naltiruvchisiz" in p for p in prompts)  # no routing question to the model
+    plan_call = next(x for x in m.provider.calls[asked:] if "rejalashtiruvchisisiz" in x[0].content)
+    assert plan_call[-1].content == f"Savol: O‘zbekistonda inflyatsiya: {options[0]}"  # joined (ADR-030)
+    assert '"clarify"' not in plan_call[0].content  # never two questions back in a row
+
+
+def test_other_text_after_a_question_back_goes_to_the_router(env):
+    m = Model(plan=CLARIFY)
+    c = client(m)
+    conv = conversation(c)
+    turn(c, conv, "O‘zbekistonda inflyatsiya")
+    m.route = '{"tool": "chat"}'
+    _, ev = turn(c, conv, "Rahmat, hozircha shart emas")
+    assert dict(ev)["route"] == {"tool": "chat", "by": "ai", "note": None}
+
+
+def test_follow_up_sees_the_previous_question_and_new_data_does_not(env):
+    m = Model()
+    c = client(m)
+    conv = conversation(c)
+    turn(c, conv, "O‘zbekistonda inflyatsiyani prognoz qil")
+    m.route = '{"tool": "previous"}'
+    turn(c, conv, "Endi 5 yilga")
+    plans = [x for x in m.provider.calls if "rejalashtiruvchisisiz" in x[0].content]
+    assert "inflyatsiyani prognoz qil» → {" in plans[1][-1].content
+    m.route = ROUTE
+    turn(c, conv, "Inflyatsiya 2010-yildan beri qanday?")
+    plans = [x for x in m.provider.calls if "rejalashtiruvchisisiz" in x[0].content]
+    assert len(plans) == 3 and "oldingi tahlillar" not in plans[2][-1].content

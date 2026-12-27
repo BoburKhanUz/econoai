@@ -34,4 +34,5 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [027](ADR-027-chat-analysis-turns.md) | Chatga asoslangan interfeys: fayl biriktirilgan savol — suhbat ichidagi tahlil (AI qadamlari, saqlangan run), rejimni qoida tanlaydi | Qabul qilingan |
 | [028](ADR-028-chat-tool-router.md) | Chatda vositani AI tanlaydi: ilmiy qidiruv va hujjatlar, manbalar javob bilan saqlanadi, maxfiy suhbatda qidiruv yo‘q | Qabul qilingan |
 | [029](ADR-029-auto-data.md) | Savoldan rasmiy ma’lumotni avtomatik topish: LLM faqat atamani ajratadi, kod World Bank/SIAT ko‘rsatkichini tanlaydi, taxmin qilinmaydi | Qabul qilingan |
+| [030](ADR-030-follow-up-and-clarify.md) | Davom savollari (oldingi savol, vosita va parametrlar — raqamsiz) va noaniq savolda bitta aniqlashtiruvchi savol | Qabul qilingan |
 | [031](ADR-031-conversation-report.md) | Suhbatdan Word hisobot: har savol bitta bo‘lim, jadval va grafik saqlangan run dan, model chaqirilmaydi | Qabul qilingan |

@@ -136,6 +136,10 @@ berish mumkin:
   yaqin nomlar aytiladi. Faqat respublika (yoki boshqa mamlakat) darajasidagi yillik qatorlar; hududlar uchun —
   **Ma’lumot tahlili** sahifasi. Keyin «Endi 5 yilga prognoz qil» deb davom ettirish mumkin.
 - **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.
+- **Davom savollari.** «Xuddi shuni eksport uchun ham», «endi 5 yilga» — AI oldingi tahlilning vositasi va
+  ustunlarini eslab qoladi (raqamlarini emas: har safar qayta hisoblanadi).
+- **Aniqlashtiruvchi savol.** Savol noaniq bo‘lsa (masalan, qaysi ko‘rsatkichni prognoz qilish aytilmagan), AI
+  taxmin qilmaydi, bitta savol beradi va tayyor variantlarni ko‘rsatadi: variantni bosing yoki ustun nomini yozing.
 - AI noto‘g‘ri yo‘lni tanlasa, vositani o‘zingiz tanlab savolni qayta yuboring.
 - Maxfiy suhbatda ilmiy qidiruv o‘chiq (qidiruv so‘zlari tashqi bazalarga yuboriladi). Maxfiy hujjatni AI o‘zi
   o‘qimaydi — uni biriktirish kerak, shunda suhbat maxfiy bo‘lib qoladi.
