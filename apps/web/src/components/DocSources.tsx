@@ -36,7 +36,13 @@ export function DocSources({
             {s.heading && ` — ${t.section}: ${s.heading}`}
             {s.page_label && `, ${s.page_label}`}
             {s.kind === "table" && ` (${t.table})`}
-            <blockquote className={s.kind === "table" ? "table-excerpt" : undefined}>{s.excerpt}</blockquote>
+            {s.deleted ? (
+              <p className="muted" data-testid="source-deleted">
+                {t.sourceDeleted}
+              </p>
+            ) : (
+              <blockquote className={s.kind === "table" ? "table-excerpt" : undefined}>{s.excerpt}</blockquote>
+            )}
           </li>
         ))}
       </ol>

@@ -656,6 +656,7 @@ export const uz = {
     thinking: "Javob tayyorlanmoqda…",
     noReady: "Savol berish uchun kamida bitta hujjat «Tayyor» holatida bo‘lishi kerak.",
     sources: "Manbalar",
+    sourceDeleted: "Hujjat o‘chirilgan, parcha saqlanmagan.",
     section: "bo‘lim",
     table: "jadval",
     uncited: "Diqqat: javobda manba raqami ko‘rsatilmagan — uni hujjat bilan solishtirib tekshiring.",
