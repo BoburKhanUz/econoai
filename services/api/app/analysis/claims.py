@@ -51,6 +51,7 @@ INVERTED = "H0 teskari ifodalangan (muqobil gipoteza H0 deb yozilgan)"
 
 _INSIGNIFICANT = re.compile(
     r"ahamiyatsiz|ahamiyatli\s+emas|ahamiyatga\s+ega\s+emas|ahamiyatli\s+bo'lmagan|tasdiqlanma(?:di|gan)"
+    r"|ahamiyatli\s+(?:bo'lmasa|hisoblanmasa)(?:\s*-\s*da|\s+ham)(?!\w)"
     r"|ishonchli\s+emas|p\s*(?:≥|>=|>)\s*0[.,]05"
 )
 # «muhim/katta ahamiyatga ega» means "is important", not statistical significance (seen in the final run);
@@ -72,9 +73,10 @@ _SIGNIFICANT = re.compile(
 _CLAUSE_WORD = r"(?!(?:ammo|lekin|biroq|va|esa|bo'lib)\b)\S*[^\s,;:]"
 # «ko'rsatmasligi aniqlandi» is a negation too (real model, 2026-12-25 panel rewrite: «Investitsiyalar va
 # Mehnat ulushi YHMga ahamiyatli ta'sir ko'rsatmasligi aniqlandi» was flagged as «ahamiyatli»).
+# So is «ahamiyatli bo'lmasa-da» ("although not significant"; demo regression, 2026-12-27).
 _NEGATED_AFTER = re.compile(
     r"[^\w,;:]*(?:" + _CLAUSE_WORD + r"\s+){0,6}?"
-    r"(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di|sligi\w*|slik\w*)\b)"
+    r"(?:qiyin|mushkul|emas\b|yo'q\b|[\w']+ma(?:ydi|gan|di|sa|sligi\w*|slik\w*)\b)"
 )
 # Panel results name several models; a sentence about a model other than the chosen one («pooled modelda
 # … ahamiyatga ega (p = 3.41e-07)») is not about the chosen model's coefficient.
