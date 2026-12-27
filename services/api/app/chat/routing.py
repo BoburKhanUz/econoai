@@ -1,0 +1,163 @@
+"""Which tool answers a chat message (ADR-028).
+
+Order: what the user attached or chose → a few unambiguous phrases (rules, no model call) → the model.
+The model only names a tool from the offered list and, for a search, the concepts; it never writes a query,
+a source or a number. Anything it returns that is not valid falls back to plain chat, so a weak model can make
+the answer less helpful but cannot break it.
+Tools that send text to outside services (academic search) are not offered in a confidential conversation.
+"""
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+
+from app.llm.complete import complete
+from app.llm.router import NoProviderAvailable
+from app.llm.runtime import LLMRuntime
+from app.llm.types import LLMError, Message
+from app.search import query_builder as qb
+
+log = logging.getLogger("econoai.chat")
+ROUTE_MAX_TOKENS = 300
+CONTEXT_MESSAGES, CONTEXT_CHARS, MAX_TITLES = 4, 300, 10
+SEARCH_OFF_NOTE = (
+    "Maxfiy suhbatda ilmiy qidiruv o‘chiq: qidiruv so‘zlari tashqi bazalarga yuboriladi. "
+    "Qidirish uchun oddiy suhbat oching."
+)
+
+# «maqolalar top», «manbalarni qidirib ber», «adabiyotlarni izla»: the object and the verb must both be there.
+_SEARCH_OBJECT = r"(?:maqola|adabiyot|manba|tadqiqot|ilmiy\s+ish|publikatsiya|article|paper)\w*"
+_SEARCH_VERB = r"(?:top(?:ib|ing|gin|sang|a\s+olasan)?|qidir\w*|izla\w*|find|search)"
+_SEARCH_RULE = re.compile(rf"\b{_SEARCH_OBJECT}\b(?:\s+[\w‘’'`-]+){{0,3}}\s+{_SEARCH_VERB}\b", re.IGNORECASE)
+
+DESCRIPTIONS = {
+    "chat": "tushuntirish, maslahat, matn yozish, oldingi javob haqida savol; boshqa vosita kerak bo‘lmasa",
+    "search": "ilmiy maqola, adabiyot yoki «tadqiqotlar nima deydi» so‘ralganda (ilmiy bazalarda qidiruv)",
+    "documents": "foydalanuvchi yuklagan hujjatlarda nima yozilgani so‘ralganda",
+}
+EXAMPLES = {
+    "chat": ("Fixed effects modeli nima?", '{"tool": "chat"}'),
+    "search": (
+        "Pul o‘tkazmalari va kambag‘allik bo‘yicha qanday tadqiqotlar bor?",
+        '{"tool": "search", "concepts": [{"name": "pul o‘tkazmalari", "synonyms_en": ["remittances"]}, '
+        '{"name": "kambag‘allik", "synonyms_en": ["poverty"]}], "years_from": null}',
+    ),
+    "documents": ("Yuklagan hisobotimda qanday xulosa qilingan?", '{"tool": "documents"}'),
+}
+
+
+@dataclass
+class Route:
+    tool: str
+    by: str  # attachment | user | rule | ai | fallback
+    note: str | None = None
+    concepts: qb.ConceptSet | None = None
+
+
+@dataclass
+class RouteInput:
+    question: str
+    local_only: bool
+    sensitive: bool
+    forced: str | None = None
+    attached_documents: bool = False
+    document_titles: list[str] = field(default_factory=list)  # documents the AI may choose to read
+    history: list[Message] = field(default_factory=list)
+
+    @property
+    def external_allowed(self) -> bool:
+        return not (self.local_only or self.sensitive)
+
+    def offered(self) -> list[str]:
+        tools = ["chat"]
+        if self.external_allowed:
+            tools.append("search")
+        if self.document_titles:
+            tools.append("documents")
+        return tools
+
+
+def route_messages(r: RouteInput) -> list[Message]:
+    tools = r.offered()
+    lines = [
+        "Siz yo‘naltiruvchisiz: foydalanuvchi xabariga qaysi vosita javob berishini tanlaysiz.",
+        "Savolga javob bermang, faqat JSON qaytaring.",
+        "Vositalar:",
+        *(f'- "{t}": {DESCRIPTIONS[t]}' for t in tools),
+    ]
+    if "documents" in tools:
+        titles = "; ".join(f"«{t[:80]}»" for t in r.document_titles[:MAX_TITLES])
+        lines.append(f"Yuklangan hujjatlar: {titles}")
+    if "search" in tools:
+        lines.append(
+            '"search" bo‘lsa, "concepts" ga qidiriladigan 1–4 tushunchani inglizcha sinonimi bilan yozing.'
+        )
+    lines.append("Misollar:")
+    lines += [f"Xabar: {EXAMPLES[t][0]}\n{EXAMPLES[t][1]}" for t in tools]
+    parts = []
+    context = r.history[-CONTEXT_MESSAGES:]
+    if context:
+        parts.append("Oldingi suhbat (qisqa):")
+        parts += [
+            f"{'Foydalanuvchi' if m.role == 'user' else 'Yordamchi'}: {m.content[:CONTEXT_CHARS]}"
+            for m in context
+        ]
+    parts.append(f"Xabar: {r.question}")
+    return [Message("system", "\n".join(lines)), Message("user", "\n".join(parts))]
+
+
+def parse_route(raw: str, offered: list[str]) -> Route:
+    """The model's choice; ValueError when there is no offered tool in it."""
+    start, end = raw.find("{"), raw.rfind("}")
+    if start == -1 or end <= start:
+        raise ValueError("no JSON object in the routing answer")
+    try:
+        data = json.loads(raw[start : end + 1])
+    except json.JSONDecodeError as e:
+        raise ValueError("invalid routing JSON") from e
+    tool = data.get("tool") if isinstance(data, dict) else None
+    if tool not in offered:
+        raise ValueError(f"tool not offered: {tool!r}")
+    concepts = None
+    if tool == "search":
+        try:
+            concepts = qb.parse_concepts(json.dumps(data))
+        except ValueError:
+            concepts = None  # asked for separately
+    return Route(tool, "ai", concepts=concepts)
+
+
+def rule_route(r: RouteInput) -> Route | None:
+    if r.attached_documents:
+        return Route("documents", "attachment")
+    if r.forced:
+        return Route(r.forced, "user")
+    if _SEARCH_RULE.search(r.question):
+        if r.external_allowed:
+            return Route("search", "rule")
+        return Route("chat", "rule", note=SEARCH_OFF_NOTE)
+    if r.offered() == ["chat"]:
+        return Route("chat", "rule")
+    return None
+
+
+async def choose(r: RouteInput, runtime: LLMRuntime) -> Route:
+    route = rule_route(r)
+    if route is not None:
+        return route
+    try:
+        answer = await complete(
+            runtime,
+            route_messages(r),
+            local_only=r.local_only,
+            sensitive_detected=r.sensitive,
+            max_output_tokens=ROUTE_MAX_TOKENS,
+            temperature=0.0,
+        )
+        return parse_route(answer.text, r.offered())
+    except ValueError as e:
+        log.info("chat routing: %s; answering as plain chat", e)
+    except (NoProviderAvailable, LLMError) as e:
+        log.warning("chat routing: no model answered (%s)", e)
+    return Route("chat", "fallback")

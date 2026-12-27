@@ -28,6 +28,7 @@ from app.llm.types import ChatChunk, LLMError, LLMProvider, Message
 
 log = logging.getLogger("econoai.chat")
 KEEPALIVE_SECONDS = 15.0
+HISTORY_WORKS = 8
 _END = object()
 
 
@@ -75,14 +76,16 @@ def message_out(m: ChatMessage) -> dict[str, Any]:
         "privacy_flags": m.privacy_flags,
         "analysis_run_id": m.analysis_run_id,
         "dataset_id": str(m.dataset_id) if m.dataset_id else None,
+        "tool": m.tool,
+        "tool_data": m.tool_data if m.role == "assistant" else None,
         "created_at": m.created_at,
     }
 
 
 def messages_out(db: Session, messages: list[ChatMessage]) -> list[dict[str, Any]]:
-    """Messages with what an analysis turn shows: the attached dataset (title) and the computed run."""
+    """Messages with what a turn shows: the attached dataset or documents (titles) and the computed run."""
     from app.analysis.runs import run_out
-    from app.db.models import AnalysisRun, Dataset
+    from app.db.models import AnalysisRun, Dataset, Document
 
     run_ids = {m.analysis_run_id for m in messages if m.analysis_run_id}
     ds_ids = {m.dataset_id for m in messages if m.dataset_id}
@@ -96,9 +99,20 @@ def messages_out(db: Session, messages: list[ChatMessage]) -> list[dict[str, Any
         if ds_ids
         else {}
     )
+    doc_ids = {uuid.UUID(i) for m in messages for i in attached_document_ids(m)}
+    doc_titles = (
+        {
+            str(i): t
+            for i, t in db.execute(select(Document.id, Document.title).where(Document.id.in_(doc_ids)))
+        }
+        if doc_ids
+        else {}
+    )
     out = []
     for m in messages:
         row = message_out(m)
+        docs = [{"id": i, "title": doc_titles[i]} for i in attached_document_ids(m) if i in doc_titles]
+        row["documents"] = docs or None
         run = runs.get(m.analysis_run_id) if m.analysis_run_id else None
         row["analysis_run"] = run_out(run) if run is not None else None
         row["dataset"] = (
@@ -106,6 +120,10 @@ def messages_out(db: Session, messages: list[ChatMessage]) -> list[dict[str, Any
         )
         out.append(row)
     return out
+
+
+def attached_document_ids(m: ChatMessage) -> list[str]:
+    return list((m.tool_data or {}).get("document_ids") or []) if m.role == "user" else []
 
 
 def list_messages(db: Session, conversation_id: uuid.UUID) -> list[ChatMessage]:
@@ -127,7 +145,18 @@ def history_for_model(db: Session, conversation_id: uuid.UUID, limit: int) -> li
         .order_by(ChatMessage.id.desc())
         .limit(limit)
     ).all()
-    return [Message(m.role, m.content) for m in reversed(rows)]  # type: ignore[arg-type]
+    return [Message(m.role, _model_text(m)) for m in reversed(rows)]  # type: ignore[arg-type]
+
+
+def _model_text(m: ChatMessage) -> str:
+    """A search answer with its numbered works, so «2-maqola haqida ayt» can be understood later."""
+    works = (m.tool_data or {}).get("works") if m.tool == "search" else None
+    if not works:
+        return m.content
+    lines = [
+        f"[{w['n']}] {w['work']['title']} ({w['work'].get('year') or 'yil ko‘rsatilmagan'})" for w in works
+    ]
+    return m.content + "\n\nTopilgan ishlar:\n" + "\n".join(lines[:HISTORY_WORKS])
 
 
 def make_title(text: str) -> str:

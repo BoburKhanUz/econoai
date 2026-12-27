@@ -15,7 +15,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.db.models import Document, DocumentChunk
+from app.db.models import ChatMessage, Conversation, Document, DocumentChunk
 from app.documents.chunker import chunk_blocks, normalize_for_search
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder, chunk_embedding_text, to_pgvector
 from app.jobs import queue
@@ -137,8 +137,32 @@ def get_owned(db: Session, user_id: int, document_id: uuid.UUID) -> Document:
     return doc
 
 
+def _forget_in_chat(db: Session, doc: Document) -> None:
+    """Chat answers keep excerpts of the documents they cite (ADR-028): deleting a document removes them
+    there too. The answer text stays, as after deleting an analysis run."""
+    doc_id = str(doc.id)
+    rows = db.scalars(
+        select(ChatMessage)
+        .join(Conversation, Conversation.id == ChatMessage.conversation_id)
+        .where(
+            Conversation.user_id == doc.user_id,
+            ChatMessage.tool == "documents",
+            ChatMessage.tool_data.contains({"documents": [{"id": doc_id}]}),
+        )
+    )
+    for m in rows:
+        data = dict(m.tool_data or {})
+        data["sources"] = [
+            {**s, "excerpt": "", "deleted": True} if s["document_id"] == doc_id else s
+            for s in data["sources"]
+        ]
+        data["documents"] = [d for d in data["documents"] if d["id"] != doc_id]
+        m.tool_data = data
+
+
 def delete_document(db: Session, doc: Document) -> None:
     get_storage().delete(doc.storage_path)
+    _forget_in_chat(db, doc)
     db.delete(doc)
     db.commit()
 
