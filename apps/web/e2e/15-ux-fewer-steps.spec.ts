@@ -264,27 +264,24 @@ test("mavzu → metodologiya: taklif qilingan mavzu bir bosishda savol maydoniga
   await expect(page.getByTestId("method-run")).toBeEnabled();
 });
 
-test("bosh sahifa: ichki bosqich qatori yo‘q; .env maslahatlari faqat administratorga", async ({ page, browser, baseURL }) => {
+test("bosh sahifa: ichki bosqich qatori yo‘q; LLM paneli va .env maslahatlari faqat administratorga", async ({ page, browser, baseURL }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
   await expect(page.getByText("5-bosqich")).toHaveCount(0);
-  const panel = page.locator('[data-testid^="llm-"]');
-  await expect(panel.first()).toBeVisible();
-  const configRows = page.locator('[data-testid^="llm-"][data-state="not_configured"], [data-testid^="llm-"][data-state="disabled"]');
-  for (const row of await configRows.all()) await expect(row).not.toContainText("LLM_");
+  // An ordinary user sees no LLM panel at all (it lives in the admin panel now).
+  await expect(page.locator('[data-testid^="llm-"]')).toHaveCount(0);
 
-  // The same rows for an administrator carry the .env hint (only if this stack has such a provider).
-  const n = await configRows.count();
-  test.skip(n === 0, "no provider is «not configured» or «disabled» in this stack");
   const admin = { email: `e2e-admin-ux-${Date.now()}@example.invalid`, password: `Ux-${Date.now()}-parol` };
   appCli(["create-user", "--email", admin.email, "--name", "E2E Admin UX", "--admin", "--password-stdin"], `${admin.password}\n`);
   const ctx = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
   try {
     expect((await ctx.request.post("/api/auth/login", { data: admin })).status()).toBe(200);
     const adminPage = await ctx.newPage();
-    await adminPage.goto("/");
-    const adminRows = adminPage.locator('[data-testid^="llm-"][data-state="not_configured"], [data-testid^="llm-"][data-state="disabled"]');
-    await expect(adminRows).toHaveCount(n);
-    await expect(adminRows.first()).toContainText("LLM_");
+    await adminPage.goto("/admin#modellar");
+    await expect(adminPage.locator('[data-testid^="llm-"]').first()).toBeVisible();
+    // Rows that need set-up carry the .env hint for the administrator (only if this stack has such a provider).
+    const rows = adminPage.locator('[data-testid^="llm-"][data-state="not_configured"], [data-testid^="llm-"][data-state="disabled"]');
+    if ((await rows.count()) > 0) await expect(rows.first()).toContainText("LLM_");
   } finally {
     await ctx.close();
     appCli(["delete-user", "--email", admin.email]);
