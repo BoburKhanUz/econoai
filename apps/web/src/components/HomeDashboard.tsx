@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { AppNav } from "@/components/AppNav";
+import { AttachData, AttachmentChip, type Attachment } from "@/components/chat/AttachData";
 import { AiMark, ComputedLabel } from "@/components/ui/ai";
 import {
   IconArrowRight,
@@ -14,6 +16,7 @@ import {
   IconFlask,
   IconLibrary,
   IconSearch,
+  IconSend,
   IconSparkle,
 } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
@@ -55,6 +58,66 @@ const MODULES: { id: "a" | "b"; letter: string; title: string; desc: string; too
   },
 ];
 
+/** Signed-in home: one text field. The question (and the attached dataset) opens the chat and is sent there. */
+function AskBox() {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+
+  function go(e?: FormEvent) {
+    e?.preventDefault();
+    const text = q.trim();
+    if (!text) return;
+    const params = new URLSearchParams({ q: text });
+    if (attachment) params.set("d", attachment.id);
+    router.push(`/chat?${params.toString()}`);
+  }
+
+  return (
+    <section className="ask-card" aria-labelledby="ask-title" data-testid="home-ask">
+      <h2 id="ask-title">
+        <AiMark label={false} />
+        {h.askTitle}
+      </h2>
+      <p className="muted">{h.askIntro}</p>
+      <form className="composer composer-rich ask-composer" onSubmit={go}>
+        {attachment && <AttachmentChip a={attachment} onRemove={() => setAttachment(null)} />}
+        <textarea
+          ref={ref}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) go(e);
+          }}
+          placeholder={attachment ? uz.chat.placeholderData(attachment.title) : h.askPlaceholder}
+          aria-label={h.askTitle}
+          aria-describedby="ask-shortcut"
+          rows={2}
+          maxLength={2000}
+          data-testid="home-ask-input"
+        />
+        <div className="composer-bar">
+          <AttachData
+            confidential={false}
+            onAttach={(a) => {
+              setAttachment(a);
+              ref.current?.focus();
+            }}
+          />
+          <span id="ask-shortcut" className="muted small ask-shortcut">
+            {h.askShortcut}
+          </span>
+          <button type="submit" className="ai-action" disabled={!q.trim()} data-testid="home-ask-send">
+            <IconSend size={16} />
+            {h.askSubmit}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
 /** Public home: module overview and system status. The session is optional here (no redirect); the LLM panel
  * and the worker check are shown only after login. */
 export function HomeDashboard() {
@@ -77,6 +140,8 @@ export function HomeDashboard() {
     <>
       <AppNav user={user} userLoading={userLoading} />
       <main className="dashboard">
+        {/* signed in: the text field comes first (chat-first, ADR-027); the overview stays below */}
+        {user && <AskBox />}
         <section className="hero-card" aria-labelledby="home-title">
           <div>
             <span className="motto">
@@ -114,6 +179,7 @@ export function HomeDashboard() {
           </aside>
         </section>
 
+        {user && <h2 className="section-title tools-title">{h.toolsTitle}</h2>}
         <div className="modules">
           {MODULES.map((m) => (
             <section key={m.id} className="card module-card" aria-labelledby={`module-${m.id}`} data-testid={`module-${m.id}`}>
