@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from app.analysis.assistant import context_texts, interpret_messages, plan_messages
 from app.analysis.types import AnalysisResult
 from app.datasets.column_labels import (
+    chosen_labels,
     column_labels,
     columns_for_prompt,
     labels_for_prompt,
@@ -118,3 +119,18 @@ def test_uzbek_name_of_an_indicator_the_program_chose_comes_first():
     assert column_labels(ds) == {"yaim": "YaIM"}
     meta["unit_uz"] = "joriy narxlarda, AQSh dollari"
     assert column_labels(ds) == {"yaim": "YaIM, joriy narxlarda, AQSh dollari"}
+
+
+def test_columns_the_program_chose_are_told_from_an_import():
+    """Also in tables stored before the rule existed: the same table is reused for the same question."""
+    assert chosen_labels(SIAT) == {} and chosen_labels(UPLOAD) == {}
+    wages = {"column": "ish_haqi", "name": "O‘rtacha oylik ish haqi", "unit": "so‘m"}
+    gdp = {"columns": {"yaim_uzb": "YaIM — O‘zbekiston"}, "label_uz": "YaIM", "unit_uz": "AQSh dollari"}
+    ds = SimpleNamespace(
+        columns=[{"name": "ish_haqi"}, {"name": "yaim_uzb"}],
+        provenance={"indicator_meta": {"500": wages, "NY.GDP.MKTP.CD": gdp}},
+    )
+    assert chosen_labels(ds) == {
+        "ish_haqi": ("O‘rtacha oylik ish haqi", "so‘m"),
+        "yaim_uzb": ("YaIM — O‘zbekiston", "AQSh dollari"),
+    }

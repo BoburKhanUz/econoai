@@ -76,6 +76,11 @@ def test_the_value_of_a_year_is_told_as_a_value_not_as_a_forecast():
     assert "prognoz" not in text and "ishonch" not in text
 
 
+def test_how_many_times():
+    text = tell("Ish haqi 2019 yildan beri necha baravar oshgan?", WAGE[2:], {"ish_haqi": "Ish haqi"}, "so‘m")
+    assert "(+166%, ya’ni 2.66 baravar)" in text
+
+
 def test_the_latest_value_says_which_year_it_is():
     text = tell("Hozir inflyatsiya qancha?", CPI[["Yil", "x"]], {"x": "Inflyatsiya"}, "yillik, foiz")
     assert text.startswith("Inflyatsiya: 2025-yilda 7.3%. Bu 2024-yildagidan (9.6%) 2.3 foiz bandiga past.")

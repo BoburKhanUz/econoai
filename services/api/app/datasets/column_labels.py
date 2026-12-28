@@ -48,10 +48,13 @@ def chosen_labels(ds: Any) -> dict[str, tuple[str, str]]:
     meta = prov.get("indicator_meta") if isinstance(prov, dict) else None
     names = {c["name"] for c in getattr(ds, "columns", None) or []}
     out: dict[str, tuple[str, str]] = {}
-    for m in (meta or {}).values() if isinstance(meta, dict) else ():
+    for code, m in meta.items() if isinstance(meta, dict) else ():
         if not isinstance(m, dict):
             continue
-        name = m.get("label_uz") or (m.get("name") if m.get("chosen") else None)
+        name = m.get("label_uz")
+        # A SIAT indicator has the agency's Uzbek name; imported by hand, its column is `siat_<id>`.
+        if not name and str(code).isdigit() and m.get("column") != f"siat_{code}":
+            name = m.get("name")
         if not name:
             continue
         unit = str(m.get("unit_uz") or m.get("unit") or "")

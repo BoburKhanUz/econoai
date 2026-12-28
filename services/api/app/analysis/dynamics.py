@@ -89,6 +89,7 @@ def dynamics(df: pd.DataFrame, p: DynamicsParams) -> AnalysisResult:
 def quoted(r: AnalysisResult) -> list[float]:
     """Numbers the answer may quote: those of the result and the ratios and gaps between its columns."""
     out = result_numbers(r)
+    out += [s.y[-1] / s.y[0] for s in r.series if s.y and s.y[0] and s.y[-1]]
     for i, a in enumerate(r.series):
         for b in r.series[i + 1 :]:
             other = dict(zip(b.x, b.y, strict=True))
@@ -107,6 +108,7 @@ _SPAN = re.compile(
     r"(?:19|20)\d{2}\s*-?\s*(?:yildan|йилдан|dan\b)|\b(?:с|со|since|from)\s+(?:19|20)\d{2}|"
     r"(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}"
 )
+_TIMES = re.compile(r"baravar|barobar|\bmarta|раз[а]?\b|times\b")
 _NOW = re.compile(
     r"\b(?:hozir\w*|bugun\w*|joriy yil\w*)|сейчас|на данный момент|хозир|\b(?:now|current(?:ly)?|today)\b"
 )
@@ -233,6 +235,8 @@ def answer(
         if t0 != t1:
             sign = "+" if (pct or 0) >= 0 else "−"
             grown = "" if pct is None or _is_percent(unit) else f" ({sign}{_plain(abs(pct), 1)}%)"
+            if _TIMES.search(q) and v0 > 0 and not _is_percent(unit):
+                grown = grown.replace(")", f", ya’ni {_plain(v1 / v0, 2)} baravar)")
             text += f" {t0}–{t1}-yillarda: boshida {_fmt(v0, unit)}, oxirida {_fmt(v1, unit)}{grown}"
             for word, t, v in (("eng yuqori", thi, vhi), ("eng past", tlo, vlo)):
                 if t not in (t0, t1) or "eng " in q:
