@@ -116,6 +116,14 @@ def test_countries_are_compared_in_the_last_common_year():
     assert "I — B: 2023-yil uchun qiymat yo‘q" in text
 
 
+def test_two_indicators_and_a_change_that_rounding_hides():
+    text = tell("Eksport va importni solishtir", GDP, {"a": "Import", "b": "Eksport"}, "AQSh dollari")
+    assert "Import Eksportdan 2 marta katta." in text
+    flat = pd.DataFrame({"Yil": [2024, 2025], "x": [4.84, 4.78]})
+    text = tell("Hozir ishsizlik qancha?", flat, {"x": "Ishsizlik"}, "foiz")
+    assert "2025-yilda 4.8%. Bu 2024-yildagi bilan deyarli bir xil." in text
+
+
 def test_the_result_table():
     r = run_tool("dynamics", WAGE, {"columns": ["ish_haqi"], "time": "Yil", "periods": [2024]})
     row = r.tables[0].rows[0]

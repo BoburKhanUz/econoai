@@ -161,7 +161,7 @@ def _fmt(v: float, unit: str) -> str:
         return f"{_plain(v, 1 if abs(v) >= 1 else 2)}%"
     words = None if scale_words([unit]) else readable(v)
     text = words or _plain(v, 0 if abs(v) >= 1000 else 2)
-    short = unit.split(",")[-1].strip()
+    short = unit.split(",")[-1].strip().removeprefix("joriy ")
     return f"{text} {short}".strip()
 
 
@@ -178,8 +178,8 @@ def _versus(row: list[Any], unit: str) -> str:
     _, _, value, before, base, change, pct = row
     if before is None:
         return ""
-    if value == base:
-        return f" Bu {_when(before)}gi bilan bir xil."
+    if _fmt(value, unit) == _fmt(base, unit):
+        return f" Bu {_when(before)}gi bilan {'bir xil' if value == base else 'deyarli bir xil'}."
     than = f" Bu {_when(before)}gidan ({_fmt(base, unit)})"
     if _is_percent(unit):
         gap = _plain(abs(change), 1 if abs(change) >= 0.1 else 2)
@@ -198,18 +198,20 @@ def _comparison(r: AnalysisResult, names: dict[str, str], unit: str, period: Any
     # «YaIM — Qozog‘iston» and «YaIM — O‘zbekiston»: the indicator once, then the countries
     split = {c: n.rpartition(" — ") for c, n in names.items()}
     heads = {head for head, _, _ in split.values()}
-    short = {c: tail for c, (_, _, tail) in split.items()} if len(heads) == 1 else names
-    head = f"{heads.pop()}, " if len(heads) == 1 and "" not in heads else ""
+    places = len(heads) == 1 and "" not in heads
+    short = {c: tail for c, (_, _, tail) in split.items()} if places else names
+    head = f"{heads.pop()}, " if places else ""
     rows = sorted(((a[x], short[s.name]) for a, s in zip(at, r.series, strict=True)), reverse=True)
     text = f"{head}{_when(x)}: {'; '.join(f'{n} — {_fmt(v, unit)}' for v, n in rows)}."
     (top, top_name), (low, low_name) = rows[0], rows[-1]
     if top == low:
         return text
+    than = f"{top_name}da {low_name}dagidan" if places else f"{top_name} {low_name}dan"
     if _is_percent(unit):
         gap = _plain(top - low, 1 if top - low >= 0.1 else 2)
-        return f"{text} {top_name}da {low_name}dagidan {gap} foiz bandiga yuqori."
+        return f"{text} {than} {gap} foiz bandiga yuqori."
     if low > 0:
-        return f"{text} {top_name}da {low_name}dagidan {_plain(top / low, 2)} marta katta."
+        return f"{text} {than} {_plain(top / low, 2)} marta katta."
     return text
 
 
