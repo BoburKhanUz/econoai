@@ -558,6 +558,7 @@ export const uz = {
     indicatorSources: {
       siat: "SIAT (stat.uz)",
       worldbank: "World Bank",
+      imf: "XVF (IMF)",
     },
     sourcesCount: (n: number) => `Hujjatdagi manbalar (${n})`,
     examplesLabel: "Namuna savollar",

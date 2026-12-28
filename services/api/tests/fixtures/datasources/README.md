@@ -50,6 +50,7 @@ unchanged); the availability and data files are stored exactly as served. Data: 
 | `weo_NGDP_RPCH_KAZ-UZB.xml` | `GET …/data/IMF.RES,WEO/KAZ+UZB.NGDP_RPCH.A` (`Accept: application/vnd.sdmx.structurespecificdata+xml;version=2.1`) | full |
 | `weo_PCPIPCH_KAZ-UZB.xml` | `GET …/data/IMF.RES,WEO/KAZ+UZB.PCPIPCH.A` | full |
 | `weo_LUR_UZB.xml` | `GET …/data/IMF.RES,WEO/UZB.LUR.A` (indicator group without a `UNIT` attribute) | full |
+| `weo_GGXWDG_NGDP_UZB.xml`, `weo_GGXWDG_NGDP_KAZ-UZB.xml`, `weo_NGDP_RPCH_UZB.xml` | the same data request for these codes and countries (recorded 2026-12-28) | full |
 | `weo_NOTACODE_UZB.xml` | `GET …/data/IMF.RES,WEO/UZB.NOTACODE.A` — HTTP 200 with a data set and no series (how the API answers an unknown key) | full |
 
 Synthetic XML used by a few unit tests (NaN value, quarterly period, DOCTYPE, missing last-actual year, a

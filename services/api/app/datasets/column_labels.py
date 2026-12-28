@@ -27,6 +27,11 @@ def column_labels(ds: Any) -> dict[str, str]:
         # An indicator the program chose also has an Uzbek name (World Bank names are English only).
         col, name = m.get("column"), m.get("label_uz") or m.get("name")
         unit = m.get("unit_uz") or m.get("unit")
+        if isinstance(m.get("columns"), dict):  # one indicator of several countries, a column for each
+            for c, text in m["columns"].items():
+                if c in names and isinstance(text, str):
+                    out[c] = f"{text}{f', {unit}' if unit else ''}"[:MAX_LABEL_CHARS]
+            continue
         if not (isinstance(col, str) and col in names and isinstance(name, str) and name.strip()):
             continue
         label = " ".join(name.split())

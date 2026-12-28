@@ -12,6 +12,7 @@ from app.datasources.auto_match import (
     THRESHOLD,
     column_name,
     concepts_in,
+    countries_to_compare,
     level_concept,
     match_concept,
     mentions_region,
@@ -139,7 +140,7 @@ def test_curated_table_is_consistent():
     codes = [c.wb for c in CONCEPTS if c.wb]
     assert len(codes) == len(set(codes)) and all(CODE_RE.match(c) for c in codes)
     for c in CONCEPTS:
-        assert c.wb or c.siat
+        assert c.wb or c.siat or c.imf
         assert not c.wb or c.unit
         assert c.column.isascii() and c.column.isidentifier()
         for phrase in c.uz:
@@ -298,3 +299,43 @@ def test_a_ratio_the_question_asks_for_is_kept():
     notes: list[str] = []
     _add_missing(t, "Investitsiyaning YaIMdagi ulushi qanday o‘zgargan?", notes)
     assert [x.name for x in t.indicators] == ["investitsiyaning YaIMdagi ulushi"] and notes == []
+
+
+@pytest.mark.parametrize(
+    ("question", "countries"),
+    [
+        ("Qozog'iston YaIMi bilan O'zbekistonnikini solishtir", ["KAZ", "UZB"]),
+        ("Inflyatsiyani Qozog‘iston bilan taqqosla", ["KAZ", "UZB"]),  # with what: Uzbekistan
+        ("O‘zbekiston va Qozog‘istonda inflyatsiya qanday o‘zgargan?", ["UZB", "KAZ"]),
+        ("O‘zbekiston, Qozog‘iston va Qirg‘iziston davlat qarzi", ["UZB", "KAZ", "KGZ"]),
+        ("Сравни инфляцию в Узбекистане и Казахстане", ["UZB", "KAZ"]),
+        ("Compare GDP of Uzbekistan and Turkey", ["UZB", "TUR"]),
+        # a flow between two countries is one series of one country, not a comparison
+        ("Rossiyadan O‘zbekistonga pul o‘tkazmalari", []),
+        ("O‘zbekistonning Xitoy bilan savdosi qanday o‘zgargan?", []),
+        ("Qozog‘istonda inflyatsiya", []),
+        ("Eksport va importni solishtir", []),
+        ("O‘zbekistonda eksport va importni taqqosla", []),
+    ],
+)
+def test_countries_to_compare(question, countries):
+    assert countries_to_compare(question) == countries
+
+
+@pytest.mark.parametrize(
+    ("question", "period"),
+    [
+        ("Как изменился ВВП Узбекистана с 2010 года?", (2010, None)),
+        ("инфляция за последние 10 лет", (2016, 2025)),
+        ("охирги 10 йилда инфляция", (2016, 2025)),
+        ("2012 йилдан бери ишсизлик", (2012, None)),
+    ],
+)
+def test_cyrillic_periods(question, period):
+    assert years_from_question(question, 2025) == period
+
+
+def test_government_debt_is_not_external_debt_or_gdp():
+    for name in ("davlat qarzi", "davlat qarzi YaIMga nisbati", "davlat qarzining YaIMdagi ulushi"):
+        assert match_concept(name)[0].column == "davlat_qarzi"
+    assert match_concept("tashqi qarz")[0].column == "tashqi_qarz"

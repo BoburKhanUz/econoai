@@ -21,7 +21,7 @@ from functools import cache, lru_cache
 from app.datasources.siat import CatalogEntry
 
 THRESHOLD = 0.9  # score_catalog: every word of the term is in the name and the name adds nothing essential
-HINT = 0.35  # weaker similarity than this is not even worth showing as a hint
+HINT = 0.25  # weaker similarity than this is not even worth showing as a hint
 CLOSE = 0.1  # candidates within this distance of the best one are named to the user
 
 # --- words ----------------------------------------------------------------------------------------------
@@ -116,6 +116,7 @@ class Concept:
     en: tuple[str, ...]
     wb: str | None = None  # WDI code
     unit: str | None = None  # unit of the World Bank series, from its official name
+    imf: str | None = None  # IMF WEO code, for series the two others lack and for tables that need them
     siat: int | None = None  # SIAT indicator with a national (Republic) annual series
     extra: str = ""  # words that may accompany the term without changing the indicator
     prefer_siat: bool = False
@@ -135,6 +136,7 @@ CONCEPTS: tuple[Concept, ...] = (
         ("YaIM", "YIM", "yalpi ichki mahsulot"),
         ("GDP", "gross domestic product"),
         wb="NY.GDP.MKTP.CD",  # 1990–2025
+        imf="NGDPD",
         unit=_USD,
         siat=1920,  # 1991–2025
         extra="nominal joriy narxlarda current us dollar",
@@ -155,6 +157,7 @@ CONCEPTS: tuple[Concept, ...] = (
         ("YaIM o‘sishi", "yalpi ichki mahsulot o‘sishi", "iqtisodiy o‘sish", "iqtisodiyot o‘sishi"),
         ("GDP growth", "economic growth", "real GDP growth", "gross domestic product growth"),
         wb="NY.GDP.MKTP.KD.ZG",  # 1990–2025
+        imf="NGDP_RPCH",
         unit="yillik, foiz",
         siat=1921,  # 1991–2025
         extra="real",
@@ -165,6 +168,7 @@ CONCEPTS: tuple[Concept, ...] = (
         ("aholi jon boshiga YaIM", "jon boshiga YaIM", "aholi jon boshiga yalpi ichki mahsulot"),
         ("GDP per capita", "gross domestic product per capita", "per capita GDP"),
         wb="NY.GDP.PCAP.CD",  # 1990–2025
+        imf="NGDPDPC",
         unit=_USD,
         siat=660,  # 2010–2025
         extra="nominal joriy narxlarda to‘g‘ri keladigan current us dollar",
@@ -201,6 +205,7 @@ CONCEPTS: tuple[Concept, ...] = (
         ),
         ("inflation", "consumer price inflation", "CPI inflation", "consumer price growth"),
         wb="FP.CPI.TOTL.ZG",  # 2011–2025
+        imf="PCPIPCH",
         unit="yillik, foiz",
         extra="iste’mol narxlari indeksi INI CPI consumer price index",
     ),
@@ -227,6 +232,7 @@ CONCEPTS: tuple[Concept, ...] = (
         ("ishsizlik", "ishsizlar"),
         ("unemployment",),
         wb="SL.UEM.TOTL.ZS",  # 1991–2025, ILO model estimate
+        imf="LUR",
         unit="ishchi kuchiga nisbatan foiz (XMT modeli bahosi)",
         siat=1875,  # 2010–2025, official
         prefer_siat=True,
@@ -497,6 +503,15 @@ CONCEPTS: tuple[Concept, ...] = (
         wb="NV.SRV.TOTL.ZS",  # 1990–2025
         unit=_GDP,
         extra="sohasi ko‘rsatish YaIM sector",
+    ),
+    Concept(
+        "davlat_qarzi",
+        "Davlat qarzi (umumiy davlat sektori yalpi qarzi)",
+        ("davlat qarzi", "davlat qarzdorligi", "davlat qarzi YaIMga nisbatan"),
+        ("government debt", "public debt", "government gross debt", "sovereign debt"),
+        imf="GGXWDG_NGDP",  # UZB 1997–2025; the World Bank has no value for UZB, SIAT no such indicator
+        unit=_GDP,
+        extra="YaIM ulushi umumiy sektori yalpi general central gross GDP ratio share stock state",
     ),
     Concept(
         "tashqi_qarz",
@@ -776,11 +791,17 @@ _NUMBER_WORDS = {
     "on besh": 15, "yigirma": 20, "yigirma besh": 25, "ottiz": 30,
 }  # fmt: skip
 _N = r"(\d{1,2}|" + "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True)) + r")"
-_LAST = re.compile(rf"\b(?:oxirgi|songgi|keyingi|otgan|last|past|recent)\s+{_N}[\s-]*(?:yil|year)")
+# The question is compared after norm(), which writes Cyrillic look-alikes as Latin, so the words are too.
+_CYR_LAST = "|".join(norm(w) for w in ("последние", "последних", "за", "охирги", "сўнгги"))
+_CYR_YEAR = "|".join(norm(w) for w in ("лет", "год", "йил"))
+_LAST = re.compile(
+    rf"\b(?:oxirgi|songgi|keyingi|otgan|last|past|recent|{_CYR_LAST})\s+{_N}[\s-]*(?:yil|year|{_CYR_YEAR})"
+)
 _SPAN = re.compile(rf"\b{_N}[\s-]*(?:yil\s+(?:ichida|davomida|mobaynida)|yillik\s+(?:davr|dinamika))")
 _YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
 _FROM = re.compile(
     r"(?<!\d)((?:19|20)\d{2})[\s-]*(?:yil(?:lar)?)?(?:dan|[\s-]*(?:beri|buyon|keyin|boshlab))|since\s+(\d{4})"
+    rf"|\b{norm('с')}\s+(\d{{4}})|(?<!\d)((?:19|20)\d{{2}})[\s-]*{norm('йилдан')}"
 )
 _TO = re.compile(r"(?<!\d)((?:19|20)\d{2})[\s-]*(?:yil(?:lar)?)?gacha")
 DEFAULT_FROM = 2000
@@ -799,11 +820,78 @@ def years_from_question(question: str, last: int) -> tuple[int | None, int | Non
     if not years:
         return None, None
     start, end = _FROM.search(q), _TO.search(q)
-    if start and int(start.group(1) or start.group(2)) == years[0]:
+    if start and int(next(filter(None, start.groups()))) == years[0]:
         return (years[0], None) if years[0] < last else (None, None)
     if end and int(end.group(1)) == years[0]:
         return None, years[0]
     return min(DEFAULT_FROM, years[0]), None  # one year named: a series that contains it
+
+
+# --- countries ------------------------------------------------------------------------------------------
+
+# ISO3 -> (Uzbek name, beginnings of its names in Uzbek, Russian and English as they are written in questions)
+COUNTRIES: dict[str, tuple[str, str]] = {
+    "UZB": ("O‘zbekiston", "o‘zbekiston узбекистан ўзбекистон uzbekistan"),
+    "KAZ": ("Qozog‘iston", "qozog‘iston qozoqiston казахстан қозоғистон kazakhstan"),
+    "KGZ": ("Qirg‘iziston", "qirg‘iziston киргиз кыргыз қирғизистон kyrgyz"),
+    "TJK": ("Tojikiston", "tojikiston таджикистан тожикистон tajikistan"),
+    "TKM": ("Turkmaniston", "turkmaniston туркмен turkmenistan"),
+    "AFG": ("Afg‘oniston", "afg‘oniston афганистан afghanistan"),
+    "AZE": ("Ozarbayjon", "ozarbayjon азербайджан озарбайжон azerbaijan"),
+    "GEO": ("Gruziya", "gruziya грузи georgia"),
+    "ARM": ("Armaniston", "armaniston армени armenia"),
+    "RUS": ("Rossiya", "rossiya росси russia"),
+    "BLR": ("Belarus", "belarus беларус belorus"),
+    "UKR": ("Ukraina", "ukraina украин ukraine"),
+    "TUR": ("Turkiya", "turkiya турция турции туркия turkey"),
+    "CHN": ("Xitoy", "xitoy китай китае китая хитой china"),
+    "IND": ("Hindiston", "hindiston инди ҳиндистон india"),
+    "PAK": ("Pokiston", "pokiston пакистан pakistan"),
+    "IRN": ("Eron", "eronda eronning eronni иран iran"),
+    "KOR": ("Koreya", "koreya коре korea"),
+    "JPN": ("Yaponiya", "yaponiya япони japan"),
+    "VNM": ("Vyetnam", "vyetnam vetnam вьетнам vietnam"),
+    "MYS": ("Malayziya", "malayziya малайзи malaysia"),
+    "IDN": ("Indoneziya", "indoneziya индонези indonesia"),
+    "DEU": ("Germaniya", "germaniya германи germany"),
+    "POL": ("Polsha", "polsha польш poland"),
+    "FRA": ("Fransiya", "fransiya франци france"),
+    "EGY": ("Misr", "misrda misrning misrni египет egypt"),
+}
+MAX_COUNTRIES = 4
+_COMPARE = re.compile(
+    r"solishtir|taqqosla|qiyosla|\bqiyosiy|\bfarq|compar|versus|\bvs\b|"
+    + "|".join(norm(w) for w in ("сравн", "солиштир", "таққосла"))
+)
+_JOINED = {",", "va", "hamda", "and", norm("и"), norm("ва")}
+
+
+def _country_of(word: str) -> str | None:
+    for iso, (_, names) in COUNTRIES.items():
+        if any(word.startswith(norm(n)) for n in names.split()):
+            return iso
+    return None
+
+
+def countries_to_compare(question: str) -> list[str]:
+    """Countries the question sets side by side: «Qozog‘iston YaIMi bilan O‘zbekistonnikini solishtir»,
+    «O‘zbekiston va Qozog‘istonda inflyatsiya». Two names alone are not enough: «Rossiyadan O‘zbekistonga pul
+    o‘tkazmalari» is a flow, one series of one country. Empty when nothing is compared."""
+    text = norm(question)
+    at = [(m, iso) for m in _WORD.finditer(text) if (iso := _country_of(m.group()))]
+    found = list(dict.fromkeys(iso for _, iso in at))
+    if not found:
+        return []
+    if _COMPARE.search(text):
+        found = found if len(found) > 1 else list(dict.fromkeys([*found, "UZB"]))
+        return found[:MAX_COUNTRIES] if len(found) > 1 else []
+    if len(found) < 2:
+        return []
+    flow = any(re.search(r"(?:ga|dan|gacha)$", m.group()) for m, _ in at)
+    side_by_side = all(
+        text[a.end() : b.start()].strip() in _JOINED for (a, _), (b, _) in zip(at, at[1:], strict=False)
+    )
+    return found[:MAX_COUNTRIES] if side_by_side and not flow else []
 
 
 _REGIONS = (

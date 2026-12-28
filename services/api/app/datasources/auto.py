@@ -24,15 +24,17 @@ from sqlalchemy import select
 from app.datasets.declared_source import SIAT_PUBLISHER
 from app.datasets.parsing import ColumnInfo, Parsed
 from app.datasets.service import DatasetError, save_frame
+from app.datasources import imf_service, siat_service
 from app.datasources import service as wb_service
-from app.datasources import siat_service
 from app.datasources.auto_match import (
     CLOSE,
+    COUNTRIES,
     DEFAULT_FROM,
     THRESHOLD,
     Concept,
     column_name,
     concepts_in,
+    countries_to_compare,
     level_concept,
     match_concept,
     mentions_region,
@@ -41,6 +43,8 @@ from app.datasources.auto_match import (
     tokens,
     years_from_question,
 )
+from app.datasources.imf import DATASET_URL as IMF_PAGE
+from app.datasources.imf import PUBLISHER as IMF_PUBLISHER
 from app.datasources.siat import PAGE_URL, REPUBLIC, SiatError
 from app.db.models import Dataset
 from app.db.session import get_sessionmaker
@@ -54,6 +58,10 @@ MAX_TOKENS = 400
 MIN_COMMON_YEARS = 10
 WB_PAGE = "https://data.worldbank.org/indicator/{code}"
 WB_ATTRIBUTION = "World Bank, World Development Indicators (CC BY 4.0, https://data.worldbank.org)"
+TWO_SOURCES = (
+    "Ko‘rsatkichlar ikki manbadan ({}) olinib, yil bo‘yicha birlashtirildi: o‘lchov birligi va "
+    "hisoblash usuli farq qilishi mumkin."
+)
 HOW_TO_UPLOAD = "yoki jadvalni «Ma’lumot tahlili» sahifasida o‘zingiz yuklang"
 
 TERMS_SCHEMA_PROMPT = (
@@ -85,7 +93,7 @@ class AutoDataError(Exception):
 class AutoDataResult:
     dataset_id: uuid.UUID
     title: str
-    indicators: list[dict[str, Any]]  # {source: siat | worldbank, id, name, unit, url}
+    indicators: list[dict[str, Any]]  # {source: siat | worldbank | imf, id, name, unit, url}
     notes: list[str]
 
 
@@ -220,7 +228,8 @@ class Choice:
     column: str
     label: str
     wb: str | None = None
-    unit: str | None = None  # of the World Bank series
+    imf: str | None = None
+    unit: str | None = None  # of the World Bank or IMF series
     siat: list[int] = field(default_factory=list)  # best first; the first with a national series is used
     prefer_siat: bool = False
     note: str = ""
@@ -250,7 +259,7 @@ def _data_error(e: DatasetError, source: str) -> AutoDataError:
 
 def _from_concept(term: Term, c: Concept, country: str, notes: list[str], english: bool) -> Choice:
     uzb = country == "UZB"
-    if not uzb and c.wb is None:
+    if not uzb and not (c.wb or c.imf):
         raise _no_match(term.name, [], f" ({country}): «{c.label}» faqat O‘zbekiston uchun mavjud")
     if english:
         notes.append(f"«{term.name}» inglizcha atama bo‘yicha aniqlandi: «{c.label}».")
@@ -259,6 +268,7 @@ def _from_concept(term: Term, c: Concept, country: str, notes: list[str], englis
         column=c.column,
         label=c.label,
         wb=c.wb,
+        imf=c.imf,
         unit=c.unit,
         siat=[c.siat] if uzb and c.siat else [],
         prefer_siat=c.prefer_siat and uzb,
@@ -282,7 +292,7 @@ async def _choose(terms: Terms, notes: list[str]) -> list[Choice]:
             raise _no_match(term.name, near_concepts(term.name, term.synonyms_en)[:3], f" ({terms.country})")
         else:
             choice = await _from_catalog(term, {c.column for c in out}, notes)
-        if any((c.wb, c.siat) == (choice.wb, choice.siat) for c in out):
+        if any((c.wb, c.siat, c.imf) == (choice.wb, choice.siat, choice.imf) for c in out):
             continue  # two names of one indicator
         out.append(choice)
     return out
@@ -406,6 +416,85 @@ async def _worldbank_part(choices: list[Choice], country: str, y1: int, y2: int)
     return Part("worldbank", _national_table(parsed, {"year": "Yil", **names}), prov, shown)
 
 
+async def _imf_part(choices: list[Choice], country: str, y1: int, y2: int) -> Part:
+    codes = {c.imf: c for c in choices if c.imf}
+    try:
+        parsed, prov, _ = await imf_service.prepare_imf(list(codes), [country], y1, y2)
+    except DatasetError as e:
+        raise _data_error(e, "IMF (XVF)") from e
+    prov["country_name"] = str(parsed.frame["country"].iloc[0])
+    names, shown = {}, {}
+    for code, c in codes.items():
+        meta = prov["indicator_meta"][code]
+        names[meta["column"]] = c.column
+        prov["indicator_meta"][code] |= {"column": c.column, "label_uz": c.label, "unit_uz": c.unit}
+        name = f"{c.label} — {prov['indicators'][code]}"
+        shown[c.column] = _public("imf", code, name, c.unit, IMF_PAGE)
+    return Part("imf", _national_table(parsed, {"year": "Yil", **names}), prov, shown)
+
+
+async def _compare(choices: list[Choice], countries: list[str], y1: int, y2: int, notes: list[str]) -> Part:
+    """The same indicators of several countries side by side: one column per indicator and country, one
+    source for all of them, so that the figures were compiled in one way."""
+    failure: AutoDataError | None = None
+    for source in ("worldbank", "imf"):
+        codes = {code: c for c in choices if (code := c.wb if source == "worldbank" else c.imf)}
+        if len(codes) < len(choices):
+            continue
+        try:
+            if source == "worldbank":
+                parsed, prov, _ = await wb_service.prepare_worldbank(list(codes), countries, y1, y2)
+            else:
+                parsed, prov, _ = await imf_service.prepare_imf(list(codes), countries, y1, y2)
+        except DatasetError as e:
+            failure = failure or _data_error(e, "World Bank" if source == "worldbank" else "IMF (XVF)")
+            continue
+        return _side_by_side(source, parsed, prov, codes, countries, notes)
+    if failure:
+        raise failure
+    names = ", ".join(c.label for c in choices)
+    raise _no_match(names, [], ": davlatlarni solishtirish uchun yagona xalqaro manba topilmadi")
+
+
+def _side_by_side(
+    source: str, p: Parsed, prov: dict, codes: dict[str, Choice], countries: list[str], notes: list[str]
+) -> Part:
+    long = p.frame
+    frame: pd.DataFrame | None = None
+    infos = [ColumnInfo("Yil", "Yil", "integer", 0)]
+    shown: dict[str, dict[str, Any]] = {}
+    for code, c in codes.items():
+        meta = prov["indicator_meta"][code]
+        value = meta.get("column") if source == "imf" else code
+        labels = {}
+        for iso in countries:
+            column, where = f"{c.column}_{iso.lower()}", COUNTRIES[iso][0]
+            part = long.loc[long["iso3"] == iso, ["year", value]].dropna()
+            part = part.rename(columns={"year": "Yil", value: column})
+            if part.empty:
+                raise AutoDataError(
+                    "no_match",
+                    f"«{c.label}» bo‘yicha {where} uchun tanlangan davrda qiymat yo‘q. Boshqa davr yozing "
+                    f"{HOW_TO_UPLOAD}.",
+                    404,
+                )
+            frame = part if frame is None else frame.merge(part, on="Yil", how="outer")
+            labels[column] = f"{c.label} — {where}"
+            infos.append(ColumnInfo(column, labels[column], "numeric", 0, note=labels[column]))
+        meta |= {"columns": labels, "label_uz": c.label, "unit_uz": c.unit}
+        meta.pop("column", None)
+        url = WB_PAGE.format(code=code) if source == "worldbank" else IMF_PAGE
+        shown[c.column] = _public(source, code, f"{c.label} — {prov['indicators'][code]}", c.unit, url)
+    assert frame is not None
+    frame = frame.sort_values("Yil").reset_index(drop=True)
+    for info in infos:
+        info.missing = int(frame[info.name].isna().sum())
+    where = ", ".join(COUNTRIES[iso][0] for iso in countries)
+    notes.append(f"Solishtirildi: {where}. Hamma qiymat bitta manbadan olindi, usuli va birligi bir xil.")
+    report = [f"{len(frame)} ta qator, {len(infos)} ta ustun olindi.", *p.report[1:]]
+    return Part(source, Parsed(frame=frame, columns=infos, report=report), prov, shown)
+
+
 async def _siat_part(choices: list[Choice], y1: int, y2: int, notes: list[str]) -> Part:
     ids = {await _national(c, notes): c for c in choices}
     try:
@@ -448,12 +537,12 @@ def _merge(parts: list[Part], order: list[str]) -> Part:
     else:
         frame = parts[0].parsed.frame.merge(parts[1].parsed.frame, on="Yil", how="outer")
         by = {p.source: p.provenance for p in parts}
-        siat, wb = by["siat"], by["worldbank"]
-        # Screens and reports attribute a SIAT-shaped provenance in full; `sources` keeps both originals.
-        source = "siat"
+        # Screens and reports attribute a SIAT- or IMF-shaped provenance in full; `sources` keeps both.
+        source, publisher = ("siat", SIAT_PUBLISHER) if "siat" in by else ("imf", IMF_PUBLISHER)
+        siat, wb = by[source], by["worldbank"]
         provenance = {
             **siat,
-            "publisher": f"{WB_ATTRIBUTION}; {SIAT_PUBLISHER}",
+            "publisher": f"{WB_ATTRIBUTION}; {publisher}",
             "retrieved_at": min(siat["retrieved_at"], wb["retrieved_at"]),
             "indicators": {**siat["indicators"], **wb["indicators"]},
             "indicator_meta": {**siat["indicator_meta"], **wb["indicator_meta"]},
@@ -487,6 +576,16 @@ def _plans(choices: list[Choice]) -> list[tuple[list[Choice], list[Choice]]]:
 
 
 async def _load(choices: list[Choice], country: str, y1: int, y2: int, notes: list[str]) -> Part:
+    if only := [c for c in choices if not (c.wb or c.siat)]:
+        if all(c.imf for c in choices):  # one source for the whole table is preferred
+            return await _imf_part(choices, country, y1, y2)
+        rest = [c for c in choices if c not in only]
+        if not all(c.wb for c in rest):
+            why = ": XVF qatorini SIAT ko‘rsatkichi bilan birlashtirib bo‘lmaydi"
+            raise _no_match(only[0].label, [], why)
+        parts = [await _worldbank_part(rest, country, y1, y2), await _imf_part(only, country, y1, y2)]
+        notes.append(TWO_SOURCES.format("World Bank va XVF"))
+        return _merge(parts, [c.column for c in choices])
     failure: AutoDataError | None = None
     for wb, siat in _plans(choices):
         plan_notes: list[str] = []
@@ -500,10 +599,7 @@ async def _load(choices: list[Choice], country: str, y1: int, y2: int, notes: li
             reason = re.split(r" (?:Keyinroq|Boshqa davr)", failure.detail)[0]
             notes.append(f"Boshqa rasmiy manbadan olindi. Sababi: {reason}")
         if len(parts) > 1:
-            notes.append(
-                "Ko‘rsatkichlar ikki manbadan (World Bank va SIAT) olinib, yil bo‘yicha birlashtirildi: "
-                "o‘lchov birligi va hisoblash usuli farq qilishi mumkin."
-            )
+            notes.append(TWO_SOURCES.format("World Bank va SIAT"))
         notes += plan_notes
         return _merge(parts, [c.column for c in choices])
     assert failure is not None
@@ -586,10 +682,16 @@ async def load_for_question(
             f"Bir savolda ko‘pi bilan {MAX_TERMS} ta ko‘rsatkich olinadi. "
             f"Olinmadi: {', '.join(parsed.dropped)}."
         )
+    together = countries_to_compare(question)
+    if together:  # the program reads the names itself: the model can return only one country
+        parsed.country = next((c for c in together if c != "UZB"), "UZB")
     choices = await _choose(parsed, notes)
-    part = await _load(choices, parsed.country, y1, y2, notes)
+    if together:
+        part = await _compare(choices, together, y1, y2, notes)
+    else:
+        part = await _load(choices, parsed.country, y1, y2, notes)
     notes += [c.note for c in choices if c.note]
-    if parsed.country == "UZB" and mentions_region(question):
+    if parsed.country == "UZB" and not together and mentions_region(question):
         notes.append(
             "Milliy (respublika) darajadagi yillik ma’lumot olindi. Hududlar kesimi uchun «Ma’lumot tahlili» "
             "sahifasidagi SIAT importidan foydalaning."
@@ -602,11 +704,14 @@ async def load_for_question(
             f"Barcha ko‘rsatkichlar birga mavjud yillar soni atigi {common} ta — bog‘liqlik haqidagi xulosa "
             "ishonchsiz bo‘lishi mumkin."
         )
-    where = "O‘zbekiston" if parsed.country == "UZB" else part.provenance["country_name"]
+    if together:
+        where = ", ".join(COUNTRIES[c][0] for c in together)
+    else:
+        where = "O‘zbekiston" if parsed.country == "UZB" else part.provenance["country_name"]
     labels = ", ".join(c.label for c in choices)
     title = f"{labels} ({where}, {_span(frame)})"
     columns = [c.column for c in choices]
-    key = json.dumps([parsed.country, y1, y2, [part.indicators[c]["id"] for c in columns]])
+    key = json.dumps([together or parsed.country, y1, y2, [part.indicators[c]["id"] for c in columns]])
     ds_id, title = await asyncio.to_thread(_save, user_id, part, title, key)
     return AutoDataResult(ds_id, title, [part.indicators[c] for c in columns], notes)
 
