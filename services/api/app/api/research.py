@@ -31,7 +31,7 @@ T = TypeVar("T")
 DISCONNECT_POLL_SECONDS = 1.0
 ConnectorsDep = Annotated[dict[SourceName, HttpConnector], Depends(get_connectors)]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 
 
 def _err(status: int, detail: str) -> JSONResponse:

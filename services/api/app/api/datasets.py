@@ -19,7 +19,7 @@ from app.db.models import Dataset
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 
 
 class WorldBankIn(BaseModel):

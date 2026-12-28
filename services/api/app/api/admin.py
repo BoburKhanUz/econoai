@@ -30,7 +30,7 @@ from app.db.models import AdminAuditEntry, User, UserSession
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 # Days in the activity chart are counted in the users' time zone (the faculty is in Uzbekistan).
 ACTIVITY_TZ = "Asia/Tashkent"
 ACTIVITY_DAYS = 14

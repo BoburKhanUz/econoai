@@ -16,7 +16,7 @@ from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.search.deps import get_connectors
 
 router = APIRouter(tags=["system"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 ConnectorsDep = Annotated[dict, Depends(get_connectors)]
 

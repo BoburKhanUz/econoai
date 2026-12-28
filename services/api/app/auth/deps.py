@@ -9,8 +9,8 @@ from app.db.models import User
 from app.db.session import get_session
 
 
-def current_user(request: Request, db: Annotated[Session, Depends(get_session)]) -> User:
-    user = resolve_session(db, request.cookies.get(get_settings().auth_cookie_name))
+def current_user(request: Request, db: Annotated[Session, Depends(get_session, scope="function")]) -> User:
+    user = optional_user(request, db)
     if user is None:
         raise HTTPException(status_code=401, detail="Tizimga kiring.")
     return user
@@ -19,9 +19,15 @@ def current_user(request: Request, db: Annotated[Session, Depends(get_session)])
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
-def optional_user(request: Request, db: Annotated[Session, Depends(get_session)]) -> User | None:
+def optional_user(
+    request: Request, db: Annotated[Session, Depends(get_session, scope="function")]
+) -> User | None:
     """For public endpoints that show more to a signed-in user."""
-    return resolve_session(db, request.cookies.get(get_settings().auth_cookie_name))
+    user = resolve_session(db, request.cookies.get(get_settings().auth_cookie_name))
+    # Give the connection back: an endpoint that then waits for something else (academic search asks its cache
+    # over other connections) would hold this one, and 20 searches at once waited for each other and failed.
+    db.commit()
+    return user
 
 
 OptionalUser = Annotated[User | None, Depends(optional_user)]

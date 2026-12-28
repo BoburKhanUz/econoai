@@ -19,7 +19,7 @@ from app.reports.service import ReportError, build_report
 from app.reports.spec import ReportSpec
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 

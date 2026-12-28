@@ -17,7 +17,7 @@ from app.research.deep import runs
 from app.search.deps import get_connectors
 
 router = APIRouter(prefix="/api/research/deep", tags=["research"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 ConnectorsDep = Annotated[dict[SourceName, HttpConnector], Depends(get_connectors)]
 
 

@@ -21,7 +21,7 @@ from app.db.session import get_session
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 
 

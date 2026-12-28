@@ -21,7 +21,7 @@ from app.db.session import get_session
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 
 router = APIRouter(prefix="/api/analysis", tags=["analysis"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 SVG_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
