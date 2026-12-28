@@ -27,9 +27,11 @@ hali ko‘rinadi: bu tuzatish yo‘lida topilgan, `ask-dyn3` va `ask-dyn4` da yo
 |---|---|---|
 | `demo_scenarios.py --only 6 --expect-llm --render` | o‘tdi, 513 s, ogohlantirishsiz | `7-demo6.log` |
 | Playwright, haqiqiy model (`E2E_EXPECT_LLM`, `E2E_EXPECT_PLAN`) | 46/46, 17.9 daqiqa | `8-playwright.log` |
+| `smoke_test.py --expect-llm` | o‘tdi: 90 PASS, 0 FAIL, 0 WARN | `9-smoke.log` |
+| Backend to‘plami, yakuniy kodda | 1365 unit + 419 integratsiya va kontrakt, 0 xato | — |
 
 Regressiyadan keyin faqat gap va yozuvlar o‘zgardi (`fix(chat): clearer sentences…`, `fix(web): do not call…`); ular
-unit, integratsiya va web testlari bilan tekshirildi. 1–5-ssenariylar bugun qayta yurgizilmadi
+unit, integratsiya va web (82) testlari hamda ekranda qayta tekshirildi. 1–5-ssenariylar bugun qayta yurgizilmadi
 ([oxirgisi](../2026-12-27-final-regression/README.md)).
 
 ## Qolgan cheklovlar
