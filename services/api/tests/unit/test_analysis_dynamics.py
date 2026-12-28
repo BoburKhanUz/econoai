@@ -41,6 +41,9 @@ def tell(question, df, names, unit):
         ("Inflyatsiya qaysi yilda eng yuqori bo‘lgan?", []),
         ("Сколько составила инфляция в 2023 году?", [2023]),
         ("How has GDP changed since 2018?", []),
+        ("Oxirgi 5 yilda eksport hajmi", []),
+        ("Kambag'allik darajasi kamayyaptimi?", []),
+        ("Hozir inflyatsiya necha foiz bo'ladi?", []),
         ("Сравни инфляцию в Узбекистане и Казахстане с 2015 года", []),
         ("2015 yildan beri eksport qanday o'zgargan?", []),
         ("2015-2020 yillarda ish haqi qancha o'zgargan?", []),
@@ -56,6 +59,9 @@ def test_questions_about_values(question, periods):
     [
         "2030 yilda aholi soni qancha bo‘ladi?",  # not yet: a forecast
         "Inflyatsiyani 3 yilga prognoz qil",
+        "kelasi yil inflatsiya necha foiz bo'ladi",
+        "Eksport uch yildan keyin qancha bo‘ladi?",
+        "Сколько будет инфляция в следующем году?",
         "Endi 5 yilga hisobla, qancha bo‘ladi?",
         "Investitsiya YaIMga qancha ta’sir qiladi?",
         "Inflyatsiya va ishsizlik o‘rtasida qanday bog‘liqlik bor?",
@@ -90,6 +96,11 @@ def test_the_latest_value_says_which_year_it_is():
 def test_a_year_without_a_value_is_said_first():
     text = tell("2005 yilda ish haqi qancha edi?", WAGE, {"ish_haqi": "Ish haqi"}, "so‘m")
     assert text.startswith("Ish haqi: 2005-yil uchun qiymat yo‘q (mavjud davr: 2017–2025).")
+
+
+def test_a_national_value_is_not_told_as_a_regions():
+    question = "Toshkent viloyatida ish haqi qancha?"
+    assert tell(question, WAGE, {"ish_haqi": "Ish haqi"}, "so‘m").startswith("Bu butun mamlakat bo‘yicha")
 
 
 def test_countries_are_compared_in_the_last_common_year():

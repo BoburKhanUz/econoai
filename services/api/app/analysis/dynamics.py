@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from app.analysis.frame import require_columns
 from app.analysis.numbers import readable, scale_words
 from app.analysis.types import AnalysisError, AnalysisResult, Series, Table, clean_float, result_numbers
+from app.datasources.auto_match import mentions_region
 
 MAX_SERIES = 6
 
@@ -108,21 +109,24 @@ _SPAN = re.compile(
     r"(?:19|20)\d{2}\s*-?\s*(?:yildan|йилдан|dan\b)|\b(?:с|со|since|from)\s+(?:19|20)\d{2}|"
     r"(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}"
 )
+_WILL = re.compile(r"\b(?:boladi|osadi|oshadi|kamayadi|tushadi|болади|бўлади)\b")
 _TIMES = re.compile(r"baravar|barobar|\bmarta|раз[а]?\b|times\b")
 _NOW = re.compile(
     r"\b(?:hozir\w*|bugun\w*|joriy yil\w*)|сейчас|на данный момент|хозир|\b(?:now|current(?:ly)?|today)\b"
 )
 # A question of this kind that also asks for one of these is for the other tools and the model.
 _OTHER = re.compile(
-    r"prognoz|bashorat|kutil|taxmin|kelajak|kelgusi|keyingi|\b\d{1,2}\s*yilga\b|forecast|predict|прогноз|"
+    r"prognoz|bashorat|kutil|taxmin|kelajak|kelgusi|kelasi|keyingi|\b\d{1,2}\s*yilga\b|forecast|predict|прогноз|"
     r"tasir|bogliq|sabab|nega\b|nimaga|nima uchun|korrel|regress|elast|\btest|statsionar|kointeg|granger|"
     r"\bvar\b|impuls|shok|munosabat|model|ortacha qiymat|mediana|dispers|tavsifiy|volatil|baholab|"
     r"влия|связ|завис|почему|причин|средн\w+ значен|"
+    r"будет|следующ|\bwill\b|next year|"
     r"effect|affect|impact|relat|caus|\bwhy\b|depend|\bmean\b|average of"
 )
 _ASKS = re.compile(
-    r"qancha|\bnech|hozir|solishtir|taqqosla|qiyosla|\bfarq|ozgar|dinamika|tendens|\bosgan|\boshgan|kamaygan|"
+    r"qancha|\bnech|hozir|solishtir|taqqosla|qiyosla|\bfarq|ozgar|dinamika|tendens|\bosgan|\boshgan|kama[yj]|"
     r"tushgan|kotarilgan|pasaygan|\beng (?:yuqori|past|katta|kichik|kop|kam)|korsat|qanday (?:edi|bolgan)|"
+    r"\boxirgi \d|\bsonggi \d|последни\w+ \d|\blast \d|"
     r"сколько|\bкак(?:ой|ая|ова|ов)\b|сравн|измен|динамик|вырос|снизил|сейчас|қанча|солиштир|ўзгар|"
     r"how (?:much|many|has|did)|what (?:is|was)|compar|chang|trend|current"
 )
@@ -139,7 +143,7 @@ def lookup_params(
         return None
     # «2015 yildan beri», «с 2015 года», «2015–2020 yillarda»: the span of the table, not a year asked about
     years = [int(y) for y in dict.fromkeys(_YEAR.findall(_SPAN.sub(" ", q)))]
-    if any(y > last for y in years):
+    if any(y > last for y in years) or (_WILL.search(q) and not years and not _NOW.search(q)):
         return None  # a year that has not come yet: a forecast
     same = len({units.get(c) for c in columns}) == 1 and all(units.get(c) for c in columns)
     return {"columns": columns, "time": time, "periods": years[:10], "same_unit": same}
@@ -218,7 +222,9 @@ def answer(
     names = {c: names.get(c) or c for c in columns}
     q = _APOSTROPHES.sub("", question.lower())
     asked = params.get("periods") or []
-    parts: list[str] = []
+    # The table has one national series: said in the text itself, which also goes to the Word report.
+    region = len(columns) == 1 and mentions_region(question)
+    parts = ["Bu butun mamlakat bo‘yicha qiymat, hudud bo‘yicha emas."] if region else []
     for s in r.series:
         gone = [str(x) for x in asked if x not in s.x]
         if gone:
