@@ -19,7 +19,7 @@ from app.db.models import ChatMessage, Conversation, Document, DocumentChunk
 from app.documents.chunker import chunk_blocks, normalize_for_search
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder, chunk_embedding_text, to_pgvector
 from app.jobs import queue
-from app.llm.privacy import detect_sensitive
+from app.llm.privacy import detect_sensitive_document
 from app.storage import get_storage
 
 log = logging.getLogger("econoai.documents")
@@ -214,7 +214,7 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
                 reason = "Hujjatdan matn topilmadi."
             raise DocumentError(422, reason)
         full_text = "\n".join(c.content for c in chunks)
-        findings = detect_sensitive(full_text)
+        findings = detect_sensitive_document(full_text)
         if embedder is None:
             embedder = embedder_from_settings(settings)
         vectors: list[list[float]] | None = None
@@ -296,8 +296,30 @@ class Retrieved:
     score: float
 
 
+# Words of the question itself («Kitobda ... haqida nima deyilgan?»): as search words they only find noise.
+_QUESTION_WORDS = re.compile(
+    r"(?:kitob|hujjat|maqola|matn|fayl)(?:im)?(?:lar)?(?:im)?(?:da|dagi|ning|ni|dan|ga)?|haqida|togrisida|boyicha|"
+    r"nima(?:lar)?|qanday|qanaqa|qancha|qaysi|deyilgan(?:mi)?|yozilgan(?:mi)?|aytilgan(?:mi)?|keltirilgan(?:mi)?|"
+    r"bormi|va|bilan|uchun|bu|shu|the|what|does|about|say|says|book|document|and|of|in|is|are|how|"
+    r"что|как|какие|какой|книге|документе|сказано|написано|говорится|о|об|и|в"
+)
+# Sections that name works or pages instead of saying something. A question about water found the entries of
+# the bibliography with «Water» in the title, and the answer was a list of books (real book, 2026-12-28).
+_LISTING_HEADING = re.compile(
+    r"^\W*(?:[0-9ivx]+[.)]?\s+)?(?:"
+    r"bibliography|references|works cited|literature cited|(?:table of )?contents|mundarija|"
+    r"(?:foydalanilgan\s+)?adabiyotlar(?:\s+(?:royxati|royhati))?|содержание|оглавление|"
+    r"(?:список\s+)?(?:использованн\w+\s+)?(?:литератур\w+|источников)(?:\s+и\s+источников)?"
+    r")\W*$"
+)
+_ASKS_LISTING = re.compile(
+    r"adabiyot|bibliogr|manbalar royxati|mundarija|\breferences\b|\bcontents\b|литератур|оглавлени|содержани"
+)
+
+
 def fts_query(question: str) -> str | None:
     words = list(dict.fromkeys(_WORD.findall(normalize_for_search(question))))[:16]
+    words = [w for w in words if not _QUESTION_WORDS.fullmatch(w)] or words
     return " | ".join(f"{w}:*" for w in words) or None
 
 
@@ -312,15 +334,22 @@ def retrieve(
     ids = [d.id for d in documents]
     if not ids:
         return []
+    listing = set()
+    if not _ASKS_LISTING.search(normalize_for_search(question)):
+        headings = db.execute(
+            select(DocumentChunk.id, DocumentChunk.heading).where(DocumentChunk.document_id.in_(ids))
+        )
+        listing = {cid for cid, h in headings if _LISTING_HEADING.match(normalize_for_search(h))}
     ranked: dict[int, float] = {}
     tsq = fts_query(question)
     if tsq:
         rows = db.execute(
             text(
                 "SELECT id FROM document_chunks, to_tsquery('simple', :q) q "
-                "WHERE document_id = ANY(:ids) AND tsv @@ q ORDER BY ts_rank(tsv, q) DESC LIMIT 30"
+                "WHERE document_id = ANY(:ids) AND tsv @@ q "
+                "AND id <> ALL(:skip) ORDER BY ts_rank(tsv, q) DESC LIMIT 30"
             ),
-            {"q": tsq, "ids": ids},
+            {"q": tsq, "ids": ids, "skip": list(listing)},
         ).scalars()
         for rank, cid in enumerate(rows):
             ranked[cid] = ranked.get(cid, 0.0) + 1.0 / (60 + rank)
@@ -330,9 +359,10 @@ def retrieve(
         rows = db.execute(
             text(
                 "SELECT id FROM document_chunks WHERE document_id = ANY(:ids) AND embedding IS NOT NULL "
+                "AND id <> ALL(:skip) "
                 "ORDER BY embedding <=> CAST(:v AS vector) LIMIT 30"
             ),
-            {"v": vec, "ids": model_docs},
+            {"v": vec, "ids": model_docs, "skip": list(listing)},
         ).scalars()
         for rank, cid in enumerate(rows):
             ranked[cid] = ranked.get(cid, 0.0) + 1.0 / (60 + rank)

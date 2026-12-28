@@ -8,9 +8,9 @@ import pytest
 from sqlalchemy import select, update
 
 from app.cli import main as cli_main
-from app.datasets.rescan import CLEAR, ERROR, KEEP, cleared_note, rescan_confidential
+from app.datasets.rescan import CLEAR, ERROR, KEEP, cleared_note, rescan_confidential, rescan_documents
 from app.datasets.service import SENSITIVE_NOTE
-from app.db.models import Dataset
+from app.db.models import Dataset, Document, DocumentChunk, User
 from tests.integration.test_datasets import env, login, upload  # noqa: F401 - pytest fixture
 
 pytestmark = pytest.mark.integration
@@ -124,3 +124,38 @@ def test_cli_dry_run_then_apply(session, datasets, capsys):
     assert _row(session, datasets["false_flag"]).confidential is False
     left = session.scalars(select(Dataset.id).where(Dataset.confidential_reason == "sensitive_data")).all()
     assert [str(x) for x in left] == [datasets["real"]]
+
+
+def test_documents_are_checked_again_on_their_stored_text(session, datasets, capsys):
+    owner = session.scalar(select(User.id).where(User.email == "u1@uni.uz"))
+    contacts = "Aloqa: muallif@example.org, +998 90 123 45 67"
+    texts = {
+        "kitob": ["This work may be reproduced, in whole or in part.", contacts],
+        "xat": [contacts],
+        "meniki": ["ISSN 2181-0000"],
+        "bosh": [],
+    }
+    ids = {}
+    for name, parts in texts.items():
+        doc = Document(
+            user_id=owner, title=name, filename=f"{name}.pdf", mime="application/pdf", size_bytes=1,
+            status="ready", sha256=name, storage_path=name, confidential=True, privacy_flags=["email"],
+            confidential_reason="user" if name == "meniki" else "sensitive_data",
+        )  # fmt: skip
+        session.add(doc)
+        session.flush()
+        ids[name] = doc.id
+        for i, t in enumerate(parts):
+            session.add(DocumentChunk(document_id=doc.id, ord=i, kind="text", content=t, fts_text=t))
+    session.commit()
+
+    def flags():
+        session.expire_all()
+        return {n: session.get(Document, i).confidential for n, i in ids.items()}
+
+    actions = {i.title: i.action for i in rescan_documents(session)}
+    assert actions == {"kitob": CLEAR, "xat": KEEP, "bosh": ERROR} and all(flags().values())
+    assert cli_main(["rescan-confidential", "--source", "document", "--apply"]) == 1  # one could not be read
+    assert "«kitob»" in capsys.readouterr().out
+    assert flags() == {"kitob": False, "xat": True, "meniki": True, "bosh": True}
+    assert _row(session, datasets["false_flag"]).confidential  # --source document leaves datasets alone

@@ -23,7 +23,14 @@ _NUM_END = r"(?!\d)(?![.,]\d)"
 _PINFL = re.compile(_NUM_START + r"[1-6]\d{13}" + _NUM_END)  # JSHSHIR / PINFL (14 digits)
 _PASSPORT = re.compile(r"(?<![A-Za-z0-9])[A-Z]{2} ?\d{7}(?!\d)")  # e.g. AA1234567, AD 1234567
 _ACCOUNT = re.compile(_NUM_START + r"\d{20}" + _NUM_END)  # Uzbek bank account number
-_CARD = re.compile(_NUM_START + r"(?:\d[ -]?){15,18}\d" + _NUM_END)
+# A card number is written in one piece or in groups of four, and starts with the digits of a payment system
+# (Uzcard 8600/5614, Humo 9860, Visa 4, Mastercard 5, Mir 2200-2204, UnionPay 62). Any run of 16 digits with
+# spaces used to count, so a chart axis «2025 2030 2035 2040» made a World Bank book confidential.
+_CARD = re.compile(
+    _NUM_START
+    + r"(?=8600|5614|9860|4|5[1-5]|220[0-4]|62)(?:\d{16,19}|\d{4}(?:[ -]\d{4}){3}(?:[ -]?\d{1,3})?)"
+    + _NUM_END
+)
 _PHONE = re.compile(r"(?<!\d)\+?998[\s-]?\(?\d{2}\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)")
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _MARKERS = re.compile(
@@ -31,6 +38,17 @@ _MARKERS = re.compile(
     r"|конфиденц|секретн|для служебного пользования|коммерческ\w* тайн",
     re.IGNORECASE,
 )
+
+
+# The first pages of a published work: identifiers, licences and copyright notices that private papers do not
+# carry.
+_PUBLISHED = re.compile(
+    r"\bISSN\b|\bISBN\b|\bUDK\b|\bУДК\b|\bУЎК\b|\bUO[‘’'`]?K\b|\bJEL\b|Creative\s+Commons|\bCC[ -]BY\b|"
+    r"\bdoi\s*:|doi\.org/|\bmay\s+be\s+reproduced\b|\ball\s+rights\s+reserved\b|"
+    r"\bbarcha\s+huquqlar\s+himoyalangan\b|\bвсе\s+права\s+защищены\b",
+    re.IGNORECASE,
+)
+PUBLISHED_HEAD_CHARS = 8000
 
 
 def _luhn_ok(digits: str) -> bool:
@@ -43,6 +61,13 @@ def _luhn_ok(digits: str) -> bool:
     return total % 10 == 0
 
 
+def _is_axis(groups: list[str]) -> bool:
+    """Evenly spaced numbers are the axis of a chart: «4000 3000 2000 1000» even passes the Luhn check."""
+    n = [int(g) for g in groups]
+    steps = {b - a for a, b in zip(n, n[1:], strict=False)}
+    return len(n) > 2 and len(steps) == 1 and steps != {0}
+
+
 def detect_sensitive(text: str) -> list[Finding]:
     found: dict[str, Finding] = {}
     if _PINFL.search(text):
@@ -53,7 +78,7 @@ def detect_sensitive(text: str) -> list[Finding]:
         found["bank_account"] = Finding("bank_account", "bank hisob raqami")
     for m in _CARD.finditer(text):
         digits = re.sub(r"\D", "", m.group())
-        if 16 <= len(digits) <= 19 and _luhn_ok(digits):
+        if _luhn_ok(digits) and not _is_axis(re.split(r"[ -]", m.group())):
             found["card"] = Finding("card", "bank karta raqami")
             break
     if _PHONE.search(text):
@@ -63,3 +88,14 @@ def detect_sensitive(text: str) -> list[Finding]:
     if _MARKERS.search(text):
         found["marker"] = Finding("marker", "«maxfiy» belgisi")
     return list(found.values())
+
+
+def detect_sensitive_document(text: str) -> list[Finding]:
+    """The same check for the text of an uploaded document (ADR-033). A published article or book prints the
+    contacts of its authors and publisher, which are public; without this nearly every article a researcher
+    uploads was confidential and the chat could not read it by itself. IDs, cards, accounts and the
+    «maxfiy» mark still count, and in any other document the contacts do too."""
+    found = detect_sensitive(text)
+    if _PUBLISHED.search(text[:PUBLISHED_HEAD_CHARS]):
+        return [f for f in found if f.kind not in ("email", "phone")]
+    return found

@@ -6,7 +6,7 @@
     python -m app.cli set-password --email user@example.uz [--password-stdin]
         (new password; also lifts a lockout and ends all of the user's sessions)
     python -m app.cli rescan-confidential [--source worldbank] [--apply]
-        (re-checks datasets the detector marked confidential; without --apply nothing is changed.
+        (re-checks datasets and documents the detector marked; without --apply nothing is changed.
          Make a backup first: python3 scripts/backup.py create. See ADR-018.)
     python -m app.cli reembed-documents [--document ID ...] [--force] [--dry-run]
         (computes chunk embeddings for EMBEDDING_MODEL for parsed documents that have none or another
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     rc = sub.add_parser(
         "rescan-confidential", help="detektor qo‘ygan «maxfiy» belgisini qayta tekshirish (ADR-018)"
     )
-    rc.add_argument("--source", help="faqat shu manba (masalan worldbank, upload)")
+    rc.add_argument("--source", help="faqat shu manba (worldbank, upload, document, ...)")
     rc.add_argument("--apply", action="store_true", help="o‘zgartirish (busiz faqat ro‘yxat)")
     re_ = sub.add_parser("reembed-documents", help="hujjat bo‘laklari embeddinglarini hisoblash (ADR-022)")
     re_.add_argument("--document", action="append", default=[], help="faqat shu hujjat (id; bir necha marta)")
@@ -176,10 +176,12 @@ def _delete_user(email: str) -> int:
 
 
 def _rescan_confidential(source: str | None, apply: bool) -> int:
-    from app.datasets.rescan import CLEAR, ERROR, rescan_confidential
+    from app.datasets.rescan import CLEAR, ERROR, rescan_confidential, rescan_documents
 
     with get_sessionmaker()() as db:
-        items = rescan_confidential(db, apply=apply, source=source)
+        items = [] if source == "document" else rescan_confidential(db, apply=apply, source=source)
+        if source in (None, "document"):
+            items += rescan_documents(db, apply=apply)
     labels = {
         CLEAR: "olib tashlandi" if apply else "olib tashlanadi",
         "keep": "qoladi",
