@@ -219,7 +219,7 @@ class _Builder:
         params = "; ".join(
             f"{L.PARAMS.get(k, k)}: {_param(v)}"
             for k, v in b.params.items()
-            if v is not None and v != [] and v != ""
+            if k != "same_unit" and v is not None and v != [] and v != ""
         )
         p = self.para()
         p.add_run(f"{L.PARAMETERS}: ").bold = True

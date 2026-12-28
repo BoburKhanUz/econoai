@@ -94,6 +94,7 @@ COLUMNS = {
     "statistic": "Statistika",
     "df": "Erkinlik darajasi",
     "period": "Davr",
+    "period_value": "Qiymat",
     "previous_period": "Oldingi davr",
     "previous": "Oldingi qiymat",
     "change_pct": "O‘zgarish, %",
@@ -287,6 +288,7 @@ SUMMARY = {
 
 PARAMS = {
     "columns": "ustunlar",
+    "periods": "so‘ralgan yillar",
     "method": "usul",
     "y": "bog‘liq o‘zgaruvchi",
     "x": "mustaqil o‘zgaruvchilar",

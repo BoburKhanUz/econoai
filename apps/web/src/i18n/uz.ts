@@ -472,6 +472,9 @@ export const uz = {
       plan: "Reja",
       planWorking: "AI savolni tushunib, tahlil vositasini tanlamoqda…",
       planDone: (tool: string) => `AI tanladi: ${tool}`,
+      /** Tool `dynamics`: chosen by a rule and told by the program, no language model in either step. */
+      planByRule: (tool: string) => `Dastur savol turiga qarab tanladi: ${tool}`,
+      toldByProgram: "Dastur hisoblangan qiymatlarni matn qilib yozdi",
       planClarify: "AI aniqlik so‘radi",
       compute: "Hisob",
       computeWorking: "Dastur hisoblamoqda…",
@@ -961,6 +964,7 @@ export const uz = {
       vif: "Multikollinearlik (VIF)",
     } as Record<string, string>,
     columnNames: {
+      period_value: "Qiymat",
       previous_period: "Oldingi davr",
       previous: "Oldingi qiymat",
       change_pct: "O‘zgarish, %",
@@ -1020,6 +1024,7 @@ export const uz = {
     /** The same names as PARAMS in services/api/app/reports/labels.py. */
     paramNames: {
       columns: "ustunlar",
+      periods: "so‘ralgan yillar",
       method: "usul",
       y: "bog‘liq o‘zgaruvchi",
       x: "mustaqil o‘zgaruvchilar",

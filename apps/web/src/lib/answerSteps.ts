@@ -23,6 +23,7 @@ export function analysisSteps(view: AnalysisView, ready = true): AiStep[] {
   const { run, live, error, streaming } = view;
   const name = view.plan?.tool ?? run?.tool ?? null;
   const tool = name ? (toolNames[name] ?? name) : null;
+  const byProgram = name === "dynamics";
   const stopped = !streaming;
   const check = live ? live.check : (run?.interpretation_meta?.check ?? null);
   const interpreted = live ? !live.streaming && !live.error && !!live.text : !!run?.interpretation;
@@ -46,7 +47,7 @@ export function analysisSteps(view: AnalysisView, ready = true): AiStep[] {
       state: plan,
       title: s.plan,
       detail: {
-        done: s.planDone(tool ?? ""),
+        done: byProgram ? s.planByRule(tool ?? "") : s.planDone(tool ?? ""),
         active: s.planWorking,
         error: error ?? s.stopped,
         waiting: s.waiting,
@@ -64,7 +65,7 @@ export function analysisSteps(view: AnalysisView, ready = true): AiStep[] {
       state: interpret,
       title: s.interpret,
       detail: {
-        done: s.interpretDone,
+        done: byProgram ? s.toldByProgram : s.interpretDone,
         active: live?.rewriting ? s.rewriting : s.interpretWorking,
         error: interpretError ?? s.stopped,
         waiting: s.waiting,

@@ -72,7 +72,15 @@ def dynamics(df: pd.DataFrame, p: DynamicsParams) -> AnalysisResult:
         tables=[
             Table(
                 name="period_values",
-                columns=["column", "period", "amount", "previous_period", "previous", "change", "change_pct"],
+                columns=[
+                    "column",
+                    "period",
+                    "period_value",
+                    "previous_period",
+                    "previous",
+                    "change",
+                    "change_pct",
+                ],
                 rows=period_rows,
             ),
             Table(

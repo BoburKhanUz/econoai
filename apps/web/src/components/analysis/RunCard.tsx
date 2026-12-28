@@ -44,7 +44,7 @@ export function formatValue(v: unknown): string {
 
 function paramsSummary(params: Record<string, unknown>): string {
   return Object.entries(params)
-    .filter(([, v]) => v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0))
+    .filter(([k, v]) => k !== "same_unit" && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0))
     .map(([k, v]) => `${t.paramNames[k] ?? k}: ${Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? formatValue(v) : String(v)}`)
     .join(" · ");
 }
@@ -299,7 +299,7 @@ export function RunCard({
       {(text || live) && (
         <section className="interpretation" aria-live="polite" data-testid="interpretation">
           <header className="ai-head">
-            <AiMark />
+            {run.tool !== "dynamics" && <AiMark />}
             <h3>{run.tool === "dynamics" ? t.programAnswer : t.interpretation}</h3>
           </header>
           <div className="msg-body">

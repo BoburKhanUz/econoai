@@ -229,6 +229,7 @@ def test_a_question_about_a_value_is_answered_by_the_program(env):
     r = c.post("/api/reports/docx", json={"title": "Q", "sections": [{"kind": "run", "run_id": run["id"]}]})
     lines = [x.text for x in docx.Document(io.BytesIO(r.content)).paragraphs]
     assert "Natija matni" in lines and not any("AI sharhi" in x for x in lines), lines
+    assert any("so‘ralgan yillar: 2020" in x for x in lines) and not any("same_unit" in x for x in lines)
 
     # A forecast of the same table is still the model's plan.
     m.route = '{"tool": "previous"}'
