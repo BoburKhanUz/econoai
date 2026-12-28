@@ -505,6 +505,7 @@ async def _siat_part(choices: list[Choice], y1: int, y2: int, notes: list[str]) 
     for i, c in ids.items():
         meta = prov["indicator_meta"][str(i)]
         names[meta["column"]] = meta["column"] = c.column
+        meta["chosen"] = True  # by the program, for a question (the agency's own name is already Uzbek)
         name = str(meta.get("name") or c.label)
         shown[c.column] = _public("siat", str(i), name, meta.get("unit"), PAGE_URL.format(id=i))
     return Part("siat", _national_table(parsed, {"Yil": "Yil", **names}), prov, shown)

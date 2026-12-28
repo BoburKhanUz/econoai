@@ -234,3 +234,14 @@ def test_a_question_about_a_value_is_answered_by_the_program(env):
     m.route = '{"tool": "previous"}'
     _, ev = turn(c, conv, "Endi shuni 3 yilga prognoz qil")
     assert dict(ev)["plan"]["tool"] == "forecast"
+
+
+def test_a_value_from_the_statistics_agency_is_answered_by_the_program_too(env):
+    """SIAT columns carry the agency's own name, not one the program gave them."""
+    m = Model('{"tool": "data", "indicators": [{"name": "ish haqi", "synonyms_en": []}]}')
+    c = client(m)
+    _, ev = turn(c, conversation(c), "2024 yilda ish haqi qancha bolgan")
+    d = dict(ev)
+    assert d["plan"]["tool"] == "dynamics" and d["plan"]["params"]["periods"] == [2024]
+    said = d["done"]["text"].replace("\u00a0", " ")
+    assert "2024-yilda 4 404 168 so‘m. Bu 2023-yildagidan (3 799 614 so‘m) 15.9% ko‘p." in said, said

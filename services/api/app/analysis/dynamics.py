@@ -103,6 +103,10 @@ def quoted(r: AnalysisResult) -> list[float]:
 
 _APOSTROPHES = re.compile(r"[‘’ʻʼ`'´]")
 _YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+_SPAN = re.compile(
+    r"(?:19|20)\d{2}\s*-?\s*(?:yildan|йилдан|dan\b)|\b(?:с|со|since|from)\s+(?:19|20)\d{2}|"
+    r"(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}"
+)
 _NOW = re.compile(
     r"\b(?:hozir\w*|bugun\w*|joriy yil\w*)|сейчас|на данный момент|хозир|\b(?:now|current(?:ly)?|today)\b"
 )
@@ -131,7 +135,8 @@ def lookup_params(
         return None
     if _OTHER.search(q) or not _ASKS.search(q):
         return None
-    years = [int(y) for y in dict.fromkeys(_YEAR.findall(q))]
+    # «2015 yildan beri», «с 2015 года», «2015–2020 yillarda»: the span of the table, not a year asked about
+    years = [int(y) for y in dict.fromkeys(_YEAR.findall(_SPAN.sub(" ", q)))]
     if any(y > last for y in years):
         return None  # a year that has not come yet: a forecast
     same = len({units.get(c) for c in columns}) == 1 and all(units.get(c) for c in columns)

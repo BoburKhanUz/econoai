@@ -43,16 +43,19 @@ def column_labels(ds: Any) -> dict[str, str]:
 
 def chosen_labels(ds: Any) -> dict[str, tuple[str, str]]:
     """{column: (Uzbek name, unit)} of the columns the program itself loaded for a question (ADR-029).
-    Only those have an Uzbek name; a table the user uploaded or imported gives nothing."""
+    A table the user uploaded or imported gives nothing."""
     prov = getattr(ds, "provenance", None) or {}
     meta = prov.get("indicator_meta") if isinstance(prov, dict) else None
     names = {c["name"] for c in getattr(ds, "columns", None) or []}
     out: dict[str, tuple[str, str]] = {}
     for m in (meta or {}).values() if isinstance(meta, dict) else ():
-        if not isinstance(m, dict) or not m.get("label_uz"):
+        if not isinstance(m, dict):
+            continue
+        name = m.get("label_uz") or (m.get("name") if m.get("chosen") else None)
+        if not name:
             continue
         unit = str(m.get("unit_uz") or m.get("unit") or "")
-        each = m["columns"] if isinstance(m.get("columns"), dict) else {m.get("column"): m["label_uz"]}
+        each = m["columns"] if isinstance(m.get("columns"), dict) else {m.get("column"): name}
         out |= {c: (str(text), unit) for c, text in each.items() if c in names}
     return out
 

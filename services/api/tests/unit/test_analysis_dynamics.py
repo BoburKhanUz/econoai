@@ -40,7 +40,10 @@ def tell(question, df, names, unit):
         ("Eksport oxirgi 10 yilda qanday o‘zgargan?", []),
         ("Inflyatsiya qaysi yilda eng yuqori bo‘lgan?", []),
         ("Сколько составила инфляция в 2023 году?", [2023]),
-        ("How has GDP changed since 2018?", [2018]),
+        ("How has GDP changed since 2018?", []),
+        ("Сравни инфляцию в Узбекистане и Казахстане с 2015 года", []),
+        ("2015 yildan beri eksport qanday o'zgargan?", []),
+        ("2015-2020 yillarda ish haqi qancha o'zgargan?", []),
     ],
 )
 def test_questions_about_values(question, periods):
