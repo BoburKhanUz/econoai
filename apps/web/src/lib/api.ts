@@ -239,7 +239,7 @@ export interface DocumentsToolData {
 
 /** An official indicator the program loaded for the question. */
 export interface LoadedIndicator {
-  source: "siat" | "worldbank";
+  source: "siat" | "worldbank" | "imf";
   id: string;
   name: string;
   unit: string | null;
@@ -503,6 +503,7 @@ export interface ImfImportBody {
 
 export type ToolName =
   | "describe"
+  | "dynamics"
   | "correlation"
   | "ols"
   | "panel"

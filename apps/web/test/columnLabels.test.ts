@@ -85,6 +85,22 @@ test("columnOption and usedColumns", () => {
   );
 });
 
+test("one indicator of several countries labels each country's column", () => {
+  const meta = {
+    label_uz: "YaIM",
+    unit_uz: "AQSh dollari",
+    columns: { yaim_uzb: "YaIM — O‘zbekiston", yaim_kaz: "YaIM — Qozog‘iston", gone: "x" },
+  };
+  const ds = {
+    columns: [{ name: "yaim_uzb" }, { name: "yaim_kaz" }],
+    provenance: { indicator_meta: { "NY.GDP.MKTP.CD": meta } },
+  } as never;
+  assert.deepEqual(columnLabels(ds), {
+    yaim_uzb: "YaIM — O‘zbekiston, AQSh dollari",
+    yaim_kaz: "YaIM — Qozog‘iston, AQSh dollari",
+  });
+});
+
 test("the Uzbek name of an indicator the program chose comes first", () => {
   const meta = { column: "yaim", name: "GDP (current US$)", label_uz: "YaIM", unit: "x", unit_uz: "AQSh dollari" };
   const ds = { columns: [{ name: "yaim" }], provenance: { indicator_meta: { "NY.GDP.MKTP.CD": meta } } } as never;

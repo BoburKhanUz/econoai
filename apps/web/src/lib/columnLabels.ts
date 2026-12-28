@@ -22,6 +22,13 @@ export function columnLabels(
     const column = raw.column;
     const name = raw.label_uz || raw.name;
     const unit = raw.unit_uz || raw.unit;
+    if (raw.columns && typeof raw.columns === "object") {
+      // One indicator of several countries: a column for each.
+      for (const [c, text] of Object.entries(raw.columns))
+        if (names.has(c) && typeof text === "string")
+          out[c] = `${text}${typeof unit === "string" && unit ? `, ${unit}` : ""}`.slice(0, MAX_LABEL_CHARS);
+      continue;
+    }
     if (
       typeof column !== "string" ||
       !names.has(column) ||

@@ -1,0 +1,19 @@
+AI 0 41s done []
+AI 2 56s done []
+AI 3 79s done []
+AI 4 108s done []
+AI 5 138s done []
+AI 1 162s done []
+login    n=20 median=0.91s max=1.39s
+upload   n=20 median=0.39s max=0.65s
+ols      n=60 median=0.29s max=0.49s
+list     n=60 median=0.11s max=0.61s
+search   n=20 median=61.23s max=61.57s
+xatolar: 5
+   ('search', 500, "{'detail': 'Ichki xatolik yuz berdi. Administratorga shu kodni ayting: 9e5ac7c998574b37', 'request_id': '9e5ac7c998574b37'}")
+   ('search', 500, "{'detail': 'Ichki xatolik yuz berdi. Administratorga shu kodni ayting: 699b327e03704408', 'request_id': '699b327e03704408'}")
+   ('search', 500, "{'detail': 'Ichki xatolik yuz berdi. Administratorga shu kodni ayting: 0a21deab371c4534', 'request_id': '0a21deab371c4534'}")
+   ('search', 500, "{'detail': 'Ichki xatolik yuz berdi. Administratorga shu kodni ayting: 4ea72f1f2b5940de', 'request_id': '4ea72f1f2b5940de'}")
+   ('search', 500, "{'detail': 'Ichki xatolik yuz berdi. Administratorga shu kodni ayting: 07742278a19e4438', 'request_id': '07742278a19e4438'}")
+jami 226s
+USERS-END

@@ -25,6 +25,7 @@ def df():
 def test_registry_has_the_stage3_and_timeseries_tools():
     assert set(TOOLS) == {
         "describe",
+        "dynamics",
         "correlation",
         "ols",
         "panel",

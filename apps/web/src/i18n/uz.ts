@@ -472,6 +472,9 @@ export const uz = {
       plan: "Reja",
       planWorking: "AI savolni tushunib, tahlil vositasini tanlamoqda…",
       planDone: (tool: string) => `AI tanladi: ${tool}`,
+      /** Tool `dynamics`: chosen by a rule and told by the program, no language model in either step. */
+      planByRule: (tool: string) => `Dastur savol turiga qarab tanladi: ${tool}`,
+      toldByProgram: "Dastur hisoblangan qiymatlarni matn qilib yozdi",
       planClarify: "AI aniqlik so‘radi",
       compute: "Hisob",
       computeWorking: "Dastur hisoblamoqda…",
@@ -558,6 +561,7 @@ export const uz = {
     indicatorSources: {
       siat: "SIAT (stat.uz)",
       worldbank: "World Bank",
+      imf: "XVF (IMF)",
     },
     sourcesCount: (n: number) => `Hujjatdagi manbalar (${n})`,
     examplesLabel: "Namuna savollar",
@@ -854,6 +858,7 @@ export const uz = {
     running: "Hisoblanmoqda…",
     tools: {
       describe: "Tavsifiy statistika",
+      dynamics: "Ko‘rsatkich dinamikasi",
       correlation: "Korrelyatsiya",
       ols: "OLS regressiya",
       panel: "Panel regressiya (FE/RE)",
@@ -919,6 +924,9 @@ export const uz = {
       `Diqqat: sharhdagi quyidagi raqamlar hisob natijasida yo‘q — ularga ishonmang: ${nums}`,
     verified: (n: number) => `Sharhdagi ${n} ta raqamning barchasi hisob natijasi bilan tasdiqlandi.`,
     aiDisclaimer: "AI sharhi xato bo‘lishi mumkin; raqamlarni yuqoridagi jadvaldan tekshiring.",
+    /** Values and changes are told by the program itself, not by a language model (tool `dynamics`). */
+    programAnswer: "Javob",
+    programNote: "Bu matnni til modeli emas, dastur hisoblangan qiymatlardan tuzdi.",
     /** Legend under a run's parameters: what the `siat_<id>` columns are (from the source metadata). */
     columnMeaning: "Ustunlar ma’nosi (manba metama’lumotidan)",
     deleteRun: "O‘chirish",
@@ -934,6 +942,8 @@ export const uz = {
     },
     tableNames: {
       numeric: "Sonli ustunlar",
+      period_values: "So‘ralgan davr qiymati",
+      dynamics: "Butun davrdagi o‘zgarish",
       categorical: "Matnli ustunlar",
       correlation: "Korrelyatsiya koeffitsientlari",
       p_values: "p-qiymatlar",
@@ -954,6 +964,16 @@ export const uz = {
       vif: "Multikollinearlik (VIF)",
     } as Record<string, string>,
     columnNames: {
+      period_value: "Qiymat",
+      previous_period: "Oldingi davr",
+      previous: "Oldingi qiymat",
+      change_pct: "O‘zgarish, %",
+      first_period: "Boshi",
+      first_value: "Boshidagi qiymat",
+      last_period: "Oxiri",
+      last_value: "Oxirgi qiymat",
+      min_period: "Eng past davr",
+      max_period: "Eng yuqori davr",
       column: "Ustun",
       count: "Soni",
       missing: "Bo‘sh",
@@ -1004,6 +1024,7 @@ export const uz = {
     /** The same names as PARAMS in services/api/app/reports/labels.py. */
     paramNames: {
       columns: "ustunlar",
+      periods: "so‘ralgan yillar",
       method: "usul",
       y: "bog‘liq o‘zgaruvchi",
       x: "mustaqil o‘zgaruvchilar",

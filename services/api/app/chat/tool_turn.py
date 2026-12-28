@@ -167,8 +167,9 @@ def prepare(
     # Not attached: the AI may read the user's documents, but a confidential one only if the user attached it
     # or the conversation is local-only already (reading it would make the conversation local-only silently).
     readable = attached or [d for d in ready if local_only or not d.confidential]
+    hidden = [] if attached else [d for d in ready if d not in readable]
     if tool == "documents" and not readable:
-        raise ChatError(409, qa.NO_DOCS)
+        raise ChatError(409, routing.hidden_note([d.title for d in hidden]) if hidden else qa.NO_DOCS)
     if local_only and not conv.local_only:
         conv.local_only, conv.local_only_reason = True, "sensitive_data"
     if not conv.title:
@@ -199,6 +200,7 @@ def prepare(
             forced=tool,
             attached_documents=bool(attached),
             document_titles=[d.title for d in readable],
+            hidden_titles=[d.title for d in hidden],
             history=history,
             previous_dataset=previous.title if previous else None,
             answers_clarification=_answers_clarification(db, conv.id, content, prior, previous),
@@ -583,12 +585,13 @@ async def _documents(
     except DocumentError as e:
         yield _fail(turn, "documents_unavailable", e.detail)
         return
+    hidden = turn.route_input.hidden_titles
     turn.data = {
         "kind": "documents",
         "documents": documents,
         "sources": ask.sources,
         "retrieval": ask.retrieval,
-        "notes": ask.notes,
+        "notes": ask.notes + ([routing.hidden_note(hidden)] if hidden else []),
         "check": None,
         "no_sources": not ask.sources,
     }
@@ -673,6 +676,11 @@ async def _data(turn: ToolTurn, runtime: LLMRuntime, route: routing.Route) -> As
             return
 
 
+async def _fixed(turn: ToolTurn, answer: str) -> AsyncIterator[str]:
+    turn.text.append(answer)
+    yield sse_event("delta", {"text": answer})
+
+
 # --- the stream -----------------------------------------------------------------------------------
 
 
@@ -698,7 +706,9 @@ async def stream(
         route = routing_task.result()
         turn.tool = route.tool
         yield sse_event("route", {"tool": route.tool, "by": route.by, "note": route.note})
-        if route.tool == "search":
+        if route.answer:
+            steps = _fixed(turn, route.answer)
+        elif route.tool == "search":
             steps = _search(turn, runtime, connectors, route.concepts, reader)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)

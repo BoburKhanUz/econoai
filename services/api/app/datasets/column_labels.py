@@ -27,12 +27,39 @@ def column_labels(ds: Any) -> dict[str, str]:
         # An indicator the program chose also has an Uzbek name (World Bank names are English only).
         col, name = m.get("column"), m.get("label_uz") or m.get("name")
         unit = m.get("unit_uz") or m.get("unit")
+        if isinstance(m.get("columns"), dict):  # one indicator of several countries, a column for each
+            for c, text in m["columns"].items():
+                if c in names and isinstance(text, str):
+                    out[c] = f"{text}{f', {unit}' if unit else ''}"[:MAX_LABEL_CHARS]
+            continue
         if not (isinstance(col, str) and col in names and isinstance(name, str) and name.strip()):
             continue
         label = " ".join(name.split())
         if isinstance(unit, str) and unit.strip():
             label += f", {' '.join(unit.split())}"
         out[col] = label[:MAX_LABEL_CHARS]
+    return out
+
+
+def chosen_labels(ds: Any) -> dict[str, tuple[str, str]]:
+    """{column: (Uzbek name, unit)} of the columns the program itself loaded for a question (ADR-029).
+    A table the user uploaded or imported gives nothing."""
+    prov = getattr(ds, "provenance", None) or {}
+    meta = prov.get("indicator_meta") if isinstance(prov, dict) else None
+    names = {c["name"] for c in getattr(ds, "columns", None) or []}
+    out: dict[str, tuple[str, str]] = {}
+    for code, m in meta.items() if isinstance(meta, dict) else ():
+        if not isinstance(m, dict):
+            continue
+        name = m.get("label_uz")
+        # A SIAT indicator has the agency's Uzbek name; imported by hand, its column is `siat_<id>`.
+        if not name and str(code).isdigit() and m.get("column") != f"siat_{code}":
+            name = m.get("name")
+        if not name:
+            continue
+        unit = str(m.get("unit_uz") or m.get("unit") or "")
+        each = m["columns"] if isinstance(m.get("columns"), dict) else {m.get("column"): name}
+        out |= {c: (str(text), unit) for c, text in each.items() if c in names}
     return out
 
 

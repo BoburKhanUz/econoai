@@ -277,3 +277,20 @@ test("chatHref: the question with a dataset or with documents", () => {
   assert.equal(chatHref("a b", { id: "1" }, []), "/chat?q=a+b&d=1");
   assert.equal(chatHref("a", null, [{ id: "1" }, { id: "2" }]), "/chat?q=a&doc=1&doc=2");
 });
+
+test("an answer the program wrote itself is not called an AI choice or an AI interpretation", () => {
+  const ended = (tool: "dynamics" | "ols") =>
+    answerSteps(
+      run(
+        asked(),
+        route("data"),
+        { type: "plan", tool, params: {}, source: "llm" },
+        { type: "result", run: { ...({ id: 3, tool, interpretation: "a" } as AnalysisRun) } },
+        done("a", null),
+      ),
+    );
+  const details = (tool: "dynamics" | "ols") => ended(tool).map((x) => x.detail);
+  assert.ok(details("dynamics").includes(s.toldByProgram) && !details("dynamics").includes(s.interpretDone));
+  assert.ok(details("dynamics").includes(s.planByRule(uz.analysis.tools.dynamics)));
+  assert.ok(details("ols").includes(s.interpretDone));
+});

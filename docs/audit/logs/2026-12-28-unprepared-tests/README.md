@@ -1,0 +1,41 @@
+# Tayyorlanmagan savollar, haqiqiy kitob va 20 foydalanuvchi (2026-12-28)
+
+Maqsad: 3-yanvar namoyishidan oldin shu paytgacha **sinalmagan** uchta narsani sinash va topilgan xatoni tuzatish.
+Bulut mashina (4 CPU, GPU yo‘q), lokal `gemma4:e4b` va `bge-m3`, bulut modellari o‘chiq. Ma’lumot manbalari — haqiqiy
+World Bank, XVF (IMF) va SIAT. Qarorlar: [ADR-033](../../../decisions/ADR-033-published-documents-and-comparison.md).
+
+## Natijalar
+
+| Sinov | Oldin | Tuzatilgandan keyin | Fayl |
+|---|---|---|---|
+| 30 ta tayyorlanmagan savol: AI to‘g‘ri yo‘lni tanlaydimi (o‘zbek lotin/kirill, rus, ingliz, imlo xatosi bilan) | 30/30 | — | `1-routing-30-questions.log` |
+| 20 foydalanuvchi bir vaqtda (6 tasi AI dan so‘raydi): xatolar | 5 (20 ta qidiruvdan) | 0 | `2-users-before.log`, `3-users-after.log` |
+| — qidiruv, median | 61.2 s | 18.5 s | |
+| — AI javobi tugagan | 6/6 | 6/6, 18–125 s | |
+| 106 betlik kitob (PDF): savolga javob, bet bilan | kitob «maxfiy» deb rad etildi | 4/4: uchta mazmunli javob, bitta «javob topilmadi» (kitobda yo‘q mavzu) | `4-book-answers.log` |
+| Oddiy qiymat, o‘zgarish va solishtirish savollari | qiymat o‘rniga prognoz, soxta «ishonch oralig‘i», qayta savol | to‘g‘ri, 7–18 s (AI navbati bo‘sh bo‘lsa) | `5-values-before.log`, `6-values-after.log` |
+
+Kitob CPU da 2222 s da o‘qildi (286 parcha, 6 bet OCR). Javoblardagi 6.4%, 0.70%, 37%, 90% va 600 mln dollar kitob
+matni bilan qo‘lda solishtirildi: mos.
+
+`6-values-after.log` da uchta bosqich bor. Birinchi ikkisida (`ask-dyn`, `ask-dyn2`) SIAT jadvallari uchun eski xato
+hali ko‘rinadi: bu tuzatish yo‘lida topilgan, `ask-dyn3` va `ask-dyn4` da yo‘q.
+
+## Regressiya
+
+| Tekshiruv | Natija | Fayl |
+|---|---|---|
+| `demo_scenarios.py --only 6 --expect-llm --render` | o‘tdi, 513 s, ogohlantirishsiz | `7-demo6.log` |
+| Playwright, haqiqiy model (`E2E_EXPECT_LLM`, `E2E_EXPECT_PLAN`) | 46/46, 17.9 daqiqa | `8-playwright.log` |
+| `smoke_test.py --expect-llm` | o‘tdi: 90 PASS, 0 FAIL, 0 WARN | `9-smoke.log` |
+| Backend to‘plami, yakuniy kodda | 1365 unit + 419 integratsiya va kontrakt, 0 xato | — |
+
+Regressiyadan keyin faqat gap va yozuvlar o‘zgardi (`fix(chat): clearer sentences…`, `fix(web): do not call…`); ular
+unit, integratsiya va web (82) testlari hamda ekranda qayta tekshirildi. 1–5-ssenariylar bugun qayta yurgizilmadi
+([oxirgisi](../2026-12-27-final-regression/README.md)).
+
+## Qolgan cheklovlar
+- Lokal kichik modelning o‘zbekchasi ba’zi joyda g‘aliz (kitob javoblarida ko‘rinadi). Raqam va betlar tekshiriladi, uslub yo‘q.
+- 30 ta savolda faqat yo‘l tanlash tekshirildi; to‘liq javobi haqiqiy model bilan tekshirilgani — `5`, `6` va `4` fayllardagilar.
+- «Paxta hosildorligi» rasmiy ro‘yxatda topilmaydi: dastur buni aytadi va yaqin nomlarni ko‘rsatadi.
+- Noutbuk GPU sida va Microsoft Word da sinalmagan.

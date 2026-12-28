@@ -468,18 +468,16 @@ def build_frame(
     return Parsed(frame=frame, columns=info, report=report), selection
 
 
-async def import_imf(
-    db: Session,
-    user_id: int,
+async def prepare_imf(
     codes: list[str],
     countries: list[str] | None = None,
     year_from: int | None = None,
     year_to: int | None = None,
     *,
     include_projections: bool = False,
-    title: str = "",
     client: ImfClient | None = None,
-) -> Dataset:
+) -> tuple[Parsed, dict[str, Any], str]:
+    """(table, provenance, default title) of an import, not saved (also used by app/datasources/auto.py)."""
     if year_from is not None and year_to is not None and year_from > year_to:
         raise DatasetError(422, "Boshlang‘ich yil oxirgi yildan katta bo‘lmasligi kerak.")
     codes = list(dict.fromkeys(codes))
@@ -560,6 +558,24 @@ async def import_imf(
     }
     span = f"{provenance['years'][0]}–{provenance['years'][1]}"
     default = f"IMF WEO: {', '.join(codes)} ({', '.join(countries)}, {span})"
+    return parsed, provenance, default
+
+
+async def import_imf(
+    db: Session,
+    user_id: int,
+    codes: list[str],
+    countries: list[str] | None = None,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    *,
+    include_projections: bool = False,
+    title: str = "",
+    client: ImfClient | None = None,
+) -> Dataset:
+    parsed, provenance, default = await prepare_imf(
+        codes, countries, year_from, year_to, include_projections=include_projections, client=client
+    )
     return save_frame(
         db, user_id, parsed, title=(title.strip() or default), source=SOURCE, provenance=provenance
     )

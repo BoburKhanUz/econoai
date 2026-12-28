@@ -22,7 +22,7 @@ from app.references.service import LibraryError
 from app.references.styles import Style
 
 router = APIRouter(prefix="/api/library", tags=["library"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 CrossrefDep = Annotated[CrossrefConnector, Depends(get_crossref)]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 

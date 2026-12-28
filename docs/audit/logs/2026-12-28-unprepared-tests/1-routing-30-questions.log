@@ -1,0 +1,31 @@
+OK    192s [chat→chat/ai] Salom, sen nima qila olasan? => 
+OK      6s [chat→chat/ai] Inflyatsiya nima degani oddiy tilda tushuntir => 
+OK      3s [chat→chat/ai] Dissertatsiya kirish qismini qanday yozaman? => 
+OK      3s [chat→chat/ai] OLS bilan fixed effects farqi nimada => 
+OK      8s [chat→chat/ai] Menga magistrlik uchun mavzu tanlab ber turizm bo'yicha => 
+OK      8s [chat→chat/ai] Regressiyada multikollinearlik bo'lsa nima qilish kerak? => 
+OK     65s [data→data/ai] ozbekistonda inflyatsiya qancha hozir => UZB None-None Choice(term='inflyatsiya', column='inflyatsiya', label='Inflyatsiya (iste’mol narxlari)', wb='FP.CPI.TOTL.ZG', unit='yillik, foiz', siat=[],
+OK    127s [data→data/ai] Ozbekiston aholisi 2030 yilda qancha boladi? => UZB None-2030 Choice(term='aholi', column='aholi_soni', label='Aholi soni', wb='SP.POP.TOTL', unit='kishi', siat=[246], prefer_siat=False, note='')
+OK    107s [data→data/ai] eksport va import dinamikasini korsat => UZB None-None Choice(term='eksport', column='eksport', label='Tovar va xizmatlar eksporti', wb='NE.EXP.GNFS.CD', unit='joriy narxlarda, AQSh dollari', sia; Choice(term='import', column='import', label='Tovar va xizmatlar importi', wb='NE.IMP.GNFS.CD', unit='joriy narxlarda, AQSh dollari', siat=[
+OK    114s [data→data/ai] Ишсизлик даражаси қандай ўзгарган? => UZB None-None Choice(term='Ишсизлик даражаси', column='ishsizlik', label='Ishsizlik darajasi', wb='SL.UEM.TOTL.ZS', unit='ishchi kuchiga nisbatan foiz (XM | izoh: ['«Ишсизлик даражаси» inglizcha atama bo‘yicha aniqlandi: «Ishsizlik darajasi».']
+OK    120s [data→data/ai] Как изменился ВВП Узбекистана с 2010 года? => UZB 2010-None Choice(term="VNP o'sishi", column='yaim_osishi', label='YaIMning real o‘sish sur’ati', wb='NY.GDP.MKTP.KD.ZG', unit='yillik, foiz', siat=[19 | izoh: ["«VNP o'sishi» inglizcha atama bo‘yicha aniqlandi: «YaIMning real o‘sish sur’ati»."]
+OK     90s [data→data/ai] What is the trend of remittances to Uzbekistan? => UZB None-None Choice(term='pul o‘tkazmalari', column='pul_otkazmalari', label='Shaxsiy pul o‘tkazmalari (kelib tushgan)', wb='BX.TRF.PWKR.CD.DT', unit='jo
+OK    106s [data→data/rule] Dollar kursi inflyatsiyaga tasir qiladimi => UZB None-None Choice(term='Valyuta kursi', column='valyuta_kursi', label='Rasmiy valyuta kursi (yillik o‘rtacha)', wb='PA.NUS.FCRF', unit='1 AQSh dollari ; Choice(term='inflyatsiyaga', column='inflyatsiya', label='Inflyatsiya (iste’mol narxlari)', wb='FP.CPI.TOTL.ZG', unit='yillik, foiz', siat=[ | izoh: ['Savolda tilga olingani uchun qo‘shildi: «Inflyatsiya (iste’mol narxlari)».']
+OK     94s [data→data/ai] Qozog'iston YaIMi bilan O'zbekistonnikini solishtir => KAZ None-None Choice(term='YaIM', column='yaim', label='Yalpi ichki mahsulot (YaIM)', wb='NY.GDP.MKTP.CD', unit='joriy narxlarda, AQSh dollari', siat=[], 
+OK    128s [data→data/ai] Toshkent viloyatida sanoat ishlab chiqarishi qanday o'sgan => UZB None-None Choice(term="sanoat ishlab chiqarishi o'sishi", column='sanoat', label='Sanoat mahsuloti', wb='NV.IND.TOTL.CD', unit='qo‘shilgan qiymat, jor | izoh: ["«sanoat ishlab chiqarishi o'sishi» uchun tayyor o‘sish ko‘rsatkichi yo‘q — «Sanoat mahsuloti» darajasi olindi; o‘sishni shu qatordan hisoblash mumkin."]
+OK     93s [data→data/ai] paxta hosildorligi oxirgi 10 yilda => AutoDataError: «paxta hosildorligi» uchun rasmiy statistik ko‘rsatkich topilmadi. Ko‘rsatkich nomini boshqacha yozib ko‘ring yoki jadvalni «Ma’lumot tahlili» sahifasida o‘zingiz yuklang.
+OK    123s [data→data/ai] O'rtacha oylik ish haqi qancha bo'ldi 2024 yilda => UZB 2024-2024 Choice(term="o'rtacha oylik ish haqi", column='ish_haqi', label='O‘rtacha oylik ish haqi', wb=None, unit=None, siat=[500], prefer_siat=False
+OK     70s [data→data/ai] Kambag'allik darajasi kamayyaptimi? => UZB None-None Choice(term="kambag'allik darajasi", column='kambagallik', label='Kambag‘allik darajasi (milliy chegara bo‘yicha)', wb='SI.POV.NAHC', unit='
+OK     88s [data→data/ai] Davlat qarzi YaIMga nisbatan necha foiz => AutoDataError: «davlat qarzi YaIMga nisbati» uchun rasmiy statistik ko‘rsatkich topilmadi. Yaqin nomlar: Yalpi ichki mahsulot (YaIM). Shulardan birini savolda aniq yozing yoki jadvalni «Ma’lumot tahlili» sahifasida o‘zingiz yuklang.
+OK     51s [data→data/ai] kelasi yil inflatsiya necha foiz bo'ladi => UZB None-None Choice(term='inflyatsiya', column='inflyatsiya', label='Inflyatsiya (iste’mol narxlari)', wb='FP.CPI.TOTL.ZG', unit='yillik, foiz', siat=[],
+OK    118s [search→search/ai] Turizm iqtisodiyotga ta'siri haqida adabiyotlar kerak => ConceptSet(concepts=[Concept(name='turizm', synonyms_en=['tourism']), Concept(name="iqtisodiyotga ta'sir", synonyms_en=['economic impact'])], years_from=None)
+OK      0s [search→search/rule] raqamli iqtisodiyot boyicha maqola topib ber => 
+OK     75s [search→search/ai] Yashil iqtisodiyot haqida olimlar nima deydi? => ConceptSet(concepts=[Concept(name='yashil iqtisodiyot', synonyms_en=['green economy'])], years_from=None)
+OK     97s [search→search/ai] Найди статьи про денежные переводы и бедность => ConceptSet(concepts=[Concept(name='денежные переводы', synonyms_en=['remittances']), Concept(name='бедность', synonyms_en=['poverty'])], years_from=None)
+OK    114s [search→search/ai] Kichik biznesni kreditlash bo'yicha oxirgi 5 yildagi tadqiqotlar => ConceptSet(concepts=[Concept(name='kichik biznesni kreditlash', synonyms_en=['SME lending'])], years_from=2019)
+OK      8s [documents→documents/ai] Kitobda suv resurslari haqida nima deyilgan? => 
+OK      1s [documents→documents/ai] Yuklagan faylimni qisqacha mazmunini ayt => 
+OK      1s [documents→documents/ai] hujjatdagi asosiy tavsiyalar qanaqa => 
+OK      2s [chat|data→chat/ai] Iqtisodiyotni rivojlantirish uchun nima qilish kerak? => 
+OK      1s [chat|search→chat/ai] Gravitatsion model savdoda qanday ishlatiladi? => 
+JAMI 30/30

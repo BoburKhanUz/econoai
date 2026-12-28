@@ -84,10 +84,11 @@ noto‘g‘ri» xabari chiqadi; bunday urinishlar kirish formasidagi noto‘g‘
 5 tadan keyin (sukut bo‘yicha) hisob 15 daqiqaga bloklanadi (ochiq seans yopilmaydi; administrator «Parolni tiklash» bilan
 bloklashni olib tashlashi mumkin).
 - `docker compose exec api python -m app.cli rescan-confidential` — dastur avtomatik «maxfiy» deb belgilagan
-  ma’lumotlar to‘plamlarini tuzatilgan detektor bilan qayta tekshiradi va ro‘yxatini chiqaradi (hech narsa
+  ma’lumotlar to‘plamlari va hujjatlarni (faqat hujjatlar: `--source document`) tuzatilgan detektor bilan qayta
+  tekshiradi va ro‘yxatini chiqaradi (hech narsa
   o‘zgarmaydi). Ro‘yxatni ko‘rib, zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
   ishga tushirilsa, endi hech narsa topilmagan to‘plamlardan belgi olib tashlanadi. Foydalanuvchi o‘zi qo‘ygan
-  «maxfiy» belgisiga tegilmaydi (ADR-018).
+  «maxfiy» belgisiga tegilmaydi (ADR-018, ADR-033).
 - `docker compose exec api python -m app.cli cleanup-orphan-files` — bazada hech bir hujjat yoki to‘plam
   ko‘rsatmaydigan fayllarni (masalan, eski versiyada o‘chirilgan foydalanuvchilardan qolganlar) ro‘yxatini
   chiqaradi; hech narsa o‘chirilmaydi. Zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
@@ -134,10 +135,15 @@ berish mumkin:
 - **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javob ostida parchalar
   bo‘lim va sahifasi bilan ko‘rinadi.
 - **Rasmiy ma’lumot** — «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?», «Investitsiya YaIMga qanday
-  ta’sir qiladi?». Fayl kerak emas: dastur World Bank yoki SIAT dan yillik ko‘rsatkichni oladi, hisoblaydi, AI
+  ta’sir qiladi?». Fayl kerak emas: dastur World Bank, SIAT yoki XVF (IMF) dan yillik ko‘rsatkichni oladi, hisoblaydi, AI
   sharhlaydi. Qaysi ko‘rsatkich olingani havolasi bilan ko‘rinadi — savolingizga mosligini tekshiring. Topilmasa,
   yaqin nomlar aytiladi. Faqat respublika (yoki boshqa mamlakat) darajasidagi yillik qatorlar; hududlar uchun —
   **Ma’lumot tahlili** sahifasi. Keyin «Endi 5 yilga prognoz qil» deb davom ettirish mumkin.
+  Davlatlarni ham solishtiradi: «Qozog‘iston YaIMi bilan O‘zbekistonnikini solishtir» (4 tagacha davlat, bitta
+  ko‘rsatkich, hammasi bitta manbadan). Davlat qarzi XVF dan olinadi; XVF prognozi qo‘shilmaydi.
+  «2024-yilda ish haqi qancha bo‘lgan?», «Hozir inflyatsiya qancha?», «Ishsizlik qaysi yilda eng yuqori bo‘lgan?»
+  kabi savollarga dastur o‘zi, AI ishtirokisiz javob beradi: qiymat, oldingi yilga nisbatan o‘zgarish, butun davr va
+  grafik. «Hozir» — rasmiy manbadagi oxirgi yil; qaysi yil ekani javobda yoziladi.
 - **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.
 - **Davom savollari.** «Xuddi shuni eksport uchun ham», «endi 5 yilga» — AI oldingi tahlilning vositasi va
   ustunlarini eslab qoladi (raqamlarini emas: har safar qayta hisoblanadi).
@@ -145,7 +151,8 @@ berish mumkin:
   taxmin qilmaydi, bitta savol beradi va tayyor variantlarni ko‘rsatadi: variantni bosing yoki ustun nomini yozing.
 - AI noto‘g‘ri yo‘lni tanlasa, vositani o‘zingiz tanlab savolni qayta yuboring.
 - Maxfiy suhbatda ilmiy qidiruv o‘chiq (qidiruv so‘zlari tashqi bazalarga yuboriladi). Maxfiy hujjatni AI o‘zi
-  o‘qimaydi — uni biriktirish kerak, shunda suhbat maxfiy bo‘lib qoladi.
+  o‘qimaydi — uni biriktirish kerak, shunda suhbat maxfiy bo‘lib qoladi. Shunday hujjat haqida so‘rasangiz, chat
+  buni aytadi. Nashr qilingan maqola yoki kitobdagi nashriyot telefoni va pochtasi hujjatni maxfiy qilmaydi (ADR-033).
 - **Word hisobot** (suhbat sarlavhasidagi tugma) — butun suhbat bitta Word faylida: har bir savol alohida bo‘lim,
   hisoblangan jadval va grafiklar, AI sharhi, tekshiruv natijasi va manbalar. AI matnni qayta yozmaydi. Manbasiz
   oddiy javoblar «tekshirilmagan» deb belgilanadi; xato bilan tugagan javoblar kiritilmaydi.

@@ -35,7 +35,7 @@ from typing import Any
 
 import pandas as pd
 
-from app.analysis import runs
+from app.analysis import dynamics, runs
 from app.analysis.claims import check_claims, undermining_notes, warning_notes
 from app.analysis.did import DidParams, param_problem
 from app.analysis.followup import (
@@ -62,6 +62,7 @@ from app.analysis.vector_ar import level_unit_roots
 from app.chat import prompts as chat_prompts
 from app.chat.sse import sse_event
 from app.datasets.column_labels import (
+    chosen_labels,
     column_labels,
     columns_for_prompt,
     labels_for_prompt,
@@ -294,6 +295,7 @@ INTERPRET_PROMPT = interpret_system()  # every rule (reference; a result gets on
 
 TOOL_LABELS_UZ = {
     "describe": "tavsifiy statistika",
+    "dynamics": "ko‘rsatkich dinamikasi",
     "correlation": "korrelyatsiya",
     "ols": "OLS regressiya",
     "panel": "panel regressiya (FE/RE)",
@@ -326,7 +328,7 @@ def _type_of(prop: dict[str, Any]) -> str:
 
 def tool_signatures() -> str:
     lines = []
-    for t in TOOLS.values():
+    for t in (t for t in TOOLS.values() if t.planned):
         schema = t.params.model_json_schema()
         required = set(schema.get("required", []))
         args = []
@@ -921,9 +923,56 @@ async def _relay(plan: RoutePlan, messages: list[Message], runtime: LLMRuntime) 
         yield item
 
 
+def _lookup(p: Prepared, ds: Dataset, structure: Structure, frame: Any) -> dict[str, Any] | None:
+    """«2024-yilda qancha edi?» about yearly data the program chose for the question: no plan is needed."""
+    labels = chosen_labels(ds)
+    if frame is None or not structure.series or not labels:
+        return None
+    columns = [str(c) for c in frame.columns if c != structure.time]
+    if set(columns) != set(labels):
+        return None
+    last = frame[structure.time].dropna().max()
+    last = int(last) if pd.api.types.is_number(last) else None
+    return dynamics.lookup_params(
+        p.question, columns, structure.time, last, {c: unit for c, (_, unit) in labels.items()}
+    )
+
+
+async def _tell_dynamics(
+    p: Prepared, run: dict[str, Any], r: AnalysisResult, ds: Dataset
+) -> AsyncIterator[str]:
+    """The values in sentences written by the program: no language model, so nothing to misread."""
+    started = time.monotonic()
+    labels = chosen_labels(ds)
+    names, units = {c: n for c, (n, _) in labels.items()}, {c: u for c, (_, u) in labels.items()}
+    text = dynamics.answer(r, run["params"], names, units, p.question or "")
+    check = {
+        **check_numbers(text, dynamics.quoted(r), context_texts(p.question, run["params"], r, ds)).as_dict(),
+        "claims": None,
+    }
+    yield sse_event("delta", {"text": text})
+    meta = {
+        "provider": None,
+        "model": None,
+        "locality": None,
+        "local_only": p.local_only,
+        "check": check,
+        "rewrites": 0,
+        "latency_ms": int((time.monotonic() - started) * 1000),
+    }
+    await _with_db(_save_interpretation, run["id"], text, meta)
+    yield sse_event(
+        "done", {"run_id": run["id"], "text": text, "check": check, "latency_ms": meta["latency_ms"]}
+    )
+
+
 async def interpret(runtime: LLMRuntime, p: Prepared, run: dict[str, Any], ds: Dataset) -> AsyncIterator[str]:
     started = time.monotonic()
     r = AnalysisResult.model_validate(run["result"])
+    if run["tool"] == "dynamics":
+        async for ev in _tell_dynamics(p, run, r, ds):
+            yield ev
+        return
     plan = plan_route(
         runtime.providers,
         runtime.settings,
@@ -1075,7 +1124,11 @@ async def stream_ask(p: Prepared, runtime: LLMRuntime) -> AsyncIterator[str]:
     if tool is None:
         try:
             structure, frame = await asyncio.to_thread(_frame_structure, ds)
-            tool, params, plan_info = await _plan(runtime, p, ds, structure, frame)
+            lookup = _lookup(p, ds, structure, frame)
+            if lookup is not None:
+                tool, params, plan_info = "dynamics", lookup, {"source": "rule"}
+            else:
+                tool, params, plan_info = await _plan(runtime, p, ds, structure, frame)
         except NoProviderAvailable as e:
             yield _no_provider(e, manual_hint=True)
             return

@@ -16,7 +16,7 @@ from app.db.models import User
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-SessionDep = Annotated[Session, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 
 
 class LoginIn(BaseModel):

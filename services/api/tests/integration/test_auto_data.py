@@ -13,9 +13,10 @@ from app.auth.service import create_user
 from app.core.config import get_settings
 from app.datasets.column_labels import column_labels
 from app.datasets.service import load_frame
+from app.datasources import imf_service, siat_service
 from app.datasources import service as wb_service
-from app.datasources import siat_service
 from app.datasources.auto import AutoDataError, load_for_question
+from app.datasources.imf import ImfClient
 from app.datasources.siat import SiatClient
 from app.datasources.worldbank import WorldBankClient
 from app.db.models import Dataset
@@ -25,6 +26,7 @@ from tests.fakes import FakeProvider
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "datasources" / "auto"
+IMF = FIX.parent / "imf"
 
 
 @pytest.fixture
@@ -46,11 +48,22 @@ class Env:
             return self.worldbank(r)
         if r.url.host == "data360api.worldbank.org":
             return httpx.Response(200, json={"count": 0, "value": []})
+        if r.url.host == "api.imf.org":
+            return self.imf(r)
         if r.url.path == "/sdmx/json/":
             return httpx.Response(200, content=(FIX / "siat_catalog.json").read_bytes())
         m = re.search(r"sdmx_data_(\d+)\.json$", r.url.path)
         f = FIX / f"siat_{m.group(1)}.json"
         return httpx.Response(200, content=f.read_bytes()) if f.exists() else httpx.Response(404)
+
+    def imf(self, r: httpx.Request) -> httpx.Response:
+        for part in ("indicator", "country"):
+            if f"/CL_WEO_{part.upper()}/" in r.url.path:
+                return httpx.Response(200, content=(IMF / f"cl_weo_{part}_trimmed.json").read_bytes())
+        m = re.search(r"WEO/([A-Z+]+)\.([A-Z0-9_]+)\.A$", r.url.path)
+        f = IMF / f"weo_{m.group(2)}_{m.group(1).replace('+', '-')}.xml"
+        f = f if f.exists() else IMF / "weo_NOTACODE_UZB.xml"  # what the IMF answers when it has no series
+        return httpx.Response(200, content=f.read_bytes())
 
     def worldbank(self, r: httpx.Request) -> httpx.Response:
         code = r.url.path.rsplit("/", 1)[1]
@@ -80,13 +93,16 @@ def env(session, tmp_path, monkeypatch):
     session.execute(text("TRUNCATE connector_cache"))
     session.commit()
     siat_service.clear_memo()
+    imf_service.clear_memo()
     user = create_user(session, "auto@uni.uz", "auto-test-parol-1")
     e = Env(session, user.id)
     options = {"user_agent": "EconoAI/0.1 (test)", "retries": 0, "transport": httpx.MockTransport(e.handler)}
     monkeypatch.setattr(wb_service, "client_from_settings", lambda: WorldBankClient(**options))
     monkeypatch.setattr(siat_service, "client_from_settings", lambda: SiatClient(**options))
+    monkeypatch.setattr(imf_service, "client_from_settings", lambda: ImfClient(**options))
     yield e
     siat_service.clear_memo()
+    imf_service.clear_memo()
 
 
 def runtime(*providers) -> LLMRuntime:
@@ -316,3 +332,47 @@ async def test_one_ratio_for_two_named_indicators_is_split(env):
     r = await load(env, "O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?", ratio)
     assert [i["id"] for i in r.indicators] == ["NE.GDI.FTOT.CD", "NY.GDP.MKTP.CD"]
     assert any("alohida olindi" in n for n in r.notes)
+
+
+async def test_government_debt_comes_from_the_imf_without_its_projections(env):
+    r = await load(env, "Davlat qarzi YaIMga nisbatan necha foiz?", terms("davlat qarzi YaIMga nisbati"))
+    ds = env.get(r.dataset_id)
+    assert [(i["source"], i["id"]) for i in r.indicators] == [("imf", "GGXWDG_NGDP")] and ds.source == "imf"
+    frame = load_frame(ds)
+    assert list(frame.columns) == ["Yil", "davlat_qarzi"] and frame["Yil"].max() <= 2025
+    assert ds.provenance["include_projections"] is False and "imf.org" in ds.provenance["url"]
+    assert column_labels(ds)["davlat_qarzi"].endswith("YaIMga nisbatan foiz")
+
+
+async def test_debt_and_growth_are_one_source_debt_and_gdp_level_two(env):
+    r = await load(env, "Davlat qarzi iqtisodiy o‘sishga ta’siri", terms("davlat qarzi", "iqtisodiy o‘sish"))
+    assert {i["source"] for i in r.indicators} == {"imf"} and r.notes == []
+    r = await load(env, "Davlat qarzi va investitsiya", terms("davlat qarzi", "investitsiya"))
+    ds = env.get(r.dataset_id)
+    assert [i["source"] for i in r.indicators] == ["imf", "worldbank"] and set(ds.provenance["sources"]) == {
+        "imf",
+        "worldbank",
+    }
+    assert "World Bank" in ds.provenance["publisher"] and "Monetary Fund" in ds.provenance["publisher"]
+    assert any("World Bank va XVF" in n for n in r.notes)
+    with pytest.raises(AutoDataError, match="SIAT ko‘rsatkichi bilan") as e:
+        await load(env, "Davlat qarzi va ish haqi", terms("davlat qarzi", "ish haqi"))
+    assert "««" not in e.value.detail
+
+
+async def test_two_countries_are_put_side_by_side(env):
+    """Real model, 2026-12-28: only Kazakhstan was loaded when both were asked for."""
+    q = "Davlat qarzini solishtir: Qozog‘iston va O‘zbekiston"
+    r = await load(env, q, terms("davlat qarzi", country="KAZ"))
+    ds = env.get(r.dataset_id)
+    frame = load_frame(ds)
+    assert list(frame.columns) == ["Yil", "davlat_qarzi_kaz", "davlat_qarzi_uzb"]
+    alone = load_frame(env.get((await load(env, "davlat qarzi", terms("davlat qarzi"))).dataset_id))
+    both = frame.dropna().merge(alone, on="Yil")
+    assert len(both) > 10 and (both["davlat_qarzi_uzb"] == both["davlat_qarzi"]).all()
+    assert (both["davlat_qarzi_kaz"] != both["davlat_qarzi"]).any()
+    assert "Qozog‘iston, O‘zbekiston" in r.title and any(n.startswith("Solishtirildi") for n in r.notes)
+    assert "Qozog‘iston" in column_labels(ds)["davlat_qarzi_kaz"]
+    # no common source for wages of two countries: said, not replaced
+    with pytest.raises(AutoDataError):
+        await load(env, "Ish haqini Qozog‘iston bilan solishtir", terms("ish haqi"))

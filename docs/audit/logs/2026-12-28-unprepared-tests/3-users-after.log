@@ -1,0 +1,13 @@
+AI 2 18s done []
+AI 5 45s done []
+AI 3 72s done []
+AI 1 93s done []
+AI 4 110s done []
+AI 0 125s done []
+login    n=20 median=1.41s max=1.59s
+upload   n=20 median=0.36s max=0.44s
+ols      n=60 median=0.30s max=0.43s
+list     n=60 median=0.13s max=0.93s
+search   n=20 median=18.50s max=25.48s
+xatolar: 0
+jami 149s

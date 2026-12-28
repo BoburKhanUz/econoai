@@ -43,6 +43,14 @@ _NOT_COMPUTE = re.compile(
     re.IGNORECASE,
 )
 
+# «Kitobda ... nima deyilgan?», «yuklagan faylim»: the user means a document of their own.
+_OWN_DOCUMENT = re.compile(
+    r"\b(?:kitob|hujjat|fayl|pdf|maqola|qo[‘’'`]?llanma|darslik)\w*(?:da|dagi|ning|im|imni)\b|"
+    r"\b(?:hujjat|fayl|pdf)\w*ni\b|"
+    r"\byuklagan\w*|\byuklangan\b",
+    re.IGNORECASE,
+)
+
 DESCRIPTIONS = {
     "chat": "tushuntirish, maslahat, matn yozish, oldingi javob haqida savol; boshqa vosita kerak bo‘lmasa",
     "search": "ilmiy maqola, adabiyot yoki «tadqiqotlar nima deydi» so‘ralganda (ilmiy bazalarda qidiruv)",
@@ -76,6 +84,7 @@ class Route:
     note: str | None = None
     concepts: qb.ConceptSet | None = None
     terms: dict[str, Any] | None = None  # data: indicators, country, years as the model named them
+    answer: str | None = None  # a fixed answer by the program: no model is asked
     reuse_dataset: bool = False  # data: continue with the table of the previous analysis
 
 
@@ -87,6 +96,7 @@ class RouteInput:
     forced: str | None = None
     attached_documents: bool = False
     document_titles: list[str] = field(default_factory=list)  # documents the AI may choose to read
+    hidden_titles: list[str] = field(default_factory=list)  # confidential ones it may not open by itself
     history: list[Message] = field(default_factory=list)
     previous_dataset: str | None = None  # title of the table the last analysis in this conversation used
     answers_clarification: bool = False  # the AI asked back about that table and this is the answer
@@ -173,6 +183,14 @@ def parse_route(raw: str, offered: list[str]) -> Route:
     return Route(tool, "ai", concepts=concepts, terms=terms)
 
 
+def hidden_note(titles: list[str]) -> str:
+    names = ", ".join(f"«{t[:80]}»" for t in titles[:3]) + (" va boshqalar" if len(titles) > 3 else "")
+    return (
+        f"Maxfiy deb belgilangan hujjatni ({names}) AI o‘zi ochmaydi. Shu hujjat bo‘yicha javob olish uchun "
+        "uni savolga biriktiring: javobni faqat lokal model tayyorlaydi va suhbat maxfiy bo‘ladi."
+    )
+
+
 def rule_route(r: RouteInput) -> Route | None:
     if r.attached_documents:
         return Route("documents", "attachment")
@@ -184,6 +202,8 @@ def rule_route(r: RouteInput) -> Route | None:
         if r.external_allowed:
             return Route("search", "rule")
         return Route("chat", "rule", note=SEARCH_OFF_NOTE)
+    if r.hidden_titles and not r.document_titles and _OWN_DOCUMENT.search(r.question):
+        return Route("chat", "rule", answer=hidden_note(r.hidden_titles))
     if _asks_to_compute(r):
         return Route("data", "rule")
     if r.offered() == ["chat"]:

@@ -1,0 +1,161 @@
+# ask-dyn
+### Qozog'iston YaIMi bilan O'zbekistonnikini solishtir | data ai 14s 
+PLAN {"tool": "dynamics", "params": {"columns": ["yaim_kaz", "yaim_uzb"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 26, "verified": ["2025", "306.33 milliard", "169.07 milliard", "1.81", "2024", "291.48 milliard", "5.1", "2000", "18.29 milliard", "1 574.7", "138.68 milliard", "21.9", "13.76 milliard", "1 128.7", "2002", "9.69 milliard"], "unverified": [], "claims": null}
+JAVOB Yalpi ichki mahsulot (YaIM), 2025-yilda: Qozog‘iston — 306.33 milliard AQSh dollari; O‘zbekiston — 169.07 milliard AQSh dollari. Qozog‘istonda O‘zbekistondagidan 1.81 marta katta.
+
+Yalpi ichki mahsulot (YaIM) — Qozog‘iston: 2025-yilda 306.33 milliard AQSh dollari. Bu 2024-yildagidan (291.48 milliard AQSh dollari) 5.1% ko‘p. 2000–2025-yillarda: boshida 18.29 milliard AQSh dollari, oxirida 306.33 milliard AQSh dollari (+1 574.7%).
+
+Yalpi ichki mahsulot (YaIM) — O‘zbekiston: 2025-yilda 169.07 milliard AQSh dollari. Bu 2024-yildagidan (138.68 milliard AQSh dollari) 21.9% ko‘p. 2000–2025-yillarda: boshida 13.76 milliard AQSh dollari, oxirida 169.07 milliard AQSh dollari (+1 128.7%); eng past 2002-yilda (9.69 milliard AQSh dollari).
+### Davlat qarzi YaIMga nisbatan necha foiz? | data ai 9s 
+PLAN {"tool": "dynamics", "params": {"columns": ["davlat_qarzi"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 13, "verified": ["2025", "28.6", "2024", "30.9", "2.4", "2000", "26.5", "2001", "40.4", "2014", "5.4"], "unverified": [], "claims": null}
+JAVOB Davlat qarzi (umumiy davlat sektori yalpi qarzi): 2025-yilda 28.6%. Bu 2024-yildagidan (30.9%) 2.4 foiz bandiga past. 2000–2025-yillarda: boshida 26.5%, oxirida 28.6%; eng yuqori 2001-yilda (40.4%); eng past 2014-yilda (5.4%).
+### Hozir inflyatsiya qancha? | data ai 7s 
+PLAN {"tool": "dynamics", "params": {"columns": ["inflyatsiya"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 14, "verified": ["2025", "8.8", "2024", "9.6", "0.8", "2011", "13.8", "2018", "17.5", "2016", "8.1"], "unverified": [], "claims": null}
+JAVOB Inflyatsiya (iste’mol narxlari): 2025-yilda 8.8%. Bu 2024-yildagidan (9.6%) 0.8 foiz bandiga past. 2011–2025-yillarda: boshida 13.8%, oxirida 8.8%; eng yuqori 2018-yilda (17.5%); eng past 2016-yilda (8.1%).
+
+Rasmiy yillik ma’lumot 2025-yilgacha chiqqan; bundan yangisi bu manbada hali yo‘q.
+### 2024 yilda ish haqi qancha bolgan | data ai 136s 
+PLAN {"tool": "forecast", "params": {"value": "ish_haqi", "time": "Yil", "horizon": 1, "method": "auto", "confidence": 0.95}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 7, "verified": ["2024", "4404168", "95", "3799614", "5179326", "1", "9"], "unverified": [], "claims": {"checked": 1, "contradictions": []}}
+JAVOB 2024 yili uchun prognozlangan ish haqi 4404168 so'm. Prognoz 95% ishonch oralig'i bilan berilgan bo'lib, pastki chegarasi 3799614 so'm, yuqori chegarasi esa 5179326 so'm. Prognoz chiqarishda qo'llanilgan ETS (damped trend) modeli, naiv (oddiy) usulga nisbatan yaxshiroq natija berdi. Diagnostik tahlilda, Ljung–Box testi (H0: qoldiqlarda avtokorrelyatsiya yo‘q, lag 1) bo'yicha H0 rad etilmadi. OGOHLANTIRISHLAR bo'yicha eslatish kerakki, qator qisqa (9 kuzatuv) va prognoz noaniqligi yuqori.
+### Сравни инфляцию в Узбекистане и Казахстане с 2015 года | data ai 8s 
+PLAN {"tool": "dynamics", "params": {"columns": ["inflyatsiya_uzb", "inflyatsiya_kaz"], "time": "Yil", "periods": [2015], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 24, "verified": ["2015", "8.8", "6.7", "2.1", "2025", "2018", "17.5", "2016", "8.1", "11.4", "2022", "15", "2019", "5.3"], "unverified": [], "claims": null}
+JAVOB Inflyatsiya (iste’mol narxlari), 2015-yilda: O‘zbekiston — 8.8%; Qozog‘iston — 6.7%. O‘zbekistonda Qozog‘istondagidan 2.1 foiz bandiga yuqori.
+
+Inflyatsiya (iste’mol narxlari) — O‘zbekiston: 2015-yilda 8.8%. 2015–2025-yillarda: boshida 8.8%, oxirida 8.8%; eng yuqori 2018-yilda (17.5%); eng past 2016-yilda (8.1%).
+
+Inflyatsiya (iste’mol narxlari) — Qozog‘iston: 2015-yilda 6.7%. 2015–2025-yillarda: boshida 6.7%, oxirida 11.4%; eng yuqori 2022-yilda (15%); eng past 2019-yilda (5.3%).
+### Paxta hosildorligi oxirgi 10 yilda | data ai 7s {'code': 'no_match', 'message': '«paxta hosildorligi» uchun rasmiy statistik ko‘rsatkich topilmadi. Yaqin nomlar: Barcha toifadagi xo‘jaliklarda paxta ekin maydoni; Barcha toifadagi xo‘jaliklarda yetishtirilgan paxta xom-ashyosi. Shulardan birini savolda aniq yozing yoki jadvalni «Ma’lumot tahlili» sahifasida o‘zingiz yuklang.'}
+TEKSHIRUV null
+JAVOB 
+### Eksport oxirgi 5 yilda qanday o'zgargan? | data ai 70s 
+PLAN {"tool": "dynamics", "params": {"columns": ["eksport"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 10, "verified": ["2025", "32.40 milliard", "2024", "26.17 milliard", "23.8", "2021", "16.48 milliard", "96.6"], "unverified": [], "claims": null}
+JAVOB Tovar va xizmatlar eksporti: 2025-yilda 32.40 milliard AQSh dollari. Bu 2024-yildagidan (26.17 milliard AQSh dollari) 23.8% ko‘p. 2021–2025-yillarda: boshida 16.48 milliard AQSh dollari, oxirida 32.40 milliard AQSh dollari (+96.6%).
+### Ishsizlik darajasi qaysi yilda eng yuqori bo'lgan? | data ai 82s 
+PLAN {"tool": "describe", "params": {"columns": ["ishsizlik"]}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 4, "verified": ["16", "6.61875", "4.8", "10.5"], "unverified": [], "claims": {"checked": 0, "contradictions": []}}
+JAVOB Ishsizlik darajasi (ishsizlik) ustuni uchun tahlil natijasi keltirilgan. Tahlilga kirish uchun 16 ta kuzatuv (yil) ishlatilgan bo'lib, bu vaqt davomidagi barcha kuzatuvlar tahlilga kiritilgan. Ishsizlik darajasi (ishsizlik) ning o'rtacha qiymati 6.61875 bo'lgan. Minimal qiymat 4.8, maksimal qiymat esa 10.5 bo'lgan. Bu natija faqat umumiy statistika ma'lumotlarini beradi va aniq eng yuqori yilni aniqlash uchun qo'shimcha vizualizatsiya yoki tahlil talab etiladi.
+### Inflyatsiyaga pul massasi qanday ta'sir qiladi? | chat ai 416s 
+TEKSHIRUV null
+JAVOB Siz iqtisodiy muammolar tahlili bo'yicha savol berdingiz. Inflyatsiyaga pul massasi ta'sirini tahlil qilishni so'rayapsiz.
+
+**Pul massasi va inflatsiya o'rtasidagi munosabat tahlili:**
+
+Pul massasi (yoki pul supplyi) va inflyatsiya o'rtasida chuqur va ko'pincha to'g'ridan-to'g'ri bog'liqlik mavjud. Bu munosabatni tushunish uchun neoklassik va monetar iqtisodiyot nazariyalari asosiy dalil bo'ladi.
+
+**Nazariy asos (Monetarizm va Kvantlik nazariya):**
+
+Asosiy nazariya shuni ko'rsatadiki, agar iqtisodiyotda yangi pul massasi kiritilsa, lekin moliyaviy xarajatlar hajmi (real iqtisodiy faollik) o'zgarmasa, bu ortiqcha pul quvvati (money supply) to'g'ri taqsimlanmaydi. Natijada, xarid quvvati pasayadi, bu esa inflyatsiyaga olib keladi.
+
+Bu munosabatni eng yaxshi tushuntiradigan tushuncha **"Pul nazariyasi" (Quantity Theory of Money)** hisoblanadi. Ushbu nazariya quyidagi soddalashtirilgan tenglamaga asoslanadi:
+
+$$\text{M} \times \text{V} = \text{P} \times \text{Y}$$
+
+Bu yerda:
+*   **M** – Pul massasi (Total monetary supply).
+*   **V** – Aylanish tezligi (Velocity of money), ya'ni pulning ma'lum bir vaqt ichida qancha marta xaridlarda ishlatilishi.
+*   **P** – Narx darajasi (Price level), ya'ni inflyatsiyani ifodalaydi.
+*   **Y** – Haqiqiy iqtisodiy faollik (Real output).
+
+**Tahlil qanday amalga oshiriladi:**
+
+1.  **Agar pul massasi (M) oshsa:** Agar aylanish tezligi ($V$) va iqtisodiy faollik ($Y$) doimiy yoki nisbatan o'zgarmagan deb faraz qilsak, tenglamaning saqlanishi uchun narx darajasi ($P$) ortishi kerak. Ya'ni, ko'proq pul bo'lsa, har bir tovarning narxi oshadi (inflatsiya).
+2.  **Pul massasi va inflyatsiya o'rtasidagi bog'liqlik:** Pul massasi o'sishi ko'pincha inflyatsiyaning *sababi* yoki *uchunchi element* sifatida ko'riladi, chunki u bozordagi umumiy talabni kuchaytiradi.
+3.  **Boshqa omillarning ta'siri:** Muhim jihat shundaki, bu munosabat *mutlaqo* aniq bo'lmaydi. Aylanish tezligi ($V$) ham va real iqtisodiy faollik ($Y$) ham o'zgarishi mumkin. Agar iqtisodiyot juda tez rivojlansa (Y oshsa) va pul nazorat qilingan bo'lsa, pul massasining ko'payishi narxlar o'rniga iqtisodiyot rivojlanishi orqali aks etishi mumkin.
+
+**Xulosa:**
+
+Umumiy iqtisodiy nazariyaga ko'ra, **pul massasining nazoratlanmagan yoki tez o'sishi, agar boshqa iqtisodiy omillar o'zgarmasa, narxlarning oshishi (inflatsiyaning paydo bo'lishiga) olib keladi.** Biroq, amaliyotda bu ta'sir ko'plab iqtisodiy siyosatlar, moliyaviy bozordagi e'tibor va boshqa makroekonomik omillar bilan murakkab o'zaro ta'sirlashadi.
+ASK-END
+ASK-END
+# ask-dyn2
+### 2024 yilda ish haqi qancha bolgan | data ai 74s 
+PLAN {"tool": "forecast", "params": {"value": "ish_haqi", "time": "Yil", "horizon": 1, "method": "auto", "confidence": 0.95}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 5, "verified": ["2024", "4404168", "6200005", "95", "9"], "unverified": [], "claims": {"checked": 1, "contradictions": []}}
+JAVOB 2024 yili uchun bashorat qilingan ish haqi 4404168 dan 6200005 gacha bo‘lgan ishonchli oralikda (95% ishonch darajasida) bo‘lgan. Foydalanilgan ETS (damped trend) modeli, oddiy (naive) usulga qaraganda yaxshiroq natija bergan. Diagnostics tahlilida Ljung–Box testi natijasiga ko‘ra H0: qoldiqlarda avtokorrelyatsiya yo‘q, rad etilmadi. Breusch–Pagan va Jarque–Bera testlari natijasi keltirilmagan. Eslatma: Qator qisqa (9 kuzatuv) bo‘lganligi sababli prognoz noaniqligi yuqori.
+### Ishsizlik darajasi qaysi yilda eng yuqori bo'lgan? | data ai 64s 
+PLAN {"tool": "describe", "params": {"columns": ["ishsizlik"]}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 6, "verified": ["10.5", "16", "6.61875", "2.05952", "4.8"], "unverified": [], "claims": {"checked": 0, "contradictions": []}}
+JAVOB Ishsizlik darajasi (ishsizlik) ko'rsatkichiga ko'ra, eng yuqori qiymat 10.5 ni tashkil qiladi. Bu ma'lumot 16 ta kuzatuv uchun tahlil qilingan. Ushbu ustun uchun o'rtacha qiymat 6.61875, standart og'ish 2.05952. Eng past qiymati 4.8 bo'lgan, eng yuqori esa 10.5 bo'lgan. Ushbu tahlilda statistik ahamiyatni baholash uchun p-qiymati berilmagan.
+### Сравни инфляцию в Узбекистане и Казахстане с 2015 года | data ai 9s 
+PLAN {"tool": "dynamics", "params": {"columns": ["inflyatsiya_uzb", "inflyatsiya_kaz"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 30, "verified": ["2025", "11.4", "8.8", "2.6", "2024", "9.6", "0.8", "2015", "2018", "17.5", "2016", "8.1", "8.7", "2.7", "6.7", "2022", "15", "2019", "5.3"], "unverified": [], "claims": null}
+JAVOB Inflyatsiya (iste’mol narxlari), 2025-yilda: Qozog‘iston — 11.4%; O‘zbekiston — 8.8%. Qozog‘istonda O‘zbekistondagidan 2.6 foiz bandiga yuqori.
+
+Inflyatsiya (iste’mol narxlari) — O‘zbekiston: 2025-yilda 8.8%. Bu 2024-yildagidan (9.6%) 0.8 foiz bandiga past. 2015–2025-yillarda: boshida 8.8%, oxirida 8.8%; eng yuqori 2018-yilda (17.5%); eng past 2016-yilda (8.1%).
+
+Inflyatsiya (iste’mol narxlari) — Qozog‘iston: 2025-yilda 11.4%. Bu 2024-yildagidan (8.7%) 2.7 foiz bandiga yuqori. 2015–2025-yillarda: boshida 6.7%, oxirida 11.4%; eng yuqori 2022-yilda (15%); eng past 2019-yilda (5.3%).
+### Yalpi ichki mahsulot o'sishi 2020 yilda necha foiz edi? | data ai 10s 
+PLAN {"tool": "dynamics", "params": {"columns": ["yaim_osishi"], "time": "Yil", "periods": [2020], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 13, "verified": ["2020", "1.8", "2019", "7", "5.2", "2000", "2025", "3.8", "7.8", "2017", "23.6"], "unverified": [], "claims": null}
+JAVOB YaIMning real o‘sish sur’ati: 2020-yilda 1.8%. Bu 2019-yildagidan (7%) 5.2 foiz bandiga past. 2000–2025-yillarda: boshida 3.8%, oxirida 7.8%; eng yuqori 2017-yilda (23.6%); eng past 2020-yilda (1.8%).
+### Hozir O'zbekiston aholisi qancha? | data ai 8s 
+PLAN {"tool": "dynamics", "params": {"columns": ["aholi_soni"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 11, "verified": ["2025", "37 053 428", "2024", "36 361 859", "1.9", "2000", "24 787 054", "49.5"], "unverified": [], "claims": null}
+JAVOB Aholi soni: 2025-yilda 37 053 428 kishi. Bu 2024-yildagidan (36 361 859 kishi) 1.9% ko‘p. 2000–2025-yillarda: boshida 24 787 054 kishi, oxirida 37 053 428 kishi (+49.5%).
+
+Rasmiy yillik ma’lumot 2025-yilgacha chiqqan; bundan yangisi bu manbada hali yo‘q.
+### Ish haqi 2019 yildan beri necha baravar oshgan? | data ai 9s 
+PLAN {"tool": "dynamics", "params": {"columns": ["ish_haqi"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 10, "verified": ["2025", "5 179 326", "2024", "4 404 168", "17.6", "2019", "1 946 778", "166"], "unverified": [], "claims": null}
+JAVOB O'rtacha hisoblangan oylik ish haqi (yillik): 2025-yilda 5 179 326 so‘m. Bu 2024-yildagidan (4 404 168 so‘m) 17.6% ko‘p. 2019–2025-yillarda: boshida 1 946 778 so‘m, oxirida 5 179 326 so‘m (+166%).
+# ask-dyn3
+### 2024 yilda ish haqi qancha bolgan | data ai 11s 
+PLAN {"tool": "dynamics", "params": {"columns": ["ish_haqi"], "time": "Yil", "periods": [2024], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 10, "verified": ["2024", "4 404 168", "2023", "3 799 614", "15.9", "2017", "2025", "1 251 538", "5 179 326", "313.8"], "unverified": [], "claims": null}
+JAVOB O'rtacha hisoblangan oylik ish haqi (yillik): 2024-yilda 4 404 168 so‘m. Bu 2023-yildagidan (3 799 614 so‘m) 15.9% ko‘p. 2017–2025-yillarda: boshida 1 251 538 so‘m, oxirida 5 179 326 so‘m (+313.8%).
+### Ishsizlik darajasi qaysi yilda eng yuqori bo'lgan? | data ai 9s 
+PLAN {"tool": "dynamics", "params": {"columns": ["ishsizlik"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 13, "verified": ["2025", "4.8", "2024", "5.5", "0.7", "2010", "5.4", "2020", "10.5"], "unverified": [], "claims": null}
+JAVOB Ishsizlik darajasi: 2025-yilda 4.8%. Bu 2024-yildagidan (5.5%) 0.7 foiz bandiga past. 2010–2025-yillarda: boshida 5.4%, oxirida 4.8%; eng yuqori 2020-yilda (10.5%); eng past 2025-yilda (4.8%).
+### Ish haqi 2019 yildan beri necha baravar oshgan? | data ai 9s 
+PLAN {"tool": "dynamics", "params": {"columns": ["ish_haqi"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 11, "verified": ["2025", "5 179 326", "2024", "4 404 168", "17.6", "2019", "1 946 778", "166", "2.66"], "unverified": [], "claims": null}
+JAVOB O'rtacha hisoblangan oylik ish haqi (yillik): 2025-yilda 5 179 326 so‘m. Bu 2024-yildagidan (4 404 168 so‘m) 17.6% ko‘p. 2019–2025-yillarda: boshida 1 946 778 so‘m, oxirida 5 179 326 so‘m (+166%, ya’ni 2.66 baravar).
+### O'zbekiston, Qozog'iston va Qirg'iziston ishsizlik darajasini taqqosla | data ai 16s 
+PLAN {"tool": "dynamics", "params": {"columns": ["ishsizlik_uzb", "ishsizlik_kaz", "ishsizlik_kgz"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 36, "verified": ["2025", "4.8", "4.6", "3.5", "1.2", "2024", "4.4", "0.2", "2000", "12.3", "2023", "0.06", "12.8", "0.03", "2.1", "2020", "5.9"], "unverified": [], "claims": null}
+JAVOB Ishsizlik darajasi, 2025-yilda: Qozog‘iston — 4.8%; O‘zbekiston — 4.6%; Qirg‘iziston — 3.5%. Qozog‘istonda Qirg‘izistondagidan 1.2 foiz bandiga yuqori.
+
+Ishsizlik darajasi — O‘zbekiston: 2025-yilda 4.6%. Bu 2024-yildagidan (4.4%) 0.2 foiz bandiga yuqori. 2000–2025-yillarda: boshida 12.3%, oxirida 4.6%; eng past 2023-yilda (4.4%).
+
+Ishsizlik darajasi — Qozog‘iston: 2025-yilda 4.8%. Bu 2024-yildagidan (4.8%) 0.06 foiz bandiga past. 2000–2025-yillarda: boshida 12.8%, oxirida 4.8%.
+
+Ishsizlik darajasi — Qirg‘iziston: 2025-yilda 3.5%. Bu 2024-yildagidan (3.5%) 0.03 foiz bandiga yuqori. 2000–2025-yillarda: boshida 2.1%, oxirida 3.5%; eng yuqori 2020-yilda (5.9%).
+# ask-dyn4
+### Toshkent viloyatida sanoat ishlab chiqarishi qanday o'sgan | data ai 10s 
+PLAN {"tool": "dynamics", "params": {"columns": ["sanoat"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 12, "verified": ["2025", "55.37 milliard", "2024", "45.10 milliard", "22.8", "2000", "2.78 milliard", "1 889", "2002", "1.88 milliard"], "unverified": [], "claims": null}
+JAVOB Bu butun mamlakat bo‘yicha qiymat, hudud bo‘yicha emas.
+
+Sanoat mahsuloti: 2025-yilda 55.37 milliard AQSh dollari. Bu 2024-yildagidan (45.10 milliard AQSh dollari) 22.8% ko‘p. 2000–2025-yillarda: boshida 2.78 milliard AQSh dollari, oxirida 55.37 milliard AQSh dollari (+1 889%); eng past 2002-yilda (1.88 milliard AQSh dollari).
+### Как изменился ВВП Узбекистана с 2010 года? | data ai 18s 
+PLAN {"tool": "dynamics", "params": {"columns": ["yaim_osishi"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 13, "verified": ["2025", "7.8", "2024", "6.7", "1.1", "2010", "7.6", "2017", "23.6", "2020", "1.8"], "unverified": [], "claims": null}
+JAVOB YaIMning real o‘sish sur’ati: 2025-yilda 7.8%. Bu 2024-yildagidan (6.7%) 1.1 foiz bandiga yuqori. 2010–2025-yillarda: boshida 7.6%, oxirida 7.8%; eng yuqori 2017-yilda (23.6%); eng past 2020-yilda (1.8%).
+### Kambag'allik darajasi kamayyaptimi? | data ai 9s 
+PLAN {"tool": "dynamics", "params": {"columns": ["kambagallik"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 9, "verified": ["2025", "5.8", "2024", "8.9", "3.1", "2001", "27.5"], "unverified": [], "claims": null}
+JAVOB Kambag‘allik darajasi (milliy chegara bo‘yicha): 2025-yilda 5.8%. Bu 2024-yildagidan (8.9%) 3.1 foiz bandiga past. 2001–2025-yillarda: boshida 27.5%, oxirida 5.8%.
+### What is the trend of remittances to Uzbekistan? | data ai 8s 
+PLAN {"tool": "dynamics", "params": {"columns": ["pul_otkazmalari"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 10, "verified": ["2025", "21.94 milliard", "2024", "17.17 milliard", "27.8", "2005", "1.03 milliard", "2 038.5"], "unverified": [], "claims": null}
+JAVOB Shaxsiy pul o‘tkazmalari (kelib tushgan): 2025-yilda 21.94 milliard joriy AQSh dollari. Bu 2024-yildagidan (17.17 milliard joriy AQSh dollari) 27.8% ko‘p. 2005–2025-yillarda: boshida 1.03 milliard joriy AQSh dollari, oxirida 21.94 milliard joriy AQSh dollari (+2 038.5%).
+### eksport va import dinamikasini korsat | data ai 8s 
+PLAN {"tool": "dynamics", "params": {"columns": ["eksport", "import"], "time": "Yil", "periods": [], "same_unit": true}, "source": "rule"}
+TEKSHIRUV {"checked": 26, "verified": ["2025", "52.56 milliard", "32.40 milliard", "1.62", "2024", "26.17 milliard", "23.8", "2000", "3.39 milliard", "854.7", "2002", "3.00 milliard", "44.02 milliard", "19.4", "2.67 milliard", "1 869.8"], "unverified": [], "claims": null}
+JAVOB 2025-yilda: Tovar va xizmatlar importi — 52.56 milliard AQSh dollari; Tovar va xizmatlar eksporti — 32.40 milliard AQSh dollari. Tovar va xizmatlar importida Tovar va xizmatlar eksportidagidan 1.62 marta katta.
+
+Tovar va xizmatlar eksporti: 2025-yilda 32.40 milliard AQSh dollari. Bu 2024-yildagidan (26.17 milliard AQSh dollari) 23.8% ko‘p. 2000–2025-yillarda: boshida 3.39 milliard AQSh dollari, oxirida 32.40 milliard AQSh dollari (+854.7%); eng past 2002-yilda (3.00 milliard AQSh dollari).
+
+Tovar va xizmatlar importi: 2025-yilda 52.56 milliard AQSh dollari. Bu 2024-yildagidan (44.02 milliard AQSh dollari) 19.4% ko‘p. 2000–2025-yillarda: boshida 2.67 milliard AQSh dollari, oxirida 52.56 milliard AQSh dollari (+1 869.8%).
+### kelasi yil inflatsiya necha foiz bo'ladi | data ai 96s 
+PLAN {"tool": "forecast", "params": {"value": "inflyatsiya", "time": "Yil", "horizon": 1, "method": "auto", "confidence": 0.95}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local", "column_corrections": ["inflatsiya → inflyatsiya"]}
+TEKSHIRUV {"checked": 9, "verified": ["2026", "8.44034", "95", "3.96049", "12.9202", "0.0849119", "0.1", "1", "15"], "unverified": [], "claims": {"checked": 1, "contradictions": []}}
+JAVOB Keyingi yil (2026-yilda) inflyatsiya 8.44034 bo‘lishi prognoz qilingan, bu 95% ishonch oralig‘iga ko‘ra 3.96049 dan 12.9202 gacha bo‘lishi mumkin. Testlar natijalariga ko‘ra, ADF testida H0: birlik ildiz rad etilmadi (p = 0.0849119) va KPSS testida H0: statsionarlik rad etilmadi (p = 0.1), bu ma’lumotlar asosida d = 1 tanlandi. Diagnostics testlariga ko‘ra, Ljung–Box testida H0 rad etilmadi: qoldiqlarda avtokorrelyatsiya aniqlanmadi. Ushbu prognoz yuqori noaniqlikka ega, chunki qator qisqa (15 kuzatuv) va prognoz noaniqligi yuqori. Ogohlantirishlarga ko‘ra, prognoz noaniqligi yuqori bo‘lishi mumkin.
+ASK-END
