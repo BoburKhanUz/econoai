@@ -370,7 +370,8 @@ class _Builder:
     def interpretation(self, b: RunBlock) -> None:
         meta = b.interpretation_meta or {}
         check = meta.get("check")
-        self.doc.add_heading(L.AI_TITLE, level=2)
+        by_program = b.tool == "dynamics"  # sentences built from the computed values, no language model
+        self.doc.add_heading(L.PROGRAM_TITLE if by_program else L.AI_TITLE, level=2)
         self.model_line([meta])
         unverified = list((check or {}).get("unverified") or [])
         self.ai_text(_group_digits(b.interpretation or ""), highlight=[_group_digits(u) for u in unverified])
@@ -382,7 +383,7 @@ class _Builder:
             self.para(L.AI_VERIFIED.format(n=len(check.get("verified") or [])), color=MUTED, size=10)
         else:
             self.para(L.AI_NO_NUMBERS, color=MUTED, size=10)
-        self.para(L.AI_DISCLAIMER, italic=True, color=MUTED, size=10)
+        self.para(L.PROGRAM_NOTE if by_program else L.AI_DISCLAIMER, italic=True, color=MUTED, size=10)
 
     def review_block(self, n: int, b: ReviewBlock) -> None:
         self.doc.add_heading(f"{n}. {b.heading}", level=1)

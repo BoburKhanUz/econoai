@@ -447,10 +447,48 @@ def profitability_chart(r: AnalysisResult) -> Figure:
     return fig
 
 
+def dynamics_chart(r: AnalysisResult, params: dict[str, Any]) -> Figure:
+    """One line per column. Columns in different units, or more of them than there are colours, get a panel
+    each: never two scales on one plot."""
+    if not r.series or max(len(s.x) for s in r.series) < 2:
+        raise NoChart
+    periods = sorted({x for s in r.series for x in s.x})
+    together = 1 < len(r.series) <= len(SERIES) and bool(params.get("same_unit"))
+    n = 1 if together else len(r.series)
+    fig = Figure(figsize=(7.5, 4.2 if n == 1 else 2.3 * n + 0.6), facecolor=SURFACE)
+    axes = np.atleast_1d(fig.subplots(n, 1, sharex=True))
+    for i, s in enumerate(r.series):
+        ax = axes[0] if together else axes[i]
+        values = dict(zip(s.x, s.y, strict=True))
+        ax.plot(
+            range(len(periods)),
+            [_num(values.get(x)) for x in periods],
+            color=SERIES[i if together else 0],
+            linewidth=2,
+            marker="o",
+            markersize=4,
+            label=s.name,
+        )
+        if not together:
+            ax.set_title(s.name, loc="left", fontsize=11, color=TEXT)
+    for ax in axes:
+        ax.set_facecolor(SURFACE)
+        ax.grid(True, axis="y", color=GRID, linewidth=0.8)
+        ax.set_axisbelow(True)
+    if together:
+        axes[0].legend(frameon=False, loc="best", fontsize=9)
+        axes[0].set_title("Ko‘rsatkich dinamikasi", loc="left", fontsize=11, color=TEXT)
+    ticks = _tick_positions(len(periods))
+    axes[-1].set_xticks(ticks, [str(periods[i]) for i in ticks], rotation=0 if len(ticks) <= 14 else 45)
+    return fig
+
+
 def build_figure(
     tool: str, result: dict[str, Any], params: dict[str, Any], load_frame: Callable[[], pd.DataFrame]
 ) -> Figure:
     r = AnalysisResult.model_validate(result)
+    if tool == "dynamics":
+        return dynamics_chart(r, params)
     if tool == "forecast":
         return forecast_chart(r)
     if tool == "correlation":
@@ -484,4 +522,14 @@ def render_chart(
 
 
 def has_chart(tool: str) -> bool:
-    return tool in {"forecast", "correlation", "ols", "panel", "irf", "fevd", "did", "profitability"}
+    return tool in {
+        "dynamics",
+        "forecast",
+        "correlation",
+        "ols",
+        "panel",
+        "irf",
+        "fevd",
+        "did",
+        "profitability",
+    }

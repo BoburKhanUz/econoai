@@ -12,7 +12,9 @@ const f = t.fields;
 const v = uz.analysisVar;
 const mm = uz.analysisMethods;
 const pf = uz.analysisProfit;
-const TOOLS: ToolName[] = [
+/** `dynamics` is chosen by rule for a question about data the program loaded: it has no form. */
+type FormTool = Exclude<ToolName, "dynamics">;
+const TOOLS: FormTool[] = [
   "describe",
   "correlation",
   "ols",
@@ -104,7 +106,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const guessTime = guessTimeColumn(timeLike);
   const measures = measureColumns(numeric, guessTime);
 
-  const [tool, setTool] = useState<ToolName>("describe");
+  const [tool, setTool] = useState<FormTool>("describe");
   const [columns, setColumns] = useState<string[]>([]);
   const [method, setMethod] = useState("pearson");
   const [y, setY] = useState(measures[0] ?? "");
@@ -253,7 +255,7 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
         void submit();
       }}
     >
-      <Select label={t.tool} value={tool} options={TOOLS} labels={t.tools} onChange={(v) => setTool(v as ToolName)} testid="tool-select" />
+      <Select label={t.tool} value={tool} options={TOOLS} labels={t.tools} onChange={(v) => setTool(v as FormTool)} testid="tool-select" />
 
       {tool === "describe" && <Checks label={f.columns} options={all} value={columns} labels={col} onChange={setColumns} />}
       {tool === "correlation" && (

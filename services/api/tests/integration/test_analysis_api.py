@@ -57,6 +57,7 @@ def test_tools_list_exposes_param_schemas(env):
     tools = {t["name"]: t for t in login().get("/api/analysis/tools").json()}
     assert set(tools) == {
         "describe",
+        "dynamics",
         "correlation",
         "ols",
         "panel",

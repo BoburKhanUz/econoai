@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.analysis.descriptive import CorrelationParams, DescribeParams, correlation, describe
 from app.analysis.did import DidParams, did
+from app.analysis.dynamics import DynamicsParams, dynamics
 from app.analysis.forecast import ForecastParams, forecast
 from app.analysis.panel import PanelParams, panel
 from app.analysis.profitability import ProfitabilityParams, profitability
@@ -34,12 +35,14 @@ class Tool:
     params: type[BaseModel]
     run: Callable[[pd.DataFrame, BaseModel], AnalysisResult]
     description: str  # for the LLM planner (English or Uzbek; never shown as a result)
+    planned: bool = True  # False: chosen by rule, not offered to the LLM planner
 
 
 TOOLS: dict[str, Tool] = {
     t.name: t
     for t in [
         Tool("describe", DescribeParams, describe, "descriptive statistics of columns"),
+        Tool("dynamics", DynamicsParams, dynamics, "values of a period and change over time", planned=False),
         Tool("correlation", CorrelationParams, correlation, "pairwise correlation matrix with p-values"),
         Tool("ols", OLSParams, ols, "linear regression y ~ x (robust standard errors)"),
         Tool(

@@ -503,6 +503,7 @@ export interface ImfImportBody {
 
 export type ToolName =
   | "describe"
+  | "dynamics"
   | "correlation"
   | "ols"
   | "panel"

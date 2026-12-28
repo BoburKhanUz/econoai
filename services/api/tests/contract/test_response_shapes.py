@@ -244,6 +244,7 @@ def test_dataset_and_every_analysis_tool_match_the_client_types(app):
 
     calls = {
         "describe": (ds, {}),
+        "dynamics": (ds, {"columns": ["x", "y"], "time": "yil", "periods": [2015, 1950]}),
         "correlation": (ds, {"columns": ["x", "y", "z"]}),
         "ols": (ds, {"y": "y", "x": ["x", "z"]}),
         "forecast": (ds, {"value": "y", "time": "yil", "horizon": 3}),

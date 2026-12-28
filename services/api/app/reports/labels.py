@@ -2,6 +2,7 @@
 
 TOOLS = {
     "describe": "Tavsifiy statistika",
+    "dynamics": "Ko‘rsatkich dinamikasi",
     "correlation": "Korrelyatsiya",
     "ols": "OLS regressiya",
     "panel": "Panel regressiya (FE/RE)",
@@ -22,6 +23,8 @@ TOOLS = {
 
 TABLES = {
     "numeric": "Sonli ustunlar",
+    "period_values": "So‘ralgan davr qiymati",
+    "dynamics": "Butun davrdagi o‘zgarish",
     "categorical": "Matnli ustunlar",
     "correlation": "Korrelyatsiya koeffitsientlari",
     "p_values": "p-qiymatlar",
@@ -91,6 +94,15 @@ COLUMNS = {
     "statistic": "Statistika",
     "df": "Erkinlik darajasi",
     "period": "Davr",
+    "previous_period": "Oldingi davr",
+    "previous": "Oldingi qiymat",
+    "change_pct": "O‘zgarish, %",
+    "first_period": "Boshi",
+    "first_value": "Boshidagi qiymat",
+    "last_period": "Oxiri",
+    "last_value": "Oxirgi qiymat",
+    "min_period": "Eng past davr",
+    "max_period": "Eng yuqori davr",
     "forecast": "Prognoz",
     "lower": "Quyi chegara",
     "upper": "Yuqori chegara",
@@ -335,6 +347,8 @@ NOTES = "Izohlar"
 OBS = "Kuzatuvlar soni"
 DROPPED = "bo‘sh qiymat sababli chiqarilgan qatorlar"
 AI_TITLE = "AI sharhi (avtomatik yaratilgan)"
+PROGRAM_TITLE = "Natija matni"
+PROGRAM_NOTE = "Bu matnni til modeli emas, dastur hisoblangan qiymatlardan tuzdi."
 AI_DISCLAIMER = "AI sharhi xato bo‘lishi mumkin; raqamlarni yuqoridagi jadvallardan tekshiring."
 AI_VERIFIED = "Sharhdagi {n} ta raqamning barchasi hisob natijasi bilan tasdiqlandi."
 AI_UNVERIFIED = (
@@ -380,6 +394,7 @@ ROWS = "{rows} qator"
 TABLE_CAPTION = "{n}-jadval. {name}"
 FIGURE_CAPTION = "{n}-rasm. {name}"
 CHART_NAMES = {
+    "dynamics": "Ko‘rsatkich dinamikasi",
     "forecast": "Prognoz va ishonch oralig‘i",
     "correlation": "Korrelyatsiya matritsasi",
     "ols_scatter": "Kuzatuvlar va OLS chizig‘i",

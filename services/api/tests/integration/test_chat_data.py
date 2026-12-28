@@ -204,3 +204,33 @@ def test_follow_up_sees_the_previous_question_and_new_data_does_not(env):
     turn(c, conv, "Inflyatsiya 2010-yildan beri qanday?")
     plans = [x for x in m.provider.calls if "rejalashtiruvchisisiz" in x[0].content]
     assert len(plans) == 3 and "oldingi tahlillar" not in plans[2][-1].content
+
+
+def test_a_question_about_a_value_is_answered_by_the_program(env):
+    """Real model, 2026-12-28: «2024 yilda ... qancha» was told as a forecast with a made-up interval."""
+    m = Model()
+    c = client(m)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "2020 yilda inflyatsiya qancha bo‘lgan?")
+    d = dict(ev)
+    assert d["plan"]["tool"] == "dynamics" and d["plan"]["source"] == "rule"
+    run = d["result"]["run"]
+    value = next(row[2] for row in run["result"]["tables"][0]["rows"] if row[1] == 2020)
+    said = d["done"]["text"]
+    assert f"2020-yilda {value:.1f}%" in said and "prognoz" not in said.lower()
+    assert d["done"]["check"]["unverified"] == [] and d["done"]["check"]["checked"] > 0
+    assert len(m.provider.calls) == 1  # only the routing: no plan and no interpretation by the model
+    answer = stored(c, conv)[1]
+    assert answer["content"] == said and answer["status"] == "complete" and answer["provider"] is None
+    assert answer["analysis_run"]["interpretation"] == said and answer["analysis_run"]["has_chart"] is True
+    assert c.get(f"/api/analysis/runs/{run['id']}/chart.svg").status_code == 200
+
+    # The Word report does not call it an AI text.
+    r = c.post("/api/reports/docx", json={"title": "Q", "sections": [{"kind": "run", "run_id": run["id"]}]})
+    lines = [x.text for x in docx.Document(io.BytesIO(r.content)).paragraphs]
+    assert "Natija matni" in lines and not any("AI sharhi" in x for x in lines), lines
+
+    # A forecast of the same table is still the model's plan.
+    m.route = '{"tool": "previous"}'
+    _, ev = turn(c, conv, "Endi shuni 3 yilga prognoz qil")
+    assert dict(ev)["plan"]["tool"] == "forecast"

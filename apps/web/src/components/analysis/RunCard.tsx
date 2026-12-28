@@ -300,7 +300,7 @@ export function RunCard({
         <section className="interpretation" aria-live="polite" data-testid="interpretation">
           <header className="ai-head">
             <AiMark />
-            <h3>{t.interpretation}</h3>
+            <h3>{run.tool === "dynamics" ? t.programAnswer : t.interpretation}</h3>
           </header>
           <div className="msg-body">
             {text && <Highlighted text={text} unverified={check?.unverified ?? []} />}
@@ -326,7 +326,7 @@ export function RunCard({
           <div className="msg-meta">
             {locality && <ModelBadge locality={locality} />}
             {provider && <span>{provider}</span>}
-            <span>{t.aiDisclaimer}</span>
+            <span>{run.tool === "dynamics" ? t.programNote : t.aiDisclaimer}</span>
           </div>
         </section>
       )}
