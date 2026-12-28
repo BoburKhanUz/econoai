@@ -141,6 +141,9 @@ berish mumkin:
   **Ma’lumot tahlili** sahifasi. Keyin «Endi 5 yilga prognoz qil» deb davom ettirish mumkin.
   Davlatlarni ham solishtiradi: «Qozog‘iston YaIMi bilan O‘zbekistonnikini solishtir» (4 tagacha davlat, bitta
   ko‘rsatkich, hammasi bitta manbadan). Davlat qarzi XVF dan olinadi; XVF prognozi qo‘shilmaydi.
+  «2024-yilda ish haqi qancha bo‘lgan?», «Hozir inflyatsiya qancha?», «Ishsizlik qaysi yilda eng yuqori bo‘lgan?»
+  kabi savollarga dastur o‘zi, AI ishtirokisiz javob beradi: qiymat, oldingi yilga nisbatan o‘zgarish, butun davr va
+  grafik. «Hozir» — rasmiy manbadagi oxirgi yil; qaysi yil ekani javobda yoziladi.
 - **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.
 - **Davom savollari.** «Xuddi shuni eksport uchun ham», «endi 5 yilga» — AI oldingi tahlilning vositasi va
   ustunlarini eslab qoladi (raqamlarini emas: har safar qayta hisoblanadi).

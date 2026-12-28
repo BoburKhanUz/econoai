@@ -1,0 +1,21 @@
+# Oldin
+### Qozog'iston YaIMi bilan O'zbekistonnikini solishtir | data ai 63s 
+TEKSHIRUV null
+JAVOB Qozog'iston va O'zbekiston YaIMlari orasidagi qanday tahlilni amalga oshirishni xohlaysiz?
+### Davlat qarzi YaIMga nisbatan necha foiz? | data ai 104s 
+PLAN {"tool": "describe", "params": {"columns": ["davlat_qarzi"]}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 4, "verified": ["26", "18.9316", "5.39008", "40.3752"], "unverified": [], "claims": {"checked": 0, "contradictions": []}}
+JAVOB Davlat qarzi (umumiy davlat sektori yalpi qarzi) (davlat_qarzi) ma'lumotlarining tahlili natijasi bo'yicha, kuzatilgan 26 ta obserwatsiyada bu ko'rsatkichning o'rtacha qiymati 18.9316 ga teng. Ushbu ma'lumotlar to'liq, hech qanday yo'qotilgan qatorlar mavjud emas. Minimal qiymat 5.39008, maksimal qiymat esa 40.3752 ni tashkil etadi. Chunki bu tahlil faqat tavsifiy statistikani o'z ichiga oladi, natijada statistik ahamiyatni baholash uchun p-qiymati berilmagan. Mavjud ma'lumotlar doirasida, ushbu ko'rsatkichning o'zgarishi yoki bog'liqligi haqida xulosa chiqarish mumkin emas.
+### Hozir inflyatsiya qancha? | data ai 111s 
+PLAN {"tool": "forecast", "params": {"value": "inflyatsiya", "time": "Yil", "horizon": 1, "method": "auto", "confidence": 0.95}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 14, "verified": ["2026", "8.44034", "95", "3.96049", "12.9202", "0", "1", "0.831946", "0.512595", "0.0849119", "0.1", "0.366265", "15"], "unverified": [], "claims": {"checked": 1, "contradictions": []}}
+JAVOB 2026 yil uchun inflyatsiya (iste’mol narxlari) prognozi 8.44034 bo‘lib, 95% ishonch oralig‘i esa 3.96049 dan 12.9202 gacha bo‘lgan diapazonni qamrab oladi. Model tanlovi ARIMA(0, 1, 0) bo‘lib, bu model naiv prognozdan (0.831946) yaxshiroq natija berdi (0.512595). ADF testi (H0: birlik ildiz) p = 0.0849119 bo‘lganligi sababli, H0 rad etilmadi. KPSS testi (H0: statsionar) p = 0.1 bo‘lganligi sababli, H0 rad etilmadi. Diagnostika testi (Ljung–Box) p = 0.366265 bo‘lgani uchun, H0 rad etilmadi: qoldiqlarda avtokorrelyatsiya aniqlanmadi. Ogohlantirishlarga ko‘ra, qator qisqa (15 kuzatuv) va prognoz noaniqligi yuqori.
+### 2024 yilda ish haqi qancha bolgan | data ai 132s 
+PLAN {"tool": "forecast", "params": {"value": "ish_haqi", "time": "Yil", "horizon": 1, "method": "auto", "confidence": 0.95}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 8, "verified": ["2024", "4404168", "95", "3799614", "5179326", "1", "0.502865", "9"], "unverified": [], "claims": {"checked": 1, "contradictions": []}}
+JAVOB 2024 yili uchun ish haqi prognozi 4404168 so‘m bo‘lgan. Ushbu prognozning 95% ishonch chegarasi 3799614 dan 5179326 gacha bo‘lgan diapazonda joylashgan. Model, ya’ni ETS (damped trend), naiv bashoratdan ancha yaxshi natija berdi. Ljung–Box testi (H0: qoldiqlarda avtokorrelyatsiya yo‘q), lag 1 bo‘yicha p = 0.502865 bo‘lgani sababli H0 rad etilmadi: qoldiqlarda avtokorrelyatsiya aniqlanmadi. OGOHLANTIRISHLAR: Qator qisqa (9 kuzatuv) va prognoz noaniqligi yuqori.
+### Aholi soni 2030 yilda qancha boladi | data ai 97s 
+PLAN {"tool": "forecast", "params": {"value": "aholi_soni", "time": "Yil", "horizon": 10, "method": "auto", "confidence": 0.95}, "source": "llm", "attempts": 1, "provider": "ollama", "model": "gemma4:e4b", "locality": "local"}
+TEKSHIRUV {"checked": 9, "verified": ["2030", "40309261", "95", "39736487", "40882036", "5", "0.98303"], "unverified": [], "claims": {"checked": 1, "contradictions": []}}
+JAVOB 2030 yil uchun prognoz qilingan Aholi soni (aholi_soni) 40309261 atrofida bo'ladi, shu bilan birga 95% ishonch oralig'i 39736487 va 40882036 oralig'ida. Ishlatilgan model ETS (damped trend) hisoblandi va bu model naiv modeldan yaxshiroq natija berdi (better_than_naive: true). Diagnostika testi bo'yicha Ljung–Box (H0: qoldiqlarda avtokorrelyatsiya yo'q), lag 5 uchun p = 0.98303 bo'lgani sababli, H0 rad etilmadi: qoldiqlarda avtokorrelyatsiya aniqlanmadi. Natijalarda faqat 95% ishonch oralig'i berilgan va modellar oxirgi 5 ta kuzatuvda (holdout) solishtirildi.
+Terminated
