@@ -15,6 +15,7 @@ from app.analysis.charts import render_chart
 from app.analysis.tools import run_tool
 from app.references.model import Reference
 from app.references.styles import format_reference
+from app.reports import labels as L
 from app.reports.docx_builder import build_docx, format_value, uz_date
 from app.reports.spec import ReportData, RunBlock, TextBlock
 
@@ -87,6 +88,7 @@ def test_builder_structure_and_unchecked_interpretation():
     assert "NAMUNA MA’LUMOT — haqiqiy kuzatuv emas" in text
     assert "Foydalanuvchi yuklagan fayl: qator.csv." in text
     assert "Bu sharhdagi raqamlar tekshirilmagan." in text
+    assert L.METHOD_NOTE in text and L.SOURCES_NOTE not in text  # computed by the program, no papers
     assert len(doc.inline_shapes) == 1
     assert doc.sections[0].page_width.cm == pytest.approx(21.0, abs=0.01)
     footer_xml = doc.sections[0].footer.paragraphs[0]._p.xml

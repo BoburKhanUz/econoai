@@ -205,7 +205,10 @@ class _Builder:
             self.para(d.author, size=13)
         self.para(uz_date(d.created), color=MUTED)
         self.para(L.GENERATED_BY, italic=True, color=MUTED)
-        self.para(L.METHOD_NOTE, color=MUTED, size=10)
+        if any(isinstance(b, RunBlock) for b in d.blocks):
+            self.para(L.METHOD_NOTE, color=MUTED, size=10)
+        if any(isinstance(b, ReviewBlock | ResearchBlock | AnswerBlock) for b in d.blocks):
+            self.para(L.SOURCES_NOTE, color=MUTED, size=10)
 
     def text_block(self, n: int, b: TextBlock) -> None:
         if b.heading:

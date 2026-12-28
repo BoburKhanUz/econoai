@@ -69,6 +69,15 @@ _UZ_APOSTROPHES = "ʻ‘'`ʼ’"
 _NAME_TOKEN = re.compile(rf"[^\W\d_]+(?:[{_UZ_APOSTROPHES}][^\W\d_]+)*|-|\d\w*")
 
 
+# Corporate authors that catalogues send as one plain name: "World Bank" is not "Bank, W.".
+_ORGANIZATION = re.compile(
+    r"\b(?:World Bank|Development Bank|Central Bank|National Bank|Bank (?:of|for)\b|Monetary Fund|"
+    r"United Nations|International Finance Corporation|Organi[sz]ation\b|Universit(?:y|ies)\b|Institutes?\b|"
+    r"Ministry\b|Commission\b|Committee\b|Agency\b|Association\b|Group of\b)",
+    re.I,
+)
+
+
 def drop_bracketed(text: str) -> str:
     """'S. (Shoh-Jakhon)' -> 'S.'; only-bracketed text keeps its content: '(Sherzod)' -> 'Sherzod'."""
     out = re.sub(r"\s+", " ", _BRACKETED.sub(" ", text)).strip()
@@ -162,6 +171,8 @@ def split_name(raw: str) -> Name:
     Markup/entities are removed and bracketed asides dropped ('S. (Shoh-Jakhon) Khamdamov' ->
     Khamdamov, S.); a trailing suffix ('John Smith Jr.') does not become the family name."""
     raw = drop_bracketed(clean_text(raw) or "")
+    if _ORGANIZATION.search(raw):
+        return Name(family=raw)
     if "," in raw:
         family, given = (s.strip() for s in raw.split(",", 1))
         return Name(family=family, given=given)

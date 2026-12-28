@@ -337,9 +337,16 @@ MONTHS = [
 
 YES, NO = "ha", "yo‘q"
 GENERATED_BY = "EconoAI — Iqtisodiy tahlil va ilmiy tadqiqot platformasi"
+# Said only when the report has a computed result (statsmodels/linearmodels do the regressions and forecasts).
 METHOD_NOTE = (
-    "Barcha raqamlar statsmodels/linearmodels hisob-kitobidan olingan. AI sharhlaridagi raqamlar "
-    "hisob natijasi bilan avtomatik solishtirilgan; tasdiqlanmaganlari sariq rang bilan belgilangan."
+    "Tahlil jadvallari va grafiklaridagi raqamlar dastur hisob-kitobidan olingan (regressiya va prognozlar — "
+    "statsmodels/linearmodels). Ularga yozilgan AI sharhlaridagi raqamlar hisob natijasi bilan avtomatik "
+    "solishtirilgan; tasdiqlanmaganlari sariq rang bilan belgilangan."
+)
+# Said when a part is written from papers or documents: its numbers are the sources' own, not computed here.
+SOURCES_NOTE = (
+    "Manbalar asosida AI yozgan qismlardagi raqamlarni dastur hisoblamagan: ular keltirilgan "
+    "manbalardan olingan va asl manbadan tekshirilishi kerak."
 )
 SOURCE = "Ma’lumot manbai"
 PARAMETERS = "Parametrlar"
