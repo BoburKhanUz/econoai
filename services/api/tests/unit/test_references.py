@@ -157,6 +157,12 @@ def test_apa_author_list_rules_and_no_date():
         ("Ludwig van der Berg", "van der Berg", "Ludwig", "L."),
         ("M. Hashem Pesaran", "Pesaran", "M. Hashem", "M. H."),
         ("UNESCO", "UNESCO", "", ""),
+        ("World Bank", "World Bank", "", ""),
+        ("Asian Development Bank", "Asian Development Bank", "", ""),
+        ("International Monetary Fund", "International Monetary Fund", "", ""),
+        ("Central Bank of Uzbekistan", "Central Bank of Uzbekistan", "", ""),
+        ("Tashkent State University of Economics", "Tashkent State University of Economics", "", ""),
+        ("John Bank", "Bank", "John", "J."),  # a person
     ],
 )
 def test_split_name(raw, family, given, initials):

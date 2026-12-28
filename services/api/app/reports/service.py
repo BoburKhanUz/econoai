@@ -236,7 +236,7 @@ def build_report(db: Session, user_id: int, spec: ReportSpec, today: date | None
     # + software.
     refs: list[Reference] = [library.reference_of(r) for r in saved]
     refs += [src.reference for sources in reviews.values() for src in sources]
-    refs += [src.reference for _, sources in research.values() for src in sources]
+    refs += [ref for result, sources in research.values() for ref in _cited(result, sources)]
     refs += [ref for works in found.values() for ref in works.values()]
     wb_dates = [
         str(wb.get("retrieved_at", ""))[:10]
@@ -361,6 +361,16 @@ def _load_research(
     if run.status != "done" or not run.result:
         raise ReportError(422, "Chuqur tadqiqot hali tugamagan yoki xato bilan tugagan.")
     return run.result, deep_checks.to_sources(run.result.get("sources") or [])
+
+
+def _cited(result: dict[str, Any], sources: list[review_mod.Source]) -> list[Reference]:
+    """Sources the deep research text really cites: a found but uncited work is not «foydalanilgan»."""
+    cited: set[int] = set()
+    for p in result.get("parts") or []:
+        given = set(p.get("sources") or [])
+        for m in review_mod.MARKER.finditer(p["text"]):
+            cited |= given & set(review_mod.expand_marker(m.group(1)))
+    return [src.reference for src in sources if src.n in cited]
 
 
 def _research_block(

@@ -20,6 +20,7 @@ from app.jobs.handlers import HANDLERS
 from app.llm.router import ProviderHealthBook
 from app.llm.runtime import LLMRuntime
 from app.main import create_app
+from app.reports import labels as L
 from app.research.deep import prompts as P
 from app.research.deep import runs
 from app.search.deps import get_connectors
@@ -339,6 +340,9 @@ def test_research_section_in_docx_report(make_client, openalex, session):
     assert len([x for x in refs if x]) == 3
     assert any("https://doi.org/10.1000/shared" in x for x in refs)
 
+    # Numbers of this report come from papers, so the title page does not call them computed
+    assert L.SOURCES_NOTE in body and L.METHOD_NOTE not in body
+
     # GOST: global numbers of the bibliography; custom heading
     gost = [p.text for p in _paragraphs(_report(c, run_id, "gost", heading="Adabiyotlar tahlili"))]
     assert "1. Adabiyotlar tahlili" in gost
@@ -362,6 +366,33 @@ def test_research_section_check_is_recomputed_from_stored_text(make_client, open
     assert "99.9" in body and "bu qismga berilmagan manbaga ishora (sariq rangda): [3]" in body
     highlighted = [r.text for p in paras for r in p.runs if r.font.highlight_color == WD_COLOR_INDEX.YELLOW]
     assert highlighted == ["99.9", "[3]"]
+
+
+def test_uncited_source_is_not_in_the_reference_list(make_client, openalex, session):
+    c = make_client({"openalex": openalex})
+    run_id = _finished_run(c, openalex)
+
+    def references() -> list[str]:
+        texts = [p.text for p in _paragraphs(_report(c, run_id))]
+        return [x for x in texts[texts.index("Foydalanilgan adabiyotlar") + 1 :] if x]
+
+    before = references()
+    session.execute(
+        text(
+            "UPDATE research_runs SET result = jsonb_set(result, '{parts}', CAST(:parts AS jsonb))"
+        ).bindparams(
+            parts=json.dumps(
+                [
+                    {**p, "text": re.sub(r"\[[\d, –-]+\]", "[1]", p["text"])}
+                    for p in session.execute(text("SELECT result->'parts' FROM research_runs")).scalar_one()
+                    if 1 in p["sources"]
+                ]
+            )
+        )
+    )
+    session.commit()
+    after = references()
+    assert len(before) == 3 and len(after) == 1 and after[0] in before
 
 
 def test_research_section_errors(make_client, openalex):

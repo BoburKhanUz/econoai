@@ -28,6 +28,7 @@ hali ko‘rinadi: bu tuzatish yo‘lida topilgan, `ask-dyn3` va `ask-dyn4` da yo
 | `demo_scenarios.py --only 6 --expect-llm --render` | o‘tdi, 513 s, ogohlantirishsiz | `7-demo6.log` |
 | Playwright, haqiqiy model (`E2E_EXPECT_LLM`, `E2E_EXPECT_PLAN`) | 46/46, 17.9 daqiqa | `8-playwright.log` |
 | `smoke_test.py --expect-llm` | o‘tdi: 90 PASS, 0 FAIL, 0 WARN | `9-smoke.log` |
+| `demo_scenarios.py --only 1,2,3,4,5 --deep --expect-llm --render` (`develop` `762ac5c`) | o‘tdi: 78 PASS, 0 FAIL, 0 WARN, 2730 s | `10-demo-1-5.log` |
 | Backend to‘plami, yakuniy kodda | 1365 unit + 419 integratsiya va kontrakt, 0 xato | — |
 
 Regressiyadan keyin faqat gap va yozuvlar o‘zgardi (`fix(chat): clearer sentences…`, `fix(web): do not call…`); ular
@@ -39,3 +40,11 @@ unit, integratsiya va web (82) testlari hamda ekranda qayta tekshirildi. 1–5-s
 - 30 ta savolda faqat yo‘l tanlash tekshirildi; to‘liq javobi haqiqiy model bilan tekshirilgani — `5`, `6` va `4` fayllardagilar.
 - «Paxta hosildorligi» rasmiy ro‘yxatda topilmaydi: dastur buni aytadi va yaqin nomlarni ko‘rsatadi.
 - Noutbuk GPU sida va Microsoft Word da sinalmagan.
+
+## Word hisobotini o‘qib topilgan nuqsonlar
+
+1–5-ssenariylar xatosiz o‘tdi, lekin chuqur tadqiqot hisobotini o‘qiganda avtomatik tekshiruv ko‘rmaydigan uchta nuqson chiqdi:
+
+1. Hisobot boshida «Barcha raqamlar statsmodels/linearmodels hisob-kitobidan olingan» deyilgan, aslida bu hisobotdagi raqamlar maqolalardan olingan. Endi izoh hisobot mazmuniga qarab yoziladi.
+2. «Foydalanilgan adabiyotlar» ga matnda keltirilmagan 4 ta manba ham kirgan. Endi chuqur tadqiqotda faqat keltirilganlari yoziladi.
+3. Muallif «World Bank» ro‘yxatda «Bank, W.» bo‘lib chiqqan. Endi tashkilot nomi butun yoziladi.
