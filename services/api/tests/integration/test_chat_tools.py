@@ -250,6 +250,26 @@ def test_the_ai_reads_only_non_confidential_documents_by_itself(env):
     ]
 
 
+def test_a_question_about_a_confidential_document_says_how_to_read_it(env):
+    """Real model, 2026-12-28: «Menga kitob matni berilmadi», though the user had uploaded the book."""
+    m = Model(route='{"tool": "chat"}', answer="Menga kitob berilmadi.")
+    c = client(m)
+    secret = ready_document(env, c, title="Sir", confidential="true")
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Kitobda suv resurslari haqida nima deyilgan?")
+    text_ = dict(ev)["done"]["text"]
+    assert "«Sir»" in text_ and "biriktiring" in text_ and m.provider.calls == []
+    assert dict(ev)["turn"]["conversation"]["local_only"] is False
+    # an open document beside it is read, and the answer says that the other one was not
+    m.route = '{"tool": "documents"}'
+    ready_document(env, c, title="Ochiq")
+    _, ev = turn(c, conv, "Hujjatlarimda Hausman testi haqida nima yozilgan?")
+    data = dict(ev)["tool_data"]["data"]
+    assert data["kind"] == "documents" and [d["title"] for d in data["documents"]] == ["Ochiq"]
+    assert any("«Sir»" in n for n in data["notes"])
+    assert secret not in [d["id"] for d in data["documents"]]
+
+
 def test_refusals(env):
     c, other = client(Model()), client(Model(), email="d2@uni.uz")
     doc, conv = ready_document(env, c), conversation(c)
