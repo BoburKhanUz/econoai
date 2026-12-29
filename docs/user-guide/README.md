@@ -86,7 +86,7 @@ chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan 
 (`/account`). Bu yerda ismingizni o‘zgartirasiz (email va rol faqat ko‘rsatiladi) va parolni almashtirasiz.
 Hozirgi parolni va yangi parolni (kamida 8 belgi, ikki
 marta) kiriting. Yangi parol joriysidan farq qilishi kerak. O‘zgartirilgach, shu brauzerdagi seans ochiq
-qoladi, boshqa qurilmalardagi seanslaringiz tugaydi. Joriy parol noto‘g‘ri kiritilsa, «Joriy parol
+qoladi, boshqa qurilmalardagi seanslaringiz tugaydi. Hozirgi parol noto‘g‘ri kiritilsa, «Hozirgi parol
 noto‘g‘ri» xabari chiqadi; bunday urinishlar kirish formasidagi noto‘g‘ri urinishlar bilan birga sanaladi —
 5 tadan keyin (sukut bo‘yicha) hisob 15 daqiqaga bloklanadi (ochiq seans yopilmaydi; administrator «Parolni tiklash» bilan
 bloklashni olib tashlashi mumkin).
