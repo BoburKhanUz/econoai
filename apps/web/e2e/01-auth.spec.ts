@@ -20,10 +20,14 @@ test("kirish: noto‘g‘ri parol o‘zbekcha xato, to‘g‘ri parol bilan kiri
   await page.getByLabel(uz.auth.password, { exact: true }).fill(password);
   await page.getByRole("button", { name: uz.auth.submitLogin }).click();
   await expect(page).toHaveURL(/\/chat$/);
-  await expect(page.getByRole("heading", { level: 1, name: uz.chat.newChat })).toBeVisible();
-  await expect(page.locator(".sidebar-user")).toContainText(email);
+  await expect(page.getByRole("heading", { level: 1, name: uz.chat.emptyTitle })).toBeVisible();
 
-  await page.getByRole("button", { name: uz.nav.logout }).click();
+  // Who is logged in and the way out are in the user menu.
+  await page.getByTestId("user-menu").click();
+  const menu = page.locator(".sidebar-user");
+  await expect(menu).toContainText(email);
+  await expect(menu.getByRole("link", { name: uz.account.title })).toHaveAttribute("href", "/account");
+  await menu.getByRole("button", { name: uz.nav.logout }).click();
   await expect(page).toHaveURL(/\/login$/);
   // The session is revoked on the server: a protected page sends the browser back to the login form, with the
   // way back (FE-5).
@@ -45,14 +49,14 @@ test("himoyalangan sahifa: kirmagan foydalanuvchi /login?next= ga, kirgach o‘s
     await expect(page.getByTestId("session-expired")).toHaveCount(0);
   }
 
-  // A link into a research tab: the hash survives the login.
+  // A link to one research tool: the hash survives the login.
   await page.goto("/research#chuqur");
   await expect(page).toHaveURL(/\/login\?next=%2Fresearch%23chuqur$/);
   await page.getByLabel(uz.auth.email, { exact: true }).fill(email);
   await page.getByLabel(uz.auth.password, { exact: true }).fill(password);
   await page.getByRole("button", { name: uz.auth.submitLogin }).click();
   await expect(page).toHaveURL(/\/research#chuqur$/);
-  await expect(page.getByRole("tab", { name: uz.research.tabs.deep, exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { level: 1, name: uz.research.heads.deep })).toBeVisible();
 });
 
 test("kirish: tashqi yoki noto‘g‘ri `next` e’tiborsiz qoldiriladi (ochiq yo‘naltirish yo‘q)", async ({ page }) => {

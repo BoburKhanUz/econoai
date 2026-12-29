@@ -12,7 +12,7 @@ test.describe("bosh sahifa: tizim holati bo‘limi yo‘q", () => {
 
     test("tizim holati, LLM va worker panellari ko‘rinmaydi", async ({ page }) => {
       await page.goto("/");
-      await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: uz.home.title })).toBeVisible();
       await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
       await expect(page.getByTestId("worker-check-result")).toHaveCount(0);
     });
@@ -22,7 +22,10 @@ test.describe("bosh sahifa: tizim holati bo‘limi yo‘q", () => {
     await page.goto("/");
     await expect(page.locator(".sidebar-user")).toBeVisible();
     await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: uz.shell.adminSystem })).toHaveCount(0);
+    // Not even behind the user menu: the admin panel is for administrators.
+    await page.getByTestId("user-menu").click();
+    await expect(page.getByRole("link", { name: uz.account.title })).toBeVisible();
+    await expect(page.getByRole("link", { name: uz.shell.admin })).toHaveCount(0);
   });
 });
 

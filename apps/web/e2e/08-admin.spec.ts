@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { request, type Page } from "@playwright/test";
+import { request, type Locator, type Page } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
 import type { JobStatus } from "../src/lib/api";
@@ -20,6 +20,20 @@ async function loginForm(page: Page, email: string, password: string): Promise<v
   await expect(page).toHaveURL(/\/chat$/);
 }
 
+/** The admin panel is opened from the user menu; it starts on the overview. */
+async function openPanel(page: Page): Promise<void> {
+  await page.getByTestId("user-menu").click();
+  await page.locator(".sidebar-user").getByRole("link", { name: uz.shell.admin }).click();
+  await expect(page).toHaveURL(/\/admin/);
+  await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
+}
+
+/** An account action is in the «…» menu of the user's row. */
+async function rowAction(row: Locator, name: string): Promise<void> {
+  await row.getByTestId("user-actions").click();
+  await row.getByRole("button", { name, exact: true }).click();
+}
+
 /** Reads the one-time password panel of /admin and checks its note. */
 async function readTempPassword(page: Page, email: string): Promise<string> {
   const panel = page.getByTestId("temp-password");
@@ -32,14 +46,15 @@ async function readTempPassword(page: Page, email: string): Promise<string> {
   return value;
 }
 
-test("oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin bosh sahifaga qaytaradi", async ({ page }) => {
+test("oddiy foydalanuvchi: boshqaruv menyusi yo‘q, /admin suhbatga qaytaradi", async ({ page }) => {
   await page.goto("/chat");
-  await expect(page.locator(".sidebar-user")).toBeVisible();
-  await expect(page.getByRole("link", { name: uz.shell.users })).toHaveCount(0);
+  await page.getByTestId("user-menu").click();
+  await expect(page.getByRole("link", { name: uz.account.title })).toBeVisible();
+  await expect(page.getByRole("link", { name: uz.shell.admin })).toHaveCount(0);
 
-  // The page is not shown at all: the browser is sent to the home page (the API refuses the user anyway).
+  // The page is not shown at all: the browser is sent to the start page (the API refuses the user anyway).
   await page.goto("/admin");
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByTestId("admin-users")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: t.title })).toHaveCount(0);
   expect((await page.request.get("/api/admin/users")).status()).toBe(403);
@@ -67,23 +82,24 @@ test.describe("administrator", () => {
       await page.getByRole("button", { name: uz.auth.submitLogin }).click();
       await expect(page).toHaveURL(/\/chat$/);
 
-      await page.getByRole("link", { name: uz.shell.users }).click();
+      await openPanel(page);
+      await page.getByTestId("admin-tab-users").click();
       await expect(page).toHaveURL(/\/admin#foydalanuvchilar$/);
-      await expect(page.getByRole("heading", { level: 1, name: t.title })).toBeVisible();
 
       const own = page.getByTestId(`admin-row-${admin.email}`);
       await expect(own).toContainText(t.roles.admin);
       await expect(own).toContainText(t.you);
       await expect(own.getByRole("button")).toHaveCount(0);
+      await expect(own.getByRole("link", { name: a.title })).toHaveAttribute("href", "/account");
 
       const row = page.getByTestId(`admin-row-${member.email}`);
-      // «Faol» is also a substring of «Faolsizlantirilgan» and of the «Faollashtirish» button: read the status badge.
-      const status = row.getByRole("cell").nth(2).locator(".badge").first();
+      // «Faol» is also a substring of «Faolsizlantirilgan» and of the «Faollashtirish» button: read the status cell.
+      const status = row.getByRole("cell").nth(2);
       await expect(row).toContainText(t.roles.user);
       await expect(status).toHaveText(t.active);
 
       page.once("dialog", (d) => void d.accept());
-      await row.getByRole("button", { name: t.deactivate }).click();
+      await rowAction(row, t.deactivate);
       await expect(status).toHaveText(t.inactive);
       await expect(row.getByRole("cell").nth(3)).toHaveText("0");
       // Deactivation ends the member's session at once and blocks a new login.
@@ -92,13 +108,13 @@ test.describe("administrator", () => {
       expect(denied.status()).toBe(401);
       expect((await denied.json()).detail).toBe(BACKEND.wrongPassword);
 
-      await row.getByRole("button", { name: t.activate }).click();
+      await rowAction(row, t.activate);
       await expect(status).toHaveText(t.active);
       expect((await api.post("/api/auth/login", { data: member })).status()).toBe(200);
 
-      await row.getByRole("button", { name: t.makeAdmin }).click();
+      await rowAction(row, t.makeAdmin);
       await expect(row).toContainText(t.roles.admin);
-      await row.getByRole("button", { name: t.makeUser }).click();
+      await rowAction(row, t.makeUser);
       await expect(row).toContainText(t.roles.user);
     } finally {
       await api.dispose();
@@ -128,7 +144,8 @@ test.describe("administrator", () => {
 
       // 1. Create: no password typed, the server generates one and it is shown once.
       const form = page.getByTestId("admin-create");
-      await expect(page.getByRole("heading", { name: t.create.title })).toBeVisible();
+      await expect(form).toBeHidden();
+      await page.getByRole("button", { name: t.create.title }).click();
       await form.getByLabel(t.create.email, { exact: true }).fill(memberEmail);
       await form.getByLabel(t.create.fullName, { exact: true }).fill("E2E Yangi");
       // The label's text also contains the option texts, so the select is found by its name.
@@ -160,10 +177,11 @@ test.describe("administrator", () => {
       expect(await loginStatus(temp)).toBe(200);
       expect((await api.get("/api/auth/me")).status()).toBe(200);
 
-      // 3. The new user changes the password on /account (reached from the user block of the sidebar).
+      // 3. The new user changes the password on /account (reached from the user menu).
       const member = await memberContext.newPage();
       await loginForm(member, memberEmail, temp);
-      await member.locator(".sidebar-user").getByRole("link", { name: a.navLink }).click();
+      await member.getByTestId("user-menu").click();
+      await member.locator(".sidebar-user").getByRole("link", { name: uz.account.title }).click();
       await expect(member).toHaveURL(/\/account$/);
       await expect(member.getByRole("heading", { level: 1, name: a.title })).toBeVisible();
       await member.getByLabel(a.current, { exact: true }).fill(`notogri-${temp}`);
@@ -188,7 +206,7 @@ test.describe("administrator", () => {
 
       // 4. The admin resets the password: a new temporary one, every session of the user ends.
       const dialog = acceptNextDialog(page);
-      await page.getByTestId(`admin-row-${memberEmail}`).getByRole("button", { name: t.resetPassword }).click();
+      await rowAction(page.getByTestId(`admin-row-${memberEmail}`), t.resetPassword);
       expect(await dialog).toBe(t.confirmReset(memberEmail));
       await expect(page.getByTestId("admin-notice")).toHaveText(t.resetDone(memberEmail));
       const reset = await readTempPassword(page, memberEmail);
@@ -212,6 +230,45 @@ test.describe("administrator", () => {
   });
 });
 
+test.describe("profil", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("ismni o‘zgartirish: yon panelda darhol ko‘rinadi va saqlanib qoladi", async ({ page }) => {
+    const tag = randomBytes(4).toString("hex");
+    const member = { email: `e2e-name-${tag}@example.invalid`, password: randomBytes(18).toString("base64url") };
+    appCli(["create-user", "--email", member.email, "--name", "E2E Eski", "--password-stdin"], `${member.password}\n`);
+    try {
+      expect((await page.request.post("/api/auth/login", { data: member })).status()).toBe(200);
+      await page.goto("/account");
+      await expect(page.getByRole("heading", { level: 1, name: a.title })).toBeVisible();
+      await expect(page.getByTestId("profile-name")).toHaveText("E2E Eski");
+      await expect(page.getByRole("main")).toContainText(member.email);
+      await expect(page.getByRole("main")).toContainText(t.roles.user);
+
+      // Cancel keeps the old name.
+      await page.getByRole("button", { name: a.editName }).click();
+      const form = page.getByTestId("name-form");
+      await form.getByRole("textbox", { name: a.name }).fill("Boshqa ism");
+      await form.getByRole("button", { name: a.cancel }).click();
+      await expect(page.getByTestId("profile-name")).toHaveText("E2E Eski");
+
+      // Saved: the outer spaces are dropped, and the sidebar shows the new name without a reload.
+      await page.getByRole("button", { name: a.editName }).click();
+      await form.getByRole("textbox", { name: a.name }).fill("  E2E Yangi ism  ");
+      const saved = page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().endsWith("/api/auth/me"));
+      await form.getByRole("button", { name: a.save }).click();
+      expect((await saved).status()).toBe(200);
+      await expect(page.getByTestId("profile-name")).toHaveText("E2E Yangi ism");
+      await expect(page.getByTestId("user-menu")).toContainText("E2E Yangi ism");
+      await page.reload();
+      await expect(page.getByTestId("profile-name")).toHaveText("E2E Yangi ism");
+      await expect(page.getByTestId("user-menu")).toContainText("E2E Yangi ism");
+    } finally {
+      appCli(["delete-user", "--email", member.email]);
+    }
+  });
+});
+
 test.describe("boshqaruv paneli", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -222,14 +279,13 @@ test.describe("boshqaruv paneli", () => {
     appCli(["create-user", "--email", admin.email, "--name", "E2E Admin", "--admin", "--password-stdin"], `${admin.password}\n`);
     expect((await page.request.post("/api/auth/login", { data: admin })).status()).toBe(200);
 
-    // The home page has no system section, not even for an admin: it lives in the admin panel.
+    // The start page has no system section, not even for an admin: it lives in the admin panel.
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: uz.chat.emptyTitle })).toBeVisible();
     await expect(page.getByRole("heading", { name: uz.status.title })).toHaveCount(0);
 
-    // Overview (default tab): tiles with real counts and a row per user.
-    await page.getByRole("link", { name: uz.shell.adminOverview }).click();
-    await expect(page).toHaveURL(/\/admin#umumiy$/);
+    // Overview (default tab): real counts and a row per user.
+    await openPanel(page);
     await expect(page.getByTestId("admin-tab-overview")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("tile-users").locator(".stat-value")).toHaveText(/^\d+$/);
     await expect(page.getByTestId(`usage-row-${admin.email}`)).toBeVisible();
@@ -237,11 +293,12 @@ test.describe("boshqaruv paneli", () => {
 
     // An account change shows up in the audit log.
     await page.getByTestId("admin-tab-users").click();
+    await page.getByRole("button", { name: t.create.title }).click();
     const form = page.getByTestId("admin-create");
     await form.getByLabel(t.create.email).fill(member);
     await form.getByRole("button", { name: t.create.submit }).click();
     await expect(page.getByTestId("temp-password")).toBeVisible();
-    await page.getByRole("link", { name: uz.shell.adminAudit }).click();
+    await page.getByTestId("admin-tab-audit").click();
     await expect(page).toHaveURL(/\/admin#tarix$/);
     const audit = page.getByTestId("admin-audit");
     await expect(audit.getByRole("row").filter({ hasText: member }).first()).toContainText(t.audit.actions.user_created);
@@ -261,10 +318,10 @@ test.describe("boshqaruv paneli", () => {
     await expect(page.locator("#panel-users")).toBeHidden();
     const row = page.getByTestId(`job-row-${job.job_id}`);
     await expect(row).toContainText(t.jobs.types.ping);
-    const shown = (await row.locator(".badge").innerText()).trim();
+    const shown = (await row.getByTestId("job-status").innerText()).trim();
     const status = (Object.keys(t.jobs.statuses) as JobStatus[]).find((k) => t.jobs.statuses[k] === shown);
     expect(status).toBeDefined();
     await page.getByTestId("admin-jobs-filter").selectOption(status!);
-    await expect(page.getByTestId("admin-jobs").locator("tbody .badge").first()).toHaveText(shown);
+    await expect(page.getByTestId("admin-jobs").getByTestId("job-status").first()).toHaveText(shown);
   });
 });
