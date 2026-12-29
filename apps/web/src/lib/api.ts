@@ -524,10 +524,21 @@ export interface ResultTable {
   rows: (string | number | boolean | null)[][];
 }
 
+/** Points of a chart: x labels and one line, with a band for a forecast or an impulse response. */
+export interface ResultSeries {
+  name: string;
+  x: (string | number)[];
+  y: (number | null)[];
+  lower?: (number | null)[] | null;
+  upper?: (number | null)[] | null;
+}
+
 export interface AnalysisResult {
   tool: ToolName;
   summary: Record<string, string | number | boolean | null>;
   tables: ResultTable[];
+  /** absent in results stored before charts were drawn from it */
+  series?: ResultSeries[];
   notes: string[];
   n_obs: number | null;
   dropped_rows: number;
