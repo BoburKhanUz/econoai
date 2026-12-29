@@ -265,6 +265,7 @@ export function AttachData({
                             data-testid="attach-doc-item"
                           >
                             <span className="attach-item-title">{d.title}</span>
+                            {!d.own && <span className="muted small">{uz.documents.library}</span>}
                             {on && <IconCheck size={14} />}
                           </button>
                         </li>
@@ -331,6 +332,7 @@ export function AttachmentChips({ attachments, disabled }: { attachments: Attach
   const { dataset, docs, block, attachDataset, detachDoc } = attachments;
   if (!dataset && docs.length === 0) return null;
   const failed = docs.filter((d) => d.status === "failed");
+  const behind = Math.max(0, ...docs.map((d) => (d.status === "queued" && d.ahead) || 0));
   return (
     <div className="attachments">
       {dataset && <DatasetChip a={dataset} onRemove={() => attachDataset(null)} disabled={disabled} />}
@@ -344,7 +346,11 @@ export function AttachmentChips({ attachments, disabled }: { attachments: Attach
       )}
       {block === "parsing" && (
         <p className="attachment-note" role="status" data-testid="attachment-note">
-          {docs.some((d) => d.slow) ? uz.documents.queuedLong : t.docWait}
+          {docs.some((d) => d.slow)
+            ? uz.documents.queuedLong
+            : behind
+              ? uz.documents.queuedBehind(behind)
+              : t.docWait}
         </p>
       )}
     </div>

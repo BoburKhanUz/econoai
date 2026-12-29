@@ -34,9 +34,13 @@ def get_embedder() -> OllamaEmbedder | None:
 EmbedderDep = Annotated[OllamaEmbedder | None, Depends(get_embedder)]
 
 
+LIST_LIMIT = 300
+
+
 class DocumentPatch(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=300)
     confidential: bool | None = None
+    shared: bool | None = None  # admins only: open the document to every user (ADR-037)
 
 
 class AskIn(BaseModel):
@@ -83,21 +87,25 @@ async def upload(
         )
     except DocumentError as e:
         return _err(e)
-    return service.document_out(doc)
+    return service.documents_out(db, [doc], user.id)[0]
 
 
 @router.get("")
 def list_documents(user: CurrentUser, db: SessionDep) -> list[dict[str, Any]]:
+    """The user's documents and, after them, the books of the shared library."""
     rows = db.scalars(
-        select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc()).limit(200)
+        select(Document)
+        .where(service.readable_by(user.id))
+        .order_by(*service.own_first(user.id))
+        .limit(LIST_LIMIT)
     )
-    return [service.document_out(d) for d in rows]
+    return service.documents_out(db, list(rows), user.id)
 
 
 @router.get("/{document_id}")
 def get_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
     try:
-        return service.document_out(service.get_owned(db, user.id, document_id))
+        return service.documents_out(db, [service.get_readable(db, user.id, document_id)], user.id)[0]
     except DocumentError as e:
         return _err(e)
 
@@ -106,7 +114,7 @@ def get_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> A
 def get_sections(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
     """Headings of the main sections: the page offers questions about them."""
     try:
-        return service.topic_sections(db, service.get_owned(db, user.id, document_id))
+        return service.topic_sections(db, service.get_readable(db, user.id, document_id))
     except DocumentError as e:
         return _err(e)
 
@@ -115,7 +123,7 @@ def get_sections(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> A
 def get_chunk(document_id: uuid.UUID, chunk_id: int, user: CurrentUser, db: SessionDep) -> Any:
     """The whole passage a source of an answer comes from (an answer carries only its first lines)."""
     try:
-        doc = service.get_owned(db, user.id, document_id)
+        doc = service.get_readable(db, user.id, document_id)
         chunk = service.get_chunk(db, doc, chunk_id)
     except DocumentError as e:
         return _err(e)
@@ -143,8 +151,16 @@ def patch_document(document_id: uuid.UUID, body: DocumentPatch, user: CurrentUse
             )
         if body.confidential and not doc.confidential:
             doc.confidential, doc.confidential_reason = True, "user"
+            service.set_shared(db, user, doc, False)
+    if body.shared is not None:
+        if body.shared and user.role != "admin":
+            return _err(DocumentError(403, "Hujjatni hammaga faqat administrator ochadi."))
+        try:
+            service.set_shared(db, user, doc, body.shared)
+        except DocumentError as e:
+            return _err(e)
     db.commit()
-    return service.document_out(doc)
+    return service.documents_out(db, [doc], user.id)[0]
 
 
 @router.delete("/{document_id}", status_code=204, response_model=None)
@@ -158,7 +174,8 @@ def delete_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -
 
 @router.post("/ask", response_model=None)
 def ask(body: AskIn, user: CurrentUser, db: SessionDep, runtime: RuntimeDep, embedder: EmbedderDep) -> Any:
-    """Answer from the user's ready documents with [n] citations (SSE). Answers are not stored (MVP)."""
+    """Answer from the user's ready documents and the shared library, with [n] citations (SSE). Answers are
+    not stored (MVP)."""
     try:
         prepared = prepare_ask(
             db, runtime, user.id, body.question, body.document_ids, get_settings().docs_retrieval_k, embedder

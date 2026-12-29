@@ -371,6 +371,12 @@ export interface DocumentInfo {
   confidential_reason: "user" | "sensitive_data" | null;
   embedding_model: string | null;
   created_at: string;
+  /** Files before this one while the worker is reading another; null = not waiting, or no worker is working. */
+  ahead: number | null;
+  /** Opened to every user by an admin (the shared library). */
+  shared: boolean;
+  /** The user's own document; false = a book of the shared library (it can only be read). */
+  own: boolean;
 }
 
 export type ColumnType = "integer" | "numeric" | "datetime" | "text";
@@ -924,7 +930,7 @@ export const api = {
       headers: { "content-type": file.type || "application/octet-stream" },
     });
   },
-  updateDocument: (id: string, patch: { title?: string; confidential?: boolean }) =>
+  updateDocument: (id: string, patch: { title?: string; confidential?: boolean; shared?: boolean }) =>
     request<DocumentInfo>(`/api/documents/${id}`, json("PATCH", patch)),
   /** Headings of the main sections, for example questions. */
   documentSections: (id: string) => request<string[]>(`/api/documents/${id}/sections`),

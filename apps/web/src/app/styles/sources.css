@@ -330,6 +330,11 @@ button.drop-file:hover:not(:disabled) {
   color: var(--text-3);
   font-size: var(--fs-sm);
 }
+.doc-library-hint {
+  margin: 0 0 6px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
 .doc-facts {
   display: flex;
   align-items: center;
@@ -373,6 +378,9 @@ button.drop-file:hover:not(:disabled) {
   margin: 0 0 6px 31px;
   color: var(--warn-text);
   font-size: var(--fs-sm);
+}
+.doc-note-quiet {
+  color: var(--text-3);
 }
 .doc-note-error {
   color: var(--danger-text);

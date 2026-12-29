@@ -8,7 +8,7 @@ import { uz } from "@/i18n/uz";
 import { answerSteps, foldedSteps } from "@/lib/answerSteps";
 import { answerText } from "@/lib/answerText";
 import type { AnalysisRun, AnswerCheck, ChatMessage, ChatWork, DocumentsToolData, SearchToolData } from "@/lib/api";
-import { addDoc, chatHref, docAttachment, docsBlock, MAX_DOCS, QUEUED_LONG_MS, updateDoc } from "@/lib/attachments";
+import { addDoc, chatHref, docAttachment, docsBlock, MAX_DOCS, QUEUED_LONG_MS, queueState, updateDoc } from "@/lib/attachments";
 import type { TurnEvent } from "@/lib/turnStream";
 import {
   applyEvent,
@@ -262,6 +262,18 @@ test("which databases get a remark", () => {
   const of = (source: string, status: string, stale = false) => ({ source, status, stale, detail: null }) as SearchToolData["sources"][number];
   const list = [of("openalex", "ok"), of("scopus", "not_configured"), of("arxiv", "rate_limited"), of("crossref", "ok", true)];
   assert.deepEqual(sourceProblems(list).map((x) => x.source), ["arxiv", "crossref"]);
+});
+
+test("a file behind a big book is not reported as a stopped service", () => {
+  const late = QUEUED_LONG_MS + 1;
+  assert.equal(queueState({ status: "queued", ahead: 3 }, late), "behind");
+  assert.equal(queueState({ status: "queued", ahead: 1 }, 0), "behind");
+  assert.equal(queueState({ status: "queued", ahead: null }, late), "stuck");
+  assert.equal(queueState({ status: "queued", ahead: null }, 0), null);
+  assert.equal(queueState({ status: "parsing", ahead: null }, late), null);
+  const doc = { id: "a", title: "a", status: "queued" as const, error: null, ahead: 2 };
+  const [d] = updateDoc([docAttachment(doc, 0)], doc, late);
+  assert.deepEqual([d.slow, d.ahead], [false, 2]);
 });
 
 test("attached documents: no duplicates, a limit, waiting and failure", () => {
