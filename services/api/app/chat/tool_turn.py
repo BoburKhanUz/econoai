@@ -1,5 +1,5 @@
 """A chat turn in which the AI picks the tool (ADR-028): plain chat, academic search, the user's documents or
-official statistics (ADR-029).
+official statistics (ADR-029). Supply and demand formulas are solved by the program itself (ADR-035).
 
 The tools are the existing ones (`connectors.service.run_search`, `documents.qa`); this module routes, streams
 and stores. What an answer cites is stored next to it (`messages.tool_data`), so a reopened conversation shows
@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session
 from app.analysis import assistant
 from app.analysis.followup import answered_question
 from app.analysis.runs import RunError
-from app.chat import prompts, routing
+from app.chat import market, prompts, routing
 from app.chat.analysis_turn import clarify_data, parse_event, prior_analyses
 from app.chat.glossary import glossary
 from app.chat.service import ChatError, conversation_out, get_owned, history_for_model, make_title
@@ -211,6 +211,7 @@ def prepare(
             hidden_titles=[d.title for d in hidden],
             history=history,
             previous_dataset=previous.title if previous else None,
+            previous_market=_previous_market(db, conv.id, msg.id),
             answers_clarification=_answers_clarification(db, conv.id, content, prior, previous),
         ),
         messages=[Message("system", prompts.SYSTEM_PROMPT), *history, Message("user", content)],
@@ -239,6 +240,21 @@ def _previous_dataset(db: Session, conversation_id: uuid.UUID) -> Dataset | None
         return db.get(Dataset, uuid.UUID(last.tool_data["dataset_id"]))
     run = db.get(AnalysisRun, last.analysis_run_id)
     return db.get(Dataset, run.dataset_id) if run else None
+
+
+def _previous_market(db: Session, conversation_id: uuid.UUID, before: int) -> dict[str, Any] | None:
+    """The stored market answer when it is the last answer of the conversation."""
+    last = db.scalars(
+        select(ChatMessage)
+        .where(
+            ChatMessage.conversation_id == conversation_id,
+            ChatMessage.role == "assistant",
+            ChatMessage.id < before,
+        )
+        .order_by(ChatMessage.id.desc())
+        .limit(1)
+    ).first()
+    return last.tool_data if last is not None and last.tool == "market" else None
 
 
 def _answers_clarification(
@@ -722,6 +738,14 @@ async def _data(turn: ToolTurn, runtime: LLMRuntime, route: routing.Route) -> As
             return
 
 
+async def _market(turn: ToolTurn, solved: market.MarketTurn) -> AsyncIterator[str]:
+    """Supply and demand: read, solved and written by the program; no model is asked."""
+    text, turn.data = market.solve(solved, turn.question)
+    yield sse_event("tool_data", {"data": turn.data})
+    turn.text.append(text)
+    yield sse_event("delta", {"text": text})
+
+
 async def _fixed(turn: ToolTurn, answer: str) -> AsyncIterator[str]:
     turn.text.append(answer)
     yield sse_event("delta", {"text": answer})
@@ -754,6 +778,8 @@ async def stream(
         yield sse_event("route", {"tool": route.tool, "by": route.by, "note": route.note})
         if route.answer:
             steps = _fixed(turn, route.answer)
+        elif route.market is not None:
+            steps = _market(turn, route.market)
         elif route.tool == "search":
             steps = _search(turn, runtime, connectors, route.concepts, reader)
         elif route.tool == "documents":

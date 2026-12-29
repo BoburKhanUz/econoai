@@ -302,3 +302,20 @@ def test_interrupted_answer_is_kept_as_partial(env):
     assert kinds(ev)[-2:] == ["error", "saved"]
     answer = stored(c, conv)[1]
     assert answer["status"] == "partial" and answer["content"] == "Uzun"
+
+
+def test_supply_and_demand_is_solved_without_a_model(env):
+    m = Model()
+    c = client(m)
+    conv = conversation(c, local_only=True)
+    status, ev = turn(c, conv, "Talab Qd = 100 - 4P, taklif Qs = 10 + 5P. Muvozanat narxini toping")
+    assert status == 200 and kinds(ev) == ["turn", "route", "tool_data", "done", "saved"]
+    assert dict(ev)["route"] == {"tool": "market", "by": "rule", "note": None}
+    turn(c, conv, "narx 15 bo‘lsa-chi?")
+    _, first, _, second = stored(c, conv)
+    assert first["tool"] == "market" and first["provider"] is None and first["status"] == "complete"
+    assert first["tool_data"]["equilibrium"] == [{"price": 10.0, "quantity": 60.0}]
+    assert second["tool_data"]["prices"][0]["gap"] == 45 and "ortiqcha taklif" in second["content"]
+    assert m.provider.calls == []
+    r = c.post(f"/api/reports/conversations/{conv}", json={})
+    assert r.status_code == 200 and len(r.content) > 5000

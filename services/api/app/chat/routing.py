@@ -1,6 +1,7 @@
 """Which tool answers a chat message (ADR-028).
 
-Order: what the user attached or chose → a few unambiguous phrases (rules, no model call) → the model.
+Order: what the user attached or chose → supply and demand formulas (solved by the program, ADR-035) → a few
+unambiguous phrases (rules, no model call) → the model.
 The model only names a tool from the offered list and, for a search, the concepts; it never writes a query,
 a source or a number. Anything it returns that is not valid falls back to plain chat, so a weak model can make
 the answer less helpful but cannot break it.
@@ -13,6 +14,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.chat.market import MarketTurn, recognise
 from app.datasources.auto import TERMS_SCHEMA_PROMPT, parse_terms
 from app.datasources.auto_match import concepts_in
 from app.llm.complete import complete
@@ -86,6 +88,7 @@ class Route:
     terms: dict[str, Any] | None = None  # data: indicators, country, years as the model named them
     answer: str | None = None  # a fixed answer by the program: no model is asked
     reuse_dataset: bool = False  # data: continue with the table of the previous analysis
+    market: MarketTurn | None = None  # supply and demand formulas read from the message (ADR-035)
 
 
 @dataclass
@@ -99,6 +102,7 @@ class RouteInput:
     hidden_titles: list[str] = field(default_factory=list)  # confidential ones it may not open by itself
     history: list[Message] = field(default_factory=list)
     previous_dataset: str | None = None  # title of the table the last analysis in this conversation used
+    previous_market: dict[str, Any] | None = None  # stored data of the last answer when it was a market one
     answers_clarification: bool = False  # the AI asked back about that table and this is the answer
 
     @property
@@ -196,8 +200,13 @@ def rule_route(r: RouteInput) -> Route | None:
         return Route("documents", "attachment")
     if r.answers_clarification and r.forced in (None, "data"):
         return Route("data", "rule", reuse_dataset=True)
-    if r.forced:
-        return Route(r.forced, "user")
+    note = None
+    if r.forced in (None, "chat"):  # computed by the program at once, no model needed
+        solved, note = recognise(r.question, r.previous_market)
+        if solved:
+            return Route("market", "rule", market=solved)
+    if r.forced or note:
+        return Route(r.forced or "chat", "user" if r.forced else "rule", note=note)
     if _SEARCH_RULE.search(r.question):
         if r.external_allowed:
             return Route("search", "rule")
