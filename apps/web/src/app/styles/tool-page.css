@@ -329,11 +329,64 @@ button.tile[aria-expanded="true"] {
 .tool-page[data-started="true"] .tool-head p {
   display: none;
 }
+/* like the chat: the answer on top, the text field at the bottom of the screen */
+.tool-page[data-docked="true"] {
+  position: relative;
+  grid-template-rows: auto 1fr auto;
+  align-content: stretch;
+  padding-bottom: 0;
+}
+.tool-page[data-docked="true"] .tool-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tool-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 24px;
+}
+.asked {
+  justify-self: end;
+  max-width: min(100%, 620px);
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--bubble);
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
+}
+.tool-dock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.tool-page[data-docked="true"] .tool-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 20px 0 14px;
+  background: linear-gradient(transparent, var(--bg) 20px);
+}
 @media (max-width: 960px) {
   .tool-page {
     gap: 20px;
     min-height: calc(100dvh - var(--topbar-h));
     padding: 0 16px 48px;
+  }
+  .tool-page[data-docked="true"] {
+    padding-bottom: 0;
+  }
+  .tool-page[data-docked="true"] .tool-dock {
+    padding: 16px 0 10px;
   }
   .tool-head {
     padding-top: 12px;
