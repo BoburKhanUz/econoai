@@ -1,1 +1,673 @@
 /* Ma’lumot tahlili (/analysis) and run results */
+
+:root {
+  --plot-1: #4f46e5;
+  --plot-2: #f47230;
+  --plot-3: #00b894;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --plot-1: #7c78f5;
+    --plot-2: #e0672a;
+    --plot-3: #12a387;
+  }
+}
+
+/* Choosing the data */
+.data-tiles {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.data-tiles .tile {
+  justify-content: start;
+}
+.pending-note,
+.dock-note {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.pending-note:empty {
+  display: none;
+}
+.pending-note {
+  color: var(--brand-text);
+}
+.data-panel,
+.data-form {
+  min-width: 0;
+}
+.data-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.data-form p {
+  margin: 0;
+}
+.data-form .row {
+  margin-top: 0;
+}
+.data-form .checks {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.data-form .checks legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.data-form .checks code {
+  font-size: 10.5px;
+}
+.item-row .menu {
+  flex: none;
+}
+button.item-open {
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 1px;
+  min-height: 0;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 450;
+  text-align: left;
+}
+button.item-open:hover:not(:disabled) {
+  background: none;
+}
+.item-open > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* SIAT and IMF: search → tick → import */
+.siat-form > .field {
+  margin-bottom: -4px;
+}
+.siat-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.siat-search > .icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.siat-form .siat-search input:not([type="checkbox"]) {
+  width: 100%;
+  padding-left: 36px;
+}
+.siat-form .chips {
+  justify-content: flex-start;
+  margin: 0;
+}
+.siat-results-wrap,
+.siat-picked-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.siat-results-wrap[aria-busy="true"] .siat-results {
+  opacity: 0.6;
+}
+.siat-results {
+  list-style: none;
+  max-height: 340px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+.siat-results li {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 12px;
+}
+.siat-results li:hover {
+  background: var(--surface-2);
+}
+.siat-results li.on {
+  background: var(--brand-soft);
+}
+.siat-results .check {
+  align-items: flex-start;
+  color: var(--text);
+}
+.siat-results .check input {
+  margin-top: 3px;
+}
+.siat-meta {
+  padding-left: 24px;
+  overflow-wrap: anywhere;
+}
+.siat-picked {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.siat-picked li {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px 4px 4px 12px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  font-size: var(--fs-sm);
+}
+.siat-picked li > span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px 0;
+}
+.siat-picked strong {
+  font-weight: 550;
+}
+.siat-picked li button.icon-button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+.siat-stale-note {
+  color: var(--warn-text);
+}
+.siat-filters > summary {
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+.siat-filters .row {
+  margin-top: 10px;
+}
+.siat-filters > p {
+  margin: 6px 0 0;
+}
+.siat-regions {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px !important;
+}
+.siat-regions .check {
+  font-weight: 400;
+}
+.siat-region-list {
+  margin-top: 4px;
+}
+.siat-next {
+  align-self: center;
+}
+
+/* The chosen data */
+.data-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  max-width: 100%;
+  padding: 3px 4px 3px 11px;
+  border-radius: 10px;
+  background: var(--bubble);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.data-chip > .icon {
+  flex: none;
+}
+.data-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.data-chip button {
+  flex: none;
+  width: 26px;
+  min-width: 26px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-2);
+}
+.data-chip button:hover:not(:disabled) {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.dataset-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.dataset-view p {
+  margin: 0;
+}
+.dataset-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.dataset-head > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.dataset-head h2 {
+  margin: 0 0 2px;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dataset-head a {
+  color: inherit;
+}
+.dataset-actions {
+  display: flex;
+  align-items: center;
+  margin-inline: -10px;
+}
+.dataset-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.dataset-panel[hidden],
+.run-details[hidden] {
+  display: none;
+}
+.dataset-panel summary {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.request-urls a {
+  overflow-wrap: anywhere;
+}
+.start-chips {
+  justify-content: flex-start;
+}
+.start-chips .icon {
+  flex: none;
+}
+
+/* The model form */
+.manual {
+  scroll-margin-top: 16px;
+}
+.manual-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.manual-head .block-title {
+  margin: 0;
+}
+.manual .checks {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.manual .checks legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+/* Results: question, picture, text, quiet actions; nothing is framed */
+.runs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 44px;
+}
+button.older-runs {
+  justify-self: center;
+}
+.turn {
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+/* a new answer starts at the top of the screen, as in the chat */
+.turn[data-new="true"] {
+  min-height: calc(100dvh - 230px);
+}
+.ask-turn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+.run {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  scroll-margin-top: 16px;
+}
+.run p,
+.ask-turn p {
+  margin: 0;
+}
+.run-focused .run-title {
+  text-decoration: underline;
+  text-decoration-color: var(--brand);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.run-computed,
+.run-text,
+.run-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.run-line,
+.run-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.run-line > .icon {
+  margin-right: -5px;
+  color: var(--ok);
+}
+.run-title {
+  color: var(--text);
+  font-weight: 550;
+}
+.run-plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.run-plan-change {
+  flex-basis: 100%;
+  color: var(--warn-text);
+}
+.run-text .msg-body {
+  font-size: var(--fs-md);
+  line-height: 1.7;
+}
+.run-meta {
+  font-size: var(--fs-xs);
+}
+.run-meta .ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ok-text);
+}
+.run-caveats {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.run-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: -10px;
+}
+.run-added {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  padding: 5px 10px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.run-added .icon {
+  color: var(--ok);
+}
+.run-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px 20px;
+  margin: 0;
+}
+.run-summary dt {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.run-summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.col-legend {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--text-2);
+}
+.col-legend div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.col-legend dt {
+  flex: none;
+  max-width: 45%;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.col-legend dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.run .table-wrap,
+.dataset-view .table-wrap {
+  margin: 0;
+}
+
+/* A picture the server drew on white: wider than a phone, so it scrolls; in dark mode its lightness is turned over */
+.chart-scroll {
+  overflow-x: auto;
+}
+.run-chart {
+  display: block;
+  width: 100%;
+  min-width: 600px;
+  max-width: 760px;
+  height: auto;
+}
+@media (prefers-color-scheme: dark) {
+  .run-chart {
+    filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
+  }
+}
+
+/* A line chart the page draws (SeriesChart) */
+.plots {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.plot {
+  min-width: 0;
+  margin: 0;
+}
+.plot figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.plot figcaption strong {
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+.plot-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 6px 0 0;
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.plot-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.plot-c0 {
+  color: var(--plot-1);
+}
+.plot-c1 {
+  color: var(--plot-2);
+}
+.plot-c2 {
+  color: var(--plot-3);
+}
+.plot-key {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 0;
+  border-top: 2px solid currentColor;
+  vertical-align: middle;
+}
+.plot-key[data-dashed="true"] {
+  border-top-style: dashed;
+}
+.plot-key-band {
+  width: 18px;
+  height: 11px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--plot-1) 16%, transparent);
+}
+.plot-box {
+  position: relative;
+  min-width: 0;
+}
+.plot-box > div[role="img"] {
+  height: 100%;
+  border-radius: var(--r-sm);
+  touch-action: pan-y;
+}
+.plot-box svg {
+  display: block;
+  overflow: visible;
+}
+.plot-grid {
+  stroke: var(--chart-grid);
+}
+.plot-zero {
+  stroke: var(--chart-axis);
+}
+.plot-cross {
+  stroke: var(--text-3);
+}
+.plot-tick {
+  fill: var(--text-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.plot-end {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.plot-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plot-line[data-dashed="true"] {
+  stroke-dasharray: 5 6;
+}
+.plot-band {
+  fill: currentColor;
+  opacity: 0.12;
+}
+.plot-dot {
+  fill: currentColor;
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.plot-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  max-width: 62%;
+  margin-left: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+.plot-tip[data-side="left"] {
+  margin-left: -12px;
+  transform: translateX(-100%);
+}
+.plot-tip b {
+  color: var(--text);
+  font-weight: 600;
+}
+.plot-tip small {
+  display: block;
+  padding-left: 25px;
+  color: var(--text-3);
+}
+.plot-tip .plot-key {
+  margin-right: 7px;
+}
+.plot-tip-x {
+  color: var(--text-3);
+}
+
+@media (max-width: 960px) {
+  .manual,
+  .turn,
+  .run {
+    scroll-margin-top: calc(var(--topbar-h) + 14px);
+  }
+}
+@media (max-width: 640px) {
+  .data-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .runs {
+    gap: 36px;
+  }
+  .plot-tip {
+    max-width: 78%;
+  }
+}

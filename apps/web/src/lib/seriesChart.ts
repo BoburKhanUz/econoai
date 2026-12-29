@@ -51,12 +51,27 @@ export function xPositions(labels: (string | number)[]): number[] {
   return rising ? years : labels.map((_, i) => i);
 }
 
-/** Labels to write under the axis: at most `max`, evenly spread, always with the last one. */
-export function shownTicks(n: number, max: number): number[] {
+/** Labels to write under the axis, at most `max`: round years (2015, 2020), else evenly spread with the last one. */
+export function shownTicks(labels: (string | number)[], max: number): number[] {
+  const n = labels.length;
+  const years = xPositions(labels);
+  if (years[0] > 1000) {
+    const span = years[n - 1] - years[0];
+    const step = [1, 2, 5, 10, 20, 50].find((s) => span / s < max) ?? 100;
+    const round = labels.flatMap((_, i) => (years[i] % step === 0 ? [i] : []));
+    if (round.length > 1) return round;
+  }
   const step = Math.max(1, Math.ceil((n - 1) / Math.max(1, max - 1)));
   const out: number[] = [];
   for (let i = n - 1; i >= 0; i -= step) out.unshift(i);
   return out;
+}
+
+/** «joriy narxlarda, AQSh dollari» drawn in billions → «joriy narxlarda, mlrd AQSh dollari». */
+export function scaledUnit(scale: string | null, unit: string): string {
+  if (!scale) return unit;
+  const at = unit.lastIndexOf(", ");
+  return at < 0 ? [scale, unit].filter(Boolean).join(" ") : `${unit.slice(0, at)}, ${scale} ${unit.slice(at + 2)}`;
 }
 
 /**

@@ -51,7 +51,6 @@ export function ImfImport({ onCreated }: { onCreated: (d: DatasetInfo) => void }
   const [projections, setProjections] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [imported, setImported] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
   const requested = useRef(new Set<string>());
 
@@ -108,7 +107,6 @@ export function ImfImport({ onCreated }: { onCreated: (d: DatasetInfo) => void }
 
   function toggle(item: ImfIndicator, on: boolean) {
     setError(null);
-    setImported(null);
     if (!on) {
       setPicked((p) => p.filter((x) => x.code !== item.code));
       return;
@@ -128,13 +126,8 @@ export function ImfImport({ onCreated }: { onCreated: (d: DatasetInfo) => void }
     if (!canImport) return;
     setBusy(true);
     setError(null);
-    setImported(null);
     try {
-      const ds = await api.importImf(imfImportBody(picked.map((p) => p.code), countries, yearFrom, yearTo, projections));
-      setPicked([]);
-      setQuery("");
-      setImported(ds.title);
-      onCreated(ds);
+      onCreated(await api.importImf(imfImportBody(picked.map((p) => p.code), countries, yearFrom, yearTo, projections)));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -153,14 +146,13 @@ export function ImfImport({ onCreated }: { onCreated: (d: DatasetInfo) => void }
 
   return (
     <form
-      className="wb-form siat-form"
+      className="data-form siat-form"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
       data-testid="imf-import"
     >
-      {/* The title is the <summary> of the collapsible block around this form (AnalysisApp). */}
       <p className="muted small">{t.intro}</p>
       <div className="row">
         <label className="field">
@@ -372,11 +364,6 @@ export function ImfImport({ onCreated }: { onCreated: (d: DatasetInfo) => void }
         {picked.length === 0 && !busy && <span className="muted small siat-next">{t.needIndicator}</span>}
       </div>
       {error && <RetryError failure={{ message: error, retryable: true, partial: false }} onRetry={() => void submit()} disabled={busy} testId="imf-error" />}
-      {imported && (
-        <p className="ok small" role="status" data-testid="imf-imported">
-          {t.imported(imported)}
-        </p>
-      )}
       <p className="muted small siat-attribution" data-testid="imf-attribution">
         {t.attribution}: {t.publisher},{" "}
         <a href={IMF_DATASET_URL} target="_blank" rel="noreferrer noopener">

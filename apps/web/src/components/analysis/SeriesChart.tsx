@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { uz } from "@/i18n/uz";
 import { formatNumber } from "@/lib/formatNumber";
-import { axisTicks, scaleOf, shortNumber, shownTicks, xPositions, type ChartLine, type ChartPanel } from "@/lib/seriesChart";
+import { axisTicks, scaledUnit, scaleOf, shortNumber, shownTicks, xPositions, type ChartLine, type ChartPanel } from "@/lib/seriesChart";
 
 const t = uz.analysis.chart;
 const TOP = 22;
@@ -86,11 +86,11 @@ function Panel({ panel, first }: { panel: ChartPanel; first: boolean }) {
     const inner = e.i < labels.length - 1;
     if (!inner && placed.some((p) => Math.abs(p - py) < 15)) return null;
     if (!inner) placed.push(py);
-    return { k, x: x(e.i) + (inner ? 0 : 9), y: inner ? py - 10 : py + 4, inner, text: short(e.v) };
+    return { k, x: x(e.i) + (inner ? -6 : 9), y: inner ? py - 9 : py + 4, inner, text: short(e.v) };
   });
 
   const maxLabel = Math.max(...labels.map((l) => String(l).length)) * DIGIT + 18;
-  const xTicks = shownTicks(labels.length, Math.max(2, Math.floor((width - left - right) / maxLabel)));
+  const xTicks = shownTicks(labels, Math.max(2, Math.floor((width - left - right) / maxLabel)));
 
   const nearest = (clientX: number) => {
     const px = clientX - (box.current?.getBoundingClientRect().left ?? 0);
@@ -104,7 +104,7 @@ function Panel({ panel, first }: { panel: ChartPanel; first: boolean }) {
       : lines
           .map((l, k) => ({ l, k, v: l.y[active], lower: l.lower?.[active], upper: l.upper?.[active] }))
           .filter((p): p is typeof p & { v: number } => p.v !== null);
-  const unit = [scale.unit, panel.unit].filter(Boolean).join(" ");
+  const unit = scaledUnit(scale.unit, panel.unit);
   const name = [panel.title || lines.map((l) => l.name).join(", "), `${labels[0]}–${labels[labels.length - 1]}`].join(", ");
 
   return (
@@ -132,74 +132,74 @@ function Panel({ panel, first }: { panel: ChartPanel; first: boolean }) {
         </ul>
       )}
       <div ref={box} className="plot-box" style={{ height }}>
-      <div
-        role="img"
-        aria-label={t.label(name)}
-        tabIndex={0}
-        onPointerMove={(e) => nearest(e.clientX)}
-        onPointerDown={(e) => nearest(e.clientX)}
-        onPointerLeave={() => setActive(null)}
-        onBlur={() => setActive(null)}
-        onKeyDown={(e) => {
-          const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
-          if (!step) return;
-          e.preventDefault();
-          setActive((i) => Math.min(labels.length - 1, Math.max(0, i === null ? (step > 0 ? 0 : labels.length - 1) : i + step)));
-        }}
-        data-testid={first ? "chart" : undefined}
-      >
-        {width > 0 && (
-          <svg width={width} height={height} aria-hidden="true">
-            {ticks.map((v) => (
-              <g key={v}>
-                <line x1={left} x2={width - right} y1={y(v)} y2={y(v)} className={v === 0 ? "plot-zero" : "plot-grid"} />
-                <text x={left - 8} y={y(v) + 4} textAnchor="end" className="plot-tick">
-                  {short(v)}
-                </text>
-              </g>
-            ))}
-            {xTicks.map((i) => (
-              <text key={i} x={x(i)} y={height - 8} textAnchor="middle" className="plot-tick">
-                {labels[i]}
-              </text>
-            ))}
-            {active !== null && <line x1={x(active)} x2={x(active)} y1={TOP} y2={height - BOTTOM} className="plot-cross" />}
-            {lines.map((line, k) => {
-              const l = joined(line);
-              const upper = l.upper && segments(l.upper, at)[0];
-              const lower = l.lower && segments(l.lower, at)[0];
-              return (
-                <g key={line.name} className={`plot-c${line.dashed ? 0 : k}`}>
-                  {upper && lower && <path d={`${path(upper)}${path([...lower].reverse()).replace("M", "L")}Z`} className="plot-band" />}
-                  {segments(l.y, at).map((pts, i) =>
-                    pts.length > 1 ? (
-                      <path key={i} d={path(pts)} className="plot-line" data-dashed={line.dashed} />
-                    ) : (
-                      <circle key={i} cx={pts[0][0]} cy={pts[0][1]} r={3} className="plot-dot" />
-                    ),
-                  )}
-                </g>
-              );
-            })}
-            {ends.map(
-              (e, k) =>
-                e.i >= 0 && (
-                  <circle key={k} cx={x(e.i)} cy={y(e.v)} r={4.5} className={`plot-dot plot-c${lines[k].dashed ? 0 : k}`} />
-                ),
-            )}
-            {endLabels.map(
-              (l) =>
-                l && (
-                  <text key={l.k} x={l.x} y={l.y} textAnchor={l.inner ? "middle" : "start"} className="plot-end">
-                    {l.text}
+        <div
+          role="img"
+          aria-label={t.label(name)}
+          tabIndex={0}
+          onPointerMove={(e) => nearest(e.clientX)}
+          onPointerDown={(e) => nearest(e.clientX)}
+          onPointerLeave={() => setActive(null)}
+          onBlur={() => setActive(null)}
+          onKeyDown={(e) => {
+            const step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+            if (!step) return;
+            e.preventDefault();
+            setActive((i) => Math.min(labels.length - 1, Math.max(0, i === null ? (step > 0 ? 0 : labels.length - 1) : i + step)));
+          }}
+          data-testid={first ? "chart" : undefined}
+        >
+          {width > 0 && (
+            <svg width={width} height={height} aria-hidden="true">
+              {ticks.map((v) => (
+                <g key={v}>
+                  <line x1={left} x2={width - right} y1={y(v)} y2={y(v)} className={v === 0 ? "plot-zero" : "plot-grid"} />
+                  <text x={left - 8} y={y(v) + 4} textAnchor="end" className="plot-tick">
+                    {short(v)}
                   </text>
-                ),
-            )}
-            {active !== null &&
-              shown.map((p) => <circle key={p.k} cx={x(active)} cy={y(p.v)} r={4.5} className={`plot-dot plot-c${p.l.dashed ? 0 : p.k}`} />)}
-          </svg>
-        )}
-      </div>
+                </g>
+              ))}
+              {xTicks.map((i) => (
+                <text key={i} x={x(i)} y={height - 8} textAnchor="middle" className="plot-tick">
+                  {labels[i]}
+                </text>
+              ))}
+              {active !== null && <line x1={x(active)} x2={x(active)} y1={TOP} y2={height - BOTTOM} className="plot-cross" />}
+              {lines.map((line, k) => {
+                const l = joined(line);
+                const upper = l.upper && segments(l.upper, at)[0];
+                const lower = l.lower && segments(l.lower, at)[0];
+                return (
+                  <g key={line.name} className={`plot-c${line.dashed ? 0 : k}`}>
+                    {upper && lower && <path d={`${path(upper)}${path([...lower].reverse()).replace("M", "L")}Z`} className="plot-band" />}
+                    {segments(l.y, at).map((pts, i) =>
+                      pts.length > 1 ? (
+                        <path key={i} d={path(pts)} className="plot-line" data-dashed={line.dashed} />
+                      ) : (
+                        <circle key={i} cx={pts[0][0]} cy={pts[0][1]} r={3} className="plot-dot" />
+                      ),
+                    )}
+                  </g>
+                );
+              })}
+              {ends.map(
+                (e, k) =>
+                  e.i >= 0 && (
+                    <circle key={k} cx={x(e.i)} cy={y(e.v)} r={4.5} className={`plot-dot plot-c${lines[k].dashed ? 0 : k}`} />
+                  ),
+              )}
+              {endLabels.map(
+                (l) =>
+                  l && (
+                    <text key={l.k} x={l.x} y={l.y} textAnchor={l.inner ? "end" : "start"} className="plot-end">
+                      {l.text}
+                    </text>
+                  ),
+              )}
+              {active !== null &&
+                shown.map((p) => <circle key={p.k} cx={x(active)} cy={y(p.v)} r={4.5} className={`plot-dot plot-c${p.l.dashed ? 0 : p.k}`} />)}
+            </svg>
+          )}
+        </div>
         {active !== null && shown.length > 0 && (
           <div
             className="plot-tip"
