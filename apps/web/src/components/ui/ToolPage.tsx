@@ -18,6 +18,7 @@ export function ToolPage({
   actions,
   started = false,
   wide = false,
+  bottom = false,
   composer,
   asked,
   result,
@@ -30,6 +31,8 @@ export function ToolPage({
   actions?: ReactNode;
   started?: boolean;
   wide?: boolean;
+  /** the text field is at the bottom from the start: `children` is a list to choose from, not examples */
+  bottom?: boolean;
   composer?: ReactNode;
   /** the question the result answers, shown like the user's message in the chat */
   asked?: string;
@@ -39,7 +42,7 @@ export function ToolPage({
   /** the start of the tool; with `composer` it is shown only until started */
   children?: ReactNode;
 }) {
-  const docked = started && composer !== undefined;
+  const docked = (started || bottom) && composer !== undefined;
   return (
     <main id="main" className="tool-page" data-started={started} data-wide={wide} data-docked={docked}>
       <div className="page-top">
@@ -47,10 +50,10 @@ export function ToolPage({
           <IconChevronLeft size={16} />
           {uz.shell.tools}
         </Link>
-        {(actions || (docked && onRestart)) && (
+        {(actions || (started && onRestart)) && (
           <div className="page-actions">
             {actions}
-            {docked && onRestart && (
+            {started && onRestart && (
               <button type="button" className="ghost" data-testid="tool-restart" onClick={onRestart}>
                 <IconEdit size={16} />
                 {uz.shell.restart}
@@ -65,8 +68,8 @@ export function ToolPage({
       </header>
       {docked && (
         <div className="tool-result">
-          {asked && <p className="asked">{asked}</p>}
-          {result}
+          {started && asked && <p className="asked">{asked}</p>}
+          {started ? result : children}
         </div>
       )}
       {composer !== undefined && <div className="tool-dock">{composer}</div>}

@@ -336,7 +336,10 @@ button.tile[aria-expanded="true"] {
   align-content: stretch;
   padding-bottom: 0;
 }
-.tool-page[data-docked="true"] .tool-head {
+.tool-page[data-docked="true"][data-started="false"] {
+  grid-template-rows: auto auto 1fr auto;
+}
+.tool-page[data-docked="true"][data-started="true"] .tool-head {
   position: absolute;
   width: 1px;
   height: 1px;

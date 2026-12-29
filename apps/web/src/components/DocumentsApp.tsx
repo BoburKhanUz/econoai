@@ -596,7 +596,7 @@ export function DocumentsApp() {
   }
 
   return (
-    <ToolPage title={t.title} started={started} composer={composer} result={result} onRestart={restart}>
+    <ToolPage title={t.title} started={started} bottom composer={composer} result={result} onRestart={restart}>
       <div className="doc-upload">
         <div
           className="drop-zone"
