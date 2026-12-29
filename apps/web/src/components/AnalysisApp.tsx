@@ -57,6 +57,18 @@ const SOURCES: { id: Source; icon: ReactNode; testId: string }[] = [
 const LISTED = 8;
 const RUNS_SHOWN = 5;
 
+/** What tells two datasets with the same title apart; the file name only when the title is not made from it. */
+const datasetLine = (d: DatasetInfo) =>
+  [
+    sourceLabel(d),
+    t.rows(d.rows),
+    t.cols(d.columns.length),
+    d.created_at.slice(0, 10),
+    d.filename && !d.filename.startsWith(`${d.title}.`) && d.filename,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 /** How the model was chosen: by the AI or by the user's words, with every correction the program made to the plan. */
 function PlanLine({ plan }: { plan: NonNullable<AskState["plan"]> }) {
   const model = plan.provider && `${plan.provider} · ${plan.model}`;
@@ -605,7 +617,7 @@ export function AnalysisApp() {
               <li key={d.id} className="item-row" data-testid="dataset">
                 <button type="button" className="item-main item-open" onClick={() => void open(d.id)} data-testid="dataset-open">
                   <span className="item-title">{d.title}</span>
-                  <span className="item-sub">{[sourceLabel(d), t.rows(d.rows)].join(" · ")}</span>
+                  <span className="item-sub">{datasetLine(d)}</span>
                 </button>
                 <ConfidentialBadge ds={d} />
                 <div className="item-actions">
