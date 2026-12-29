@@ -12,6 +12,7 @@ from typing import Any
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from app.connectors.uzbek import to_latin
+from app.datasources.auto_match import country_of
 
 SYSTEM = (
     "Siz ilmiy qidiruv yordamchisisiz. Foydalanuvchi savolidan ilmiy bazalarda qidirish uchun asosiy "
@@ -148,6 +149,19 @@ def subjects(cs: ConceptSet) -> list[Concept]:
 
 
 _COUNTRY = re.compile(r"^o['‘’ʻ`]?zbekiston", re.IGNORECASE)
+
+
+_PLACE = re.compile(
+    r"\b(?:asia|africa|europe|america|world|cis|osiyo|afrika|yevropa|evropa|amerika|jahon|dunyo|mdh)\w*"
+    r"|\b(?:developing|transition|emerging|rivojlanayotgan)\s+(?:countr|econom|market|mamlakat|davlat)",
+    re.IGNORECASE,
+)
+
+
+def is_place(names: list[str]) -> bool:
+    """A country or a part of the world: it says where, not about what."""
+    latin = [to_latin(n) for n in names]
+    return any(_PLACE.search(n) or (n.split() and country_of(n.split()[0])) for n in latin)
 
 
 def local_terms(cs: ConceptSet) -> list[str]:

@@ -1,0 +1,67 @@
+### SAVOL: Scopus dan elektron biznes bo'yicha maqolalarni topib ber | search 232s 
+QIDIRUV: {'search_text': 'E-business', 'years_from': None} | to'liq matn o'qildi: 1 | {'openalex': 'ok', 'openalex_uz': 'ok', 'crossref': 'ok', 'doaj': 'ok', 'openaire': 'ok', 'hal': 'ok', 'worldbank_okr': 'ok', 'ziyonet': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+1 2001 Value creation in E‐business | Strategic Management Journal | 10.1002/smj.187
+2 2000 E-Business 2.0: Roadmap for Success | University of Maribor digital library (University of Maribor) | https://dk.um.si/IzpisGradiva.php?id=28861
+3 2015 SMEs engagement with e-commerce, e-business and e-marketing | Small Enterprise Research | 10.1080/13215906.2015.1018400
+4 2003 Models for Supply Chains in E-Business | Management Science | 10.1287/mnsc.49.10.1387.17309
+5 2002 An e-Business Model Ontology for Modeling e-Business | RePEc: Research Papers in Economics | https://econwpa.ub.uni-muenchen.de/econ-wp/io/papers/0202/0202004.pdf
+6 2000 Leveraging legacy system dollars for e-business | IT Professional | 10.1109/6294.846201
+7 2004 SMEs and e‐business | Journal of Small Business and Enterprise Development | 10.1108/14626000410551546
+8 2001 Business Process Orientation: Gaining the E-Business Competitive Advantage | CRC Press eBooks | 10.4324/9780367815608
+9 2001 Driving E-Business Excellence | Dialnet (Universidad de la Rioja) | https://dialnet.unirioja.es/servlet/articulo?codigo=2347049
+10 2001 E‐business e‐commerce evolution: perspective and strategy | Managerial Finance | 10.1108/03074350110767268
+11 2010 E-Government, E-Business and National Economic Performance | Communications of the Association for Information Systems | https://hec.hal.science/hal-00537096v1
+12 2006 e-Business: Organizational and Technical Foundations | Research portal (Tilburg University) | https://research.tilburguniversity.edu/en/publications/eaf517bc-4721-4da2-89c4-a4cfbf1d423e
+13 2000 Trust requirements in e-business | Communications of the ACM | 10.1145/355112.355128
+14 2000 Evolving the E‐Business | London Business School Review | 10.1111/1467-8616.00135
+15 2013 E-Business & E-Commerce | None | http://digilib.ubl.ac.id/index.php?p=show_detail&id=15421
+16 2023 O‘ZBEKISTONDA RAQAMLI IQTISODIYOTI SHAROITIDA ELEKTRON BIZNESNI RIVOJLANTIRISH YO‘LLARI | YASHIL IQTISODIYOT VA TARAQQIYOT | 10.55439/ged/vol1_iss10/a100
+17 2022 Электрон бизнес интеграллашган компьютер тизимининг моделлари ва дастурий мажмуалари | ZiyoNET | https://library.ziyonet.uz/uz/book/123057
+18 2026 KICHIK BIZNES RIVOJLANISHIDA RAQAMLI PLATFORMALAR - ELEKTRON TIJORAT SAYTLARI, MARKETPLEYSLAR VA MOBIL ILOVALARNING O'RNI | YASHIL IQTISODIYOT VA TARAQQIYOT | 10.5281/zenodo.20750076
+19 2026 POCHTA XIZMATLARINI RIVOJLANTIRISHDA ELEKTRON TIJORAT VA BIZNES JARAYONLAR SAMARADORLIGINI OSHIRISH YOʻNALISHLARI | Marketing Jurnali | 10.67668/mj/2026iss5/1098
+20 2004 e-Business and Supply Chain Integration | International series in management science/operations research/International series in operations research & management science | 10.1007/0-387-27275-5_8
+TEKSHIRUV: {"cited": [1, 2, 3, 4, 5, 6], "uncited": false, "invalid_markers": [], "numbers": {"checked": 0, "verified": [], "unverified": []}}
+JAVOB: Scopus ga ulanmaganman, shuning uchun ishlarni ochiq ilmiy bazalardan qidirdim.
+
+Elektron biznes (e-business) mavzusidagi tadqiqotlar asosan qiymat yaratish, biznes modellarini ishlab chiqish, sotuv zanjirlari bilan ishlash va kichik va o'rta biznesning (KOB) bu sohadagi faoliyati kabi turli jihatlarni o'rganadi.
+
+Tadqiqotlar quyidagilarni ko'rsatadi:
+
+*   **Qiymat yaratish mexanizmlari:** E-biznesda yangi qiymat o'tishlar amalga oshiriladigan usullar orqali yaratilishi mumkin. Bu qiymat yaratish salohiyati samaradorlik, to'ldiruvchi xususiyatlar (complementarities), "lock-in" va yangilik kabi to'rt bir-biriga bog'liq o'lchovlarga bog'liq [1].
+*   **E-biznesga o'tish va uning xususiyatlari:** E-commerce'dan e-businessga o'tish tijoratning tuzilmaviy o'zgarishi bo'lib, u mijoz tajribasi (Customer Experience) nuqtai nazaridan qiymatni belgilashni talab qiladi [2].
+*   **Biznes modellari:** E-biznes modellarini tushunish, kommunikatsiya qilish va o'zgartirish uchun rigidlangan yondashuv zarur bo'lib, shu maqsadda e-Business Model Ontology kabi tushunchalar kiritiladi [5].
+*   **Sotuv zanjirlari va texnologiyalar:** E-biznes sharoitida ko'rinish (visibility), ta'minotchi munosabatlari, taqsimot va real vaqt rejimida qaror qabul qilish texnologiyalari kabi sotuv zanjiri masalalari ahamiyat kasb etadi [4].
+*   **KOBlarning faoliyati:** Tadqiqotlar KOBlarning raqamli texnologiyalar, xususan, e-commerce, e-marketing va e-businessni joriy etishi va strategiyasi bilan bog'liq ta'sirini tahlil qiladi [3].
+
+Shuningdek, ba'zi tadqiqotlar e-biznesga o'tishda mavjud bo'lgan eski (legacy) tizimlarning ahamiyati va ularni modernizatsiya qilish zarurati haqida ham ma'lumot beradi [6].
+### SAVOL: O'zbekistonda elektron tijorat bo'yicha ilmiy maqolalar top | search 169s 
+QIDIRUV: {'search_text': 'e-commerce Uzbekistan', 'years_from': None} | to'liq matn o'qildi: 3 | {'openalex': 'ok', 'openalex_uz': 'ok', 'crossref': 'ok', 'doaj': 'ok', 'openaire': 'ok', 'hal': 'ok', 'worldbank_okr': 'ok', 'ziyonet': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+1 2022 The Effect of E-commerce Service Quality Factors on Customer Satisfaction, Purchase Intention, and Actual Purchase in Uzbekistan | GLOBAL BUSINESS FINANCE REVIEW | 10.17549/gbfr.2022.27.3.56
+2 2021 Merits and Demerits of E-Commerce in Republic of Uzbekistan During Pandemic Period | International Conference on Future Networks and Distributed Systems (ICFNDS) | 10.1145/3508072.3508223
+3 2025 Digital Transformation and Institutional Framework of E-Commerce in Uzbekistan | International Journal of Business, Law, and Education | 10.56442/ijble.v6i2.1172
+4 2022 E-commerce in Uzbekistan: opportunities and challenges | Экономика и предпринимательство | 10.34925/eip.2022.138.1.129
+5 2012 Ўзбекистон Республикасида электрон тижоратни ривожланиши | Тошкент ахборот технологиялари университети | https://library.ziyonet.uz/uz/book/3524
+6 None Elektron tijorat va o’zbekistonda elektron tijoratni rivojlantirish masalalari | ZiyoNET | https://library.ziyonet.uz/uz/book/86355
+7 2026 DEVELOPMENT TRENDS AND PROSPECTS OF E-COMMERCE IN UZBEKISTAN | International Multidisciplinary Journal for Research & Development | 10.5281/zenodo.20259531
+8 2024 Determining the critical success factors of e-commerce in Uzbekistan | Journal of Eastern European and Central Asian Research (JEECAR) | 10.15549/jeecar.v11i3.1382
+9 2025 CHALLENGES AND PROSPECTS FOR THE DEVELOPMENT OF E-COMMERCE IN UZBEKISTAN | Innovation Science and Technology | 10.5281/zenodo.18013142
+10 2014 Factors Influencing e-Commerce Adoption in Uzbekistan SMEs | KINFORMS | 10.55819/mrij.2014.9.2.67
+11 2026 CONSUMER TRUST IN UZBEKISTAN'S E-COMMERCE | YASHIL IQTISODIYOT VA TARAQQIYOT | 10.5281/zenodo.20234983
+12 2025 TRENDS IN THE DEVELOPMENT OF E-COMMERCE INFRASTRUCTURE IN UZBEKISTAN | International journal of scientific researchers ( IJSR ) INDEXING | https://worldlyjournals.com/index.php/IJSR/article/view/11942
+13 2025 E-Commerce and Economic Transformation: Uzbekistan’s Path To Digital Prosperity | Academic Journal of Digital Economics and Stability | https://journal.academicjournal.online/index.php/economics/article/view/649
+14 2025 ELEKTRON TIJORAT (E-COMMERCE) VA O‘ZBEKISTONNING EKSPORT SALOHIYATINI OSHIRISH YO‘LLARI | FINANCE AND BANKING | 10.84074/mvhpwe79
+15 2019 E-Commerce - In the Economy of the World and Uzbekistan | TEST Engineering & Management | https://testmagzine.biz/index.php/testmagzine/article/download/213/185
+16 2026 E-COMMERCE IN UZBEKISTAN | Zenodo (CERN European Organization for Nuclear Research) | 10.5281/zenodo.20121206
+17 2024 DEVELOPMENT OF E-COMMERCE IN UZBEKISTAN: IMPROVEMENT OF DIGITAL MARKETING IN THE DEVELOPMENT OF DIGITAL MARKETING | International Journal Of Management And Economics Fundamental | 10.37547/ijmef/volume04issue08-06
+18 2026 O'ZBEKISTONDA ELEKTRON TIJORAT VA RAQAMLI INFRASTRUKTURA RIVOJLANISHINING STATISTIK-QIYOSIY TAHLILI | Zenodo (CERN European Organization for Nuclear Research) | 10.5281/zenodo.23696303
+19 2022 CURRENT TENDENCIES OF E-COMMERCE DEVELOPMENT IN UZBEKISTAN: BENCHMARKING ANALYSIS WITH KAZAKHSTAN AND KYRGYZSTAN | Proceedings of the 6th International Conference on Future Networks & Distributed Systems | 10.1145/3584202.3584228
+20 None Barriers And Drivers Influencing The Growth Of E-Commerce In Uzbekistan | None | 10.30707/etd2020.20210309065832407204.80
+TEKSHIRUV: {"cited": [1, 2, 3, 4, 5, 6], "uncited": false, "invalid_markers": [], "numbers": {"checked": 0, "verified": [], "unverified": []}}
+JAVOB: O‘zbekistonda elektron tijoratni o‘rganuvchi bir nechta ilmiy maqolalar mavjud bo‘lib, ular xizmat sifati, qonunchilikiy asoslar, imkoniyatlar va muammolarni tahlil qiladi.
+
+Maqolalar quyidagilarni ko‘rsatadi:
+
+*   Elektron tijorat platformalarining xizmat sifatining (masalan, veb-sayt dizayni, ishonchlilik, foydalanish qulayligi) mijozlarning qoniqishiga va xarid qilish niyatiga ta'sirini tahlil qilgan tadqiqotlar mavjud [1].
+*   Elektron tijoratning O‘zbekistondagi imkoniyatlari va qiyinchiliklari, shu jumladan, pandemik davr va iqtisodiy rivojlanishdagi o‘rni ko‘rib chiqilgan [2, 4].
+*   Elektron tijoratning iqtisodiy o‘sish uchun transformatsion kuch sifatida ahamiyati va uni qo‘llab-quvvatlovchi institutsion muhit tahlil qilingan [3].
+*   O‘zbekistonda elektron tijoratni rivojlantirish bo‘yicha qonunchilikiy asoslar, shu jumladan, "Elektron tijorat to‘g‘risida"gi Qonunning yangilanishi va qонунчилик-ҳуқуқий asoslarning ehtiyojlari tilga olingan [5, 6].
