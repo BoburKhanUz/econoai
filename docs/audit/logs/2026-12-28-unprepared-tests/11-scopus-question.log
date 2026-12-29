@@ -1,0 +1,116 @@
+=== OLDIN (develop c573819)
+### Scopus dan elektron biznes bo'yicha maqolalarni topib ber | search rule 254s 
+TEKSHIRUV {"cited": [2, 3, 4, 5, 6], "uncited": false, "invalid_markers": [], "numbers": {"checked": 4, "verified": ["40", "2017", "2023", "103"], "unverified": []}}
+JAVOB Berilgan materiallarda to'g'ridan-to'g'ri "elektron biznes" (e-business) bo'yicha maqolalar ro'yxati berilmagan, ammo ba'zi tadqiqotlar raqamlashtirilgan ma'lumotlar bazalari (Scopus) orqali biznes va raqamlashtirish trendlarini o'rganadi.
+
+**Ishlar natijalari:**
+
+*   **Raqamlashtirish va Biznes Trendlari:** Bir nechta ishlarda Scopus ma'lumotlar bazasi foydalanilgan:
+    *   Tadqiqotlar turli sohalarda biznes boshqaruvi tendentsiyalari, ijtimoiy tarmoqlardan foydalanish hamda barqarorlik va raqamlashtirish o'rtasidagi bog'liqlikni o'rganish uchun Scopusdan foydalanilgan [2, 4].
+    *   "Blockchain for Businesses: A Systematic Literature Review" ishida Scopus bazasida tanilgan 40 ta maqola ko'rib chiqilgan [3].
+    *   "DIGITAL BUSINESS TRANSFORMATION: ANALYSIS OF THE EFFECT ARTIFICIAL INTELLIGENCE IN E-COMMERCE’S PRODUCT RECOMMENDATION" tadqiqoti E-commerce va sun'iy intellektning ta'siri bo'yicha 2017-2023 yillardagi 103 ta maqolani Scopus bazasi orqali tahlil qilgan [6].
+*   **Elektron Tijorat (E-commerce) va Sun'iy Intellekt:** Muayyan tadqiqotda sun'iy intellekt E-commerce'da mahsulot tavsiyalariga ta'sirini aniqlash maqsad qilingan va bu tahlil Scopus ma'lumotlar bazasi yordamida o'tkazilgan [6].
+*   **Raqamli Transformatsiya:** "A Preliminary Digital Transformation Framework..." tadqiqotida Scopus va Web of Science ma'lumotlar bazalari dan foydalanib, tadqiqotlarni aniqlash uchun qidiruv strategiyasi tuzilgan [5].
+
+**Xulosa:** Agar siz faqat "elektron biznes" atamasi bilan cheklanmagan, balki raqamlashtirish, E-commerce va biznesni qamovchi maqolalarni qidirsangiz, yuqardagi ishlar foydali bo'lishi mumkin. Agar sizga aniq "e-business" mavzusidagi maqolalar kerak bo'lsa, qidiruvni aniqlashtirish kerak bo'ladi.
+
+=== KEYIN: baza nomi mavzudan chiqarildi
+### SAVOL: Scopus dan elektron biznes bo'yicha maqolalarni topib ber | search 232s 
+QIDIRUV: {'search_text': 'e-business', 'years_from': None} | to'liq matn o'qildi: 3 | {'openalex': 'rate_limited', 'openalex_uz': 'rate_limited', 'crossref': 'ok', 'doaj': 'ok', 'openaire': 'ok', 'hal': 'ok', 'worldbank_okr': 'ok', 'ziyonet': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+1 2003 Moving to e-Business: Exploratory Study on e-Business Readiness in Croatian Large Companies | Zagreb International Review of Economics & Business | https://hrcak.srce.hr/35604
+2 2011 Observations on e-Business Implementation Capabilities in Heterogeneous Business Networks | HAL | 10.1007/978-3-642-27260-8_17
+3 2025 Business Ready 2025 | Washington, DC: World Bank | 10.1596/44047
+4 2022 Электрон бизнес интеграллашган компьютер тизимининг моделлари ва дастурий мажмуалари | ZiyoNET | https://library.ziyonet.uz/uz/book/123057
+5 2021 Property Business Classification Model Based on Indonesia E-Commerce Data | The 8th International Conference on Sustainable Collaboration in Business, Technology, Information and Innovation, 2017 | http://arxiv.org/abs/2102.12300v1
+6 2015 Linking Operational Business Intelligence with Value-Based Business Requirements | HAL | 10.1007/978-3-319-25013-7_12
+7 2022 Impact of Business Analytics and Decision Support Systems on e-commerce in SMEs | arXiv | http://arxiv.org/abs/2212.00016v1
+8 2024 Business organizations and the financing of business | Accounting for Business | 10.1093/hebz/9780191991660.003.0006
+9 2022 A HANDBOOK OF E-BUSINESS AND E-COMMERCE | KAAV PUBLICATIONS, DELHI | 10.52458/9789391842192.2022.tb
+10 2015 Permanent demand excess as business strategy: an analysis of the Brazilian higher-education market | RAUSP: Revista de Administração da Universidade de São Paulo | 10.5700/rausp1181
+11 2015 The Role of E-Business Adoption in the Business World | IGI Global | 10.4018/978-1-4666-7470-7.ch005
+12 2018 Do Business Ecosystems Differ from Other Business Networks? The Case of an Emerging Business Ecosystem for Digital Real-Estate and Facility Services | HAL | 10.1007/978-3-030-02131-3_11
+13 2024 Digital Analysis Methods in Business-Processes and Projects in Digital Twins at Investment-Construction Companies | Вестник Российского экономического университета имени Г. В. Плеханова | 10.21686/2413-2829-2024-6-153-162
+14 2001 E-Business Education at AACSB-Affiliated Business Schools: A Survey of Programs and Curricula | Journal of Education for Business | 10.1080/08832320109599657
+15 2021 LANGUAGE COMMUNICATION TECHNIQUES IN CROSS-BOARDER E-BUSINESS MARKETING: A CASE OF ALIEXPRESS | Asian Journal of Arts, Humanities and Social Studies | https://hal.science/hal-05187610v1
+16 2020 Food Supply Chain and Business Model Innovation | arXiv | http://arxiv.org/abs/2001.03982v1
+17 2018 Business organizations and the financing of business | Accounting for Business | 10.1093/hebz/9780198807797.003.0006
+18 2008 Service Oriented Business Modeling for E-Business Applications | 2008 ISECS International Colloquium on Computing, Communication, Control, and Management | 10.1109/cccm.2008.177
+19 2023 The Role of Healthy e-Business in Society 5.0: The Empowerment of the Human-centric Era | HAL | https://hal.science/hal-04903565v1
+20 2026 Women, Business and the Law 2026: Benchmarking Laws for Jobs and Inclusive Growth | Washington, DC: World Bank | 10.1596/978-1-4648-2196-7
+TEKSHIRUV: {"cited": [1, 2, 3, 4, 5, 6], "uncited": false, "invalid_markers": [], "numbers": {"checked": 0, "verified": [], "unverified": []}}
+JAVOB: Scopus ga ulanmaganman, shuning uchun ishlarni ochiq ilmiy bazalardan qidirdim.
+
+Elektron biznes (e-Business) mavzusi bo'yicha bir nechta tadqiqotlar mavjud bo'lib, ular e-biznesga o'tish, implementatsiya qiyinchiliklari, integratsiya tizimlari va e-vaqtdagi savdo modellari kabi turli jihatlarni tahlil qiladi.
+
+Ushbu ishlar quyidagilarni ko'rsatadi:
+
+*   E-biznes tushunchasi, uning o'lchamlari va an'anaviy biznesdan farqlanishi tahlil qilingan. Shuningdek, e-biznesga o'tish uchun model ham keltirilgan [1].
+*   Katta sanoat tashkilotlarining e-biznes yechimlarini joriy etishiga to'sqinlik qiluvchi omillarni tushuntiruvchi kualitatif tadqiqotlar mavjud. Bu tashkilotlar nomutanovari texnologik (non-IT) sanoatda faoliyat yuritadi va ular tengsiz biznes tarmoqlarida ishlaydi [2, 3].
+*   E-commerce (elektron savdo) kontekstida, ayniqsa Indoneziya misolida, elektron mulk biznesi (property business) o'sish tendensiyasini namoyish etadi va narx bashoratini o'z ichiga oladi [5].
+*   Elektron biznes integratsiyalashgan kompyuter tizimining modellarini va dasturiy majmualarini ishlab chiqish maqsadida tadqiqotlar amalga oshirilgan. Bu tizimlar mijozlar va yetkazib beruvchilar o'rtasida real vaqt rejimida ma'lumot almashinuvini ta'minlaydi [4].
+*   Operatsion biznes intellektining (OpBI) biznes modellari va biznes jarayonlariga bog'lanishiga oid yondashuvlar taqdim etilgan bo'lib, bu biznes jarayonlarini optimallashtirishga yordam beradi [6].
+### SAVOL: Scopusdan kichik biznesda elektron tijoratni joriy etish omillari haqida maqolalar kerak | search 163s 
+QIDIRUV: {'search_text': 'small business e-commerce adoption factors', 'years_from': None} | to'liq matn o'qildi: 0 | {'openalex': 'unavailable', 'openalex_uz': 'unavailable', 'crossref': 'ok', 'doaj': 'ok', 'openaire': 'ok', 'hal': 'ok', 'worldbank_okr': 'ok', 'ziyonet': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+1 2011 Influential Factors in the Adoption and Use of E-Business and E-Commerce Information Technology (EEIT) by Small & Medium Businesses | Journal of Electronic Commerce in Organizations | 10.4018/jeco.2011010104
+2 2011 Factors Affecting Business-to-Business E-commerce Adoption and Implementation in Small- and Medium-Sized Enterprises | Springer New York | 10.1007/978-1-4419-8849-2_170
+3 None Influential Factors in the Adoption and Use of E-Business and E-Commerce Information Technology (EEIT) by Small and Medium Businesses | E-Commerce for Organizational Development and Competitive Advantage | 10.4018/978-1-4666-3622-4.ch004
+4 2009 Business-to-Business e-commerce adoption and perceived benefits: evidence from small and medium Spanish enterprises | International Journal of Electronic Business | 10.1504/ijeb.2009.029049
+5 2012 Factors Affecting E-commerce Adoption and Implementation in Small and Medium-Sized Enterprises | International Journal of Digital Content Technology and its Applications | 10.4156/jdcta.vol6.issue7.21
+6 2024 Factors influencing the adoption of artificial intelligence in e-commerce by small and medium-sized enterprises | International Journal of Information Management Data Insights | 10.1016/j.jjimei.2024.100285
+7 2023 Evaluating the utilization of technological factors to promote e-commerce adoption in small and medium enterprises | Electronic Commerce Research | 10.1007/s10660-023-09692-7
+8 None Understanding the Factors Affecting the Adoption of E-Marketing by Small Business Enterprises | E-Commerce Adoption and Small Business in the Global Marketplace | 10.4018/978-1-60566-998-4.ch013
+9 2016 Barriers to E-Commerce Adoption and Implementation Strategy: Empirical Review of Small and Medium-Sized Enterprises in Ghana | British Journal of Economics, Management & Trade | https://hal.science/hal-05445500v1
+10 2011 Drivers and Inhibitors of E-Commerce Adoption in Small and Medium Sized Enterprises | Advanced Materials Research | 10.4028/www.scientific.net/amr.225-226.929
+11 2008 Factors Affecting E-Commerce Stages of Growth in Small Chinese Firms in New Zealand | Journal of Global Information Management | 10.4018/jgim.2008010102
+12 2026 E-commerce Adoption by Micro and Small Agribusiness Enterprises in Jepara, Indonesia: An Analysis Using the Technology Organisation Environment Framework | Ianna Journal of Interdisciplinary Studies | https://www.iannajournalofinterdisciplinarystudies.com/index.php/1/article/view/1104
+13 2020 Drivers of E-Commerce Adoption amongst Small & Medium Sized Enterprises (SMEs) in the Services Sector | Journal of International Business, Economics and Entrepreneurship | 10.24191/jibe.v5i1.14292
+14 None Determinants of E-Commerce Adoption among Small and Medium-Sized Enterprises in Malaysia | E-Commerce Adoption and Small Business in the Global Marketplace | 10.4018/978-1-60566-998-4.ch004
+15 2013 An Empirical Study on Small Enterprises E-Commerce Adoption Decision Based on TAM Model & TOE Framework | Advanced Materials Research | 10.4028/www.scientific.net/amr.712-715.2521
+16 None Factors Inhibiting the Collaborative Adoption of Electronic Commerce Among Australian SMEs | Managing Information Technology in Small Business | 10.4018/978-1-930708-35-8.ch010
+17 2024 Exploring Constraints and Catalysts: A Comprehensive Analysis of Technology Adoption in Sri Lankan Small and Medium Enterprises | Asian Journal of Research in Computer Science | 10.9734/ajrcos/2024/v17i1409
+18 2025 The Influence of Digital Loans, E-Commerce Marketing, and Business Location on MSME Performance in Malang City toward Indonesia Emas 2045 | South Asian Journal of Social Studies and Economics | https://hal.science/hal-05303693v1
+19 2018 E-Commerce in Small and Medium Enterprises in Sri Lanka | International Journal of Sociotechnology and Knowledge Development | 10.4018/ijskd.2018040104
+20 2024 Investigating and prioritizing the factors affecting the success of e-commerce using the best and worst (BWM) technique. | ارزش آفرینی در مدیریت کسب و کار | 10.22034/jvcbm.2024.431236.1276
+TEKSHIRUV: {"cited": [1, 2, 3, 4, 5, 6], "uncited": false, "invalid_markers": [], "numbers": {"checked": 0, "verified": [], "unverified": []}}
+JAVOB: Scopus ga ulanmaganman, shuning uchun ishlarni ochiq ilmiy bazalardan qidirdim.
+
+Kichik bizneslarda elektron tijoratni joriy etish omillari haqidagi maqolalar quyidagi omillarni ko‘rsatadi.
+
+*   Kichik va o‘rta biznes (KOB) korxonalari EEIT (elektron biznes va elektron tijorat axborot texnologiyalari)ni joriy etishda duch keladigan to‘siqlar va rag‘batlantiruvchi omillarni aniqlashga qaratilgan tadqiqotlar mavjuddir [1, 3].
+*   Ba’zi tadqiqotlar KOB lar uchun B2B (biznesdan-biznesga) elektron tijoratni joriy etishga ta'sir qiluvchi omillarga eʼtibor qaratadi va bu yo'nalishda texnologik, atrof-muhit va tashkiliy omillarning nazariy modelini taklif qiladi [2, 5].
+*   B2B elektron tijoratni KOBlarda joriy etishga ta'sir qiluvchi omillarni va uning qo‘llanilishi natijasida KOBlarga kelib tushadigan qadrlanish natijalarini o‘rganuvchi ishlar ham mavjud [4].
+*   Shuningdek, ba’zi tadqiqotlar KOBlar tomonidan e-tijoratdagi sun'iy intellekt (AI) vositalarini qabul qilishga ta'sir qiluvchi omillarni tekshirmoqda [6].
+
+=== KEYIN: «e-business» bitta so‘z
+### SAVOL: Scopus dan elektron biznes bo'yicha maqolalarni topib ber | search 226s 
+QIDIRUV: {'search_text': 'e-business', 'years_from': None} | to'liq matn o'qildi: 2 | {'openalex': 'unavailable', 'openalex_uz': 'unavailable', 'crossref': 'ok', 'doaj': 'ok', 'openaire': 'ok', 'hal': 'ok', 'worldbank_okr': 'ok', 'ziyonet': 'ok', 'semantic_scholar': 'not_configured', 'arxiv': 'ok', 'scopus': 'not_configured'}
+1 2003 Moving to e-Business: Exploratory Study on e-Business Readiness in Croatian Large Companies | Zagreb International Review of Economics & Business | https://hrcak.srce.hr/35604
+2 2011 Observations on e-Business Implementation Capabilities in Heterogeneous Business Networks | HAL | 10.1007/978-3-642-27260-8_17
+3 2022 Электрон бизнес интеграллашган компьютер тизимининг моделлари ва дастурий мажмуалари | ZiyoNET | https://library.ziyonet.uz/uz/book/123057
+4 2022 A HANDBOOK OF E-BUSINESS AND E-COMMERCE | KAAV PUBLICATIONS, DELHI | 10.52458/9789391842192.2022.tb
+5 2015 The Role of E-Business Adoption in the Business World | IGI Global | 10.4018/978-1-4666-7470-7.ch005
+6 2001 E-Business Education at AACSB-Affiliated Business Schools: A Survey of Programs and Curricula | Journal of Education for Business | 10.1080/08832320109599657
+7 2021 LANGUAGE COMMUNICATION TECHNIQUES IN CROSS-BOARDER E-BUSINESS MARKETING: A CASE OF ALIEXPRESS | Asian Journal of Arts, Humanities and Social Studies | https://hal.science/hal-05187610v1
+8 2008 Service Oriented Business Modeling for E-Business Applications | 2008 ISECS International Colloquium on Computing, Communication, Control, and Management | 10.1109/cccm.2008.177
+9 2023 The Role of Healthy e-Business in Society 5.0: The Empowerment of the Human-centric Era | HAL | https://hal.science/hal-04903565v1
+10 2005 A framework for e-business quality modeling based on process interaction | Proceedings of ICSSSM '05. 2005 International Conference on Services Systems and Services Management, 2005. | 10.1109/icsssm.2005.1499519
+11 2011 Developing Sustainable e-Business Models for Intelligent Transportation Systems (ITS) | HAL | 10.1007/978-3-642-27260-8_16
+12 2010 E-Government, E-Business and National Economic Performance | Communications of the Association for Information Systems | https://hec.hal.science/hal-00537096v1
+13 2003 E-Business Concepts and Technologies | Springer US | 10.1007/978-1-4615-0445-0_2
+14 2008 EDI, XML and e-business frameworks: A survey | Computers in Industry | 10.1016/j.compind.2007.09.004
+15 2012 Elektroninio verslo plėtros kaip tvaraus konkurencinio pranašumo modelis | None | https://www.lituanistika.lt/content/41658
+16 2018 Generic Business Process Model for SMEs in M-Commerce Based on Talabat’s Case Study | HAL | 10.1007/978-3-030-02131-3_24
+17 2025 Business Ready 2025 | Washington, DC: World Bank | 10.1596/44047
+18 2021 Property Business Classification Model Based on Indonesia E-Commerce Data | The 8th International Conference on Sustainable Collaboration in Business, Technology, Information and Innovation, 2017 | http://arxiv.org/abs/2102.12300v1
+19 2015 Linking Operational Business Intelligence with Value-Based Business Requirements | HAL | 10.1007/978-3-319-25013-7_12
+20 2026 World Development Report 2026: The Promise of Artificial Intelligence | Washington, DC: World Bank | 10.1596/978-1-4648-2331-2
+TEKSHIRUV: {"cited": [1, 2, 3, 4, 5], "uncited": false, "invalid_markers": [], "numbers": {"checked": 0, "verified": [], "unverified": []}}
+JAVOB: Scopus ga ulanmaganman, shuning uchun ishlarni ochiq ilmiy bazalardan qidirdim.
+
+Elektron biznes bo‘yicha maqolalar, e-biznes tushunchasi, uning qo‘llanilishi, amalga oshirish jarayoni va uning biznesga ta’sirini ko‘rsatadi.
+
+Ushbu ishlar quyidagilarni ko‘rsatadi:
+*   E-biznes tushunchasi va uning xususiyatlari: E-biznes turlari (anʼanaviy, qisman yoki toʻliq e-biznes) taʼriflanadi va uning ahamiyati tushuntiriladi [1, 4, 5]. E-biznes tashkilotni kengaytirib, barcha xodimlar, mijozlar, yetkazib beruvchilar va boshqa manfaatdor tomonlarni geografik hududdan qatʼi nazar bogʻlaydi va biznes-to-biznes yoki tizim-to-tizim jarayonlarida maʼlumot oqimini yengillashtiradi [5].
+*   E-biznesga o‘tish va amalga oshirishga oid jarayonlar: E-biznesga o‘tish uchun model taqdim etiladi va hozirgi amaliyotlar o‘rganiladi; shu bilan birga, e-biznes loyihalarini boshlash, e-biznesni moliyalashtirish va biznes strategiyasi bilan e-biznes tashabbuslarini moslashtirish kabi jihatlar tadqiq etiladi [1].
+*   E-biznesni joriy etishdagi to‘siqlar: Katta sanoat tashkilotlari e-biznes yechimlarini joriy etishiga to‘sqinlik qiladigan omillar tahlil qilinadi; masalan, IT resurslarining yetishmasligi kabi muammolar uchraydi [2].
+*   E-biznes integratsiyasi va natijalari: E-biznes integratsiyalashgan kompyuter tizimlarining modellar va dasturiy taʼminotlari ishlab chiqiladi, bu esa korxonaning biznes jarayonlarini optimallashtirishga yordam beradi. Baʼzi holatlarda, ushbu tizimlar mijozlar va yetkazib beruvchilar o‘rtasida real vaqt rejimida tezkor maʼlumot almashinuvini taʼminlagan va iqtisodiy samarani oshirganligi ko‘rsatiladi [3].

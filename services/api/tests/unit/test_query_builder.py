@@ -1,6 +1,13 @@
 import pytest
 
-from app.search.query_builder import ConceptSet, build_queries, clean_term, local_terms, parse_concepts
+from app.search.query_builder import (
+    ConceptSet,
+    build_queries,
+    clean_term,
+    databases_not_searched,
+    local_terms,
+    parse_concepts,
+)
 
 
 def test_parse_bare_and_fenced_json():
@@ -96,3 +103,27 @@ def test_money_transfers_are_remittances():
 
     assert terms("Pul o‘tkazmalari") == ["Remittances", "Money transfers"]
     assert terms("Ijtimoiy pul o‘tkazmalari") == ["Cash transfers", "Money transfers"]
+
+
+def test_the_name_of_a_database_is_not_a_subject():
+    """Real model, 2026-12-29: «Scopus dan elektron biznes …» searched for «e-business Scopus database»."""
+
+    def text(*concepts: tuple[str, list[str]]) -> str:
+        cs = ConceptSet.model_validate({"concepts": [{"name": n, "synonyms_en": s} for n, s in concepts]})
+        return build_queries(cs).search_text
+
+    subject = ("Elektron biznes", ["e-business", "electronic business"])
+    assert text(subject, ("Scopus", ["Scopus database"])) == "e-business"
+    assert text(("Scopus bazasi", ["Citation database"]), subject) == "e-business"
+    assert text(subject, ("Web of Science", [])) == "e-business"
+    assert text(("Scopus", ["Scopus database"])) == "Scopus database", "a question about the database itself"
+    assert text(("Arxiv hujjatlari", ["Archival documents"])) == "Archival documents"
+
+
+def test_databases_that_are_not_searched_are_named():
+    assert databases_not_searched("Scopusdan elektron biznes bo‘yicha maqola top") == ["Scopus"]
+    assert databases_not_searched("Скопус ва Web of Science дан мақола топ") == [
+        "Scopus",
+        "Web of Science",
+    ]
+    assert databases_not_searched("OpenAlex dan elektron biznes bo‘yicha maqola top") == []

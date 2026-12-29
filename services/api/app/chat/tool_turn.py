@@ -87,6 +87,11 @@ NO_WORKS = (
     "Ilmiy bazalarda bu so‘rov bo‘yicha ish topilmadi. "
     "Savolni qisqaroq yoki boshqa atamalar bilan yozib ko‘ring."
 )
+NOT_SEARCHED = "{names} ga ulanmaganman, shuning uchun ishlarni ochiq ilmiy bazalardan qidirdim."
+NOTE_FOR_MODEL = (
+    "Eslatma: ishlar {names} dan emas, ochiq bazalardan topilgan. Bu foydalanuvchiga aytildi, takrorlamang: "
+    "faqat mavzu bo‘yicha yozing.\n\n"
+)
 SOURCES_DOWN = "Ilmiy bazalar hozir javob bermadi. Birozdan keyin qayta urinib ko‘ring."
 
 
@@ -375,7 +380,7 @@ def search_query(question: str, concepts: qb.ConceptSet | None) -> SearchQuery:
         built = qb.build_queries(concepts)
         text, year = built.search_text, built.years_from
     if len(text) < 2:
-        text = qb.clean_term(question)
+        text = qb.clean_term(qb.without_databases(question) or question)
     terms = qb.local_terms(concepts) if concepts is not None else []
     return SearchQuery(text=text[:300], year_from=year, limit=SEARCH_LIMIT, terms_uz=terms)
 
@@ -535,6 +540,10 @@ async def _search(
         "read": sum("fulltext" in w for w in works),
     }
     yield sse_event("tool_data", {"data": turn.data})
+    missing = qb.databases_not_searched(turn.question)
+    if missing:  # said by the program: the model must not claim that the works come from there
+        turn.text.append(NOT_SEARCHED.format(names=", ".join(missing)) + "\n\n")
+        yield sse_event("delta", {"text": turn.text[-1]})
     if not works:
         ok = any(s.status == "ok" for s in result.sources)
         turn.text.append(NO_WORKS if ok else SOURCES_DOWN)
@@ -546,7 +555,9 @@ async def _search(
         Message("system", SEARCH_PROMPT),
         Message(
             "user",
-            f"Savol: {turn.question}\n\nTopilgan ishlar:\n\n"
+            f"Savol: {turn.question}\n\n"
+            + (NOTE_FOR_MODEL.format(names=", ".join(missing)) if missing else "")
+            + "Topilgan ishlar:\n\n"
             + "\n\n".join(lines)
             + (f"\n\nAtamalar: {terms}." if terms else ""),
         ),

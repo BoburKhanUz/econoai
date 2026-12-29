@@ -34,11 +34,21 @@ def to_cyrillic(text: str) -> str:
     return _PAIRS.sub(lambda m: _CYRILLIC.get(m.group(0), m.group(0)), s)
 
 
+# «e-business» is one word: as «business» alone it brought «Business Ready 2025» to the top of the works on
+# electronic business (real model, 2026-12-29).
+_E_WORD = re.compile(r"(?<![a-z0-9'])e[-‐‑–]([a-z']{4,})")
+_ELECTRONIC = r"(?:e[-‐‑–]?|ele[ck]tron[a-z]*\s+)"
+
+
 def roots(text: str) -> list[str]:
-    """Beginnings of the words worth matching, in Latin script."""
-    words = re.findall(r"[a-zа-я0-9']{4,}", to_latin(text))
-    return list(dict.fromkeys(w[:ROOT] for w in words))
+    """Beginnings of the words worth matching, in Latin script; «e-…» keeps its prefix."""
+    latin = to_latin(text)
+    words = re.findall(r"[a-zа-я0-9']{4,}", _E_WORD.sub(" ", latin))
+    electronic = [f"e-{w[:ROOT]}" for w in _E_WORD.findall(latin)]
+    return list(dict.fromkeys([*electronic, *(w[:ROOT] for w in words)]))
 
 
 def has_root(text_latin: str, root: str) -> bool:
+    if root.startswith("e-"):  # «e-business», «eBusiness» and «electronic business» are the same thing
+        return re.search(rf"(?<![a-z']){_ELECTRONIC}{re.escape(root[2:])}", text_latin) is not None
     return re.search(rf"(?<![a-z']){re.escape(root)}", text_latin) is not None
