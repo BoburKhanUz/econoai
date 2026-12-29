@@ -271,10 +271,6 @@ main:focus {
 .error {
   color: var(--danger-text);
 }
-.grow {
-  flex: 1;
-  min-width: 220px;
-}
 .icon {
   flex: none;
 }
@@ -350,9 +346,6 @@ button.link {
 button.link:hover:not(:disabled) {
   background: none;
   text-decoration: underline;
-}
-button.danger-link {
-  color: var(--danger-text);
 }
 .small-button,
 button.small-button {
@@ -504,9 +497,6 @@ fieldset.field legend {
   flex: 1;
   min-width: 240px;
 }
-.form-row {
-  margin-top: 0;
-}
 .tool-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -565,29 +555,13 @@ fieldset.field legend {
   font-size: var(--fs-base);
   color: var(--text-2);
 }
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: var(--fs-xs);
-  font-weight: 650;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--brand-text);
-}
-.card,
-.subcard {
+.card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
   padding: 22px 24px;
   box-shadow: var(--shadow-xs);
   min-width: 0;
-}
-.subcard {
-  display: grid;
-  gap: 8px;
 }
 .card h2 {
   margin: 0 0 6px;
@@ -604,29 +578,6 @@ fieldset.field legend {
 .card > h2 + .muted,
 .card > header + .muted {
   margin-top: 0;
-}
-.subcard h3 {
-  margin: 0;
-  font-size: var(--fs-md);
-  font-weight: 650;
-}
-.subcard p {
-  margin: 0;
-}
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.card-header h2 {
-  margin: 0;
-}
-.subhead {
-  font-size: var(--fs-md);
-  font-weight: 650;
-  margin: 20px 0 8px;
 }
 .tab-body {
   display: grid;
@@ -670,23 +621,15 @@ details > summary:hover {
   vertical-align: middle;
 }
 .badge-local,
-.badge-ok,
-.doc-ready {
+.badge-ok {
   color: var(--ok-text);
   background: var(--ok-soft);
   border-color: var(--ok-border);
 }
-.badge-cloud,
-.doc-queued,
-.doc-parsing {
+.badge-cloud {
   color: var(--warn-text);
   background: var(--warn-soft);
   border-color: var(--warn-border);
-}
-.doc-failed {
-  color: var(--danger-text);
-  background: var(--danger-soft);
-  border-color: var(--danger-border);
 }
 .badge-source {
   color: var(--brand-text);
@@ -1287,13 +1230,6 @@ p.doc-queued-long {
 .built p {
   margin: 0;
 }
-.work-meta {
-  display: flex;
-  gap: 8px 12px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
 
 /* Documents */
 .upload-row {
@@ -1302,40 +1238,6 @@ p.doc-queued-long {
   gap: 14px;
   flex-wrap: wrap;
   margin-top: 0;
-}
-.doc-list {
-  list-style: none;
-  margin: 16px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.doc-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  background: var(--surface);
-}
-.doc-list li > div:first-child {
-  min-width: 0;
-  flex: 1 1 280px;
-}
-.doc-list li.active {
-  border-color: var(--brand-border);
-  background: var(--brand-soft);
-  box-shadow: inset 3px 0 0 var(--brand);
-}
-.doc-list strong {
-  font-weight: 650;
-}
-.doc-list .doc-icon {
-  margin-right: 6px;
-  vertical-align: -2px;
 }
 .sources summary {
   cursor: pointer;
@@ -1546,16 +1448,11 @@ button.tab.active:hover:not(:disabled) {
   h1 {
     font-size: var(--fs-xl);
   }
-  .card,
-  .subcard {
+  .card {
     padding: 18px 16px;
   }
   .module-card {
     padding: 18px 16px;
-  }
-  .grow {
-    min-width: 0;
-    flex-basis: 100%;
   }
   .row textarea,
   .row .query {

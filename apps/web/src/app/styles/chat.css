@@ -445,9 +445,6 @@ button.source-card:hover:not(:disabled) {
 .works-in-chat .work h3 {
   font-size: var(--fs-base);
 }
-.works-in-chat .work-meta {
-  margin-top: 6px;
-}
 .works-in-chat .work:focus,
 .tool-answer .sources li:focus {
   outline: 2px solid var(--ring);
