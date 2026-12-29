@@ -111,6 +111,16 @@ def test_uzbek_scripts():
     assert has_root("xorijiy investitsiya", "invest") and not has_root("reinvestitsiya", "invest")
 
 
+def test_e_words_are_one_word():
+    """Real model, 2026-12-29: «Business Ready 2025» was third among the works on «e-business»."""
+    assert roots("e-business") == ["e-busine"] and roots("e-commerce adoption") == ["e-commer", "adopti"]
+    for same in ("moving to e-business", "ebusiness models", "electronic business", "e‑business"):
+        assert has_root(same, "e-busine"), same
+    for other in ("business ready 2025", "the business", "electronic health business"):
+        assert not has_root(other, "e-busine"), other
+    assert has_root(to_latin("Электрон тижорат"), roots("e-tijorat")[0])
+
+
 def test_country_is_not_a_term_for_local_sources():
     names = ["O‘zbekiston iqtisodiyoti", "Investitsiya", "GDP"]
     cs = ConceptSet(concepts=[Concept(name=n, synonyms_en=["x"]) for n in names])

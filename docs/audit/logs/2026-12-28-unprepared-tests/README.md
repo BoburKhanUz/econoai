@@ -48,3 +48,14 @@ unit, integratsiya va web (82) testlari hamda ekranda qayta tekshirildi. 1–5-s
 1. Hisobot boshida «Barcha raqamlar statsmodels/linearmodels hisob-kitobidan olingan» deyilgan, aslida bu hisobotdagi raqamlar maqolalardan olingan. Endi izoh hisobot mazmuniga qarab yoziladi.
 2. «Foydalanilgan adabiyotlar» ga matnda keltirilmagan 4 ta manba ham kirgan. Endi chuqur tadqiqotda faqat keltirilganlari yoziladi.
 3. Muallif «World Bank» ro‘yxatda «Bank, W.» bo‘lib chiqqan. Endi tashkilot nomi butun yoziladi.
+
+## «Scopus dan elektron biznes bo‘yicha maqolalarni topib ber» (2026-12-29)
+
+Haqiqiy model (`gemma4:e4b`) va haqiqiy bazalar bilan, `11-scopus-question.log`:
+
+- **Topilgan xato:** AI «Scopus» ni mavzu deb tushunib, `e-business Scopus database` ni qidirdi va Scopus haqidagi
+  bibliometrik ishlarni berdi. Endi baza nomi qidiruvga kirmaydi, ulanmagan baza nomi so‘ralsa, buni dastur o‘zi aytadi.
+- **Ikkinchi xato:** «e-business» oddiy «business» deb sanalib, «Business Ready 2025» uchinchi o‘ringa chiqqan edi.
+  Endi «e-…» so‘zi butun solishtiriladi va shu ish 17-o‘ringa tushdi.
+- **Cheklov:** sinov paytida OpenAlex javob bermadi (kalitsiz limit, keyin 503), shuning uchun eng ko‘p iqtibos olingan ishlar
+  ro‘yxatda yo‘q. OpenAlex kaliti bilan sinalmagan.

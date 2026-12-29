@@ -109,12 +109,40 @@ _RELATION = re.compile(
 _RELATION_UZ = re.compile(r"(?:o'zaro\s+)?(?:bog'liqli\w*|aloqa\w*|ta'sir\w*|munosabat\w*)", re.IGNORECASE)
 
 
+# Where to search is not what to search for: «Scopus dan elektron biznes bo‘yicha maqolalar» became
+# «e-business Scopus database» and brought bibliometric studies of anything (real model, 2026-12-29).
+# arXiv is not here: «arxiv» is also the Uzbek word for an archive.
+_DATABASE = re.compile(
+    r"\b(?:scopus|web\s+of\s+science|science\s?direct|google\s+scholar|semantic\s+scholar|openalex|crossref"
+    r"|ziyo\s?net)\w*",
+    re.IGNORECASE,
+)
+# Asked for by name, but not searched by the program.
+_NOT_SEARCHED = {
+    "Scopus": re.compile(r"\b(?:scopus|skopus)", re.IGNORECASE),
+    "Web of Science": re.compile(r"\bweb\s+of\s+science", re.IGNORECASE),
+    "ScienceDirect": re.compile(r"\bscience\s?direct", re.IGNORECASE),
+    "Google Scholar": re.compile(r"\bgoogle\s+scholar", re.IGNORECASE),
+}
+
+
+def without_databases(text: str) -> str:
+    return re.sub(r"\s+", " ", _DATABASE.sub(" ", text)).strip()
+
+
+def databases_not_searched(question: str) -> list[str]:
+    text = to_latin(question)
+    return [name for name, pattern in _NOT_SEARCHED.items() if pattern.search(text)]
+
+
 def subjects(cs: ConceptSet) -> list[Concept]:
-    """The concepts without «relationship», «impact» and the like; all of them when nothing else is left."""
+    """The concepts without «relationship», «impact», names of databases and the like; all of them when
+    nothing else is left."""
     rest = []
     for c in cs.concepts:
-        terms = [t for t in c.synonyms_en if not _RELATION.fullmatch(t)]
-        if (terms or not c.synonyms_en) and not _RELATION_UZ.fullmatch(to_latin(c.name).strip()):
+        name = to_latin(c.name).strip()
+        terms = [t for t in c.synonyms_en if not _RELATION.fullmatch(t) and not _DATABASE.search(t)]
+        if (terms or not c.synonyms_en) and not _RELATION_UZ.fullmatch(name) and not _DATABASE.match(name):
             rest.append(c.model_copy(update={"synonyms_en": terms}))
     return rest or cs.concepts
 

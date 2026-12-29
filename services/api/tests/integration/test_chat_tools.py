@@ -141,6 +141,18 @@ def test_search_answer_keeps_works_provenance_and_check(env):
     assert f"[1] {data['works'][0]['work']['title']}" in history
 
 
+def test_a_database_that_is_not_connected_is_said_plainly(env):
+    """The answer names it itself: the works come from open databases, not from Scopus."""
+    m = Model(route=SEARCH)
+    c = client(m)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Scopus dan pul o‘tkazmalari bo‘yicha maqolalar top", tool="search")
+    assert dict(ev)["done"]
+    answer = stored(c, conv)[1]
+    assert answer["content"].startswith("Scopus ga ulanmaganman") and answer["content"].endswith("Javob [1].")
+    assert "Scopus dan emas" in m.writer_calls[-1][-1].content
+
+
 def test_open_full_text_is_read_shown_and_used_by_the_check(env):
     import json
 
