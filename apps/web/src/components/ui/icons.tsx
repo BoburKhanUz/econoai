@@ -277,3 +277,14 @@ export const IconCalendar = (p: IconProps) => (
     <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
   </Svg>
 );
+export const IconDatabase = (p: IconProps) => (
+  <Svg {...p}>
+    <ellipse cx="12" cy="6" rx="7" ry="2.8" />
+    <path d="M5 6v12c0 1.500 3 2.800 7 2.800s7-1.300 7-2.800V6M5 12c0 1.500 3 2.800 7 2.800s7-1.300 7-2.800" />
+  </Svg>
+);
+export const IconBookmark = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M7 4h10v16l-5-4-5 4z" />
+  </Svg>
+);

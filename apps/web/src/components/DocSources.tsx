@@ -1,7 +1,31 @@
+"use client";
+
+import { useState } from "react";
+
 import { uz } from "@/i18n/uz";
 import type { AskSource } from "@/lib/askStream";
 
 const t = uz.documents;
+/** On a phone longer excerpts are cut to a few lines until the reader asks for more (or comes from a [n] link). */
+const LONG_EXCERPT = 260;
+
+function Excerpt({ s }: { s: AskSource }) {
+  const [all, setAll] = useState(false);
+  const table = s.kind === "table";
+  const long = !table && s.excerpt.length > LONG_EXCERPT;
+  return (
+    <>
+      <blockquote className={table ? "table-excerpt" : undefined} data-cut={long && !all}>
+        {s.excerpt}
+      </blockquote>
+      {long && (
+        <button type="button" className="link small" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? t.hideExcerpt : t.showExcerpt}
+        </button>
+      )}
+    </>
+  );
+}
 
 /** Document excerpts an answer was written from; [n] in the text points to `#{prefix}{n}`. */
 export function DocSources({
@@ -19,7 +43,7 @@ export function DocSources({
 }) {
   if (sources.length === 0) return null;
   return (
-    <details open={open} className="sources">
+    <details open={open} className="sources doc-sources">
       <summary>{title}</summary>
       <ol>
         {sources.map((s) => (
@@ -30,18 +54,25 @@ export function DocSources({
             className={cited.includes(s.n) ? "cited" : undefined}
             data-testid="source"
           >
-            <strong>
-              [{s.n}] {s.document_title}
-            </strong>
-            {s.heading && ` — ${t.section}: ${s.heading}`}
-            {s.page_label && `, ${s.page_label}`}
-            {s.kind === "table" && ` (${t.table})`}
+            <p className="doc-source-head">
+              <span className="doc-source-n">
+                <span className="sr-only">[</span>
+                {s.n}
+                <span className="sr-only">]</span>
+              </span>{" "}
+              <span>
+                <strong>{s.document_title}</strong>
+                {s.heading && ` — ${t.section}: ${s.heading}`}
+                {s.page_label && `, ${s.page_label}`}
+                {s.kind === "table" && ` (${t.table})`}
+              </span>
+            </p>
             {s.deleted ? (
               <p className="muted" data-testid="source-deleted">
                 {t.sourceDeleted}
               </p>
             ) : (
-              <blockquote className={s.kind === "table" ? "table-excerpt" : undefined}>{s.excerpt}</blockquote>
+              <Excerpt s={s} />
             )}
           </li>
         ))}

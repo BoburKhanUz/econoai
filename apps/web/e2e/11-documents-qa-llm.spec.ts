@@ -69,9 +69,13 @@ test("hujjat Q&A: javob [n] havolalari va tekshiruv natijasi bilan (R-6)", async
     description: `cites=${await answer.getByTestId("cite").count()} invalid=${flaggedByServer} ok=${ok} (model output not judged)`,
   });
 
+  // «Boshidan» goes back to the list, where the document can be deleted.
+  await page.getByTestId("tool-restart").click();
+  await expect(answer).toHaveCount(0);
   const confirmed = acceptNextDialog(page);
-  await doc.getByRole("button", { name: t.delete, exact: true }).click();
+  await doc.hover();
+  await doc.getByTestId("doc-delete").click();
   expect(await confirmed).toBe(t.confirmDelete);
-  await expect(page.getByText(t.empty)).toBeVisible();
+  await expect(doc).toHaveCount(0);
   documentId = null;
 });
