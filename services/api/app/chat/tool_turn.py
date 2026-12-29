@@ -61,7 +61,7 @@ from app.db.models import AnalysisRun, ChatMessage, Dataset, Document
 from app.db.session import get_sessionmaker
 from app.documents import qa
 from app.documents.embeddings import OllamaEmbedder
-from app.documents.service import DocumentError
+from app.documents.service import DocumentError, own_first, readable_by
 from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
 from app.llm.relay import pings_while, relay
@@ -174,8 +174,8 @@ def prepare(
     ready = list(
         db.scalars(
             select(Document)
-            .where(Document.user_id == user_id, Document.status == "ready")
-            .order_by(Document.created_at.desc())
+            .where(readable_by(user_id), Document.status == "ready")
+            .order_by(*own_first(user_id))
         )
     )
     attached: list[Document] = []

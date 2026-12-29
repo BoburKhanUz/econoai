@@ -265,6 +265,7 @@ export function AttachData({
                             data-testid="attach-doc-item"
                           >
                             <span className="attach-item-title">{d.title}</span>
+                            {!d.own && <span className="muted small">{uz.documents.library}</span>}
                             {on && <IconCheck size={14} />}
                           </button>
                         </li>

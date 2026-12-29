@@ -17,6 +17,7 @@ function detail(e: AdminAuditEntry): string {
     parts.push(a.roleChange(t.roles[d.old] ?? d.old, t.roles[d.new] ?? d.new));
   }
   if (e.action === "user_created" && typeof d.role === "string") parts.push(t.roles[d.role] ?? d.role);
+  if (typeof d.title === "string") parts.push(d.title);
   if (d.temporary_password === true) parts.push(a.temporary);
   if (d.own === true) parts.push(a.ownPassword);
   return parts.join(" · ");

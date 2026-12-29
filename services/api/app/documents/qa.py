@@ -23,7 +23,7 @@ from app.chat import prompts as chat_prompts
 from app.chat.sse import SSE_PING, sse_event
 from app.db.models import Document, DocumentChunk
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder
-from app.documents.service import DocumentError, Retrieved, retrieve
+from app.documents.service import DocumentError, Retrieved, readable_by, retrieve
 from app.llm.privacy import detect_sensitive
 from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route, stream_routed
 from app.llm.runtime import LLMRuntime
@@ -133,7 +133,7 @@ def prepare_ask(
     question = question.strip()
     if len(question) < 2:
         raise DocumentError(422, "Savol bo‘sh bo‘lmasligi kerak.")
-    stmt = select(Document).where(Document.user_id == user_id, Document.status == "ready")
+    stmt = select(Document).where(readable_by(user_id), Document.status == "ready")
     if document_ids:
         stmt = stmt.where(Document.id.in_(document_ids))
     docs = list(db.scalars(stmt))

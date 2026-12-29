@@ -11,11 +11,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.db.models import ChatMessage, Conversation, Document, DocumentChunk
+from app.db.models import AdminAuditEntry, ChatMessage, Document, DocumentChunk, User
 from app.documents.chunker import chunk_blocks, normalize_for_search
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder, chunk_embedding_text, to_pgvector
 from app.documents.overview import is_overview_question, overview_chunks
@@ -76,13 +76,21 @@ def document_out(d: Document) -> dict[str, Any]:
     }
 
 
-def documents_out(db: Session, docs: list[Document]) -> list[dict[str, Any]]:
-    """With `ahead` for a document that waits because the worker is reading another file (null: not waiting,
-    or no worker is working). A 553-page book held several small files, and each of them said that the
-    reading service might be down (2026-12-29)."""
+def documents_out(db: Session, docs: list[Document], user_id: int) -> list[dict[str, Any]]:
+    """What `user_id` sees. `ahead` is set for a document that waits because the worker is reading another
+    file (null: not waiting, or no worker is working). A 553-page book held several small files, and each of
+    them said that the reading service might be down (2026-12-29)."""
     waiting = [d.job_id for d in docs if d.status == "queued" and d.job_id is not None]
     ahead = queue.jobs_ahead(db, waiting, get_settings().worker_heartbeat_fresh_seconds)
-    return [{**document_out(d), "ahead": ahead.get(d.job_id) if d.job_id else None} for d in docs]
+    return [
+        {
+            **document_out(d),
+            "ahead": ahead.get(d.job_id) if d.job_id else None,
+            "shared": d.shared,
+            "own": d.user_id == user_id,
+        }
+        for d in docs
+    ]
 
 
 def detect_kind(data: bytes) -> tuple[str, str]:
@@ -147,15 +155,50 @@ def get_owned(db: Session, user_id: int, document_id: uuid.UUID) -> Document:
     return doc
 
 
+def readable_by(user_id: int) -> ColumnElement[bool]:
+    """Documents a user may read and ask about: their own, and the books of the shared library (ADR-037). A
+    confidential document is never shared, whatever its `shared` column says."""
+    in_library = and_(Document.shared.is_(True), Document.confidential.is_(False), Document.status == "ready")
+    return or_(Document.user_id == user_id, in_library)
+
+
+def own_first(user_id: int) -> tuple[Any, ...]:
+    return ((Document.user_id == user_id).desc(), Document.created_at.desc())
+
+
+def get_readable(db: Session, user_id: int, document_id: uuid.UUID) -> Document:
+    doc = db.scalar(select(Document).where(Document.id == document_id, readable_by(user_id)))
+    if doc is None:
+        raise DocumentError(404, "Hujjat topilmadi.")
+    return doc
+
+
+def set_shared(db: Session, admin: User, doc: Document, shared: bool) -> None:
+    """Opens a document of the admin to every user, or closes it again (the caller commits)."""
+    if shared == doc.shared:
+        return
+    if shared and doc.confidential:
+        raise DocumentError(409, "Maxfiy hujjatni hammaga ochib bo‘lmaydi.")
+    doc.shared = shared
+    db.add(
+        AdminAuditEntry(
+            actor_id=admin.id,
+            actor_email=admin.email,
+            action="document_shared" if shared else "document_unshared",
+            target_id=admin.id,
+            target_email=admin.email,
+            detail={"title": doc.title},
+        )
+    )
+
+
 def _forget_in_chat(db: Session, doc: Document) -> None:
     """Chat answers keep excerpts of the documents they cite (ADR-028): deleting a document removes them
-    there too. The answer text stays, as after deleting an analysis run."""
+    there too, in every user's conversations: the document may have been in the shared library. The answer
+    text stays, as after deleting an analysis run."""
     doc_id = str(doc.id)
     rows = db.scalars(
-        select(ChatMessage)
-        .join(Conversation, Conversation.id == ChatMessage.conversation_id)
-        .where(
-            Conversation.user_id == doc.user_id,
+        select(ChatMessage).where(
             ChatMessage.tool == "documents",
             ChatMessage.tool_data.contains({"documents": [{"id": doc_id}]}),
         )
@@ -264,6 +307,7 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
         doc.privacy_flags = [f.kind for f in findings]
         if findings and not doc.confidential:
             doc.confidential, doc.confidential_reason = True, "sensitive_data"
+            doc.shared = False
         doc.status, doc.parsed_at = "ready", datetime.now(UTC)
         db.commit()
         return {

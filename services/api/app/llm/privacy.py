@@ -49,6 +49,35 @@ _PUBLISHED = re.compile(
     re.IGNORECASE,
 )
 PUBLISHED_HEAD_CHARS = 8000
+# A printed book describes itself: «Toshkent: TDPU, 2020, 554 bet», «М.: Экономика, 2019. – 320 с.»
+_BOOK_EXTENT = re.compile(
+    r"\b(?:19|20)\d{2}\s*(?:y\.|г\.)?\s*[.,;–—-]+\s*(?:[–—-]\s*)?\d{2,4}\s*(?:bet\b|b\.|бет\b|с\.|стр\b|pp?\.)",
+    re.IGNORECASE,
+)
+# A journal article opens with an abstract and keywords.
+_ABSTRACT = re.compile(r"\bannotatsiya|\babstract\b|\bаннотация", re.IGNORECASE)
+_KEYWORDS = re.compile(
+    r"\b(?:kalit|tayanch)\s+(?:so.?z|ibora)|\bkey\s?words?\b|\bключевые\s+слова|\b(?:калит|таянч)\s+(?:сўз|ибора)",
+    re.IGNORECASE,
+)
+# The mark itself, not a sentence about confidentiality: a short line of its own («MAXFIY», «Strictly
+# confidential»), or anywhere the word in capitals or the official formula.
+_MARK_LINE = re.compile(
+    r"^\W*(?:qat.?iy |strictly |строго )?"
+    r"(?:maxfiy|konfidensial|confidential|tijorat siri|конфиденциально|секретно|коммерческая тайна)\b"
+    r"(?:\W+\w+){0,2}\W*$|xizmat doirasida foydalanish uchun|для служебного пользования",
+    re.IGNORECASE | re.MULTILINE,
+)
+_MARK_CAPITALS = re.compile(r"\b(?:MAXFIY|KONFIDENSIAL|CONFIDENTIAL|КОНФИДЕНЦИАЛЬНО|СЕКРЕТНО)\b")
+
+
+def _is_published(text: str) -> bool:
+    head = text[:PUBLISHED_HEAD_CHARS]
+    return bool(
+        _PUBLISHED.search(head)
+        or _BOOK_EXTENT.search(head)
+        or (_ABSTRACT.search(head) and _KEYWORDS.search(head))
+    )
 
 
 def _luhn_ok(digits: str) -> bool:
@@ -94,8 +123,12 @@ def detect_sensitive_document(text: str) -> list[Finding]:
     """The same check for the text of an uploaded document (ADR-033). A published article or book prints the
     contacts of its authors and publisher, which are public; without this nearly every article a researcher
     uploads was confidential and the chat could not read it by itself. IDs, cards, accounts and the
-    «maxfiy» mark still count, and in any other document the contacts do too."""
+    «maxfiy» mark still count, and in any other document the contacts do too.
+
+    In a published work the word «maxfiy» counts only as a mark: a 553-page textbook became confidential for
+    its sentences about encryption (2026-12-29)."""
     found = detect_sensitive(text)
-    if _PUBLISHED.search(text[:PUBLISHED_HEAD_CHARS]):
-        return [f for f in found if f.kind not in ("email", "phone")]
-    return found
+    if not _is_published(text):
+        return found
+    marked = (_MARK_LINE.search(text) or _MARK_CAPITALS.search(text)) is not None
+    return [f for f in found if f.kind not in ("email", "phone") and (f.kind != "marker" or marked)]

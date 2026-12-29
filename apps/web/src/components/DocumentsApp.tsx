@@ -15,6 +15,7 @@ import {
   IconChevronRight,
   IconClose,
   IconDocument,
+  IconLibrary,
   IconLock,
   IconMore,
   IconPlus,
@@ -275,6 +276,7 @@ function DocRow({
   wait,
   onToggle,
   onConfidential,
+  onShare,
   onDelete,
 }: {
   d: DocumentInfo;
@@ -283,6 +285,8 @@ function DocRow({
   wait: ReturnType<typeof queueState>;
   onToggle: () => void;
   onConfidential: () => void;
+  /** null: only an admin opens a document to everybody */
+  onShare: (() => void) | null;
   onDelete: () => void;
 }) {
   const ready = d.status === "ready";
@@ -304,6 +308,12 @@ function DocRow({
             <span>{t.confidentialBadge}</span>
           </span>
         )}
+        {d.own && d.shared && (
+          <span className="doc-lock" data-testid="doc-shared">
+            <IconLibrary size={13} />
+            <span>{t.sharedBadge}</span>
+          </span>
+        )}
       </label>
       <div className="doc-facts">
         {!!d.pages && <span>{t.pages(d.pages)}</span>}
@@ -322,23 +332,31 @@ function DocRow({
               {t.ocrCheck}
             </p>
           )}
-          {!d.confidential && (
+          {d.own && onShare && !d.confidential && (
+            <button type="button" onClick={onShare} data-testid="doc-share">
+              <IconLibrary size={16} />
+              {d.shared ? t.unshare : t.share}
+            </button>
+          )}
+          {d.own && !d.confidential && (
             <button type="button" onClick={onConfidential}>
               <IconLock size={16} />
               {t.markConfidential}
             </button>
           )}
         </Menu>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={onDelete}
-          aria-label={t.deleteOf(nameOf(d))}
-          title={t.delete}
-          data-testid="doc-delete"
-        >
-          <IconTrash size={16} />
-        </button>
+        {d.own && (
+          <button
+            type="button"
+            className="icon-button"
+            onClick={onDelete}
+            aria-label={t.deleteOf(nameOf(d))}
+            title={t.delete}
+            data-testid="doc-delete"
+          >
+            <IconTrash size={16} />
+          </button>
+        )}
       </div>
       {d.error && <p className="doc-note doc-note-error">{d.error}</p>}
       {wait === "stuck" && (
@@ -469,8 +487,18 @@ export function DocumentsApp() {
     }
   }
 
+  async function toggleShared(d: DocumentInfo) {
+    if (!window.confirm(d.shared ? t.confirmUnshare : t.confirmShare)) return;
+    try {
+      await api.updateDocument(d.id, { shared: !d.shared });
+      await reload();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : uz.chat.loadError);
+    }
+  }
+
   async function remove(d: DocumentInfo) {
-    if (!window.confirm(t.confirmDelete)) return;
+    if (!window.confirm(d.shared ? t.confirmDeleteShared : t.confirmDelete)) return;
     try {
       await api.deleteDocument(d.id);
       setChosen((l) => l.filter((id) => id !== d.id));
@@ -694,6 +722,24 @@ export function DocumentsApp() {
     setAnswers([]);
   }
 
+  const listOf = (list: DocumentInfo[]) => (
+    <ul className="item-list doc-rows">
+      {list.map((d) => (
+        <DocRow
+          key={d.id}
+          d={d}
+          chosen={d.status === "ready" && chosen.includes(d.id)}
+          wait={waitOf(d)}
+          onToggle={() => toggle(d.id)}
+          onConfidential={() => void markConfidential(d)}
+          onShare={user.role === "admin" ? () => void toggleShared(d) : null}
+          onDelete={() => void remove(d)}
+        />
+      ))}
+    </ul>
+  );
+  const mine = docs.filter((d) => d.own);
+  const library = docs.filter((d) => !d.own);
   const readyToAsk = !started && chosenDocs.length > 0 && !waiting;
   return (
     <ToolPage title={readyToAsk ? t.titleReady(chosenDocs.length) : t.title} started={started} bottom composer={composer} result={result} onRestart={restart}>
@@ -727,24 +773,21 @@ export function DocumentsApp() {
         {confidentialUpload && <p className="doc-hint">{t.confidentialOn}</p>}
       </div>
 
-      {docs.length > 0 && (
+      {mine.length > 0 && (
         <section aria-labelledby="my-docs">
           <h2 id="my-docs" className="list-title">
             {t.mine}
           </h2>
-          <ul className="item-list doc-rows">
-            {docs.map((d) => (
-              <DocRow
-                key={d.id}
-                d={d}
-                chosen={d.status === "ready" && chosen.includes(d.id)}
-                wait={waitOf(d)}
-                onToggle={() => toggle(d.id)}
-                onConfidential={() => void markConfidential(d)}
-                onDelete={() => void remove(d)}
-              />
-            ))}
-          </ul>
+          {listOf(mine)}
+        </section>
+      )}
+      {library.length > 0 && (
+        <section aria-labelledby="library-docs" data-testid="library">
+          <h2 id="library-docs" className="list-title">
+            {t.library}
+          </h2>
+          <p className="doc-library-hint">{t.libraryHint}</p>
+          {listOf(library)}
         </section>
       )}
     </ToolPage>

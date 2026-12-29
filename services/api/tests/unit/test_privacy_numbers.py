@@ -82,3 +82,34 @@ def test_contacts_of_a_published_work_do_not_make_it_confidential():
     assert {f.kind for f in detect_sensitive_document("UDK 330 MAXFIY hisobot")} == {"marker"}
     # a DOI deep in the reference list of a private report says nothing about the report itself
     assert detect_sensitive_document(contacts + " x" * 5000 + " doi.org/10.1/x")
+
+
+def test_a_textbook_about_encryption_is_not_confidential():
+    """A 553-page textbook was marked for these sentences and the address of its author (2026-12-29)."""
+    title = "R.H. Muallif. Raqamli iqtisodiyot. O’quv qo’llanma. Toshkent: TDPU, 2020,\n554 bet.\n"
+    body = (
+        "Unda konfidensial ma’lumotlarni shifrlash uchun ochiq kalit ishlatiladi.\n"
+        "Bu texnologiyaning konfidensiallik darajasi yuqori, nafaqat maxfiylik, balki tezlik ham.\n"
+        "Kontaktlar: muallif@example.uz\n"
+    )
+    assert detect_sensitive_document(title + body) == []
+    assert detect_sensitive_document("М.: Экономика, 2019. – 320 с.\n" + body) == []
+    article = "Annotatsiya. Maqolada elektron biznes ko‘rib chiqiladi.\nKalit so‘zlar: elektron tijorat.\n"
+    assert detect_sensitive_document(article + body) == []
+    # the same words in a paper that is not a published work, and one signal of an article, are not enough
+    assert {f.kind for f in detect_sensitive_document(body)} == {"email", "marker"}
+    assert detect_sensitive_document("Annotatsiya\n" + body)
+
+
+def test_a_marked_published_work_stays_confidential():
+    title = "Toshkent: TDPU, 2020, 554 bet.\n"
+    for mark in (
+        "MAXFIY",
+        "Maxfiy hujjat",
+        "Strictly confidential",
+        "Hisobot (MAXFIY)",
+        "Nashr xizmat doirasida foydalanish uchun mo‘ljallangan.",
+        "Для служебного пользования",
+    ):
+        assert {f.kind for f in detect_sensitive_document(f"{title}{mark}\nMatn.")} == {"marker"}, mark
+    assert {f.kind for f in detect_sensitive_document(title + "Karta 31234567890123")} == {"pinfl"}

@@ -262,6 +262,29 @@ def test_the_ai_reads_only_non_confidential_documents_by_itself(env):
     ]
 
 
+def test_the_shared_library_answers_every_user(env):
+    """ADR-037: a book an admin opened is read by the AI in anybody's chat, without attaching it."""
+    env.execute(text("UPDATE users SET role = 'admin' WHERE email = 'd1@uni.uz'"))
+    env.commit()
+    m = Model(route='{"tool": "documents"}', answer="Hausman testi qo‘llanadi [1].")
+    admin, student = client(m), client(m, "d2@uni.uz")
+    book = ready_document(env, admin, title="Darslik")
+    conv = conversation(student)
+    status, _ = turn(student, conv, "Hausman testi", document_ids=[book])
+    assert status == 404  # private until it is shared
+    assert admin.patch(f"/api/documents/{book}", json={"shared": True}).status_code == 200
+
+    _, ev = turn(student, conv, "Hausman testi haqida nima yozilgan?")
+    assert dict(ev)["route"] == {"tool": "documents", "by": "ai", "note": None}
+    data = dict(ev)["tool_data"]["data"]
+    assert data["documents"] == [{"id": book, "title": "Darslik"}] and data["sources"]
+
+    # A book deleted by the admin takes its excerpts out of the student's conversation as well.
+    assert admin.delete(f"/api/documents/{book}").status_code == 204
+    answer = stored(student, conv)[-1]
+    assert all(s["excerpt"] == "" and s["deleted"] for s in answer["tool_data"]["sources"])
+
+
 def test_a_question_about_a_confidential_document_says_how_to_read_it(env):
     """Real model, 2026-12-28: «Menga kitob matni berilmadi», though the user had uploaded the book."""
     m = Model(route='{"tool": "chat"}', answer="Menga kitob berilmadi.")

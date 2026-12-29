@@ -95,7 +95,7 @@ bloklashni olib tashlashi mumkin).
   tekshiradi va ro‘yxatini chiqaradi (hech narsa
   o‘zgarmaydi). Ro‘yxatni ko‘rib, zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
   ishga tushirilsa, endi hech narsa topilmagan to‘plamlardan belgi olib tashlanadi. Foydalanuvchi o‘zi qo‘ygan
-  «maxfiy» belgisiga tegilmaydi (ADR-018, ADR-033).
+  «maxfiy» belgisiga tegilmaydi (ADR-018, ADR-033, ADR-037).
 - `docker compose exec api python -m app.cli cleanup-orphan-files` — bazada hech bir hujjat yoki to‘plam
   ko‘rsatmaydigan fayllarni (masalan, eski versiyada o‘chirilgan foydalanuvchilardan qolganlar) ro‘yxatini
   chiqaradi; hech narsa o‘chirilmaydi. Zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
@@ -206,10 +206,18 @@ berish mumkin:
    faqat lokal modelda tahlil qilinadi.
 4. Bu sahifadagi savol-javoblar saqlanmaydi. Saqlanishi yoki Word faylga tushishi kerak bo‘lsa,
    **Suhbatda davom etish** ni bosing.
-5. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
+5. **Umumiy kutubxona** (ADR-037). Administrator o‘zi yuklagan kitobni qatordagi «…» menyusidan **Hammaga ochish** bilan
+   barcha foydalanuvchilarga ochadi. Kitob ularning «Hujjatlar» sahifasida **Umumiy kutubxona** bo‘limida chiqadi, chatda
+   esa AI undan biriktirmasdan ham foydalana oladi. Boshqalar kitobni faqat o‘qiydi: o‘zgartira ham, o‘chira ham olmaydi.
+   - Kitob bir marta o‘qiladi, boshqalar uni qayta yuklab kutmaydi. Navbatda bir nechta fayl bo‘lsa, ular bittalab o‘qiladi.
+   - Maxfiy hujjat ochilmaydi. Faqat tarqatishga ruxsat bor kitoblarni oching.
+   - «Umumiy kutubxonadan olish» kitobni yana faqat egasiga qaytaradi. O‘chirilsa, u hammada yo‘qoladi.
+   - Avval noto‘g‘ri «Maxfiy» bo‘lib qolgan darsliklar yangi versiyada `rescan-confidential --source document --apply`
+     bilan ochiladi (yuqoriga qarang).
+6. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
    ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N beti skanerdan o‘qildi» yozuvi chiqadi.
    Batafsil: [ocr.md](ocr.md).
-6. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
+7. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
    va ma’no bo‘yicha (embedding, lokal `bge-m3` modeli). Ma’no bo‘yicha qidiruv savol boshqa so‘zlar bilan
    yozilganda ham, kirill yozuvida yoki ruscha bo‘lsa ham lotin yozuvli hujjatdan mos parchani topadi.
    50 savolli sinovda kerakli parcha javobga beriladigan 6 ta parcha ichida 50 tadan 47 savolda bor edi, faqat
