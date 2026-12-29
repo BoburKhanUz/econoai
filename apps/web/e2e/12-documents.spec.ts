@@ -85,26 +85,92 @@ test("hujjatlar: noto‘g‘ri fayl o‘zbekcha rad etiladi, DOCX tahlil qilinad
   expect(doc.status).toBe("ready");
   expect(doc.chunks ?? 0).toBeGreaterThanOrEqual(1);
   expect(doc.pages ?? 0).toBe(0);
+  // The actions of a row appear when it is hovered (or focused).
+  const menu = row.getByTestId("doc-menu");
+  await row.hover();
+  await menu.click();
+  await expect(row).toContainText(filename);
   await expect(row).toContainText(t.chunks(doc.chunks!));
   if (doc.embedding_model) await expect(row).not.toContainText(t.noEmbeddings);
   else await expect(row).toContainText(t.noEmbeddings);
-  // A ready document opens the question form (not used here: answers need a model).
-  await expect(page.getByTestId("ask-input")).toBeVisible();
+  await menu.click();
+  // A ready document can be asked about (the question is not sent here: answers need a model).
+  await page.getByTestId("ask-input").fill("Hausman testi nima?");
+  await expect(page.getByTestId("ask-submit")).toBeEnabled();
   await expect(page.getByText(t.noReady)).toHaveCount(0);
+  await expect(page.getByText(t.waitReady)).toHaveCount(0);
+  const scope = page.getByTestId("ask-scope");
+  await expect(scope).toHaveText(t.allReady);
+  await row.getByRole("checkbox").check();
+  await expect(scope).toContainText(t.chosen(1));
+  await scope.click();
+  await expect(row.getByRole("checkbox")).not.toBeChecked();
+  await expect(scope).toHaveText(t.allReady);
 
   // Marking as confidential asks first and cannot be undone: the badge replaces the button.
   expect(doc.confidential).toBe(false);
   let confirmed = acceptNextDialog(page);
+  await row.hover();
+  await menu.click();
   await row.getByRole("button", { name: t.markConfidential, exact: true }).click();
   expect(await confirmed).toBe(t.confirmConfidential);
   await expect(row.getByText(t.confidentialBadge, { exact: true })).toBeVisible();
+  await row.hover();
+  await menu.click();
+  await expect(row.getByText(t.confidentialReasons.user)).toBeVisible();
   await expect(row.getByRole("button", { name: t.markConfidential, exact: true })).toHaveCount(0);
+  await menu.click();
   expect(((await (await page.request.get(`/api/documents/${documentId}`)).json()) as Doc).confidential).toBe(true);
 
   confirmed = acceptNextDialog(page);
-  await row.getByRole("button", { name: t.delete, exact: true }).click();
+  await row.hover();
+  await row.getByTestId("doc-delete").click();
   expect(await confirmed).toBe(t.confirmDelete);
   await expect(row).toHaveCount(0);
   expect((await page.request.get(`/api/documents/${documentId}`)).status()).toBe(404);
+  documentId = null;
+});
+
+test("hujjatlar: ro‘yxat bo‘sh bo‘lsa yuklash joyi, sudrab tashlangan fayl maxfiy bo‘lib yuklanadi (LLM kerak emas)", async ({ page }) => {
+  await page.goto("/documents");
+  const zone = page.getByTestId("drop-zone");
+  await expect(zone).toBeVisible();
+  await expect(page.getByTestId("doc")).toHaveCount(0);
+  // Without a document the question has to wait, and the page says for what.
+  await page.getByTestId("ask-input").fill("Qaysi model qo‘llangan?");
+  await expect(page.getByTestId("ask-submit")).toBeDisabled();
+  await expect(page.getByText(t.noDocs)).toBeVisible();
+
+  await zone.getByText(t.confidentialUpload, { exact: true }).click();
+  await expect(page.getByTestId("upload-confidential")).toBeChecked();
+  await expect(page.getByText(t.confidentialOn)).toBeVisible();
+
+  const filename = `e2e-${randomBytes(3).toString("hex")}.docx`;
+  const transfer = await page.evaluateHandle(
+    ({ name, bytes }) => {
+      const data = new DataTransfer();
+      data.items.add(new File([new Uint8Array(bytes)], name));
+      return data;
+    },
+    { name: filename, bytes: [...docx(["Sudrab tashlangan hujjat."])] },
+  );
+  await zone.dispatchEvent("dragover", { dataTransfer: transfer });
+  await expect(zone).toHaveAttribute("data-over", "true");
+  const uploaded = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/documents");
+  await zone.dispatchEvent("drop", { dataTransfer: transfer });
+  expect((await uploaded).status()).toBe(201);
+  const listed = (await (await page.request.get("/api/documents")).json()) as Doc[];
+  const mine = listed.find((d) => d.filename === filename);
+  expect(mine?.confidential).toBe(true);
+  documentId = mine!.id;
+  const row = page.getByTestId("doc");
+  await expect(row).toHaveCount(1);
+  await expect(row.getByText(t.confidentialBadge, { exact: true })).toBeVisible();
+
+  const confirmed = acceptNextDialog(page);
+  await row.hover();
+  await row.getByTestId("doc-delete").click();
+  expect(await confirmed).toBe(t.confirmDelete);
+  await expect(row).toHaveCount(0);
   documentId = null;
 });
