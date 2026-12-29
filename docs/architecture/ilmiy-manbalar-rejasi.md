@@ -107,3 +107,12 @@ Hozirgi yo‘l: Word hisobotni yuklab olib, NotebookLM ga qo‘lda qo‘shish.
 | scienceweb.uz, nsp.gov.uz, oak.uz, imrs.uz, cer.uz, review.uz | Milliy tadqiqotlar bazasi, OAK, institut nashrlari | Ochiq API topilmadi yoki sayt bizga ochilmadi |
 
 OAI-PMH ochiqligi — texnik holat; har birining litsenziyasi yig‘ishdan oldin o‘qiladi.
+
+## Hujjat bo‘yicha savol-javob ko‘rinishi (namoyishdan keyin)
+
+Foydalanuvchi eskizni 2026-12-29 da ko‘rdi va ishni namoyishdan keyinga qoldirdi. Hali qilinmagan:
+
+- hujjat tayyor bo‘lgach, bosib yuboriladigan savol namunalari;
+- javob ichida `[1]` o‘rniga bet raqami («48-bet»);
+- bet raqami bosilganda o‘ng tomonda hujjatning o‘sha bo‘lagi asl matni bilan. Hozir manbada faqat qisqa parcha
+  saqlanadi, to‘liq bo‘lak uchun alohida so‘rov kerak. Aniq gap ishonchli topilmasa, bo‘yalmaydi.
