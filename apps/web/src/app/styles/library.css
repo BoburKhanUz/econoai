@@ -1,1 +1,382 @@
-/* Kutubxona va hisobotlar (/reports) */
+/* «Kutubxona va hisobotlar»: the saved works on the left, the Word report on the right */
+.library-page {
+  max-width: 1104px;
+  margin: 0 auto;
+  padding: 26px 32px 64px;
+}
+.library-page h1 {
+  margin: 0 0 18px;
+  font-weight: 600;
+}
+.library-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  align-items: start;
+  gap: 46px;
+}
+.lib-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.doi-form {
+  position: relative;
+  flex: 0 1 330px;
+}
+.doi-form input {
+  width: 100%;
+}
+.doi-form:has(button) input {
+  padding-right: 104px !important;
+}
+.doi-form button.ghost {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  color: var(--brand-text);
+  font-weight: 550;
+}
+.style-switch {
+  display: inline-flex;
+}
+.style-switch button {
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-3);
+  font-size: 0.875rem;
+  font-weight: 450;
+}
+.style-switch button:hover:not(:disabled) {
+  background: none;
+  color: var(--text);
+}
+.style-switch button[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 650;
+}
+.lib-note {
+  margin: 6px 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.lib-note:empty {
+  margin: 0;
+}
+.lib-empty {
+  max-width: 520px;
+  margin: 22px 0;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.library {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.library > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.library label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  cursor: pointer;
+}
+.library input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+.library .ref {
+  display: block;
+  font-size: 0.90625rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.lib-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.lib-actions {
+  display: flex;
+  margin-top: -6px;
+}
+@media (hover: hover) {
+  .lib-actions {
+    opacity: 0;
+  }
+  .library > li:hover .lib-actions,
+  .library > li:focus-within .lib-actions {
+    opacity: 1;
+  }
+}
+
+/* the literature review of the ticked works */
+.review-panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
+}
+.review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-inline: -10px;
+}
+.review-bar > .muted,
+.review-bar > .streaming {
+  padding-inline: 10px;
+}
+.review-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.review-form p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.review-answer {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.review-answer h3,
+.review-answer p {
+  margin: 0;
+}
+.review-text {
+  white-space: pre-wrap;
+  font-size: var(--fs-md);
+  line-height: 1.7;
+}
+
+/* the report */
+.report-builder {
+  min-width: 0;
+  padding-top: 6px;
+  scroll-margin-top: calc(var(--topbar-h) + 8px);
+}
+.report-builder h2 {
+  margin: 0 0 10px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.report-builder input[data-testid="report-title"] {
+  width: 100%;
+}
+.report-empty {
+  margin: 14px 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.report-sections {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.report-sections > li {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+button.report-section {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1px 9px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 450;
+  line-height: 1.45;
+  text-align: left;
+}
+button.report-section:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.report-section-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.report-section .badge {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+.report-section-sub {
+  grid-column: 2 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.report-sections p.warning {
+  margin: 0 10px 10px;
+}
+.report-section-edit {
+  display: grid;
+  gap: 10px;
+  padding: 4px 13px 8px;
+}
+.report-section-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-right: -8px;
+}
+.review-preview {
+  max-height: 180px;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  white-space: pre-wrap;
+}
+button.add-section {
+  gap: 7px;
+  margin: 4px 0 8px -8px;
+  padding: 7px 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--brand-text);
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+button.add-section:hover:not(:disabled) {
+  background: var(--brand-soft);
+}
+.add-panel {
+  margin-bottom: 14px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.add-panel h3 {
+  margin: 8px 9px 2px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.add-panel p {
+  margin: 6px 9px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.add-panel ul {
+  list-style: none;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+}
+button.add-choice {
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 450;
+  line-height: 1.4;
+  text-align: left;
+}
+button.add-choice:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.add-choice .icon {
+  margin-top: 2px;
+  color: var(--text-2);
+}
+.add-choice small {
+  display: block;
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.report-more {
+  margin-bottom: 10px;
+}
+.report-more > summary {
+  font-weight: 450;
+}
+.report-more > div {
+  display: grid;
+  gap: 12px;
+  padding: 8px 0 6px;
+}
+.report-hint {
+  margin: 0 0 14px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.report-builder > .pill + .report-hint,
+.report-builder > .error {
+  margin: 10px 0 0;
+}
+.report-note:not(:empty) {
+  margin-bottom: 10px;
+  font-size: var(--fs-sm);
+}
+@media (max-width: 1100px) {
+  .library-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .report-builder {
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 960px) {
+  .library-page {
+    padding: 14px 16px 48px;
+  }
+}
+@media (max-width: 520px) {
+  .review-form {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+  .review-form input {
+    width: 100%;
+  }
+}
+@media (max-width: 520px) {
+  .lib-actions {
+    flex-direction: column;
+  }
+}
