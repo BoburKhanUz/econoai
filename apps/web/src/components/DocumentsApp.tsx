@@ -11,6 +11,7 @@ import { Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import {
   IconAlert,
   IconChat,
+  IconChevronDown,
   IconClose,
   IconDocument,
   IconLock,
@@ -41,6 +42,9 @@ function formatSize(bytes: number): string {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
+/** The file name with its type, unless the document got a title of its own. */
+const nameOf = (d: DocumentInfo) => (d.filename.startsWith(d.title) ? d.filename : d.title);
+
 type Answer = {
   id: number;
   question: string;
@@ -63,7 +67,18 @@ type Answer = {
 
 let answerSeq = 0;
 
-function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => void; retryDisabled: boolean }) {
+function AnswerView({
+  a,
+  scanned,
+  onRetry,
+  retryDisabled,
+}: {
+  a: Answer;
+  /** documents behind this answer that were read with OCR */
+  scanned: DocumentInfo[];
+  onRetry: () => void;
+  retryDisabled: boolean;
+}) {
   // Source anchors are per answer, so [n] in an older answer does not jump to a newer answer's list.
   const prefix = `a${a.id}-src-`;
   const check = a.done ? a.check : null;
@@ -72,7 +87,9 @@ function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => v
   const model = [a.provider, a.retrieval === "fulltext" && t.fulltextOnly, ...a.notes].filter(Boolean).join(" · ");
   return (
     <article className="doc-answer" data-testid="answer" aria-busy={!a.done}>
-      <p className="doc-question">{a.question}</p>
+      <p className="asked" id={`a${a.id}-q`}>
+        {a.question}
+      </p>
       <div className="msg-body">
         {a.text ? (
           <CitedText
@@ -89,6 +106,11 @@ function AnswerView({ a, onRetry, retryDisabled }: { a: Answer; onRetry: () => v
       </div>
       {a.error && <RetryError failure={a.error} onRetry={onRetry} disabled={retryDisabled} testId="answer-error" />}
       {a.done && a.sources.length > 0 && <AnswerWarnings uncited={a.uncited} check={check} />}
+      {scanned.map((d) => (
+        <p key={d.id} className="doc-note" role="note">
+          {nameOf(d)}: {t.ocrCheck}
+        </p>
+      ))}
       {a.localOnly && (
         <p className="doc-private" role="note">
           <IconLock size={15} />
@@ -149,8 +171,8 @@ function DocRow({
   return (
     <li className="item-row doc-row" data-testid="doc">
       <label className="item-main doc-main">
-        <input type="checkbox" checked={chosen} disabled={!ready} onChange={onToggle} aria-label={t.choose(d.title)} />
-        <span className="item-title">{d.title}</span>
+        <input type="checkbox" checked={chosen} disabled={!ready} onChange={onToggle} aria-label={t.choose(nameOf(d))} />
+        <span className="item-title">{nameOf(d)}</span>
         {d.confidential && (
           <span className="doc-lock">
             <IconLock size={13} />
@@ -168,7 +190,7 @@ function DocRow({
         </span>
       </div>
       <div className="item-actions doc-actions">
-        <Menu label={t.actions(d.title)} trigger={<IconMore size={17} />} testId="doc-menu">
+        <Menu label={t.actions(nameOf(d))} trigger={<IconMore size={17} />} testId="doc-menu">
           <p className="menu-note">{details.filter(Boolean).join(" · ")}</p>
           {!d.confidential && (
             <button type="button" onClick={onConfidential}>
@@ -181,7 +203,7 @@ function DocRow({
           type="button"
           className="icon-button"
           onClick={onDelete}
-          aria-label={t.deleteOf(d.title)}
+          aria-label={t.deleteOf(nameOf(d))}
           title={t.delete}
           data-testid="doc-delete"
         >
@@ -191,7 +213,7 @@ function DocRow({
       {d.error && <p className="doc-note doc-note-error">{d.error}</p>}
       {ready && !!d.ocr_pages && (
         <p className="doc-note" role="note" data-testid="doc-ocr">
-          {t.ocrUsed(d.ocr_pages)}
+          {t.ocrCheck}
         </p>
       )}
       {stuck && (
@@ -200,6 +222,31 @@ function DocRow({
         </p>
       )}
     </li>
+  );
+}
+
+/** The chosen documents above the text field, once the list has made room for the answers. */
+function ChosenDocs({ docs, onRemove }: { docs: DocumentInfo[]; onRemove: (id: string) => void }) {
+  if (docs.length === 0) return null;
+  return (
+    <ul className="doc-chosen" data-testid="doc-chosen">
+      {docs.map((d) => (
+        <li key={d.id} className={d.status === "failed" ? "doc-state-failed" : undefined}>
+          {d.status === "queued" || d.status === "parsing" ? (
+            <span className="doc-spin" aria-hidden="true" />
+          ) : d.status === "failed" ? (
+            <IconAlert size={15} />
+          ) : (
+            <IconDocument size={15} />
+          )}
+          <span className="item-title">{nameOf(d)}</span>
+          {d.status !== "ready" && <span>{t.statuses[d.status]}</span>}
+          <button type="button" onClick={() => onRemove(d.id)} aria-label={t.unchoose(nameOf(d))} title={t.unchoose(nameOf(d))}>
+            <IconClose size={13} />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -253,6 +300,8 @@ export function DocumentsApp() {
     return () => clearInterval(id);
   }, [pending, reload]);
 
+  const started = answers.length > 0;
+
   async function upload(files: File[]) {
     if (uploading || files.length === 0) return;
     setUploading(true);
@@ -260,7 +309,9 @@ export function DocumentsApp() {
     const problems: string[] = [];
     for (const file of files) {
       try {
-        await api.uploadDocument(file, confidentialUpload);
+        const added = await api.uploadDocument(file, confidentialUpload);
+        // Added under an answer, where the list is not on the page: it belongs to the next question.
+        if (started) setChosen((l) => [...l, added.id]);
       } catch (e) {
         const reason = e instanceof ApiError ? e.message : uz.chat.loadError;
         problems.push(files.length > 1 ? `${file.name}: ${reason}` : reason);
@@ -271,6 +322,12 @@ export function DocumentsApp() {
     setUploading(false);
     if (fileRef.current) fileRef.current.value = "";
   }
+
+  // Every new question goes to the top of the screen, its answer grows below it.
+  const newest = answers.at(-1)?.id;
+  useEffect(() => {
+    if (newest !== undefined) document.getElementById(`a${newest}-q`)?.scrollIntoView({ block: "start" });
+  }, [newest]);
 
   async function markConfidential(d: DocumentInfo) {
     if (!window.confirm(t.confirmConfidential)) return;
@@ -327,7 +384,7 @@ export function DocumentsApp() {
       locality: null,
       error: null,
     };
-    setAnswers((prev) => (replaceId === null ? [blank, ...prev] : prev.map((a) => (a.id === id ? blank : a))));
+    setAnswers((prev) => (replaceId === null ? [...prev, blank] : prev.map((a) => (a.id === id ? blank : a))));
     const patch = (f: (a: Answer) => Answer) => setAnswers((prev) => prev.map((a) => (a.id === id ? f(a) : a)));
     try {
       await streamAsk(
@@ -359,90 +416,187 @@ export function DocumentsApp() {
 
   if (!user) return <PageState failed={failed} />;
 
-  const hint =
-    ready.length > 0 || (docs.length === 0 && !question)
+  const stuck = (d: DocumentInfo) =>
+    d.status === "queued" && checkedAt !== null && checkedAt - Date.parse(d.created_at) > QUEUED_LONG_MS;
+  const picked = docs.filter((d) => chosen.includes(d.id));
+  // A file added to the question is waited for; it can also be taken off the question.
+  const waiting = picked.some((d) => d.status === "queued" || d.status === "parsing");
+  const broken = picked.filter((d) => d.status === "failed");
+  const hint = waiting
+    ? picked.some(stuck)
+      ? t.queuedLong
+      : t.waitReady
+    : ready.length > 0 || (docs.length === 0 && !question)
       ? null
       : docs.length === 0
         ? t.noDocs
         : pending
           ? t.waitReady
           : t.noReady;
+  const pickFile = () => fileRef.current?.click();
 
-  return (
-    <ToolPage title={t.title} started={answers.length > 0}>
-      <div className="doc-ask">
-        <PromptBox
-          value={question}
-          onChange={setQuestion}
-          onSubmit={ask}
-          placeholder={t.askPlaceholder}
-          label={t.askTitle}
-          busy={asking}
-          onStop={() => abortRef.current?.abort()}
-          blocked={ready.length === 0 || question.trim().length < 2}
-          maxLength={4000}
-          sendLabel={t.ask}
-          fieldRef={askRef}
-          testId="ask-input"
-          sendTestId="ask-submit"
-          tools={
-            <>
-              <Menu label={t.add} trigger={<IconPlus size={20} />} className="bar-menu" testId="doc-add">
-                <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}>
-                  <IconUpload size={16} />
-                  {t.upload}
-                </button>
-                {t.examples.map((ex) => (
-                  <button
-                    key={ex}
-                    type="button"
-                    onClick={() => {
-                      setQuestion(ex);
-                      askRef.current?.focus();
-                    }}
-                    data-testid="doc-example"
-                  >
-                    <IconChat size={16} />
-                    {ex}
-                  </button>
-                ))}
-              </Menu>
-              {chosenDocs.length > 0 ? (
-                <button
-                  type="button"
-                  className="ghost doc-scope"
-                  onClick={() => setChosen([])}
-                  title={t.clearChosen}
-                  data-testid="ask-scope"
-                >
-                  <IconDocument size={16} />
-                  {t.chosen(chosenDocs.length)}
-                  <IconClose size={13} />
-                  <span className="sr-only">{t.clearChosen}</span>
-                </button>
-              ) : (
-                <span className="doc-scope" data-testid="ask-scope">
-                  <IconDocument size={16} />
-                  {t.allReady}
-                </span>
-              )}
-            </>
-          }
-        />
-        {hint && <p className="doc-hint">{hint}</p>}
-      </div>
+  const confidentialToggle = (
+    <label className="ghost toggle" title={t.confidentialHint}>
+      <input
+        type="checkbox"
+        className="sr-only"
+        checked={confidentialUpload}
+        onChange={(e) => setConfidentialUpload(e.target.checked)}
+        data-testid="upload-confidential"
+      />
+      <IconLock size={15} />
+      {t.confidentialUpload}
+    </label>
+  );
 
-      <div className="doc-answers" aria-live="polite" hidden={answers.length === 0}>
-        {answers.map((a) => (
-          <AnswerView key={a.id} a={a} onRetry={() => void runAsk(a.question, a.documentIds, a.id)} retryDisabled={asking} />
+  const addMenu = (
+    <Menu label={t.add} trigger={<IconPlus size={20} />} className="bar-menu doc-add" testId="doc-add">
+      <button type="button" onClick={pickFile} disabled={uploading}>
+        <IconUpload size={16} />
+        {t.upload}
+      </button>
+      {started && confidentialToggle}
+      {t.examples.map((ex) => (
+        <button
+          key={ex}
+          type="button"
+          onClick={() => {
+            setQuestion(ex);
+            askRef.current?.focus();
+          }}
+          data-testid="doc-example"
+        >
+          <IconChat size={16} />
+          {ex}
+        </button>
+      ))}
+    </Menu>
+  );
+
+  const scopeText = (
+    <>
+      <IconDocument size={16} />
+      {chosenDocs.length ? t.chosen(chosenDocs.length) : t.allReady}
+    </>
+  );
+  const scope = started ? (
+    <Menu
+      className="bar-menu"
+      testId="ask-scope"
+      trigger={
+        <>
+          {scopeText}
+          <IconChevronDown size={14} />
+        </>
+      }
+    >
+      <ul className="menu-checks">
+        {ready.map((d) => (
+          <li key={d.id}>
+            <label>
+              <input type="checkbox" checked={chosen.includes(d.id)} onChange={() => toggle(d.id)} />
+              <span className="item-title">{nameOf(d)}</span>
+            </label>
+          </li>
         ))}
-      </div>
-      {answers.length > 0 && (
-        <p className="doc-hint">
+      </ul>
+    </Menu>
+  ) : chosenDocs.length > 0 ? (
+    <button type="button" className="ghost doc-scope" onClick={() => setChosen([])} title={t.clearChosen} data-testid="ask-scope">
+      {scopeText}
+      <IconClose size={13} />
+      <span className="sr-only">{t.clearChosen}</span>
+    </button>
+  ) : (
+    <span className="doc-scope" data-testid="ask-scope">
+      {scopeText}
+    </span>
+  );
+
+  const composer = (
+    <>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <PromptBox
+        value={question}
+        onChange={setQuestion}
+        onSubmit={ask}
+        placeholder={started ? t.askNext : t.askPlaceholder}
+        label={t.askTitle}
+        busy={asking}
+        onStop={() => abortRef.current?.abort()}
+        blocked={ready.length === 0 || waiting || question.trim().length < 2}
+        maxLength={4000}
+        sendLabel={t.ask}
+        fieldRef={askRef}
+        testId="ask-input"
+        sendTestId="ask-submit"
+        above={started && <ChosenDocs docs={picked} onRemove={toggle} />}
+        tools={
+          <>
+            {addMenu}
+            {scope}
+          </>
+        }
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={t.upload}
+        multiple
+        accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
+        disabled={uploading}
+        onChange={(e) => void upload([...(e.target.files ?? [])])}
+        data-testid="upload-input"
+      />
+      {started && uploading && <p className="doc-hint">{t.uploading}</p>}
+      {started && confidentialUpload && <p className="doc-hint">{t.confidentialOn}</p>}
+      {started &&
+        broken.map((d) => (
+          <p key={d.id} className="doc-hint doc-note-error">
+            {nameOf(d)}: {d.error}
+          </p>
+        ))}
+      {hint && (
+        <p className="doc-hint" role="status">
+          {hint}
+        </p>
+      )}
+      {started && !hint && (
+        <p className="doc-disclaimer">
           {t.disclaimer} {t.notPersisted}
         </p>
       )}
+    </>
+  );
 
+  const result = (
+    <div className="doc-answers" aria-live="polite">
+      {answers.map((a) => (
+        <AnswerView
+          key={a.id}
+          a={a}
+          scanned={docs.filter((d) => !!d.ocr_pages && a.sources.some((s) => s.document_id === d.id))}
+          onRetry={() => void runAsk(a.question, a.documentIds, a.id)}
+          retryDisabled={asking}
+        />
+      ))}
+    </div>
+  );
+
+  /** Back to the list of documents. The answers are not stored anywhere, so they are gone; the choice stays. */
+  function restart() {
+    abortRef.current?.abort();
+    setAnswers([]);
+  }
+
+  return (
+    <ToolPage title={t.title} started={started} composer={composer} result={result} onRestart={restart}>
       <div className="doc-upload">
         <div
           className="drop-zone"
@@ -462,39 +616,14 @@ export function DocumentsApp() {
           }}
           data-testid="drop-zone"
         >
-          <label className="drop-file">
+          <button type="button" className="drop-file" onClick={pickFile} disabled={uploading}>
             <IconUpload size={19} />
             <span>{uploading ? t.uploading : t.drop}</span>
             <small>{t.dropTypes}</small>
-            <input
-              ref={fileRef}
-              type="file"
-              className="sr-only"
-              multiple
-              accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
-              disabled={uploading}
-              onChange={(e) => void upload([...(e.target.files ?? [])])}
-              data-testid="upload-input"
-            />
-          </label>
-          <label className="ghost toggle" title={t.confidentialHint}>
-            <input
-              type="checkbox"
-              className="sr-only"
-              checked={confidentialUpload}
-              onChange={(e) => setConfidentialUpload(e.target.checked)}
-              data-testid="upload-confidential"
-            />
-            <IconLock size={15} />
-            {t.confidentialUpload}
-          </label>
+          </button>
+          {confidentialToggle}
         </div>
         {confidentialUpload && <p className="doc-hint">{t.confidentialOn}</p>}
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
       </div>
 
       {docs.length > 0 && (
@@ -508,7 +637,7 @@ export function DocumentsApp() {
                 key={d.id}
                 d={d}
                 chosen={d.status === "ready" && chosen.includes(d.id)}
-                stuck={d.status === "queued" && checkedAt !== null && checkedAt - Date.parse(d.created_at) > QUEUED_LONG_MS}
+                stuck={stuck(d)}
                 onToggle={() => toggle(d.id)}
                 onConfidential={() => void markConfidential(d)}
                 onDelete={() => void remove(d)}

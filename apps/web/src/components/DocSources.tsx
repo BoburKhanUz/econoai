@@ -6,7 +6,7 @@ import { uz } from "@/i18n/uz";
 import type { AskSource } from "@/lib/askStream";
 
 const t = uz.documents;
-/** Longer excerpts are cut to a few lines until the reader asks for the rest (or comes from a [n] link). */
+/** On a phone longer excerpts are cut to a few lines until the reader asks for more (or comes from a [n] link). */
 const LONG_EXCERPT = 260;
 
 function Excerpt({ s }: { s: AskSource }) {
