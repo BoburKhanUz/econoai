@@ -5,13 +5,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { uz } from "@/i18n/uz";
-import { answerSteps } from "@/lib/answerSteps";
+import { answerSteps, foldedSteps } from "@/lib/answerSteps";
+import { answerText } from "@/lib/answerText";
 import type { AnalysisRun, AnswerCheck, ChatMessage, ChatWork, DocumentsToolData, SearchToolData } from "@/lib/api";
 import { addDoc, chatHref, docAttachment, docsBlock, MAX_DOCS, QUEUED_LONG_MS, updateDoc } from "@/lib/attachments";
 import type { TurnEvent } from "@/lib/turnStream";
 import {
   applyEvent,
   applyFailure,
+  keepsOld,
   lastAttachment,
   settle,
   startedAnalysis,
@@ -19,7 +21,7 @@ import {
   toolOf,
   type UIMessage,
 } from "@/lib/turnView";
-import { isFolded, sourceProblems } from "@/lib/works";
+import { sourceProblems } from "@/lib/works";
 
 const s = uz.chat.steps;
 
@@ -134,10 +136,10 @@ test("search: reading open full texts is a step of its own, and only when it hap
   assert.deepEqual(states(m), { route: "done", search: "done", read: "active", answer: "waiting", check: "waiting" });
   m = run(m, { type: "tool_data", data: search({ read: 1 }) });
   assert.deepEqual(states(m), { route: "done", search: "done", read: "done", answer: "active", check: "waiting" });
-  const detail = (read: number) =>
-    answerSteps(run(asked(), route("search"), { type: "tool_data", data: search({ read }) })).find((x) => x.id === "read")?.detail;
-  assert.equal(detail(2), s.readDone(2));
-  assert.notEqual(detail(0), s.readDone(1));
+  const text = (read: number) =>
+    answerSteps(run(asked(), route("search"), { type: "tool_data", data: search({ read }) })).find((x) => x.id === "read")?.text;
+  assert.equal(text(2), s.readDone(2));
+  assert.equal(text(0), s.readNone);
   // answers saved before, and searches without works, say nothing about reading
   assert.equal(states(run(asked(), route("search"), { type: "tool_data", data: search() })).read, undefined);
   assert.equal(states(run(asked(), route("search"), { type: "tool_data", data: search({ works: [], read: 0 }) })).read, undefined);
@@ -155,8 +157,8 @@ test("search: no works found vs no database answered", () => {
   const down = { source: "arxiv", status: "unavailable", detail: null, stale: false } as const;
   const ended = (d: SearchToolData) => answerSteps(run(asked(), route("search"), { type: "tool_data", data: d }, done("…", null)));
   const none = ended(search({ works: [], summarized: 0 }));
-  assert.deepEqual([none[1].state, none[1].detail], ["done", s.searchNone(s.searchQuery("remittances", 2015))]);
-  assert.equal(none[2].detail, s.summaryNone, "the AI had nothing to read: no claim that it wrote a summary");
+  assert.deepEqual([none[1].state, none[1].text, none[1].notes], ["done", s.searchNone, [s.searchQuery("remittances", 2015)]]);
+  assert.equal(none[2].text, s.summaryNone, "the AI had nothing to read: no claim that it wrote a summary");
   assert.equal(ended(search({ works: [], summarized: 0, sources: [down] }))[1].state, "error");
 });
 
@@ -164,12 +166,12 @@ test("the check step counts the kinds of warnings", () => {
   const bad: AnswerCheck = { cited: [], uncited: true, invalid_markers: ["[9]"], numbers: { checked: 2, verified: [], unverified: ["1", "2"] } };
   const m = run(asked(), route("documents"), { type: "tool_data", data: documents() }, start, done("x [9]", bad));
   const check = answerSteps(m).at(-1)!;
-  assert.deepEqual([check.state, check.detail], ["error", s.textCheckProblems(3)]);
+  assert.deepEqual([check.state, check.text], ["error", s.textCheckProblems(3)]);
 });
 
 test("documents: nothing relevant in them", () => {
   const m = run(asked(), route("documents"), { type: "tool_data", data: documents({ sources: [], no_sources: true }) }, done("Topilmadi.", null));
-  assert.deepEqual(answerSteps(m).slice(1).map((x) => x.detail), [s.findNone, s.answerNone, s.textCheckNone]);
+  assert.deepEqual(answerSteps(m).slice(1).map((x) => x.text), [s.findNone, s.answerNone, s.textCheckNone]);
 });
 
 test("official statistics: loaded first, then the analysis steps", () => {
@@ -194,11 +196,11 @@ test("official statistics: loaded first, then the analysis steps", () => {
 test("official statistics: a failed load is an error of that step, the analysis never starts", () => {
   const m = settle(run(asked(), route("data"), { type: "error", code: "no_data", message: "Mos ko‘rsatkich topilmadi." }, saved));
   const steps = answerSteps(m);
-  assert.deepEqual([steps[1].state, steps[1].detail], ["error", "Mos ko‘rsatkich topilmadi."]);
+  assert.deepEqual([steps[1].state, steps[1].notes], ["error", ["Mos ko‘rsatkich topilmadi."]]);
   assert.equal(steps[2].state, "waiting");
   // reopened: the stored error code, still no run
   const stored = storedMessage(message({ tool: "data", status: "error", error_code: "no_provider" }));
-  assert.equal(answerSteps(stored)[1].detail, uz.chat.errorCodes.no_provider);
+  assert.deepEqual(answerSteps(stored)[1].notes, [uz.chat.errorCodes.no_provider]);
 });
 
 test("attached dataset: four steps, nothing about choosing or loading", () => {
@@ -214,7 +216,7 @@ test("the AI asks back: the question, its options and one step, live and reopene
   for (const first of [message({ streaming: true, analysis: startedAnalysis }), run(asked(), route("data"))]) {
     const m = settle(run(first, ...events));
     assert.deepEqual(m.tool_data, { kind: "clarify", question: "Qaysi yillar?", options: ["2010–2020", "Hammasi"] });
-    assert.deepEqual(answerSteps(m).map((x) => [x.id, x.state, x.detail]), [["plan", "done", s.planClarify]]);
+    assert.deepEqual(answerSteps(m).map((x) => [x.id, x.state, x.text]), [["plan", "done", s.planClarify]]);
     assert.equal(m.status, "complete");
   }
   const stored = storedMessage(message({ content: "Qaysi yillar?", tool_data: { kind: "clarify", question: "Qaysi yillar?", options: [] } }));
@@ -251,9 +253,7 @@ test("lastAttachment: the last file(s) used, including statistics the program lo
   assert.deepEqual(lastAttachment([user({ documents: docs }), user({}), loaded]), { kind: "dataset", dataset, loaded: true });
 });
 
-test("[n] of a folded work, and which databases get a remark", () => {
-  const works = Array.from({ length: 8 }, (_, i) => ({ n: i + 1 }));
-  assert.deepEqual([5, 6, 99].map((n) => isFolded(works, n)), [false, true, false]);
+test("which databases get a remark", () => {
   const of = (source: string, status: string, stale = false) => ({ source, status, stale, detail: null }) as SearchToolData["sources"][number];
   const list = [of("openalex", "ok"), of("scopus", "not_configured"), of("arxiv", "rate_limited"), of("crossref", "ok", true)];
   assert.deepEqual(sourceProblems(list).map((x) => x.source), ["arxiv", "crossref"]);
@@ -289,8 +289,81 @@ test("an answer the program wrote itself is not called an AI choice or an AI int
         done("a", null),
       ),
     );
-  const details = (tool: "dynamics" | "ols") => ended(tool).map((x) => x.detail);
-  assert.ok(details("dynamics").includes(s.toldByProgram) && !details("dynamics").includes(s.interpretDone));
-  assert.ok(details("dynamics").includes(s.planByRule(uz.analysis.tools.dynamics)));
-  assert.ok(details("ols").includes(s.interpretDone));
+  const texts = (tool: "dynamics" | "ols") => ended(tool).map((x) => x.text);
+  assert.ok(texts("dynamics").includes(s.toldByProgram) && !texts("dynamics").includes(s.interpretDone));
+  assert.ok(texts("dynamics").includes(s.planByRule(uz.analysis.tools.dynamics)));
+  assert.ok(texts("ols").includes(s.interpretDone));
+});
+
+const folded = (m: UIMessage) => foldedSteps(answerSteps(m));
+
+test("finished steps fold into one line made of what happened", () => {
+  const found = [route("search"), { type: "tool_data", data: search({ read: 1 }) }, start] as TurnEvent[];
+  assert.deepEqual(folded(run(asked(), ...found, done("A [1].", clean), saved)), {
+    ok: true,
+    text: [s.searchBrief(2), s.readBrief(1), s.textCheckBrief].join(", "),
+  });
+  const loaded: TurnEvent = {
+    type: "tool_data",
+    data: {
+      kind: "data",
+      dataset,
+      indicators: (["siat", "worldbank", "siat"] as const).map((source, i) => ({ source, id: `${i}`, name: "x", unit: null, url: null })),
+      notes: [],
+    },
+  };
+  const forecast = settle(
+    run(
+      asked(),
+      route("data"),
+      loaded,
+      { type: "plan", tool: "forecast", params: {}, source: "llm" },
+      { type: "result", run: { ...analysisRun, tool: "forecast" } },
+      start,
+      { type: "done", run_id: 3, text: "c", check: { checked: 1, verified: ["5"], unverified: [] }, latency_ms: 1 },
+      saved,
+    ),
+  );
+  assert.deepEqual(folded(forecast), {
+    ok: true,
+    text: [s.dataDone("SIAT va World Bank", 3), s.computed.forecast, s.checkBrief].join(", "),
+  });
+});
+
+test("the folded line says what went wrong and is not marked as passed", () => {
+  const bad: AnswerCheck = { ...clean, uncited: true };
+  const found = [route("search"), { type: "tool_data", data: search() }, start] as TurnEvent[];
+  const warned = folded(run(asked(), ...found, done("A", bad), saved));
+  assert.deepEqual([warned.ok, warned.text.endsWith(s.problemBrief)], [false, true]);
+  const stopped = folded(applyFailure(run(asked(), ...found, { type: "delta", text: "A" }), { message: "", retryable: false }));
+  assert.equal(stopped.ok, false);
+  assert.ok(!stopped.text.includes(s.textCheckBrief), "nothing was checked, so nothing says so");
+  const noData = folded(settle(run(asked(), route("data"), { type: "error", code: "no_data", message: "Topilmadi." }, saved)));
+  assert.deepEqual(noData, { ok: false, text: s.dataStopped });
+});
+
+test("asked again: an unfinished answer does not push out a finished one", () => {
+  const full = message({ content: "eski" });
+  const half = message({ content: "yarim", status: "partial" });
+  const failed = message({ status: "error" });
+  assert.equal(keepsOld(full, message({ content: "yangi" })), false);
+  assert.deepEqual([keepsOld(full, half), keepsOld(full, failed)], [true, true]);
+  assert.deepEqual([keepsOld(half, failed), keepsOld(half, half), keepsOld(failed, failed)], [true, false, false]);
+});
+
+test("a copied answer: plain text with its [n] and the numbered sources it cites", () => {
+  const full = work(1);
+  full.work = { ...full.work, authors: [{ name: "Aliyev A." }] as typeof full.work.authors, venue: "Jurnal", doi: "10.1/x" };
+  const data = search({ works: [full, work(2)], check: clean });
+  const m = message({ content: "## Xulosa\n\n**Muhim** gap [1].\n* band", tool: "search", tool_data: data });
+  assert.equal(
+    answerText(m),
+    `Xulosa\n\nMuhim gap [1].\n- band\n\n${uz.chat.copySources}\n[1] Aliyev A. (2020). Work 1. Jurnal. https://doi.org/10.1/x`,
+  );
+  // nothing cited: every work the AI read; a plain answer has no list
+  const uncited = answerText(message({ content: "a", tool: "search", tool_data: search({ summarized: 1 }) }));
+  assert.ok(uncited.includes("[1] Work 1. 2020") && !uncited.includes("[2]"));
+  assert.equal(answerText(message({ content: "Salom" })), "Salom");
+  const doc = answerText(message({ content: "b [1]", tool: "documents", tool_data: documents({ check: clean }) }));
+  assert.ok(doc.endsWith("[1] Hujjat, 1-bet"));
 });

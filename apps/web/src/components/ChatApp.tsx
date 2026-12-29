@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { PageState, useRequireUser } from "@/components/AppShell";
-import { AttachData, AttachmentChips, attachedPlaceholder } from "@/components/chat/AttachData";
+import { AttachData, AttachmentChips, attachedPlaceholder, type AttachGroup } from "@/components/chat/AttachData";
 import { Message } from "@/components/chat/Message";
 import { useAttachments } from "@/components/chat/useAttachments";
 import { IconChart, IconChevronDown, IconDocument, IconLibrary, IconLock, IconMore, IconSearch, IconTrend, IconClose } from "@/components/ui/icons";
@@ -37,6 +37,7 @@ import { streamChatTurn, type TurnEvent } from "@/lib/turnStream";
 import {
   applyEvent,
   applyFailure,
+  keepsOld,
   lastAttachment,
   settle,
   startedAnalysis,
@@ -57,8 +58,10 @@ type LastSend = {
   /** null until the conversation is created (creating it may be what failed) */
   convId: string | null;
   confidential: boolean;
-  /** The question's bubble is already in the list: a retry adds only a new answer below the failed one. */
+  /** The question's bubble is already in the list: a new attempt changes only the answer below it. */
   userShown: boolean;
+  /** The server has the question: a new answer to it replaces the old one instead of asking it twice. */
+  stored: boolean;
   /** Dataset attached to the question: the turn is an analysis (the AI picks a tool, the code computes it). */
   dataset: Attachment | null;
   /** Documents attached to the question: it is answered from their text. */
@@ -106,10 +109,13 @@ function Chat() {
   const { dataset, docs, attachDataset, attachDocs } = attachments;
   const [mode, setMode] = useState<Mode>("auto");
   const [newConfidential, setNewConfidential] = useState(false);
-  const [attachOpen, setAttachOpen] = useState(false);
+  /** What the panel of files shows; null: closed. */
+  const [attachOpen, setAttachOpen] = useState<AttachGroup | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The conversation in the URL does not exist (any more), or could not be read. */
+  const [notOpened, setNotOpened] = useState<"missing" | "failed" | null>(null);
   /** Failure of the last send (stream cut, server `error` event, request error); not set after «To‘xtatish». */
   const [failure, setFailure] = useState<StreamFailure | null>(null);
   const lastSend = useRef<LastSend | null>(null);
@@ -208,10 +214,11 @@ function Chat() {
     const seq = ++openRef.current;
     scrolled.current.count = 0;
     setError(null);
+    setNotOpened(null);
     setFailure(null);
     setNotices([]);
     setMode("auto");
-    setAttachOpen(false);
+    setAttachOpen(null);
     attachDataset(null);
     setActive(null);
     setMessages([]);
@@ -224,7 +231,9 @@ function Chat() {
       setMessages(full.messages.map(storedMessage));
       restoreAttachment(full.messages);
     } catch (e) {
-      if (seq === openRef.current) setError(e instanceof ApiError ? e.message : t.loadError);
+      if (seq !== openRef.current) return;
+      // 422: the address holds something that is not even an id
+      setNotOpened(e instanceof ApiError && (e.status === 404 || e.status === 422) ? "missing" : "failed");
     } finally {
       if (seq === openRef.current) setLoading(false);
     }
@@ -258,46 +267,83 @@ function Chat() {
     setNotices((n) => (n.includes(text) ? n : [...n, text]));
   }
 
+  /** What an event means for the page around the answer. */
   function onEvent(e: TurnEvent) {
     if (e.type === "turn") upsertConversation(e.conversation);
     if ((e.type === "turn" || e.type === "meta") && e.privacy_findings?.length)
       addNotice(t.privacyNotice(e.privacy_findings.join(", ")));
     if (e.type === "start" && e.skipped?.length)
       addNotice(t.fallbackNotice(e.skipped.map((s) => s.provider).join(", ")));
-    patchLast((m) => applyEvent(m, e));
+  }
+
+  /** Sends the composer's text (or `content`: an example, an option) as a new question. */
+  async function send(opts: { content?: string; dataset?: Attachment | null; docs?: DocAttachment[] } = {}) {
+    const content = (opts.content ?? input).trim();
+    if (!content || streaming) return;
+    const files = opts.docs ?? docs;
+    if (docsBlock(files)) return; // a document is still being read; the note above the text field says so
+    await ask(
+      {
+        content,
+        convId: active?.id ?? null,
+        confidential: newConfidential,
+        userShown: false,
+        stored: false,
+        dataset: opts.dataset !== undefined ? opts.dataset : dataset,
+        docs: files,
+        mode: usedMode,
+      },
+      opts.content === undefined,
+    );
+  }
+
+  /** «Qayta yozish»: the last question again, with its files; the way of answering is the chosen one or the old one. */
+  function rewrite() {
+    const question = messages.findLast((m) => m.role === "user");
+    const old = messages.at(-1);
+    if (!active || !question || !old || streaming) return;
+    const searched = toolOf(old) === "search" && !confidentialContext;
+    void ask({
+      content: question.content,
+      convId: active.id,
+      confidential: active.local_only,
+      userShown: true,
+      stored: question.id > 0,
+      dataset: question.dataset ?? null,
+      docs: (question.documents ?? []).map((d) => docAttachment({ ...d, status: "ready", error: null }, Date.now())),
+      mode: usedMode === "auto" && searched ? "search" : usedMode,
+    });
   }
 
   /**
-   * Sends the composer text, or with `retry` the last message again (same text, same conversation) after a failure.
-   * The failed answer stays visible, marked as incomplete; a retry does not repeat the question's bubble.
+   * Asks a question and shows its answer. When the question is on the page already (a retry, «Qayta yozish») the new
+   * answer takes the place of the old one, which comes back if the new one is not finished (keepsOld).
    */
-  async function send(
-    opts: { retry?: boolean; content?: string; dataset?: Attachment | null; docs?: DocAttachment[] } = {},
-  ) {
-    const retry = opts.retry ?? false;
-    const last = retry ? lastSend.current : null;
-    if (retry && !last) return;
-    const content = last ? last.content : (opts.content ?? input).trim();
-    if (!content || streaming) return;
-    const files = opts.docs ?? docs;
-    if (!last && docsBlock(files)) return; // a document is still being read; the note above the text field says so
+  async function ask(req: LastSend, clearInput = false) {
+    if (streaming) return;
     setError(null);
+    setNotOpened(null);
     setFailure(null);
+    setNotices((n) => n.filter((x) => x !== t.rewriteFailed && x !== t.rewriteStopped));
     setStreaming(true);
-    setConversationBusy(active?.id ?? "");
+    setConversationBusy(req.convId ?? "");
     openRef.current++;
-    const req: LastSend = last ?? {
-      content,
-      convId: active?.id ?? null,
-      confidential: newConfidential,
-      userShown: false,
-      dataset: opts.dataset !== undefined ? opts.dataset : dataset,
-      docs: files,
-      mode: usedMode,
-    };
     const data = req.dataset;
     lastSend.current = req;
     const controller = new AbortController();
+    const last = messages.at(-1);
+    const old = req.userShown && last?.role === "assistant" ? last : null;
+    // The answer as it stands; the page shows it as the last message.
+    let answer: UIMessage = {
+      ...draft("assistant", ""),
+      streaming: true,
+      ...(data ? { analysis: startedAnalysis } : { route: null }),
+    };
+    const update = (m: UIMessage) => {
+      answer = m;
+      patchLast(() => m);
+    };
+    let shown = false;
     let gotText = false;
     let serverError: string | null = null;
     try {
@@ -312,37 +358,45 @@ function Chat() {
         if (window.location.pathname === "/chat") setHash(c.id);
         req.convId = c.id;
       }
-      if (!retry && opts.content === undefined) setInput("");
-      const showUser = !req.userShown;
+      if (clearInput) setInput("");
       const question: UIMessage = {
-        ...draft("user", content),
+        ...draft("user", req.content),
         ...(data ? { dataset_id: data.id, dataset: { id: data.id, title: data.title } } : {}),
         ...(req.docs.length ? { documents: req.docs.map(({ id, title }) => ({ id, title })) } : {}),
       };
-      const answer: UIMessage = {
-        ...draft("assistant", ""),
-        streaming: true,
-        ...(data ? { analysis: startedAnalysis } : { route: null }),
-      };
-      setMessages((list) => [...list, ...(showUser ? [question] : []), answer]);
-      req.userShown = true;
+      const showUser = !req.userShown;
+      setMessages((list) => (showUser ? [...list, question, answer] : [...(old ? list.slice(0, -1) : list), answer]));
+      req.userShown = shown = true;
       abortRef.current = controller;
       const receive = (e: TurnEvent) => {
         if (e.type === "delta" && e.text) gotText = true;
         if (e.type === "error") serverError = e.message;
+        if (e.type === "turn") {
+          req.stored = true;
+          // the stored id: «Qayta yozish» is about a question the server knows
+          setMessages((list) => list.map((m, i) => (i === list.length - 2 ? { ...m, id: e.user_message_id } : m)));
+        }
         onEvent(e);
+        update(applyEvent(answer, e));
       };
+      const replace = req.stored ? { replace: true } : {};
       if (data)
-        await streamChatAnalysis(req.convId, { dataset_id: data.id, question: content }, receive, controller.signal);
+        await streamChatAnalysis(
+          req.convId,
+          { dataset_id: data.id, question: req.content, ...replace },
+          receive,
+          controller.signal,
+        );
       else {
         // What is attached decides; without files the user's choice, else the server chooses.
         const tool: ChatTool | null = req.docs.length || req.mode === "auto" ? null : req.mode;
         await streamChatTurn(
           req.convId,
           {
-            content,
+            content: req.content,
             ...(req.docs.length ? { document_ids: req.docs.map((x) => x.id) } : {}),
             ...(tool ? { tool } : {}),
+            ...replace,
           },
           receive,
           controller.signal,
@@ -356,13 +410,22 @@ function Chat() {
         stopped: t.stopped,
         fallback: uz.auth.networkError,
       });
-      patchLast((m) => applyFailure(m, f));
+      if (shown) update(applyFailure(answer, f));
       if (f.retryable) setFailure(f);
     } finally {
       abortRef.current = null;
       setStreaming(false);
       setConversationBusy(null);
-      patchLast((m) => (m.role === "assistant" ? settle(m) : m));
+      if (shown) {
+        const now = settle(answer);
+        const back = old !== null && keepsOld(old, now);
+        update(back ? old : now);
+        if (back) {
+          addNotice(controller.signal.aborted ? t.rewriteStopped : t.rewriteFailed);
+          // what was written is gone from the page: no note about an incomplete text
+          setFailure((f) => f && { ...f, partial: false });
+        }
+      }
     }
   }
 
@@ -433,9 +496,9 @@ function Chat() {
         composerRef.current?.focus();
       },
     },
-    { id: "data", icon: <IconChart size={16} />, run: () => setAttachOpen(true) },
+    { id: "data", icon: <IconChart size={16} />, run: () => setAttachOpen("data") },
     { id: "forecast", icon: <IconTrend size={16} />, run: () => fill(t.forecastExample) },
-    { id: "book", icon: <IconLibrary size={16} />, run: () => setAttachOpen(true) },
+    { id: "book", icon: <IconLibrary size={16} />, run: () => setAttachOpen("docs") },
   ] as const;
 
   return (
@@ -509,6 +572,9 @@ function Chat() {
                 saved={saved}
                 // an already answered clarifying question keeps no buttons
                 onOption={i === messages.length - 1 && !streaming ? chooseOption : undefined}
+                conversationId={active?.id ?? null}
+                // a failure below has its own «Qayta urinish»
+                onRewrite={i === messages.length - 1 && !streaming && !failure ? rewrite : undefined}
               />
             ))}
             {notices.map((n) => (
@@ -521,7 +587,27 @@ function Chat() {
       )}
 
       <div className="chat-dock">
-        {starting && <h1 className="chat-title">{t.emptyTitle}</h1>}
+        {starting && (
+          <h1 className="chat-title">{notOpened === "missing" ? t.missingTitle : notOpened ? t.loadError : t.emptyTitle}</h1>
+        )}
+        {starting && notOpened && (
+          <p className="chat-missing" role="alert" data-testid="chat-missing">
+            {notOpened === "missing" ? (
+              t.missing
+            ) : (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  shownId.current = undefined;
+                  void show(getHash().slice(1) || null);
+                }}
+              >
+                {t.reload}
+              </button>
+            )}
+          </p>
+        )}
         {noProvider && (
           <p className="warning" role="status">
             {t.noProvider}
@@ -533,7 +619,7 @@ function Chat() {
           </p>
         )}
         {failure && (
-          <RetryError failure={failure} onRetry={() => void send({ retry: true })} disabled={streaming} testId="chat-error" />
+          <RetryError failure={failure} onRetry={() => lastSend.current && void ask(lastSend.current)} disabled={streaming} testId="chat-error" />
         )}
         <PromptBox
           value={input}

@@ -1,6 +1,7 @@
 import { AnalysisAnswer } from "@/components/chat/AnalysisAnswer";
+import { AnswerActions } from "@/components/chat/AnswerActions";
 import { DocumentsAnswer, SearchAnswer } from "@/components/chat/SourcedAnswer";
-import { Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
+import { Caret, ModelBadge } from "@/components/ui/ai";
 import { IconAlert, IconChart, IconDocument } from "@/components/ui/icons";
 import type { SavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
@@ -32,27 +33,38 @@ function Question({ m }: { m: UIMessage }) {
   );
 }
 
-/** Model, time and (for an incomplete answer) the reason. An analysis shows these in its own steps and card. */
-function Meta({ m }: { m: UIMessage }) {
-  if (!m.provider && m.status === "complete") return null;
+/** A plain answer. Display only: LaTeX becomes plain text, headings and **bold** are bold; the stored text is unchanged. */
+function AnswerText({ text }: { text: string }) {
+  const parts = plainMath(text)
+    .replace(/^#{1,6}\s+(.+?)\s*#*$/gm, (_, title: string) => `**${title.replaceAll("**", "")}**`)
+    .replace(/^(\s*)[*-]\s+/gm, "$1•\u00a0")
+    .split(/\*\*([^*\n]+?)\*\*/); // odd indexes are the bold contents
+  return parts.map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+
+/** Why the answer is not complete. An analysis says it in its own place. */
+function Problem({ m }: { m: UIMessage }) {
+  if (m.streaming || m.status === "complete") return null;
+  const reason = m.errorMessage ?? (m.error_code && t.errorCodes[m.error_code]);
   return (
-    <div className="msg-meta">
+    <p className="error msg-error" role="alert">
+      {t.status[m.status]}
+      {reason && `: ${reason}`}
+    </p>
+  );
+}
+
+/** What wrote the text (on this computer or in the cloud) and how long it took. A run shows its model itself. */
+function Meta({ m }: { m: UIMessage }) {
+  if (!m.provider || m.streaming || m.analysis) return null;
+  return (
+    <p className="msg-meta">
       {m.locality && <ModelBadge locality={m.locality} testId="msg-locality" />}
-      {m.provider && (
-        <span>
-          {m.provider} · {m.model}
-        </span>
-      )}
+      <span>
+        {m.provider} · {m.model}
+      </span>
       {m.latency_ms !== null && <span>{(m.latency_ms / 1000).toFixed(1)} s</span>}
-      {m.status !== "complete" && !m.streaming && (
-        <span className="error msg-error" role="alert">
-          <IconAlert size={13} />
-          {t.status[m.status]}
-          {": "}
-          {m.errorMessage ?? (m.error_code && t.errorCodes[m.error_code]) ?? ""}
-        </span>
-      )}
-    </div>
+    </p>
   );
 }
 
@@ -61,9 +73,13 @@ interface Props {
   saved: SavedWorks;
   /** Answers the AI's clarifying question; given only for the last message. */
   onOption?: (option: string) => void;
+  /** null until the conversation is stored */
+  conversationId: string | null;
+  /** Has this answer written again; given only for the last one. */
+  onRewrite?: () => void;
 }
 
-function Answer({ m, saved, onOption }: Props) {
+function Answer({ m, saved, onOption }: Pick<Props, "m" | "saved" | "onOption">) {
   // Targets of the [n] links: unique per answer, so [1] never jumps to another answer's source.
   const prefix = `src-${m.key ?? m.id}-`;
   switch (toolOf(m)) {
@@ -73,14 +89,14 @@ function Answer({ m, saved, onOption }: Props) {
       return (
         <>
           <SearchAnswer m={m} prefix={prefix} saved={saved} />
-          <Meta m={m} />
+          <Problem m={m} />
         </>
       );
     case "documents":
       return (
         <>
           <DocumentsAnswer m={m} prefix={prefix} />
-          <Meta m={m} />
+          <Problem m={m} />
         </>
       );
     case "chat":
@@ -92,12 +108,13 @@ function Answer({ m, saved, onOption }: Props) {
               {m.route.note}
             </p>
           )}
-          <div className="msg-body">
-            {/* display only: LaTeX the model wrote is shown as plain text; the stored message is unchanged */}
-            {plainMath(m.content)}
-            {m.streaming && (m.content ? <Caret /> : <StreamingDots label={t.thinking} />)}
-          </div>
-          <Meta m={m} />
+          {(m.content || m.streaming) && (
+            <div className="msg-body">
+              {m.content ? <AnswerText text={m.content} /> : <Working label={t.thinking} />}
+              {m.streaming && m.content && <Caret />}
+            </div>
+          )}
+          <Problem m={m} />
         </>
       );
     case null:
@@ -105,21 +122,40 @@ function Answer({ m, saved, onOption }: Props) {
         <>
           {m.streaming && (
             <div className="msg-body" data-testid="choosing">
-              <StreamingDots label={t.choosing} />
+              <Working label={t.choosing} />
             </div>
           )}
-          <Meta m={m} />
+          <Problem m={m} />
         </>
       );
   }
 }
 
-export function Message({ m, saved, onOption }: Props) {
+/** The first line of an answer, before there is any step or text. */
+function Working({ label }: { label: string }) {
+  return (
+    <span className="working" role="status">
+      <span className="spinner" aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
+export function Message({ m, saved, onOption, conversationId, onRewrite }: Props) {
+  const question = m.role === "user";
+  // the AI asked back: the answer is still to come, there is nothing to copy or to write again
+  const finished = !question && !m.streaming && m.tool_data?.kind !== "clarify";
   return (
     <article className={`msg msg-${m.role}`} data-testid={`msg-${m.role}`}>
       <div className="msg-inner">
-        <div className="sr-only">{m.role === "user" ? t.you : t.assistant}</div>
-        {m.role === "user" ? <Question m={m} /> : <Answer m={m} saved={saved} onOption={onOption} />}
+        <div className="sr-only">{question ? t.you : t.assistant}</div>
+        {question ? <Question m={m} /> : <Answer m={m} saved={saved} onOption={onOption} />}
+        {finished && (
+          <footer className="answer-foot">
+            <AnswerActions m={m} conversationId={conversationId} onRewrite={onRewrite} />
+            <Meta m={m} />
+          </footer>
+        )}
       </div>
     </article>
   );
