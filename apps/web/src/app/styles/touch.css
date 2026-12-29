@@ -1,0 +1,94 @@
+/* Phones: one top bar, fields that do not zoom, targets for a finger. Loaded last. */
+@media (max-width: 960px) {
+  /* the buttons of a conversation are in the top bar, not in a row of their own */
+  .chat-top {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 160px;
+    z-index: 31;
+    height: var(--topbar-h);
+    min-height: 0;
+    padding: 0 10px 0 0;
+    pointer-events: none;
+  }
+  .chat-top > * {
+    pointer-events: auto;
+  }
+  .chat .messages-inner {
+    padding-top: 8px;
+  }
+}
+@media (max-width: 640px) {
+  /* a confidential conversation: the badge needs the room of the name */
+  body:has(.chat-top .badge) .topbar .brand-name {
+    display: none;
+  }
+  .chat-top:has(.badge) {
+    left: 92px;
+  }
+  .chat-top .badge {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chat-top .badge .icon {
+    margin-right: 4px;
+    vertical-align: -2px;
+  }
+  /* beside the badge the report button is an icon; its words stay for a screen reader */
+  .chat-top:has(.badge) > .ghost {
+    gap: 0;
+    font-size: 0;
+  }
+  .chat-top .ghost {
+    flex: none;
+  }
+  /* a long chosen value is cut before the words of a button */
+  .prompt-bar > .rs-picker {
+    flex-shrink: 1000;
+  }
+  /* the words matter more than the icons in front of them */
+  .prompt-bar .rs-picker .rs-picker-lead,
+  .prompt-bar > .ghost:has(> span) > .icon:first-child {
+    display: none;
+  }
+  .prompt-bar .rs-picker select {
+    padding-left: 10px;
+  }
+  .landing-tag {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 380px) {
+  body:has(.chat-top > :not(.sr-only)) .topbar .brand-name {
+    display: none;
+  }
+  .chat-top {
+    left: 92px;
+  }
+}
+@media (pointer: coarse) {
+  /* iPhone zooms the page in when a field smaller than 16px gets the focus */
+  input:not([type="checkbox"], [type="radio"], [type="file"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+  .prompt-bar > .ghost {
+    font-size: 16px;
+  }
+  /* a source number stays small to read and becomes large enough to touch */
+  .cite,
+  .cite-link {
+    position: relative;
+  }
+  .cite::after,
+  .cite-link::after {
+    content: "";
+    position: absolute;
+    inset: -12px -5px;
+  }
+}

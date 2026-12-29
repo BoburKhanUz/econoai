@@ -451,3 +451,21 @@ button.pill {
 .landing-tools .icon {
   color: var(--brand-text);
 }
+
+/* An address that is not a page */
+.not-found {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 80dvh;
+  padding: 24px;
+  text-align: center;
+}
+.not-found h1,
+.not-found p {
+  margin: 0;
+}
+.not-found .button {
+  margin-top: 8px;
+}
