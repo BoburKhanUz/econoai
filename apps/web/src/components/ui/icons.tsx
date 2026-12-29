@@ -254,3 +254,20 @@ export const IconArrowDown = (p: IconProps) => (
     <path d="M12 5v14M6.500 13.500L12 19l5.500-5.500" />
   </Svg>
 );
+export const IconGlobe = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.500" />
+    <path d="M3.5 12h17M12 3.500c2.400 2.400 3.600 5.200 3.600 8.500S14.400 18.100 12 20.500c-2.400-2.400-3.600-5.200-3.600-8.500S9.600 5.900 12 3.500z" />
+  </Svg>
+);
+export const IconBank = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 9.500L12 4.500l8 5zM6 10v7M10 10v7M14 10v7M18 10v7M4 19.500h16" />
+  </Svg>
+);
+export const IconTable = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="5" width="16" height="14" rx="2" />
+    <path d="M4 10h16M4 14.500h16M10 10v9" />
+  </Svg>
+);

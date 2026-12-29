@@ -86,7 +86,8 @@ function Select({
       {label}
       <select value={value} onChange={(e) => onChange(e.target.value)} data-testid={testid}>
         {allowNone && <option value="">{f.none}</option>}
-        {options.map((o) => (
+        {/* a value of a stored run that this list does not offer is still shown as it is */}
+        {(value === "" || options.includes(value) ? options : [...options, value]).map((o) => (
           <option key={o} value={o}>
             {labels?.[o] ?? o}
           </option>
@@ -96,7 +97,36 @@ function Select({
   );
 }
 
-export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run: AnalysisRun) => void }) {
+/** Parameters of a stored run read back into the form; anything missing keeps the form's own default. */
+function presets(run: AnalysisRun | null | undefined) {
+  const p = run?.params ?? {};
+  const names = (v: unknown) => (Array.isArray(v) ? v.filter((c): c is string => typeof c === "string") : []);
+  return {
+    run,
+    // «Ko‘rsatkich dinamikasi» has no form: its series is offered as a forecast.
+    tool: (run ? (run.tool === "dynamics" ? "forecast" : run.tool) : "describe") as FormTool,
+    text: (key: string, otherwise: string) => {
+      if (!run || !(key in p)) return otherwise;
+      const v = p[key];
+      return v === null || v === undefined ? "" : String(v);
+    },
+    number: (key: string, otherwise: number) => (typeof p[key] === "number" ? p[key] : otherwise),
+    flag: (key: string, otherwise: boolean) => (typeof p[key] === "boolean" ? p[key] : otherwise),
+    names: (key: string) => names(p[key]),
+    first: names(p.columns)[0],
+  };
+}
+
+export function ToolForm({
+  dataset,
+  onRun,
+  initial,
+}: {
+  dataset: DatasetInfo;
+  onRun: (run: AnalysisRun) => void;
+  /** «Modelni o‘zgartirish»: start from this run's model and parameters */
+  initial?: AnalysisRun | null;
+}) {
   const all = dataset.columns.map((c) => c.name);
   const numeric = dataset.columns.filter((c) => c.type === "integer" || c.type === "numeric").map((c) => c.name);
   const timeLike = dataset.columns.filter((c) => c.type !== "text" && c.type !== "numeric").map((c) => c.name);
@@ -106,53 +136,56 @@ export function ToolForm({ dataset, onRun }: { dataset: DatasetInfo; onRun: (run
   const guessTime = guessTimeColumn(timeLike);
   const measures = measureColumns(numeric, guessTime);
 
-  const [tool, setTool] = useState<FormTool>("describe");
-  const [columns, setColumns] = useState<string[]>([]);
-  const [method, setMethod] = useState("pearson");
-  const [y, setY] = useState(measures[0] ?? "");
-  const [x, setX] = useState<string[]>([]);
-  const [robust, setRobust] = useState("HC1");
-  const [logY, setLogY] = useState(false);
-  const [entity, setEntity] = useState(all.find((c) => !numeric.includes(c)) ?? "");
-  const [time, setTime] = useState(guessTime);
-  const [model, setModel] = useState("compare");
-  const [timeEffects, setTimeEffects] = useState(false);
-  const [horizon, setHorizon] = useState(5);
-  const [fcMethod, setFcMethod] = useState("auto");
-  const [confidence, setConfidence] = useState("0.95");
-  const [trend, setTrend] = useState("c");
-  const [adfLag, setAdfLag] = useState("");
-  const [differences, setDifferences] = useState(true);
-  const [grangerX, setGrangerX] = useState(measures[1] ?? "");
-  const [grangerLag, setGrangerLag] = useState(2);
-  const [grangerDiff, setGrangerDiff] = useState(false);
+  const [was] = useState(() => presets(initial));
+  const has = (...tools: ToolName[]) => was.run !== undefined && was.run !== null && tools.includes(was.run.tool);
+  const [tool, setTool] = useState<FormTool>(was.tool);
+  const [columns, setColumns] = useState<string[]>(has("describe", "correlation", "unit_root") ? was.names("columns") : []);
+  const [method, setMethod] = useState(has("correlation") ? was.text("method", "pearson") : "pearson");
+  const [y, setY] = useState(was.text("y", was.text("value", (has("dynamics") && was.first) || (measures[0] ?? ""))));
+  const [x, setX] = useState<string[]>(was.names("x"));
+  const [robust, setRobust] = useState(was.text("robust", "HC1"));
+  const [logY, setLogY] = useState(was.flag("log_y", false));
+  const [entity, setEntity] = useState(was.text("entity", all.find((c) => !numeric.includes(c)) ?? ""));
+  const [time, setTime] = useState(was.text("time", guessTime));
+  const [model, setModel] = useState(was.text("model", "compare"));
+  const [timeEffects, setTimeEffects] = useState(was.flag("time_effects", false));
+  const [horizon, setHorizon] = useState(has("forecast") ? was.number("horizon", 5) : 5);
+  const [fcMethod, setFcMethod] = useState(has("forecast") ? was.text("method", "auto") : "auto");
+  const [confidence, setConfidence] = useState(was.text("confidence", "0.95"));
+  const [trend, setTrend] = useState(has("unit_root") ? was.text("trend", "c") : "c");
+  const [adfLag, setAdfLag] = useState(has("unit_root") ? was.text("max_lag", "") : "");
+  const [differences, setDifferences] = useState(has("unit_root") ? was.flag("differences", true) : true);
+  const [grangerX, setGrangerX] = useState(has("granger", "engle_granger") ? was.text("x", "") : (measures[1] ?? ""));
+  const [grangerLag, setGrangerLag] = useState(has("granger") ? was.number("max_lag", 2) : 2);
+  const [grangerDiff, setGrangerDiff] = useState(has("granger") && was.flag("differences", false));
   // VAR / IRF / Johansen: the order of the ticked series is the Cholesky order of the impulse responses.
-  const [varCols, setVarCols] = useState<string[]>(measures.slice(0, 2));
-  const [varLags, setVarLags] = useState("");
-  const [varMaxLag, setVarMaxLag] = useState("");
-  const [criterion, setCriterion] = useState("aic");
-  const [varDiff, setVarDiff] = useState(false);
-  const [irfHorizon, setIrfHorizon] = useState(10);
-  const [impulse, setImpulse] = useState("");
-  const [response, setResponse] = useState("");
-  const [detOrder, setDetOrder] = useState("0");
-  const [johLags, setJohLags] = useState("");
+  const several = has("var", "irf", "fevd", "cointegration");
+  const [varCols, setVarCols] = useState<string[]>(several ? was.names("columns") : measures.slice(0, 2));
+  const [varLags, setVarLags] = useState(has("var", "irf", "fevd") ? was.text("lags", "") : "");
+  const [varMaxLag, setVarMaxLag] = useState(has("var", "irf", "fevd") ? was.text("max_lag", "") : "");
+  const [criterion, setCriterion] = useState(was.text("criterion", "aic"));
+  const [varDiff, setVarDiff] = useState(has("var", "irf", "fevd") && was.flag("differences", false));
+  const [irfHorizon, setIrfHorizon] = useState(has("irf", "fevd") ? was.number("horizon", 10) : 10);
+  const [impulse, setImpulse] = useState(was.text("impulse", ""));
+  const [response, setResponse] = useState(was.text("response", ""));
+  const [detOrder, setDetOrder] = useState(was.text("det_order", "0"));
+  const [johLags, setJohLags] = useState(has("cointegration") ? was.text("lags", "") : "");
   // Engle–Granger and difference-in-differences
-  const [egTrend, setEgTrend] = useState("c");
-  const [egLags, setEgLags] = useState("");
-  const [treated, setTreated] = useState("");
-  const [postMode, setPostMode] = useState("column");
-  const [post, setPost] = useState("");
-  const [treatmentStart, setTreatmentStart] = useState("");
-  const [controls, setControls] = useState<string[]>([]);
-  const [fixedEffects, setFixedEffects] = useState(false);
+  const [egTrend, setEgTrend] = useState(has("engle_granger") ? was.text("trend", "c") : "c");
+  const [egLags, setEgLags] = useState(has("engle_granger") ? was.text("lags", "") : "");
+  const [treated, setTreated] = useState(was.text("treated", ""));
+  const [postMode, setPostMode] = useState(was.text("treatment_start", "") ? "start" : "column");
+  const [post, setPost] = useState(was.text("post", ""));
+  const [treatmentStart, setTreatmentStart] = useState(was.text("treatment_start", ""));
+  const [controls, setControls] = useState<string[]>(was.names("controls"));
+  const [fixedEffects, setFixedEffects] = useState(was.flag("fixed_effects", false));
   // profitability: revenue and cost columns, optional product/period/area/output, fixed costs for break-even
-  const [revenue, setRevenue] = useState("");
-  const [costs, setCosts] = useState<string[]>([]);
-  const [group, setGroup] = useState("");
-  const [area, setArea] = useState("");
-  const [output, setOutput] = useState("");
-  const [fixedCosts, setFixedCosts] = useState<string[]>([]);
+  const [revenue, setRevenue] = useState(was.text("revenue", ""));
+  const [costs, setCosts] = useState<string[]>(was.names("costs"));
+  const [group, setGroup] = useState(was.text("group", ""));
+  const [area, setArea] = useState(was.text("area", ""));
+  const [output, setOutput] = useState(was.text("output", ""));
+  const [fixedCosts, setFixedCosts] = useState<string[]>(was.names("fixed_costs"));
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

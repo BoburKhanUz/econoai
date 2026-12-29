@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { uz } from "../src/i18n/uz";
+import { openModelForm, openSource, openTables } from "./analysis";
 import { expect, test } from "./fixtures";
 
 const t = uz.analysis;
@@ -21,6 +22,7 @@ test.afterEach(async ({ page }) => {
 test("VAR, impuls javoblari (grafik bilan) va Johansen: respublika qatorlari, statsmodels natijasi (LLM kerak emas)", async ({ page }) => {
   await page.goto("/analysis");
   const uploaded = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/datasets");
+  await openSource(page, "upload");
   await page.getByTestId("dataset-upload").setInputFiles(REPUBLIC_XLSX);
   expect((await uploaded).status()).toBe(201);
   const detail = page.getByTestId("dataset-detail");
@@ -32,6 +34,7 @@ test("VAR, impuls javoblari (grafik bilan) va Johansen: respublika qatorlari, st
   datasetId = ds!.id;
 
   // IRF on first differences of ln(GDP per capita) and ln(investment); the year is the time column.
+  await openModelForm(page);
   await page.getByTestId("tool-select").selectOption("irf");
   const checks = page.getByTestId("var-checks");
   await expect(checks.getByLabel("Yil", { exact: true })).toHaveCount(0);
@@ -47,6 +50,7 @@ test("VAR, impuls javoblari (grafik bilan) va Johansen: respublika qatorlari, st
   await expect(run).toHaveCount(1, { timeout: 60_000 });
   const irf = run.first();
   await expect(irf.locator(".run-title")).toContainText(t.tools.irf);
+  await openTables(irf);
   await expect(irf.getByTestId("summary-series")).toHaveText("1-farq");
   await expect(irf.getByTestId("summary-ordering")).toHaveText("ln_Investitsiya → ln_YHM");
   await expect(irf.getByTestId("chart")).toBeVisible();
@@ -63,8 +67,9 @@ test("VAR, impuls javoblari (grafik bilan) va Johansen: respublika qatorlari, st
   await page.getByTestId("tool-select").selectOption("var");
   await page.getByTestId("run-tool").click();
   await expect(run).toHaveCount(2, { timeout: 60_000 });
-  const vr = run.first();
+  const vr = run.last();
   await expect(vr.locator(".run-title")).toContainText(t.tools.var);
+  await openTables(vr);
   for (const name of [t.tableNames.lag_selection, t.tableNames.var_coefficients, t.tableNames.var_stability]) {
     await expect(vr.getByRole("table", { name })).toBeVisible();
   }

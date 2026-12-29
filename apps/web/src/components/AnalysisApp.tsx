@@ -2,25 +2,25 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { ConfidentialBadge, DatasetMenu, DatasetView, sourceLabel } from "@/components/analysis/DatasetView";
 import { SiatImport, UploadDataset, WorldBankImport } from "@/components/analysis/DataSources";
 import { ImfImport } from "@/components/analysis/ImfImport";
-import { formatValue, RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
+import { RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
 import { ToolForm } from "@/components/analysis/ToolForm";
 import { PageState, useRequireUser } from "@/components/AppShell";
-import { AiMark, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
-import { InputAids } from "@/components/ui/ExampleChips";
-import { IconLock, IconSparkle } from "@/components/ui/icons";
+import { PrivacyNotice, StreamingDots } from "@/components/ui/ai";
+import { IconBank, IconClose, IconGlobe, IconPlus, IconSliders, IconSparkle, IconTable, IconTrend } from "@/components/ui/icons";
+import { PromptBox } from "@/components/ui/PromptBox";
 import { RetryError } from "@/components/ui/RetryError";
+import { ToolPage } from "@/components/ui/ToolPage";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AnalysisRun, type DatasetInfo } from "@/lib/api";
 import { analysisExamples } from "@/lib/analysisExamples";
 import { columnLabels } from "@/lib/columnLabels";
 import { streamAnalysisAsk, streamInterpret, type AnalysisEvent } from "@/lib/analysisStream";
 import { clearLastDataset, getLastDataset, pickInitialDataset, setLastDataset } from "@/lib/lastDataset";
-import { useRememberedOpen } from "@/lib/rememberedOpen";
 import { scrollIntoViewGently } from "@/lib/scroll";
 import { failureFromError, failureFromEvent, failureText, type StreamFailure } from "@/lib/streamFailure";
-import { submitOnModEnter } from "@/lib/submitShortcut";
 
 const t = uz.analysis;
 
@@ -32,10 +32,9 @@ type AskState = {
   localOnly: boolean;
   error: StreamFailure | null;
   done: boolean;
+  /** the stored result: from here on the run card shows the question and the answer */
+  runId: number | null;
 };
-
-/** Remembers only that the user closed (or reopened) the SIAT block; open by default. */
-const SIAT_OPEN_KEY = "econoai.analysis.siatOpen";
 
 const blankLive: LiveInterpretation = {
   text: "",
@@ -48,387 +47,231 @@ const blankLive: LiveInterpretation = {
   rewrite: null,
 };
 
-type WbProvenance = {
-  source?: string;
-  retrieved_at?: string;
-  license?: string;
-  cached?: boolean;
-  endpoints?: string[];
-  request_urls?: string[];
-  indicators?: Record<string, string>;
-};
+type Source = keyof typeof t.tiles;
+const SOURCES: { id: Source; icon: ReactNode; testId: string }[] = [
+  { id: "upload", icon: <IconTable size={20} />, testId: "upload-details" },
+  { id: "siat", icon: <IconBank size={20} />, testId: "siat-details" },
+  { id: "worldbank", icon: <IconGlobe size={20} />, testId: "wb-details" },
+  { id: "imf", icon: <IconTrend size={20} />, testId: "imf-details" },
+];
+const LISTED = 8;
+const RUNS_SHOWN = 5;
 
-/**
- * SIAT provenance (CC BY 4.0): an uploaded workbook that declares SIAT in a «Manba» sheet (R-5,
- * datasets/declared_source.py: `declared_in`), or an import through the SIAT connector (ADR-019: `via: "siat_api"`,
- * `request_urls`, `cached`, `stale`).
- */
-type SiatProvenance = {
-  source: "siat";
-  via?: string;
-  declared_in?: string;
-  request_urls?: string[];
-  cached?: boolean;
-  stale?: boolean;
-  publisher?: string;
-  title?: string;
-  url?: string;
-  license?: string;
-  license_url?: string;
-  retrieved_at?: string;
-  indicators?: Record<string, string>;
-  pages?: string[];
-  prepared_note?: string;
-};
+/** What tells two datasets with the same title apart; the file name only when the title is not made from it. */
+const datasetLine = (d: DatasetInfo) =>
+  [
+    sourceLabel(d),
+    t.rows(d.rows),
+    t.cols(d.columns.length),
+    d.created_at.slice(0, 10),
+    d.filename && !d.filename.startsWith(`${d.title}.`) && d.filename,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+/** How the model was chosen: by the AI or by the user's words, with every correction the program made to the plan. */
+function PlanLine({ plan }: { plan: NonNullable<AskState["plan"]> }) {
+  const model = plan.provider && `${plan.provider} · ${plan.model}`;
+  if (!plan.tool)
+    return plan.reason ? (
+      <p className="run-plan" data-testid="plan-no-tool">
+        <strong>{t.planNoTool}:</strong> {plan.reason} {model && <span className="muted">{model}</span>}
+      </p>
+    ) : null;
   return (
-    <a href={href} target="_blank" rel="noreferrer noopener">
-      {children}
-    </a>
-  );
-}
-
-function Indicators({ items }: { items: Record<string, string> | undefined }) {
-  const list = Object.entries(items ?? {});
-  if (list.length === 0) return null;
-  return (
-    <p className="muted small">
-      {t.indicatorNames}:{" "}
-      {list.map(([code, name], i) => (
-        <span key={code}>
-          {i > 0 && "; "}
-          <code>{code}</code>
-          {name ? ` — ${name}` : ""}
+    <p className="run-plan" data-testid="plan">
+      {plan.source === "llm" ? t.planLabel : t.planUser}: {t.tools[plan.tool]} {model && <span className="muted">{model}</span>}
+      {(plan.column_corrections ?? []).map((c) => (
+        <span key={c} className="run-plan-change">
+          {t.corrected}: {c}
+        </span>
+      ))}
+      {(plan.adjustments ?? []).map((a) => (
+        <span key={a} className="run-plan-change" data-testid="plan-adjustment">
+          {t.adjusted}: {a}
         </span>
       ))}
     </p>
   );
 }
 
-function UrlList({ urls, summary }: { urls: string[]; summary: string }) {
-  if (urls.length === 0) return null;
-  return (
-    <details className="small">
-      <summary>{summary}</summary>
-      <ul className="notes request-urls">
-        {urls.map((u) => (
-          <li key={u}>
-            <ExternalLink href={u}>{u}</ExternalLink>
-          </li>
-        ))}
-      </ul>
-    </details>
-  );
-}
-
-function SiatSource({ p }: { p: SiatProvenance }) {
-  const pages = p.pages ?? [];
-  const viaApi = p.via === "siat_api";
-  return (
-    <div data-testid="provenance" data-source="siat" data-via={p.via ?? "upload"}>
-      <p className="muted small">
-        {t.provenance}: {p.publisher}, {p.url ? <ExternalLink href={p.url}>{p.title}</ExternalLink> : p.title}
-        {p.retrieved_at ? ` · ${t.retrieved} ${p.retrieved_at.slice(0, 10)}` : ""} · {t.license}{" "}
-        {p.license_url ? <ExternalLink href={p.license_url}>{p.license}</ExternalLink> : p.license}
-        {viaApi ? ` · ${t.siatViaApi}` : p.declared_in ? ` · ${t.siatDeclaredIn(p.declared_in)}` : ""}
-        {viaApi && p.cached ? ` · ${t.cached}` : ""}
-      </p>
-      {viaApi && p.stale && (
-        <p className="warning small" data-testid="provenance-stale">
-          {t.siatStaleImport}
-        </p>
-      )}
-      <Indicators items={p.indicators} />
-      {p.prepared_note && (
-        <p className="muted small">
-          {t.siatNote}: {p.prepared_note}
-        </p>
-      )}
-      <UrlList urls={pages} summary={t.siatPages(pages.length)} />
-      {viaApi && <UrlList urls={p.request_urls ?? []} summary={t.requestUrls((p.request_urls ?? []).length)} />}
-    </div>
-  );
-}
-
-/** IMF WEO provenance (ADR-021): source, database link, terms, retrieval date, projection years, request URLs. */
-type ImfProvenance = {
-  source: "imf";
-  publisher?: string;
-  title?: string;
-  url?: string;
-  license_url?: string;
-  retrieved_at?: string;
-  cached?: boolean;
-  stale?: boolean;
-  indicators?: Record<string, string>;
-  request_urls?: string[];
-  include_projections?: boolean;
-  indicator_meta?: Record<string, { projection_years_included?: Record<string, string> }>;
-};
-
-function ImfSource({ p }: { p: ImfProvenance }) {
-  const ti = uz.imf;
-  const urls = p.request_urls ?? [];
-  const projected = Object.entries(p.indicator_meta ?? {})
-    .filter(([, m]) => m && Object.keys(m.projection_years_included ?? {}).length > 0)
-    .map(([code, m]) => `${code} — ${Object.entries(m.projection_years_included ?? {}).map(([c, y]) => `${c}: ${y}`).join(", ")}`);
-  return (
-    <div data-testid="provenance" data-source="imf">
-      <p className="muted small">
-        {t.provenance}: {p.publisher}, {p.url ? <ExternalLink href={p.url}>{p.title}</ExternalLink> : p.title}
-        {p.retrieved_at ? ` · ${t.retrieved} ${p.retrieved_at.slice(0, 10)}` : ""}
-        {p.license_url ? (
-          <>
-            {" · "}
-            <ExternalLink href={p.license_url}>{ti.terms}</ExternalLink>
-          </>
-        ) : null}
-        {` · ${ti.viaApi}`}
-        {p.cached ? ` · ${t.cached}` : ""}
-      </p>
-      {p.stale && (
-        <p className="warning small" data-testid="provenance-stale">
-          {ti.staleImport}
-        </p>
-      )}
-      <p className={projected.length ? "warning small" : "muted small"} data-testid="provenance-projections">
-        {projected.length ? ti.projectionsIncluded(projected.join("; ")) : ti.projectionsExcluded}
-      </p>
-      <Indicators items={p.indicators} />
-      <UrlList urls={urls} summary={t.requestUrls(urls.length)} />
-    </div>
-  );
-}
-
-/** Badge text of a dataset source; the IMF label lives in its own i18n block. */
-const sourceLabel = (source: string) => t.sources[source] ?? (source === "imf" ? uz.imf.sourceLabel : source);
-
-function Provenance({ ds }: { ds: DatasetInfo }) {
-  if (ds.provenance?.source === "siat") return <SiatSource p={ds.provenance as SiatProvenance} />;
-  if (ds.provenance?.source === "imf") return <ImfSource p={ds.provenance as ImfProvenance} />;
-  const p = ds.provenance as WbProvenance | null;
-  if (!p || ds.source !== "worldbank") return null;
-  const urls = p.request_urls ?? [];
-  return (
-    <div data-testid="provenance">
-      <p className="muted small">
-        {t.provenance}: World Bank WDI ({(p.endpoints ?? []).join(", ")}) · {t.retrieved} {p.retrieved_at?.slice(0, 10)} · {t.license}{" "}
-        {p.license}
-        {p.cached ? ` · ${t.cached}` : ""}
-      </p>
-      <Indicators items={p.indicators} />
-      <UrlList urls={urls} summary={t.requestUrls(urls.length)} />
-    </div>
-  );
-}
-
-function DatasetDetail({ ds }: { ds: DatasetInfo }) {
-  return (
-    <section className="card" data-testid="dataset-detail">
-      <h2>{ds.title}</h2>
-      <p className="muted small">
-        {[sourceLabel(ds.source), t.rows(ds.rows), t.cols(ds.columns.length), ds.sheet].filter(Boolean).join(" · ")}
-      </p>
-      <Provenance ds={ds} />
-      {ds.report.length > 0 && (
-        <details open>
-          <summary>{t.report}</summary>
-          <ul className="notes" data-testid="report">
-            {ds.report.map((line, i) => (
-              <li key={i}>{line}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <details>
-        <summary>{t.columns}</summary>
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">{t.colName}</th>
-                <th scope="col">{t.colOriginal}</th>
-                <th scope="col">{t.colType}</th>
-                <th scope="col">{t.colMissing}</th>
-                <th scope="col">{t.colInvalid}</th>
-                <th scope="col">{t.colNote}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ds.columns.map((c) => (
-                <tr key={c.name}>
-                  <td>{c.name}</td>
-                  <td>{c.original}</td>
-                  <td>{t.types[c.type] ?? c.type}</td>
-                  <td className="num">{c.missing}</td>
-                  <td className="num">{c.invalid ?? "—"}</td>
-                  <td>{c.note ?? ""}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-      {ds.preview && ds.preview.length > 0 && (
-        <details open>
-          <summary>{t.preview(ds.preview.length)}</summary>
-          <div className="table-wrap">
-            <table className="data-table" data-testid="preview">
-              <thead>
-                <tr>
-                  {ds.columns.map((c) => (
-                    <th key={c.name} scope="col">
-                      {c.name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {ds.preview.map((row, i) => (
-                  <tr key={i}>
-                    {row.map((v, j) => (
-                      <td key={j} className={typeof v === "number" ? "num" : undefined}>
-                        {formatValue(v)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
-    </section>
-  );
-}
-
 export function AnalysisApp() {
   const { user, failed } = useRequireUser();
+  const [ready, setReady] = useState(false);
   const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
+  const [allListed, setAllListed] = useState(false);
+  const [source, setSource] = useState<Source | null>(null);
   const [current, setCurrent] = useState<DatasetInfo | null>(null);
+  const [imported, setImported] = useState<{ testId: string; text: string } | null>(null);
+  /** newest first, as the API lists them; the page shows the newest last, like a chat */
   const [runs, setRuns] = useState<AnalysisRun[]>([]);
+  const [allRuns, setAllRuns] = useState(false);
   const [live, setLive] = useState<Record<number, LiveInterpretation>>({});
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [ask, setAsk] = useState<AskState | null>(null);
   const [busy, setBusy] = useState(false);
-  const [listLoaded, setListLoaded] = useState(false);
+  /** asked for before there was data: done as soon as a dataset is chosen */
+  const [pending, setPending] = useState<"ask" | "manual" | null>(null);
+  const [manual, setManual] = useState<{ from: AnalysisRun | null; key: number } | null>(null);
+  /** the run to bring into view; `gentle`: made just now, not opened from a link or the history */
+  const [target, setTarget] = useState<{ run: number; gentle: boolean } | null>(null);
+  const [focusRun, setFocusRun] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const askRef = useRef<HTMLTextAreaElement | null>(null);
-  /** Set once the user opens or creates a dataset: the automatic reopen on page load must not override it. */
-  const userPicked = useRef(false);
-  // SIAT is the main source for this audience and its block is short until a search: open unless the user closed it.
-  const [siatOpen, setSiatOpen] = useRememberedOpen(SIAT_OPEN_KEY, true);
+  const fieldRef = useRef<HTMLTextAreaElement | null>(null);
+  const askRef = useRef<HTMLDivElement | null>(null);
+  const manualRef = useRef<HTMLElement | null>(null);
+  const openId = useRef<string | null>(null);
+  // An upload or import ends long after it was started: it goes on with what is asked for by then.
+  const asked = useRef({ question, pending });
+  useEffect(() => {
+    asked.current = { question, pending };
+  }, [question, pending]);
 
   const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : t.loadError);
 
-  const reloadList = useCallback(async () => {
+  const show = useCallback((ds: DatasetInfo, rs: AnalysisRun[]) => {
+    openId.current = ds.id;
+    setLastDataset(ds.id);
+    setCurrent(ds);
+    setRuns(rs);
+    setAllRuns(false);
+    setAsk(null);
+    setLive({});
+    setManual(null);
+    setFocusRun(null);
+  }, []);
+
+  // The dataset of the link (/analysis?dataset=<id>, with #run-<n> or &edit=<n> for one of its results), else the one
+  // this browser opened last, else the only one there is (UX-1); else the page starts from choosing the data.
+  useEffect(() => {
+    if (!user) return;
+    let ignore = false;
+    const query = new URLSearchParams(window.location.search);
+    const linked = query.get("dataset");
+    const edited = Number(query.get("edit"));
+    const hash = /^#run-(\d+)$/.exec(window.location.hash);
+    const openOne = async (id: string | null) => {
+      if (!id) return;
+      const [ds, rs] = await Promise.all([api.dataset(id), api.runs(id)]);
+      if (ignore) return;
+      show(ds, rs);
+      const from = rs.find((r) => r.id === edited);
+      const run = rs.find((r) => r.id === Number(hash?.[1]))?.id;
+      if (from) setManual({ from, key: from.id });
+      else if (run !== undefined) {
+        setFocusRun(run);
+        setTarget({ run, gentle: false });
+      } else if (rs.length > 0) setTarget({ run: rs[0].id, gentle: false });
+    };
+    const listed = api.datasets().then((d) => {
+      if (!ignore) setDatasets(d);
+      return d;
+    });
+    (linked
+      ? Promise.all([openOne(linked), listed])
+      : listed.then((d) => openOne(pickInitialDataset(d.map((x) => x.id), getLastDataset())))
+    )
+      .catch((e) => !ignore && fail(e))
+      .finally(() => !ignore && setReady(true));
+    return () => {
+      ignore = true;
+    };
+  }, [user, show]);
+
+  // A result is brought to the top of the screen once: when it was just made, or when the page opened on it.
+  const reached = useRef<number | null>(null);
+  useEffect(() => {
+    if (!ready || !target || reached.current === target.run) return;
+    const el = document.getElementById(`run-${target.run}`);
+    if (!el) return;
+    reached.current = target.run;
+    if (target.gentle) scrollIntoViewGently(el);
+    else el.scrollIntoView({ block: "start" });
+  }, [ready, target, runs]);
+
+  const asking = ask !== null && ask.runId === null ? ask.question : null;
+  useEffect(() => {
+    if (asking !== null) scrollIntoViewGently(askRef.current);
+  }, [asking]);
+  useEffect(() => {
+    if (manual && ready) scrollIntoViewGently(manualRef.current);
+  }, [manual, ready]);
+
+  const reloadList = async () => {
     try {
       setDatasets(await api.datasets());
     } catch (e) {
       fail(e);
     }
-  }, []);
+  };
 
-  // UX-1: without a ?dataset= link, reopen the dataset this browser opened last (or the only one there is).
-  useEffect(() => {
-    if (!user) return;
-    let ignore = false;
-    const linked = new URLSearchParams(window.location.search).get("dataset");
-    api
-      .datasets()
-      .then(async (d) => {
-        if (ignore) return;
-        setDatasets(d);
-        setListLoaded(true);
-        const pick = linked ? null : pickInitialDataset(d.map((x) => x.id), getLastDataset());
-        if (!pick || userPicked.current) return;
-        const [ds, rs] = await Promise.all([api.dataset(pick), api.runs(pick)]);
-        if (ignore || userPicked.current) return;
-        setCurrent(ds);
-        setRuns(rs);
-      })
-      .catch((e) => !ignore && fail(e));
-    return () => {
-      ignore = true;
-    };
-  }, [user]);
+  /** The address follows the open dataset, so a reload or a copied link opens the same one. */
+  const address = (id: string | null) => window.history.replaceState(null, "", id ? `/analysis?dataset=${id}` : "/analysis");
 
-  const currentId = current?.id ?? null;
-  useEffect(() => {
-    if (currentId) setLastDataset(currentId);
-  }, [currentId]);
-
-  // Deep link from other pages (e.g. a hypothesis test on /research): /analysis?dataset=<id>#run-<n>.
-  const [focusRun, setFocusRun] = useState<number | null>(null);
-  const scrolledTo = useRef<number | null>(null);
-  useEffect(() => {
-    if (!user) return;
-    const id = new URLSearchParams(window.location.search).get("dataset");
-    if (!id) return;
-    const run = /^#run-(\d+)$/.exec(window.location.hash);
-    let ignore = false;
-    Promise.all([api.dataset(id), api.runs(id)])
-      .then(([ds, rs]) => {
-        if (ignore) return;
-        setCurrent(ds);
-        setRuns(rs);
-        if (run) setFocusRun(Number(run[1]));
-      })
-      .catch((e) => !ignore && fail(e));
-    return () => {
-      ignore = true;
-    };
-  }, [user]);
-  useEffect(() => {
-    if (focusRun !== null && scrolledTo.current !== focusRun && runs.some((r) => r.id === focusRun)) {
-      scrolledTo.current = focusRun;
-      document.getElementById(`run-${focusRun}`)?.scrollIntoView({ block: "start" });
-    }
-  }, [focusRun, runs]);
-
-  // UX-1: a new run (manual tool or AI assistant) is scrolled into view, so its result is seen at once.
-  const [newRun, setNewRun] = useState<number | null>(null);
-  useEffect(() => {
-    if (newRun === null || !runs.some((r) => r.id === newRun)) return;
-    scrollIntoViewGently(document.getElementById(`run-${newRun}`));
-  }, [newRun, runs]);
-
-  function addRun(run: AnalysisRun) {
-    setRuns((rs) => [run, ...rs.filter((r) => r.id !== run.id)]);
-    setNewRun(run.id);
+  /** The user chose data: a question or a model asked for before that goes on now. */
+  function chosen(ds: DatasetInfo, rs: AnalysisRun[]) {
+    show(ds, rs);
+    address(ds.id);
+    setError(null);
+    setSource(null);
+    setPending(null);
+    window.scrollTo({ top: 0 });
+    const q = asked.current.question.trim();
+    if (asked.current.pending === "ask" && q.length > 1) void askAi(q, ds.id);
+    else if (asked.current.pending === "manual") setManual({ from: null, key: 0 });
+    else if (rs.length > 0) setTarget({ run: rs[0].id, gentle: false });
+    fieldRef.current?.focus({ preventScroll: true });
   }
 
   async function open(id: string) {
-    userPicked.current = true;
     setError(null);
-    setAsk(null);
-    setLive({});
+    setImported(null);
     try {
       const [ds, rs] = await Promise.all([api.dataset(id), api.runs(id)]);
-      setCurrent(ds);
-      setRuns(rs);
+      chosen(ds, rs);
     } catch (e) {
       fail(e);
     }
   }
 
-  async function created(ds: DatasetInfo) {
-    userPicked.current = true;
-    await reloadList();
-    setCurrent(ds);
+  function created(ds: DatasetInfo) {
+    setImported(
+      ds.source === "siat"
+        ? { testId: "siat-imported", text: t.siatImported(ds.title) }
+        : ds.source === "imf"
+          ? { testId: "imf-imported", text: uz.imf.imported(ds.title) }
+          : { testId: "dataset-added", text: t.siatImported(ds.title) },
+    );
+    chosen(ds, []);
+    void reloadList();
+  }
+
+  /** Back to choosing data. The dataset and its results stay stored. */
+  function restart(then: Source | null = null) {
+    abortRef.current?.abort();
+    openId.current = null;
+    reached.current = null;
+    clearLastDataset();
+    address(null);
+    setCurrent(null);
+    setImported(null);
     setRuns([]);
     setAsk(null);
     setLive({});
+    setManual(null);
+    setTarget(null);
+    setError(null);
+    setSource(then);
+    window.scrollTo({ top: 0 });
   }
 
   async function markConfidential(ds: DatasetInfo) {
     if (!window.confirm(t.confirmConfidential)) return;
     try {
       const updated = await api.updateDataset(ds.id, { confidential: true });
+      setCurrent((c) => (c?.id === ds.id ? { ...c, ...updated } : c));
       await reloadList();
-      if (current?.id === ds.id) setCurrent({ ...current, ...updated });
     } catch (e) {
       fail(e);
     }
@@ -439,14 +282,18 @@ export function AnalysisApp() {
     try {
       await api.deleteDataset(ds.id);
       clearLastDataset(ds.id);
-      if (current?.id === ds.id) {
-        setCurrent(null);
-        setRuns([]);
-      }
+      if (openId.current === ds.id) restart();
       await reloadList();
     } catch (e) {
       fail(e);
     }
+  }
+
+  function addRun(run: AnalysisRun) {
+    // The dataset may have been closed while the program was still computing: the run is stored with it.
+    if (openId.current !== run.dataset_id) return;
+    setRuns((rs) => [run, ...rs.filter((r) => r.id !== run.id)]);
+    setTarget({ run: run.id, gentle: true });
   }
 
   async function removeRun(run: AnalysisRun) {
@@ -503,19 +350,18 @@ export function AnalysisApp() {
   }
 
   /**
-   * AI assistant; with `retry` the failed question is sent again unchanged (same dataset and text, even if the
-   * input was edited). A failure after the run was computed is retried on the run card with «Qayta sharhlash»
-   * (interpretation of the stored run only; the result is not computed again).
+   * Asks the AI about a dataset; «Qayta urinish» sends the failed question again unchanged. A failure after the run
+   * was computed is retried on the run card with «Qayta sharhlash» (interpretation of the stored run only; the
+   * result is not computed again).
    */
-  async function askAi(retry = false) {
-    const last = retry ? ask : null;
-    const q = last ? last.question : question.trim();
-    const datasetId = last ? last.datasetId : current?.id;
-    if (!datasetId || busy || q.length < 2) return;
+  async function askAi(q: string, datasetId: string) {
+    if (busy) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setBusy(true);
-    setAsk({ question: q, datasetId, plan: null, localOnly: false, error: null, done: false });
+    setQuestion("");
+    setManual(null);
+    setAsk({ question: q, datasetId, plan: null, localOnly: false, error: null, done: false, runId: null });
     let runId: number | null = null;
     try {
       await streamAnalysisAsk(
@@ -524,15 +370,16 @@ export function AnalysisApp() {
           if (e.type === "meta") setAsk((a) => a && { ...a, localOnly: e.local_only });
           else if (e.type === "plan") setAsk((a) => a && { ...a, plan: e });
           else if (e.type === "result") {
-            runId = e.run.id;
+            const id = e.run.id;
+            runId = id;
+            setLive((m) => ({ ...m, [id]: blankLive }));
+            setAsk((a) => a && { ...a, runId: id });
             addRun(e.run);
-            setLive((m) => ({ ...m, [e.run.id]: blankLive }));
           } else if (runId !== null) onInterpretEvent(runId, e);
           else if (e.type === "error") setAsk((a) => a && { ...a, error: failureFromEvent(e.message, false) });
         },
         controller.signal,
       );
-      if (!retry) setQuestion("");
     } catch (e) {
       const aborted = controller.signal.aborted;
       const id = runId as number | null;
@@ -546,195 +393,246 @@ export function AnalysisApp() {
     }
   }
 
-  if (!user) return <PageState failed={failed} />;
+  if (!user || !ready) return <PageState failed={failed} />;
 
-  const examples = current ? analysisExamples(current.columns) : [];
   const labels = columnLabels(current);
+  const examples = current && runs.length === 0 && !ask ? analysisExamples(current.columns) : [];
+  const ordered = [...runs].reverse();
+  const older = allRuns || (focusRun !== null && ordered.findIndex((r) => r.id === focusRun) < ordered.length - RUNS_SHOWN);
+  const shownRuns = older ? ordered : ordered.slice(-RUNS_SHOWN);
+  const newest = target?.gentle ? target.run : null;
+  const listed = allListed ? datasets : datasets.slice(0, LISTED);
+
+  const errorLine = error && (
+    <p className="error" role="alert">
+      {error}
+    </p>
+  );
+
+  const composer = (
+    <>
+      <PromptBox
+        value={question}
+        onChange={(v) => {
+          setQuestion(v);
+          if (pending === "ask") setPending(null);
+        }}
+        onSubmit={() => (current ? void askAi(question.trim(), current.id) : setPending("ask"))}
+        placeholder={current ? t.titleChosen : t.askPlaceholder}
+        label={t.askLabel}
+        busy={busy}
+        onStop={() => abortRef.current?.abort()}
+        blocked={question.trim().length < 2}
+        sendLabel={t.ask}
+        fieldRef={fieldRef}
+        testId="analysis-ask-input"
+        sendTestId="analysis-ask-submit"
+        above={
+          current && (
+            <span className="data-chip" data-testid="dataset-chip">
+              <IconTable size={15} />
+              <span>{current.title}</span>
+              <button type="button" onClick={() => restart()} aria-label={t.changeDataset} title={t.changeDataset} data-testid="dataset-change">
+                <IconClose size={14} />
+              </button>
+            </span>
+          )
+        }
+        tools={
+          <>
+            <button
+              type="button"
+              className="prompt-icon"
+              aria-label={t.otherData}
+              title={t.otherData}
+              aria-expanded={!current && source === "upload"}
+              onClick={() => (current ? restart("upload") : setSource((s) => (s === "upload" ? null : "upload")))}
+              data-testid="dataset-add"
+            >
+              <IconPlus size={20} />
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              aria-expanded={manual !== null}
+              onClick={() => {
+                if (!current) setPending("manual");
+                else setManual((m) => (m ? null : { from: null, key: 0 }));
+              }}
+              data-testid="manual-open"
+            >
+              <IconSliders size={16} />
+              {t.manualTitle}
+            </button>
+          </>
+        }
+      />
+      {current ? (
+        <p className="dock-note">{t.computedNote}</p>
+      ) : (
+        <p className="pending-note" role="status" data-testid="pending-note">
+          {pending === "ask" ? t.pendingAsk : pending === "manual" ? t.pendingManual : ""}
+        </p>
+      )}
+    </>
+  );
+
+  const result = current && (
+    <>
+      <DatasetView
+        key={current.id}
+        ds={current}
+        menu={<DatasetMenu ds={current} onConfidential={(d) => void markConfidential(d)} onDelete={(d) => void removeDataset(d)} />}
+      />
+      {imported && (
+        <p className="sr-only" role="status" data-testid={imported.testId}>
+          {imported.text}
+        </p>
+      )}
+      {errorLine}
+      {examples.length > 0 && !manual && (
+        <div className="chips start-chips" role="group" aria-label={uz.forms.examplesLabel} data-testid="analysis-examples">
+          {examples.map((text) => (
+            <button
+              key={text}
+              type="button"
+              className="chip-start"
+              onClick={() => {
+                setQuestion(text);
+                fieldRef.current?.focus();
+              }}
+            >
+              <IconSparkle size={14} />
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+      {shownRuns.length < ordered.length && (
+        <button type="button" className="ghost older-runs" onClick={() => setAllRuns(true)} data-testid="older-runs">
+          {t.olderRuns(ordered.length - shownRuns.length)}
+        </button>
+      )}
+      {shownRuns.length > 0 && (
+        <section className="runs" aria-label={t.runs}>
+          {shownRuns.map((r) => (
+            <div key={r.id} className="turn" data-new={r.id === newest && !manual}>
+              <RunCard
+                run={r}
+                labels={labels}
+                live={live[r.id]}
+                plan={
+                  ask?.runId === r.id && (
+                    <>
+                      {ask.localOnly && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
+                      {ask.plan && <PlanLine plan={ask.plan} />}
+                    </>
+                  )
+                }
+                busy={busy}
+                focused={r.id === focusRun}
+                onInterpret={(run) => void interpret(run)}
+                onDelete={(run) => void removeRun(run)}
+                onEdit={(run) => setManual({ from: run, key: run.id })}
+              />
+            </div>
+          ))}
+        </section>
+      )}
+      {ask && ask.runId === null && (
+        <div ref={askRef} className="turn ask-turn" data-new="true" data-testid="ask-state">
+          <p className="asked">{ask.question}</p>
+          {ask.localOnly && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
+          {ask.plan && <PlanLine plan={ask.plan} />}
+          {!ask.error && !ask.done && <StreamingDots label={t.working} />}
+          {ask.error && (
+            <RetryError
+              failure={ask.error}
+              onRetry={() => void askAi(ask.question, ask.datasetId)}
+              disabled={busy}
+              testId="ask-error"
+            />
+          )}
+        </div>
+      )}
+      {manual && (
+        <section ref={manualRef} className="manual" aria-labelledby="manual-title">
+          <div className="manual-head">
+            <h2 id="manual-title" className="block-title">
+              {t.manualTitle}
+            </h2>
+            <button type="button" className="prompt-icon" onClick={() => setManual(null)} aria-label={t.manualClose} title={t.manualClose}>
+              <IconClose size={18} />
+            </button>
+          </div>
+          <ToolForm key={`${current.id}-${manual.key}`} dataset={current} onRun={addRun} initial={manual.from} />
+        </section>
+      )}
+    </>
+  );
 
   return (
-    <>
-      <main className="container wide">
-        <header className="page-header">
-          <p className="eyebrow">
-            <span className="module-letter">B</span>
-            {uz.shell.moduleB}
-          </p>
-          <h1>{t.title}</h1>
-          <p className="muted">{t.intro}</p>
-        </header>
-
-        <section className="card">
-          <h2>{t.datasets}</h2>
-          <UploadDataset onCreated={(d) => void created(d)} />
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          {datasets.length === 0 ? (
-            <p className="muted">{t.empty}</p>
-          ) : (
-            <ul className="doc-list">
-              {datasets.map((d) => (
-                <li key={d.id} data-testid="dataset" className={current?.id === d.id ? "active" : undefined}>
-                  <div>
-                    <strong>{d.title}</strong> <span className="badge">{sourceLabel(d.source)}</span>{" "}
-                    {d.confidential && (
-                      <span className="badge badge-local" title={d.confidential_reason ? t.confidentialReasons[d.confidential_reason] : undefined}>
-                        <IconLock size={12} />
-                        {t.confidentialBadge}
-                      </span>
-                    )}
-                    <div className="muted small">{[t.rows(d.rows), t.cols(d.columns.length), d.filename].filter(Boolean).join(" · ")}</div>
-                  </div>
-                  <div className="chat-actions">
-                    <button
-                      type="button"
-                      className="small-button"
-                      onClick={() => void open(d.id)}
-                      disabled={current?.id === d.id}
-                      data-testid="dataset-open"
-                    >
-                      {current?.id === d.id ? t.selected : t.select}
-                    </button>
-                    {!d.confidential && (
-                      <button type="button" className="secondary small-button" onClick={() => void markConfidential(d)}>
-                        {t.markConfidential}
-                      </button>
-                    )}
-                    <button type="button" className="secondary danger small-button" onClick={() => void removeDataset(d)}>
-                      {t.delete}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          <details
-            className="wb-details siat-details"
-            open={siatOpen}
-            onToggle={(e) => setSiatOpen(e.currentTarget.open)}
-            data-testid="siat-details"
-          >
-            <summary>{t.siatTitle}</summary>
-            <SiatImport onCreated={(d) => void created(d)} />
-          </details>
-          <details className="wb-details" data-testid="imf-details">
-            <summary>{uz.imf.title}</summary>
-            <ImfImport onCreated={(d) => void created(d)} />
-          </details>
-          {/* UX-1: the import form is long; it starts open only for a user without any dataset. */}
-          <details className="wb-details" open={listLoaded && datasets.length === 0} data-testid="wb-details">
-            <summary>{t.wbTitle}</summary>
-            <WorldBankImport onCreated={(d) => void created(d)} />
-          </details>
+    <ToolPage
+      title={current ? t.titleChosen : t.title}
+      started={current !== null}
+      composer={composer}
+      result={result}
+      onRestart={() => restart()}
+    >
+      <ul className="tiles data-tiles" aria-label={t.tilesLabel}>
+        {SOURCES.map(({ id, icon }) => (
+          <li key={id}>
+            <button
+              type="button"
+              className="tile"
+              aria-expanded={source === id}
+              aria-controls={`source-${id}`}
+              onClick={() => setSource((s) => (s === id ? null : id))}
+              data-testid={`source-${id}`}
+            >
+              {icon}
+              <strong>{t.tiles[id].name}</strong>
+              <span>{t.tiles[id].note}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {/* All four stay in the page, so half-filled choices are kept while another one is looked at. */}
+      {SOURCES.map(({ id, testId }) => (
+        <section key={id} id={`source-${id}`} className="data-panel" aria-label={t.tiles[id].name} hidden={source !== id} data-testid={testId}>
+          {id === "upload" && <UploadDataset onCreated={created} />}
+          {id === "siat" && <SiatImport onCreated={created} />}
+          {id === "worldbank" && <WorldBankImport onCreated={created} />}
+          {id === "imf" && <ImfImport onCreated={created} />}
         </section>
-
-        {current && (
-          <>
-            <DatasetDetail ds={current} />
-
-            <section className="card">
-              <h2 className="ai-head">
-                <AiMark />
-                {t.askTitle}
-              </h2>
-              <p className="muted small">{t.askIntro}</p>
-              <form
-                className="composer"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void askAi();
-                }}
-              >
-                <textarea
-                  ref={askRef}
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  onKeyDown={submitOnModEnter}
-                  placeholder={t.askPlaceholder}
-                  aria-label={t.askTitle}
-                  aria-describedby="analysis-ask-hint"
-                  rows={2}
-                  maxLength={2000}
-                  data-testid="analysis-ask-input"
-                />
-                {busy ? (
-                  <button type="button" className="secondary" onClick={() => abortRef.current?.abort()}>
-                    {t.stop}
-                  </button>
-                ) : (
-                  <button type="submit" className="ai-action" disabled={question.trim().length < 2} data-testid="analysis-ask-submit">
-                    <IconSparkle size={15} />
-                    {t.ask}
-                  </button>
-                )}
-              </form>
-              <InputAids
-                hintId="analysis-ask-hint"
-                examples={examples}
-                disabled={busy}
-                onPick={(text) => {
-                  setQuestion(text);
-                  askRef.current?.focus();
-                }}
-                testId="analysis-examples"
-              />
-              {ask && (
-                <div className="ask-state" data-testid="ask-state">
-                  <p className="msg-who">«{ask.question}»</p>
-                  {ask.localOnly && <PrivacyNotice>{t.localOnly}</PrivacyNotice>}
-                  {!ask.plan && !ask.error && !ask.done && <StreamingDots label={t.working} />}
-                  {ask.plan?.tool && (
-                    <p className="small plan" data-testid="plan">
-                      <strong>{ask.plan.source === "llm" ? t.planLabel : t.planUser}:</strong> {t.tools[ask.plan.tool]}
-                      {ask.plan.provider && <span className="muted"> · {ask.plan.provider} · {ask.plan.model}</span>}
-                      {(ask.plan.column_corrections ?? []).map((c) => (
-                        <span key={c} className="badge">
-                          {t.corrected}: {c}
-                        </span>
-                      ))}
-                      {(ask.plan.adjustments ?? []).map((a) => (
-                        <span key={a} className="badge" data-testid="plan-adjustment">
-                          {t.adjusted}: {a}
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                  {ask.plan && !ask.plan.tool && ask.plan.reason && (
-                    <p className="small plan" data-testid="plan-no-tool">
-                      <strong>{t.planNoTool}:</strong> {ask.plan.reason}
-                      {ask.plan.provider && <span className="muted"> · {ask.plan.provider} · {ask.plan.model}</span>}
-                    </p>
-                  )}
-                  {ask.error && (
-                    <RetryError failure={ask.error} onRetry={() => void askAi(true)} disabled={busy} testId="ask-error" />
-                  )}
+      ))}
+      {errorLine}
+      {datasets.length > 0 && (
+        <section aria-labelledby="recent-title">
+          <h2 id="recent-title" className="block-title">
+            {t.recent}
+          </h2>
+          <ul className="item-list">
+            {listed.map((d) => (
+              <li key={d.id} className="item-row" data-testid="dataset">
+                <button type="button" className="item-main item-open" onClick={() => void open(d.id)} data-testid="dataset-open">
+                  <span className="item-title">{d.title}</span>
+                  <span className="item-sub">{datasetLine(d)}</span>
+                </button>
+                <ConfidentialBadge ds={d} />
+                <div className="item-actions">
+                  <DatasetMenu ds={d} onConfidential={(x) => void markConfidential(x)} onDelete={(x) => void removeDataset(x)} />
                 </div>
-              )}
-            </section>
-
-            <section className="card">
-              <h2>{t.manualTitle}</h2>
-              <p className="muted small">{t.manualIntro}</p>
-              <ToolForm key={current.id} dataset={current} onRun={addRun} />
-            </section>
-
-            <section className="card">
-              <h2>{t.runs}</h2>
-              {runs.length === 0 ? (
-                <p className="muted">{t.noRuns}</p>
-              ) : (
-                <div className="runs">
-                  {runs.map((r) => (
-                    <RunCard key={r.id} run={r} labels={labels} live={live[r.id]} busy={busy} focused={r.id === focusRun} onInterpret={(run) => void interpret(run)} onDelete={(run) => void removeRun(run)} />
-                  ))}
-                </div>
-              )}
-            </section>
-          </>
-        )}
-      </main>
-    </>
+              </li>
+            ))}
+          </ul>
+          {listed.length < datasets.length && (
+            <button type="button" className="ghost" onClick={() => setAllListed(true)} data-testid="datasets-more">
+              {t.showMore(datasets.length - listed.length)}
+            </button>
+          )}
+        </section>
+      )}
+    </ToolPage>
   );
 }

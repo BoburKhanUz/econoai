@@ -1,18 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
+import { SeriesChart } from "@/components/analysis/SeriesChart";
 import { ClaimWarnings } from "@/components/ClaimWarnings";
 import { RewriteNote } from "@/components/research/RewriteNote";
-import { AiMark, Caret, CheckChip, ComputedLabel, ModelBadge, StreamingDots } from "@/components/ui/ai";
-import { IconSparkle } from "@/components/ui/icons";
+import { Caret, CheckChip, ModelBadge, StreamingDots } from "@/components/ui/ai";
+import {
+  IconCheck,
+  IconClose,
+  IconDocument,
+  IconLibrary,
+  IconMore,
+  IconRefresh,
+  IconSliders,
+  IconSparkle,
+  IconTable,
+} from "@/components/ui/icons";
+import { Menu } from "@/components/ui/Menu";
 import { uz } from "@/i18n/uz";
-import { api, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
-import { usedColumns } from "@/lib/columnLabels";
+import { api, ApiError, type AnalysisRun, type NumberCheck, type ResultTable } from "@/lib/api";
+import { columnLabels, usedColumns } from "@/lib/columnLabels";
 import { formatNumber, groupDigits } from "@/lib/formatNumber";
 import { plainMath } from "@/lib/plainMath";
 import { addRunToReport, reportHasRun } from "@/lib/reportStore";
+import { splitNotes } from "@/lib/runNotes";
+import { saveFile } from "@/lib/saveFile";
+import { chartPanels } from "@/lib/seriesChart";
 
 const t = uz.analysis;
 
@@ -130,24 +145,17 @@ export function Highlighted({
   return <>{out}</>;
 }
 
-/** Server-rendered SVG; if it cannot be loaded (404/5xx), an Uzbek note replaces the broken image. */
-function Chart({ run }: { run: AnalysisRun }) {
-  const [failed, setFailed] = useState(false);
-  if (failed)
-    return (
-      <p className="muted small" data-testid="chart-failed">
-        {t.chartFailed}
-      </p>
-    );
+/** Which table answers the question of a tool without a chart, when it is not the first one. */
+const MAIN_TABLE: Record<string, string> = { var: "var_coefficients", unit_root: "integration_order" };
+
+/** Server-rendered SVG, for the tools whose picture the page does not draw itself. */
+function ServerChart({ run, onFail }: { run: AnalysisRun; onFail: () => void }) {
+  const name = t.chartAlt(t.tools[run.tool] ?? run.tool);
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- server-rendered SVG from our own API
-    <img
-      className="chart"
-      src={api.chartUrl(run.id)}
-      alt={t.chartAlt(t.tools[run.tool] ?? run.tool)}
-      onError={() => setFailed(true)}
-      data-testid="chart"
-    />
+    <div className="chart-scroll" tabIndex={0} role="group" aria-label={name}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- server-rendered SVG from our own API */}
+      <img className="run-chart" src={api.chartUrl(run.id)} alt={name} onError={onFail} data-testid="chart" />
+    </div>
   );
 }
 
@@ -162,17 +170,19 @@ function AddToReport({ run }: { run: AnalysisRun }) {
     return (
       <button
         type="button"
-        className="secondary small-button"
+        className="ghost"
         disabled={!run.result}
         onClick={() => setState(addRunToReport(run.id))}
         data-testid="add-to-report"
       >
+        <IconLibrary size={16} />
         {t.addToReport}
       </button>
     );
   return (
-    <span className="add-report small" role="status" data-testid="report-added">
-      <span className="ok">✓ {state === "added" ? t.addedToReport : t.alreadyInReport}</span>
+    <span className="run-added" role="status" data-testid="report-added">
+      <IconCheck size={16} />
+      {state === "added" ? t.addedToReport : t.alreadyInReport}
       <Link href="/reports" data-testid="report-link">
         {t.openReport}
       </Link>
@@ -180,28 +190,78 @@ function AddToReport({ run }: { run: AnalysisRun }) {
   );
 }
 
+/** What the columns of the run mean. The chat has only the run, so there the card reads the dataset itself. */
+function useLabels(run: AnalysisRun, given: Record<string, string> | undefined) {
+  const [loaded, setLoaded] = useState<Record<string, string>>({});
+  const missing = given === undefined;
+  useEffect(() => {
+    if (!missing) return;
+    let ignore = false;
+    api
+      .dataset(run.dataset_id)
+      .then((ds) => !ignore && setLoaded(columnLabels(ds)))
+      // Without the dataset (deleted meanwhile) the columns keep their own names.
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [missing, run.dataset_id]);
+  return given ?? loaded;
+}
+
+/** Names and units of the columns, from the source's own metadata. */
+function Meanings({ columns, labels }: { columns: string[]; labels: Record<string, string> }) {
+  return (
+    <dl className="col-legend small" aria-label={t.columnMeaning} title={t.columnMeaning} data-testid="column-meaning">
+      {columns.map((c) => (
+        <div key={c}>
+          <dt>{c}</dt>
+          <dd>{labels[c]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * A computed result as an answer: the chart (or the main table), the text about it, then quiet actions. Every
+ * computed table, the parameters and the method notes are behind «Jadval»; a caveat or a failed check is always
+ * visible.
+ */
 export function RunCard({
   run,
   live,
   onInterpret,
   onDelete,
+  onEdit,
   busy,
   focused = false,
-  labels = {},
+  labels: given,
+  plan,
   inChat = false,
 }: {
   run: AnalysisRun;
   /** Shown as an answer in the chat: the question is the user's bubble above; no re-interpret or delete here. */
   inChat?: boolean;
-  /** Meaning of the dataset's columns (`columnLabels`): shown for the columns this run used. */
+  /** Meaning of the dataset's columns (`columnLabels`); left out where only the run is known. */
   labels?: Record<string, string>;
-  /** Opened through a link (e.g. from a hypothesis test): outlined. */
+  /** Opened through a link (e.g. from a hypothesis test): marked. */
   focused?: boolean;
   live?: LiveInterpretation;
+  /** how the model was chosen for the question just asked */
+  plan?: ReactNode;
   onInterpret?: (run: AnalysisRun) => void;
   onDelete?: (run: AnalysisRun) => void;
+  /** opens the form with this run's model and parameters; left out, the action is a link to that page */
+  onEdit?: (run: AnalysisRun) => void;
   busy: boolean;
 }) {
+  const id = useId();
+  const labels = useLabels(run, given);
+  const [chartFailed, setChartFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [word, setWord] = useState<"idle" | "busy" | { error: string }>("idle");
+
   const r = run.result;
   const meta = run.interpretation_meta;
   const text = live ? live.text : (run.interpretation ?? "");
@@ -215,6 +275,41 @@ export function RunCard({
       : null;
   const summary = r ? Object.entries(r.summary).filter(([, v]) => v !== null && v !== undefined) : [];
   const meanings = usedColumns(run.params).filter((c) => labels[c]);
+  const name = t.tools[run.tool] ?? run.tool;
+  const byProgram = run.tool === "dynamics";
+
+  const panels = chartPanels(run, labels);
+  const serverChart = !panels && run.has_chart && !byProgram && !chartFailed;
+  const main = r && !panels && !serverChart ? (r.tables.find((x) => x.name === MAIN_TABLE[run.tool]) ?? r.tables[0]) : undefined;
+  const { caveats, method } = splitNotes(r?.notes ?? []);
+  const confidence = typeof r?.summary.confidence === "number" ? r.summary.confidence : undefined;
+  const again = Boolean(onInterpret && text && !live?.streaming && !live?.error);
+
+  async function saveWord() {
+    setWord("busy");
+    try {
+      saveFile(
+        await api.reportDocx({
+          title: (run.question ?? name).slice(0, 300),
+          author: "",
+          style: "apa",
+          sections: [{ kind: "run", run_id: run.id, heading: name, include_interpretation: true }],
+          references: [],
+          include_software: true,
+        }),
+      );
+      setWord("idle");
+    } catch (e) {
+      setWord({ error: e instanceof ApiError ? e.message : t.loadError });
+    }
+  }
+
+  const edit = (
+    <>
+      <IconSliders size={16} />
+      {t.changeModel}
+    </>
+  );
 
   return (
     <article
@@ -222,86 +317,31 @@ export function RunCard({
       id={inChat ? undefined : `run-${run.id}`}
       data-testid="run"
     >
-      <header className="run-head">
-        <div>
-          <p className="run-title">
-            <strong>{t.tools[run.tool] ?? run.tool}</strong> <span className="badge">{t.origin[run.origin]}</span>
-          </p>
-          {run.question && !inChat && <div className="msg-who">«{run.question}»</div>}
-          <div className="muted small">{paramsSummary(run.params)}</div>
-          {meanings.length > 0 && (
-            <dl className="col-legend small" aria-label={t.columnMeaning} title={t.columnMeaning} data-testid="column-meaning">
-              {meanings.map((c) => (
-                <div key={c}>
-                  <dt>{c}</dt>
-                  <dd>{labels[c]}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-        <div className="chat-actions">
-          {onInterpret && (
-            <button
-              type="button"
-              className="ai-action small-button"
-              disabled={busy || !r}
-              onClick={() => onInterpret(run)}
-              data-testid="interpret"
-            >
-              <IconSparkle size={14} />
-              {text ? t.reinterpret : t.interpret}
-            </button>
-          )}
-          <AddToReport run={run} />
-          {onDelete && (
-            <button type="button" className="secondary danger small-button" disabled={busy} onClick={() => onDelete(run)}>
-              {t.deleteRun}
-            </button>
-          )}
-        </div>
-      </header>
+      {run.question && !inChat && <p className="asked">{run.question}</p>}
 
-      {r && (
-        <section className="computed" aria-label={uz.ai.computed}>
-          <ComputedLabel />
-          <p className="muted small">
-            {[r.n_obs !== null && t.obs(r.n_obs), r.dropped_rows > 0 && t.dropped(r.dropped_rows)].filter(Boolean).join(" · ")}
+      <section className="run-computed" aria-label={uz.ai.computed}>
+        <p className="run-line">
+          <IconCheck size={16} />
+          <span className="run-title">{name}</span>
+          <span className="computed-title">{uz.ai.computed}</span>
+          {r && r.n_obs !== null && <span>{t.obs(r.n_obs)}</span>}
+          {r && r.dropped_rows > 0 && <span>{t.dropped(r.dropped_rows)}</span>}
+        </p>
+        {plan}
+        {panels && <SeriesChart panels={panels} />}
+        {serverChart && <ServerChart run={run} onFail={() => setChartFailed(true)} />}
+        {chartFailed && (
+          <p className="muted small" data-testid="chart-failed">
+            {t.chartFailed}
           </p>
-          {summary.length > 0 && (
-            <dl className="summary">
-              {summary.map(([k, v]) => (
-                <div key={k}>
-                  <dt>{t.summaryNames[k] ?? k}</dt>
-                  <dd data-testid={`summary-${k}`}>{formatValue(v)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {run.has_chart && <Chart run={run} />}
-          {r.tables.map((tbl) => (
-            <DataTable
-              key={tbl.name}
-              table={tbl}
-              confidence={typeof r.summary.confidence === "number" ? r.summary.confidence : undefined}
-            />
-          ))}
-          {r.notes.length > 0 && (
-            <ul className="notes">
-              {r.notes.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+        )}
+        {main && <DataTable table={main} confidence={confidence} />}
+        {!panels && meanings.length > 0 && <Meanings columns={meanings} labels={labels} />}
+      </section>
 
       {(text || live) && (
-        <section className="interpretation" aria-live="polite" data-testid="interpretation">
-          <header className="ai-head">
-            {run.tool !== "dynamics" && <AiMark />}
-            <h3>{run.tool === "dynamics" ? t.programAnswer : t.interpretation}</h3>
-          </header>
+        <section className="run-text" aria-live="polite" data-testid="interpretation">
+          <h3 className="sr-only">{byProgram ? t.programAnswer : t.interpretation}</h3>
           <div className="msg-body">
             {text && <Highlighted text={text} unverified={check?.unverified ?? []} />}
             {live?.streaming && (text ? <Caret /> : <StreamingDots label={live.rewriting ? uz.research.rewriting : t.working} />)}
@@ -318,16 +358,118 @@ export function RunCard({
           )}
           <ClaimWarnings claims={check?.claims} />
           {!live?.streaming && <RewriteNote info={rewrite} />}
-          {check && check.unverified.length === 0 && check.checked > 0 && (
-            <CheckChip kind="ok" testId="verified">
-              {t.verified(check.checked)}
-            </CheckChip>
+          {text && (
+            <p className="run-meta">
+              {check && check.unverified.length === 0 && check.checked > 0 && (
+                <span className="ok" data-testid="verified">
+                  <IconCheck size={14} />
+                  {t.verified(check.checked)}
+                </span>
+              )}
+              <span>{byProgram ? t.programNote : t.aiDisclaimer}</span>
+              {locality && <ModelBadge locality={locality} />}
+              {provider && <span>{provider}</span>}
+            </p>
           )}
-          <div className="msg-meta">
-            {locality && <ModelBadge locality={locality} />}
-            {provider && <span>{provider}</span>}
-            <span>{run.tool === "dynamics" ? t.programNote : t.aiDisclaimer}</span>
-          </div>
+        </section>
+      )}
+
+      {caveats.length > 0 && (
+        <ul className="run-caveats" data-testid="run-caveats">
+          {caveats.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+
+      <div className="run-actions">
+        {onInterpret && !live?.streaming && !again && (
+          <button type="button" className="ghost" disabled={busy || !r} onClick={() => onInterpret(run)} data-testid="interpret">
+            {live?.error ? <IconRefresh size={16} /> : <IconSparkle size={16} />}
+            {live?.error ? t.reinterpret : t.interpret}
+          </button>
+        )}
+        {onEdit ? (
+          <button type="button" className="ghost" onClick={() => onEdit(run)} data-testid="change-model">
+            {edit}
+          </button>
+        ) : (
+          <Link className="ghost" href={`/analysis?dataset=${run.dataset_id}&edit=${run.id}`} data-testid="change-model">
+            {edit}
+          </Link>
+        )}
+        {r && (
+          <>
+            <button
+              type="button"
+              className="ghost"
+              aria-expanded={open}
+              aria-controls={`${id}-tables`}
+              onClick={() => setOpen((v) => !v)}
+              data-testid="run-tables"
+            >
+              <IconTable size={16} />
+              {t.tables}
+            </button>
+            <button
+              type="button"
+              className="ghost"
+              disabled={word === "busy"}
+              title={t.wordTitle}
+              onClick={() => void saveWord()}
+              data-testid="run-word"
+            >
+              <IconDocument size={16} />
+              {word === "busy" ? t.wordBusy : t.word}
+            </button>
+          </>
+        )}
+        <AddToReport run={run} />
+        {onDelete && (
+          <Menu label={t.more} trigger={<IconMore size={18} />} testId="run-more">
+            {again && onInterpret && (
+              <button type="button" disabled={busy || !r} onClick={() => onInterpret(run)} data-testid="interpret">
+                <IconRefresh size={16} />
+                {t.reinterpret}
+              </button>
+            )}
+            <button type="button" className="danger" disabled={busy} onClick={() => onDelete(run)}>
+              <IconClose size={16} />
+              {t.deleteRun}
+            </button>
+          </Menu>
+        )}
+      </div>
+      {typeof word === "object" && (
+        <p className="error" role="alert">
+          {word.error}
+        </p>
+      )}
+
+      {r && (
+        <section id={`${id}-tables`} className="run-details" aria-label={t.tables} hidden={!open} data-testid="run-details">
+          {summary.length > 0 && (
+            <dl className="run-summary">
+              {summary.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{t.summaryNames[k] ?? k}</dt>
+                  <dd data-testid={`summary-${k}`}>{formatValue(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {r.tables
+            .filter((x) => x !== main)
+            .map((x) => (
+              <DataTable key={x.name} table={x} confidence={confidence} />
+            ))}
+          {panels && meanings.length > 0 && <Meanings columns={meanings} labels={labels} />}
+          <ul className="notes">
+            <li>{[t.origin[run.origin], paramsSummary(run.params)].filter(Boolean).join(" · ")}</li>
+            {method.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
         </section>
       )}
     </article>

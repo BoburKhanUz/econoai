@@ -115,7 +115,6 @@
   --accent: var(--brand);
   --error: var(--danger);
 }
-
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0b0d14;
@@ -311,6 +310,7 @@ button:hover:not(:disabled),
 .button:hover {
   background-color: var(--brand-hover);
 }
+
 /* AI actions wear the gradient: "the model does this step" */
 button.ai-action {
   background: var(--brand-grad);
@@ -374,7 +374,6 @@ button.icon-button:hover:not(:disabled) {
   background: var(--surface-hover);
   color: var(--text);
 }
-
 input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 textarea,
 select {
@@ -595,6 +594,7 @@ fieldset.field legend {
   font-size: var(--fs-lg);
   font-weight: 650;
 }
+
 /* block cards: keep callouts and result blocks off neighbouring rows */
 .card > .row + .callout,
 .card > .row + p,
@@ -701,7 +701,6 @@ details > summary:hover {
 .model-badge .icon {
   margin-left: -1px;
 }
-
 .dot {
   display: inline-block;
   width: 8px;
@@ -1094,17 +1093,6 @@ mark.unverified {
   background: var(--chart-1);
   border-color: var(--chart-1);
 }
-
-/* computed block: neutral frame, Σ label, monospace figures */
-.computed {
-  display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  background: var(--surface);
-  min-width: 0;
-}
 .computed-label {
   display: flex;
   align-items: center;
@@ -1186,27 +1174,6 @@ mark.unverified {
   font-family: var(--font-mono);
   font-size: 11.5px;
 }
-/* What the run's columns mean (SIAT `siat_<id>`): name and unit from the source metadata. */
-.col-legend {
-  display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
-  color: var(--text-2);
-}
-.col-legend div {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-}
-.col-legend dt {
-  font-family: var(--font-mono);
-  color: var(--text-3);
-  flex: none;
-}
-.col-legend dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .summary {
   display: grid;
   /* wide enough for a 12-digit number on one line */
@@ -1236,21 +1203,8 @@ mark.unverified {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-/* Server SVG charts are drawn for a light surface (services/api/app/analysis/charts.py), so they keep a light frame. */
-.chart {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  padding: 10px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: var(--r-sm);
-}
 p.doc-queued-long {
   margin-top: 6px;
-}
-.request-urls a {
-  overflow-wrap: anywhere;
 }
 .notes {
   margin: 0;
@@ -1548,218 +1502,10 @@ p.doc-queued-long {
   overflow-x: auto;
   white-space: pre;
 }
-
-/* Analysis */
-/* UX-1: the World Bank import is collapsible (closed once the user has a dataset) */
-.wb-details {
-  border-top: 1px solid var(--border);
-  margin-top: 18px;
-  padding-top: 12px;
-}
-.wb-details > summary {
-  font-weight: 600;
-  font-size: var(--fs-md);
-}
-.wb-form {
-  margin-top: 10px;
-  display: grid;
-  gap: 10px;
-}
-.wb-form > p {
-  margin: 0;
-}
-.wb-form .checks code {
-  font-size: 10.5px;
-}
-/* SIAT import (ADR-019): search → tick → import; the main source, above World Bank */
-.siat-form > .field {
-  margin-bottom: -4px;
-}
-.siat-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.siat-search > .icon {
-  position: absolute;
-  left: 11px;
-  color: var(--text-3);
-  pointer-events: none;
-}
-.siat-search input {
-  width: 100%;
-  padding-left: 34px !important;
-}
-.siat-form .chips {
-  margin-top: 0;
-}
 button.chip[aria-pressed="true"] {
   background: var(--brand-soft);
   border-color: var(--brand-border);
   color: var(--text);
-}
-.siat-results-wrap {
-  display: grid;
-  gap: 6px;
-}
-.siat-results-wrap[aria-busy="true"] .siat-results {
-  opacity: 0.6;
-}
-.siat-results-wrap > p {
-  margin: 0;
-}
-.siat-results {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 340px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  background: var(--surface);
-}
-.siat-results li {
-  display: grid;
-  gap: 2px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-}
-.siat-results li:last-child {
-  border-bottom: 0;
-}
-.siat-results li.on {
-  background: var(--brand-soft);
-}
-.siat-results .check {
-  align-items: flex-start;
-  color: var(--text);
-}
-.siat-results .check input {
-  margin-top: 3px;
-}
-.siat-meta {
-  padding-left: 24px;
-  overflow-wrap: anywhere;
-}
-.siat-picked-wrap {
-  display: grid;
-  gap: 8px;
-}
-.siat-picked-wrap > p.field {
-  margin: 0;
-}
-.siat-picked {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.siat-picked li {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 4px;
-  max-width: 100%;
-  padding: 4px 4px 4px 12px;
-  border: 1px solid var(--brand-border);
-  border-radius: var(--r);
-  background: var(--brand-soft);
-  font-size: var(--fs-sm);
-}
-.siat-picked li > span {
-  display: grid;
-  gap: 1px;
-  padding: 3px 0;
-  min-width: 0;
-}
-.siat-picked li button.icon-button {
-  min-height: 28px;
-  min-width: 28px;
-  padding: 4px;
-}
-.siat-stale-note {
-  color: var(--warn-text);
-}
-.siat-filters > summary {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-.siat-filters .row {
-  margin-top: 8px;
-}
-.siat-filters > p {
-  margin: 6px 0 0;
-}
-.siat-regions {
-  margin-top: 10px !important;
-  display: grid;
-  gap: 6px;
-}
-.siat-regions .check {
-  font-weight: 400;
-}
-.siat-region-list {
-  margin-top: 4px;
-}
-.siat-next {
-  align-self: center;
-}
-.siat-attribution {
-  margin: 0;
-  padding-top: 8px;
-  border-top: 1px dashed var(--border);
-}
-.ask-state {
-  margin-top: 12px;
-  display: grid;
-  gap: 8px;
-}
-.ask-state p {
-  margin: 0;
-}
-.plan {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-}
-.runs {
-  display: grid;
-  gap: 18px;
-}
-.run {
-  display: grid;
-  gap: 12px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-lg);
-  background: var(--surface-2);
-  scroll-margin-top: 80px;
-}
-.run-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: flex-start;
-}
-.run-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: var(--fs-md);
-}
-.run-head .msg-who {
-  margin-top: 4px;
-}
-.run-focused {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-.computed > .muted {
-  margin: 0;
 }
 
 /* Research: tabs as a segmented control */
@@ -1776,6 +1522,7 @@ button.chip[aria-pressed="true"] {
   background: var(--surface-2);
   scrollbar-width: thin;
 }
+
 /* Narrow screens: the tab row scrolls sideways; a fade with an arrow marks the side that hides more tabs. */
 .tabs-scroller {
   position: relative;
@@ -1806,6 +1553,7 @@ button.chip[aria-pressed="true"] {
   border-radius: 0 11px 11px 0;
   background: linear-gradient(to left, var(--surface-2) 45%, transparent);
 }
+
 /* a chevron pointing to the hidden tabs */
 .tabs-more::after {
   content: "";
@@ -1833,7 +1581,6 @@ button.chip[aria-pressed="true"] {
     transition: none;
   }
 }
-
 .tab,
 button.tab {
   flex: none;
@@ -2085,6 +1832,7 @@ button.tab.active:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
   vertical-align: 1px;
 }
+
 /* simple source rows (recommendations): index pill flows inline with the title */
 .topic-sources li:has(> .src-n) {
   display: block;
@@ -2324,11 +2072,7 @@ li.cited .src-n {
   }
   .module-card {
     padding: 18px 16px;
-  }
-  .run {
-    padding: 14px 12px;
-  }
-  .search-form > input,
+  }  .search-form > input,
   .row textarea,
   .row .query {
     min-width: 0;
@@ -2380,6 +2124,7 @@ li.cited .src-n {
 .data-table td .badge + .badge {
   margin-left: 0.3rem;
 }
+
 /* Self-service password change link in the sidebar user block (/account) */
 
 /* UX-1: example chips under multi-line inputs (click fills the input) and the Ctrl+Enter hint */
@@ -2415,12 +2160,6 @@ button.chip .icon {
 .kbd-hint {
   display: block;
   margin-top: 4px;
-}
-.add-report {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
 }
 .topic-next {
   margin-top: 14px;
@@ -2587,6 +2326,7 @@ button.chip-button:hover {
   border-color: var(--brand-border);
   color: var(--brand-text);
 }
+
 /* answers: steps, text and sources directly on the page, without a frame around them */
 .tool-answer {
   display: grid;
@@ -2707,16 +2447,12 @@ button.chip-button:hover {
 .ai-step-note {
   color: var(--text-3);
 }
-.run-in-chat {
-  padding: 0;
-  border: 0;
-  background: none;
-}
 @media (prefers-reduced-motion: reduce) {
   .ai-step-active .ai-step-mark {
     animation: none;
   }
 }
+
 /* near the top of the home page: the panel opens downwards */
 .tools-title {
   margin: 8px 0 0;
