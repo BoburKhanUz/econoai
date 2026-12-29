@@ -327,6 +327,7 @@ export function SearchApp() {
                 <button
                   type="button"
                   className="ghost bar-ai"
+                  aria-label={t.builderSubmit}
                   title={t.builderHint}
                   disabled={building || busy}
                   onClick={() => void buildQuery()}

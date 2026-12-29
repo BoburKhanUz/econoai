@@ -36,11 +36,8 @@ export function WorkCard({
 }) {
   const [open, setOpen] = useState(false);
   const [passages, setPassages] = useState(false);
-  const authors =
-    work.authors
-      .slice(0, 4)
-      .map((a) => a.name)
-      .join(", ") + (work.authors.length > 4 ? ` ${t.etAl}` : "");
+  const names = work.authors.map((a) => a.name);
+  const authors = names.length > 2 ? `${names[0]} ${t.etAl}` : names.join(", ");
   const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
   const retrieved = new Date(work.provenance.retrieved_at).toLocaleString("uz");
   return (
@@ -55,7 +52,9 @@ export function WorkCard({
           work.title
         )}
       </h3>
-      <p className="work-by">{[authors, work.year, work.venue].filter(Boolean).join(" · ")}</p>
+      <p className="work-by" title={names.length > 2 ? names.join(", ") : undefined}>
+        {[authors, work.year, work.venue].filter(Boolean).join(" · ")}
+      </p>
       <div className="work-line">
         {work.cited_by !== null && work.cited_by > 0 && <span>{t.citedBy(work.cited_by)}</span>}
         {work.open_access_url && (
