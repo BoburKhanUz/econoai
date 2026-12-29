@@ -144,6 +144,11 @@ berish mumkin:
   «2024-yilda ish haqi qancha bo‘lgan?», «Hozir inflyatsiya qancha?», «Ishsizlik qaysi yilda eng yuqori bo‘lgan?»
   kabi savollarga dastur o‘zi, AI ishtirokisiz javob beradi: qiymat, oldingi yilga nisbatan o‘zgarish, butun davr va
   grafik. «Hozir» — rasmiy manbadagi oxirgi yil; qaysi yil ekani javobda yoziladi.
+- **Talab va taklif masalasi (ADR-035)** — masalani formulalari bilan yozing: «Qd = 100 - 4P, Qs = 10 + 5P. Muvozanatni
+  toping, narx 15 bo‘lsa-chi?». Dastur o‘zi, AI ishtirokisiz va darhol yechadi: muvozanat narxi va miqdori, berilgan
+  narxda ortiqcha talab yoki taklif, bir birlikka soliq yoki subsidiya, elastiklik. Keyin «narx 8 bo‘lsa-chi?» deb davom
+  ettirish mumkin. Formulalar nusxalashda tushib qolgan bo‘lsa, dastur ularni so‘raydi. Kvota, iste’molchi yutug‘i va
+  foizli soliq hisoblanmaydi: javobda shunday deb yoziladi.
 - **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.
 - **Davom savollari.** «Xuddi shuni eksport uchun ham», «endi 5 yilga» — AI oldingi tahlilning vositasi va
   ustunlarini eslab qoladi (raqamlarini emas: har safar qayta hisoblanadi).

@@ -38,3 +38,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [031](ADR-031-conversation-report.md) | Suhbatdan Word hisobot: har savol bitta bo‘lim, jadval va grafik saqlangan run dan, model chaqirilmaydi | Qabul qilingan |
 | [032](ADR-032-open-sources-full-text.md) | Ochiq PDF ni o‘qish va yangi manbalar (DOAJ, OpenAIRE, HAL, World Bank OKR, OpenAlex: O‘zbekiston, ZiyoNET); yopiq bazalar scraping qilinmaydi | Qabul qilingan |
 | [033](ADR-033-published-documents-and-comparison.md) | Nashr qilingan ishdagi aloqa ma’lumoti hujjatni maxfiy qilmaydi; chat XVF ma’lumotini oladi va davlatlarni solishtiradi; qiymat savoliga dastur o‘zi javob beradi; so‘rov kutayotganda baza ulanishini band qilmaydi | Qabul qilingan |
+| [035](ADR-035-supply-and-demand.md) | Talab va taklif masalasini dastur o‘zi aniq hisoblaydi, model chaqirilmaydi; formula bo‘lmasa so‘raydi | Qabul qilingan |
