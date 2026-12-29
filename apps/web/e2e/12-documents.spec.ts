@@ -100,10 +100,23 @@ test("hujjatlar: noto‘g‘ri fayl o‘zbekcha rad etiladi, DOCX tahlil qilinad
   await expect(page.getByText(t.noReady)).toHaveCount(0);
   await expect(page.getByText(t.waitReady)).toHaveCount(0);
   const scope = page.getByTestId("ask-scope");
+  const heading = page.getByRole("heading", { level: 1 });
+  const chosen = page.getByTestId("doc-chosen").getByRole("listitem");
+  // A file just added is what the next question is about: it is chosen, and questions to begin with are offered.
+  await expect(row.getByRole("checkbox")).toBeChecked();
+  await expect(chosen).toHaveText(filename);
+  await expect(heading).toHaveText(t.titleReady(1));
+  await expect(page.getByTestId("doc-ready")).toContainText(filename);
+  // (its one short section is not worth a question of its own)
+  await expect(page.getByTestId("doc-starter")).toHaveText([...t.starters(1)]);
+  await expect(page.getByTestId("drop-zone")).toBeHidden();
+  await chosen.getByRole("button", { name: t.unchoose(filename) }).click();
+  await expect(heading).toHaveText(t.title);
+  await expect(page.getByTestId("doc-ready")).toHaveCount(0);
   await expect(scope).toHaveText(t.allReady);
   await row.getByRole("checkbox").check();
-  await expect(scope).toContainText(t.chosen(1));
-  await scope.click();
+  await expect(heading).toHaveText(t.titleReady(1));
+  await row.getByRole("checkbox").uncheck();
   await expect(row.getByRole("checkbox")).not.toBeChecked();
   await expect(scope).toHaveText(t.allReady);
 

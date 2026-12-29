@@ -590,3 +590,225 @@ button.drop-file:hover:not(:disabled) {
     margin: -4px 0 4px 31px;
   }
 }
+
+/* the chosen documents are ready: what they are, and questions to begin with */
+.doc-upload[hidden] {
+  display: none;
+}
+.doc-ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.doc-ready-files,
+.doc-starters {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+}
+.doc-ready-files {
+  gap: 10px;
+}
+.doc-ready-files li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.doc-ready-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+.doc-ready-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.doc-ready-name strong {
+  font-weight: 600;
+}
+.doc-ready-name small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.doc-ready-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok-text);
+  font-size: var(--fs-sm);
+}
+.doc-starters li {
+  border-bottom: 1px solid var(--border);
+}
+.doc-starters button,
+.doc-starters button:hover:not(:disabled) {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: var(--fs-base);
+  font-weight: 450;
+  text-align: left;
+  white-space: normal;
+}
+.doc-starters button:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+.doc-starters .icon {
+  flex: none;
+  color: var(--text-3);
+}
+
+/* the question with the documents it was asked about */
+.doc-asked {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  min-width: 0;
+  scroll-margin-top: calc(var(--topbar-h) + 12px);
+}
+.doc-asked-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: var(--fs-sm);
+}
+.doc-asked-file .icon {
+  flex: none;
+  color: var(--brand-text);
+}
+.doc-asked-file small {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+/* the page a statement rests on, and that place of the document beside the answer */
+.cite-link.cite-page {
+  padding: 0 0.6em;
+  margin: 0 2px;
+  border-radius: 7px;
+  border-color: transparent;
+  white-space: nowrap;
+}
+.cite-link.cite-page[aria-expanded="true"] {
+  background: var(--brand);
+  color: #fff;
+}
+.cite-group:has(.cite-page) {
+  white-space: normal;
+}
+.source-card-place {
+  color: var(--brand-text);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+.passage {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 32;
+  width: 420px;
+  padding: 0 26px 40px;
+  border-left: 1px solid var(--border);
+  background: var(--bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.passage-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 -10px 14px;
+  padding: 16px 0 10px 10px;
+  background: var(--bg);
+}
+.passage-head .icon {
+  flex: none;
+}
+.passage-head h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  outline: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.passage-label {
+  margin: 0 0 2px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+.passage-heading {
+  margin: 0 0 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.passage-text {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.passage-text.table-excerpt {
+  overflow-x: auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+.passage-text mark {
+  padding: 1px 0;
+  border-radius: 3px;
+  background: var(--brand-soft);
+  color: var(--text);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.passage-note {
+  margin: 14px 0 0;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+@media (min-width: 1200px) {
+  /* the page makes room: the answer and its source are read together */
+  main:has(> .passage) {
+    padding-right: 420px;
+  }
+  .tool-page:has(> .passage) {
+    padding-right: 452px;
+  }
+}
+@media (max-width: 960px) {
+  .passage {
+    z-index: 45;
+    width: 100%;
+    padding-inline: 18px;
+    border: 0;
+  }
+}

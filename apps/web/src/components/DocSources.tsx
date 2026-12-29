@@ -34,12 +34,15 @@ export function DocSources({
   prefix,
   title = t.sources,
   open = false,
+  onOpen,
 }: {
   sources: AskSource[];
   cited: number[];
   prefix: string;
   title?: string;
   open?: boolean;
+  /** opens the whole passage beside the page */
+  onOpen?: (n: number) => void;
 }) {
   if (sources.length === 0) return null;
   return (
@@ -72,7 +75,14 @@ export function DocSources({
                 {t.sourceDeleted}
               </p>
             ) : (
-              <Excerpt s={s} />
+              <>
+                <Excerpt s={s} />
+                {onOpen && (
+                  <button type="button" className="link small" onClick={() => onOpen(s.n)} data-testid="source-open">
+                    {t.passage.open}
+                  </button>
+                )}
+              </>
             )}
           </li>
         ))}

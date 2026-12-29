@@ -7,13 +7,17 @@ import { AnswerWarnings } from "@/components/AnswerWarnings";
 import { AiSteps } from "@/components/chat/AiSteps";
 import { SourceCards } from "@/components/chat/SourceCards";
 import { DocSources } from "@/components/DocSources";
-import { CitedText, type CitedTextLabels } from "@/components/research/CitedText";
+import { PassagePanel } from "@/components/PassagePanel";
+import { CitedText, type CitedTextLabels, type OpenMarker } from "@/components/research/CitedText";
 import { Caret } from "@/components/ui/ai";
 import type { SavedWorks } from "@/components/useSavedWorks";
 import { WorkCard } from "@/components/WorkCard";
 import { uz } from "@/i18n/uz";
 import type { AnswerCheck, DocumentsToolData, SearchToolData } from "@/lib/api";
 import { answerSteps } from "@/lib/answerSteps";
+import type { AskSource } from "@/lib/askStream";
+import { setPassage, usePassage } from "@/lib/openPassage";
+import { claimAt, claimOf } from "@/lib/quote";
 import { focusTarget } from "@/lib/scroll";
 import type { UIMessage } from "@/lib/turnView";
 import { sourceProblems } from "@/lib/works";
@@ -28,7 +32,7 @@ const workLabels: CitedTextLabels = {
 const docLabels: CitedTextLabels = {
   invalidMarker: d.invalidMarker,
   unverifiedNumber: d.unverifiedNumber,
-  citeTitle: d.citeTitle,
+  citeTitle: d.passage.openTitle,
 };
 /** A passed check is part of the line of steps. */
 const docWarnings = { ...d, checkOk: undefined };
@@ -43,13 +47,15 @@ function Text({
   check,
   labels,
   onCite,
+  current,
 }: {
   m: UIMessage;
   nSources: number;
   prefix: string;
   check: AnswerCheck | null;
   labels: CitedTextLabels;
-  onCite: (n: number) => void;
+  onCite: (n: number, upTo: string) => void;
+  current?: OpenMarker | null;
 }) {
   if (!m.content) return null;
   return (
@@ -61,6 +67,7 @@ function Text({
         unverified={check?.numbers.unverified ?? []}
         labels={labels}
         onCite={onCite}
+        current={current}
       />
       {m.streaming && <Caret />}
     </div>
@@ -172,40 +179,75 @@ function DocNotes({ data }: { data: DocumentsToolData }) {
   return <p className="answer-note">{notes.join(" ")}</p>;
 }
 
-/** An answer from the attached documents: the text, its check and the excerpts it was written from. */
-export function DocumentsAnswer({ m, prefix }: { m: UIMessage; prefix: string }) {
+/** The page as the reader knows it; the document's name too when the answer rests on several of them. */
+function placeOf(s: AskSource, several: boolean): string {
+  const page = s.page_label || String(s.n);
+  if (!several) return page;
+  const name = s.document_title.length > 22 ? `${s.document_title.slice(0, 20).trimEnd()}…` : s.document_title;
+  return `${name}, ${page}`;
+}
+
+/** An answer from the user's documents: the text with the pages it rests on, its check and the passages themselves.
+ * `route`: whether to say who chose to look in the documents (on their own page nobody had to). */
+export function DocumentsAnswer({ m, prefix, route = true }: { m: UIMessage; prefix: string; route?: boolean }) {
   const list = useSourceList(prefix);
+  const open = usePassage(prefix);
   const data = m.tool_data?.kind === "documents" ? m.tool_data : null;
   const sources = data?.sources ?? [];
   const check = data?.check ?? null;
   const cited = check?.cited ?? [];
+  const several = new Set(sources.map((s) => s.document_id)).size > 1;
+  const labels: CitedTextLabels = { ...docLabels, citeText: (n) => (sources[n - 1] ? placeOf(sources[n - 1], several) : String(n)) };
+  const showMarker = (n: number, upTo: string) => setPassage({ owner: prefix, n, claim: claimAt(upTo), upTo });
+  const showCard = (n: number) =>
+    setPassage({ owner: prefix, n, claim: cited.includes(n) ? claimOf(m.content, n) : null, upTo: null });
   return (
     <div className="tool-answer" data-testid="documents-answer">
-      <AiSteps steps={answerSteps(m)} running={!!m.streaming} />
-      <Text m={m} nSources={sources.length} prefix={prefix} check={check} labels={docLabels} onCite={list.show} />
+      <AiSteps steps={answerSteps(m).filter((s) => route || s.id !== "route")} running={!!m.streaming} />
+      <Text
+        m={m}
+        nSources={sources.length}
+        prefix={prefix}
+        check={check}
+        labels={labels}
+        onCite={showMarker}
+        current={open?.upTo ? { n: open.n, upTo: open.upTo } : null}
+      />
       {check && sources.length > 0 && <AnswerWarnings uncited={check.uncited} check={askCheckOf(check)} texts={docWarnings} />}
       {sources.length > 0 && (
         <section aria-label={uz.chat.excerpts} className="answer-sources">
           {list.open ? (
             <>
-              <DocSources sources={sources} cited={cited} prefix={prefix} title={uz.chat.sourcesCount(sources.length)} open />
+              <DocSources
+                sources={sources}
+                cited={cited}
+                prefix={prefix}
+                title={uz.chat.sourcesCount(sources.length)}
+                open
+                onOpen={showCard}
+              />
               {list.fold}
             </>
           ) : (
             <SourceCards
               cards={sources.map((s) => ({
                 n: s.n,
+                place: s.deleted ? undefined : s.page_label,
                 // bullets and hyphens left from the page's layout are not worth a card's first letters
-                title: s.deleted ? uz.chat.deletedDocument : s.excerpt.replace(/^[^\p{L}\p{N}]+/u, "") || s.document_title,
-                sub: s.deleted ? "" : [s.page_label, s.document_title].filter(Boolean).join(" · "),
+                title: s.deleted
+                  ? uz.chat.deletedDocument
+                  : s.heading || s.excerpt.replace(/^[^\p{L}\p{N}]+/u, "") || s.document_title,
+                sub: s.deleted ? "" : s.document_title,
               }))}
               cited={cited}
               label={uz.chat.excerpts}
-              onOpen={list.show}
+              onOpen={showCard}
+              onMore={list.show}
             />
           )}
         </section>
       )}
+      <PassagePanel owner={prefix} sources={sources} />
       {data && <DocNotes data={data} />}
     </div>
   );

@@ -16,12 +16,18 @@ test("askCheck: reads invalid markers and unverified numbers from the done event
     invalid_markers: ["[7]", "[2, 9]"],
     numbers: { checked: 3, verified: ["5,2"], unverified: ["12.4", "2019"] },
   };
-  assert.deepEqual(askCheck(e), { invalidMarkers: ["[7]", "[2, 9]"], unverified: ["12.4", "2019"] });
+  assert.deepEqual(askCheck(e), {
+    cited: [1],
+    uncited: false,
+    invalid_markers: ["[7]", "[2, 9]"],
+    numbers: { checked: 3, verified: ["5,2"], unverified: ["12.4", "2019"] },
+  });
 });
 
 test("askCheck: a clean answer gives empty lists, not null", () => {
   const e: Done = { ...base, invalid_markers: [], numbers: { checked: 1, verified: ["4,5"], unverified: [] } };
-  assert.deepEqual(askCheck(e), { invalidMarkers: [], unverified: [] });
+  const check = askCheck(e);
+  assert.deepEqual([check?.invalid_markers, check?.numbers.unverified], [[], []]);
 });
 
 test("askCheck: no check when nothing was retrieved (no_sources done event carries none)", () => {
@@ -29,11 +35,9 @@ test("askCheck: no check when nothing was retrieved (no_sources done event carri
 });
 
 test("askCheck: one half missing is treated as empty", () => {
-  assert.deepEqual(askCheck({ ...base, invalid_markers: ["[4]"] }), { invalidMarkers: ["[4]"], unverified: [] });
-  assert.deepEqual(askCheck({ ...base, numbers: { checked: 1, verified: [], unverified: ["7"] } }), {
-    invalidMarkers: [],
-    unverified: ["7"],
-  });
+  const parts = (e: Done) => [askCheck(e)?.invalid_markers, askCheck(e)?.numbers.unverified];
+  assert.deepEqual(parts({ ...base, invalid_markers: ["[4]"] }), [["[4]"], []]);
+  assert.deepEqual(parts({ ...base, numbers: { checked: 1, verified: [], unverified: ["7"] } }), [[], ["7"]]);
 });
 
 test("plainMath: answer text with citation markers keeps the markers as written", () => {

@@ -699,6 +699,21 @@ export const uz = {
   },
   documents: {
     title: "Qaysi hujjatdan so‘raymiz?",
+    titleReady: (n: number) => (n === 1 ? "Hujjat tayyor, nimani bilmoqchisiz?" : "Hujjatlar tayyor, nimani bilmoqchisiz?"),
+    startersTitle: "Shulardan boshlash mumkin",
+    starters: (n: number) =>
+      n === 1
+        ? ["Hujjatning qisqacha mazmunini ber", "Asosiy tavsiyalari qanday?", "Unda qanday muhim raqamlar bor?"]
+        : ["Hujjatlarning qisqacha mazmunini ber", "Asosiy tavsiyalari qanday?", "Ularda qanday muhim raqamlar bor?"],
+    aboutSection: (name: string) => `«${name}» bo‘limida nima deyilgan?`,
+    passage: {
+      open: "Hujjatdagi joyini ochish",
+      openTitle: (n: number) => `${n}-manba: hujjatdagi asl matnni ochish`,
+      close: "Yopish",
+      section: "Bo‘lim",
+      text: "Hujjatning o‘z matni",
+      short: "Bu joyning faqat boshlanishi saqlangan. To‘liq matn uchun savolni qayta bering.",
+    },
     drop: "Faylni shu yerga tashlang yoki tanlang",
     dropTypes: "PDF yoki Word",
     add: "Fayl yuklash yoki savol namunasi",
@@ -734,10 +749,13 @@ export const uz = {
     confirmDelete: "Hujjat va uning fayli o‘chirilsinmi?",
     askTitle: "Hujjatlar bo‘yicha savol",
     askPlaceholder: "Masalan: suv resurslari haqida nima deyilgan?",
+    askChosen: "Hujjat bo‘yicha savol yozing",
     askNext: "Yana savol bering",
+    askNextChosen: "Shu hujjat bo‘yicha yana so‘rang",
     choose: (title: string) => `Shu hujjatdan so‘rash: ${title}`,
     allReady: "Barcha hujjatlar",
-    chosen: (n: number) => `${n} ta hujjat tanlangan`,
+    /** the chosen ones are shown above the field by name */
+    otherDocs: "Boshqa hujjat",
     clearChosen: "Tanlovni bekor qilish",
     unchoose: (title: string) => `Tanlovdan olish: ${title}`,
     ask: "So‘rash",
@@ -762,7 +780,7 @@ export const uz = {
     localOnly: "Maxfiy hujjat yoki ma’lumot — javob faqat lokal modelda.",
     notPersisted: "Bu sahifadagi savol-javoblar saqlanmaydi.",
     fulltextOnly: "Faqat matnli qidiruv ishlatildi.",
-    disclaimer: "AI xato qilishi mumkin. [n] havolalar orqali asl matnni tekshiring.",
+    disclaimer: "AI xato qilishi mumkin. Bet raqamini bosib, hujjatning o‘zidan tekshiring.",
     examples: ["Qaysi ekonometrik usullar qo‘llangan?", "Asosiy xulosa va tavsiyalarni qisqacha ayting"],
   },
   analysis: {

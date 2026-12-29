@@ -1,10 +1,12 @@
 // SSE client for POST /api/documents/ask (answers with numbered [n] sources; not stored on the server).
 
-import { errorFrom } from "@/lib/api";
+import { errorFrom, type AnswerCheck } from "@/lib/api";
 import { readSse } from "@/lib/chatStream";
 
 export interface AskSource {
   n: number;
+  /** the whole passage can be read with it; answers stored before 2026-12-29 have none */
+  chunk_id?: number;
   document_id: string;
   document_title: string;
   heading: string;
@@ -60,17 +62,20 @@ export async function streamAsk(
   await readSse<AskEvent>(res.body, onEvent, signal);
 }
 
-/** Deterministic check of a finished answer (`app/documents/qa.py` `answer_check`), as the answer card shows it. */
+/** What an answer's warnings are made of. */
 export interface AskCheck {
   invalidMarkers: string[];
   unverified: string[];
 }
 
-/** The check carried by a `done` event, or null when the server sent none (no excerpts were retrieved). */
-export function askCheck(e: Extract<AskEvent, { type: "done" }>): AskCheck | null {
+/** Deterministic check of a finished answer (`app/documents/qa.py` `answer_check`) carried by a `done` event, in the
+ * form a stored chat answer has it; null when the server sent none (no excerpts were retrieved). */
+export function askCheck(e: Extract<AskEvent, { type: "done" }>): AnswerCheck | null {
   if (!e.invalid_markers && !e.numbers) return null;
   return {
-    invalidMarkers: e.invalid_markers ?? [],
-    unverified: e.numbers?.unverified ?? [],
+    cited: e.cited,
+    uncited: !!e.uncited,
+    invalid_markers: e.invalid_markers ?? [],
+    numbers: e.numbers ?? { checked: 0, verified: [], unverified: [] },
   };
 }

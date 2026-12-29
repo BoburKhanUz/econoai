@@ -50,15 +50,18 @@ test("hujjat Q&A: javob [n] havolalari va tekshiruv natijasi bilan (R-6)", async
   await expect(answer).toHaveAttribute("aria-busy", "false", { timeout: 5 * 60_000 });
 
   await expect(answer.getByTestId("answer-error")).toHaveCount(0);
-  await expect(answer.getByTestId("source").first()).toBeVisible();
+  // A card opens the whole passage of the document beside the answer.
+  await answer.getByTestId("source-card").first().click();
+  await expect(page.getByTestId("passage").getByTestId("passage-text")).not.toBeEmpty();
+  await page.getByTestId("passage-close").click();
+  await expect(page.getByTestId("passage")).toHaveCount(0);
   await expect(answer.locator(".msg-body")).not.toBeEmpty();
 
-  // The check group is always there once excerpts were given: either warnings or the «Tekshirildi» line.
+  // The line of steps says that the answer was checked; what the check found is under the answer.
   const check = answer.getByTestId("answer-check");
-  await expect(check).toBeVisible();
-  const ok = await check.getByTestId("answer-check-ok").count();
-  const warnings = await check.locator(".check-warn, .check-unverified").count();
-  expect(ok + (warnings > 0 ? 1 : 0), "exactly one of: «Tekshirildi» or warnings").toBe(1);
+  const ok = (await answer.getByTestId("step-check").getAttribute("data-state")) === "done";
+  await expect(answer.getByTestId("steps-summary")).toContainText(ok ? uz.chat.steps.textCheckBrief : uz.chat.steps.problemBrief);
+  await expect(check).toHaveCount(ok ? 0 : 1);
 
   // A marker flagged in the text (number outside the source list) and the server's invalid_markers agree.
   const flaggedInText = (await answer.getByTestId("cite-invalid").count()) > 0;
