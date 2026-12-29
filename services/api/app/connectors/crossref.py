@@ -10,6 +10,8 @@ from app.connectors.base import HttpConnector
 from app.connectors.text import clean_text
 from app.connectors.types import Author, Provenance, SearchQuery, Work, normalize_doi
 
+# Figures and tables of a book have their own DOI: «Figure 4.9. Education premium in real hourly wages».
+NOT_WORKS = ("component", "journal")
 SELECT = "DOI,title,author,issued,container-title,abstract,is-referenced-by-count,URL,type"
 
 
@@ -42,7 +44,7 @@ class CrossrefConnector(HttpConnector):
         works = []
         for w in msg.get("items") or []:
             title = clean_text((w.get("title") or [None])[0])
-            if not title:
+            if not title or w.get("type") in NOT_WORKS:
                 continue
             authors = []
             for a in w.get("author") or []:

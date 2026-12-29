@@ -23,7 +23,7 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    yoki terminaldan (`docker compose exec api python -m app.cli create-user --email ...`).
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
    Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
-3. **Boshqaruv paneli** (`/admin`, chap menyudagi «Boshqaruv» guruhi) faqat administratorga ko‘rinadi. Uning
+3. **Boshqaruv paneli** (`/admin`, chap pastdagi foydalanuvchi menyusida) faqat administratorga ko‘rinadi. Uning
    beshta bo‘limi bor:
    - **Umumiy ko‘rinish** — foydalanuvchilar soni, hozir tizimda va 7 kunda kirganlar, savollar, tahlillar,
      hujjatlar, ma’lumot fayllari, chuqur tadqiqotlar va xatolar soni; so‘nggi 14 kunlik faollik grafigi
@@ -37,17 +37,23 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    - **Tizim va modellar** — ma’lumotlar bazasi, pgvector, worker va «Tekshirish» tugmasi, til modellari
      (model nomlari, qaysi `.env` o‘zgaruvchisi kerakligi).
 
-   Bosh sahifada texnik bloklar yo‘q. `/admin` ni ochgan oddiy foydalanuvchi bosh sahifaga qaytariladi (API ham
+   Boshqa sahifalarda texnik bloklar yo‘q. `/admin` ni ochgan oddiy foydalanuvchi suhbatga qaytariladi (API ham
    uni rad etadi). Model ishlamasa, oddiy foydalanuvchi buni AI suhbat sahifasidagi ogohlantirishdan biladi.
 
-**Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
-☰ tugmasi bilan ochiladi):
-- **Umumiy:** Bosh sahifa, AI suhbat;
-- **A. Ilmiy tadqiqot AI:** Tadqiqot yordamchisi, Ilmiy qidiruv, Hujjatlar (PDF, DOCX), Kutubxona va hisobotlar;
-- **B. Iqtisodiy tahlil AI:** Ma’lumot tahlili, Metodologiya va gipoteza, Dalilga asoslangan tavsiyalar.
+**Interfeys (ADR-034).** Kirgandan keyin suhbat ochiladi: savolni yozasiz, kerakli vositani AI o‘zi tanlaydi.
+Chap tomonda bitta panel bor (kichik ekranda u yuqoridagi ☰ tugmasi bilan ochiladi):
+- **Yangi suhbat** va suhbatlarni nomi bo‘yicha qidirish (lupa belgisi);
+- **Kutubxona va hisobotlar** — saqlangan ishlar va Word hisobot;
+- **Vositalar** — har bir vosita alohida sahifada, ikki yo‘nalish bo‘yicha:
+  - *Ilmiy tadqiqot:* mavzu tanlash, ilmiy qidiruv, hujjatlar (PDF, DOCX), chuqur tadqiqot;
+  - *Iqtisodiy tahlil:* ma’lumot tahlili, metodologiya va gipoteza, dalilga asoslangan tavsiyalar;
+- **suhbatlar** kun bo‘yicha; ochiq suhbat manzilda turadi, shuning uchun sahifani yangilash va «orqaga» ishlaydi;
+- pastda **foydalanuvchi menyusi**: profil, boshqaruv paneli (faqat administratorda) va chiqish.
 
-**Administrator (foydalanuvchilarni boshqarish).** Administrator rolidagi foydalanuvchi menyuda qo‘shimcha
-**Boshqaruv → Foydalanuvchilar** bandini ko‘radi (`/admin`). Jadvalda har bir foydalanuvchining roli, holati,
+Kirmagan odam `/` da qisqa tanishtiruvni ko‘radi.
+
+**Administrator (foydalanuvchilarni boshqarish).** Administrator rolidagi foydalanuvchi pastdagi
+menyuda **Boshqaruv paneli** bandini ko‘radi (`/admin`), foydalanuvchilar uning **Foydalanuvchilar** bo‘limida. Jadvalda har bir foydalanuvchining roli, holati,
 faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
 - **Faolsizlantirish** — foydalanuvchi tizimdan darhol chiqariladi va qayta kira olmaydi; ma’lumotlari
   (suhbatlar, hujjatlar, tahlillar) o‘chirilmaydi. **Faollashtirish** kirishni qaytaradi;

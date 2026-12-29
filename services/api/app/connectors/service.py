@@ -30,6 +30,9 @@ class SourceSummary(BaseModel):
 class MergedWork(BaseModel):
     work: Work
     sources: list[SourceName] = Field(description="every source that returned this work (first one is shown)")
+    most_cited_by: int | None = Field(
+        default=None, description="highest count any of the sources gives; for the order only"
+    )
 
 
 class SearchResult(BaseModel):
@@ -61,10 +64,12 @@ def merge_pages(pages: list[SearchPage]) -> list[MergedWork]:
             if hit:
                 if page.source not in hit.sources:
                     hit.sources.append(page.source)
+                if w.cited_by is not None:
+                    hit.most_cited_by = max(w.cited_by, hit.most_cited_by or 0)
                 for k in keys:
                     index.setdefault(k, hit)
                 continue
-            m = MergedWork(work=w, sources=[page.source])
+            m = MergedWork(work=w, sources=[page.source], most_cited_by=w.cited_by)
             merged.append(m)
             for k in keys:
                 index[k] = m
