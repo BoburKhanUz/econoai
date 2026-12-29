@@ -78,7 +78,18 @@ export function PromptBox({
       <div className="prompt-bar">
         {tools}
         {busy && onStop ? (
-          <button type="button" className="prompt-send" onClick={onStop} aria-label={uz.chat.stop} title={uz.chat.stop} data-testid="stop">
+          <button
+            type="button"
+            className="prompt-send"
+            onClick={(e) => {
+              // Stopping turns this same element into the submit button before the click ends: it must not send.
+              e.preventDefault();
+              onStop();
+            }}
+            aria-label={uz.chat.stop}
+            title={uz.chat.stop}
+            data-testid="stop"
+          >
             <IconStop size={18} />
           </button>
         ) : (
