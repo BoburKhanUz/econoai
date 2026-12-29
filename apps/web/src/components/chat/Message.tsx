@@ -2,7 +2,7 @@ import { AnalysisAnswer } from "@/components/chat/AnalysisAnswer";
 import { AnswerActions } from "@/components/chat/AnswerActions";
 import { DocumentsAnswer, SearchAnswer } from "@/components/chat/SourcedAnswer";
 import { Caret, ModelBadge } from "@/components/ui/ai";
-import { IconAlert, IconChart, IconDocument } from "@/components/ui/icons";
+import { IconChart, IconDocument } from "@/components/ui/icons";
 import type { SavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
 import { plainMath } from "@/lib/plainMath";

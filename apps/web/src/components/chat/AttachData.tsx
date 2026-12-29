@@ -82,14 +82,23 @@ export function AttachData({
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
 
-  // A click elsewhere closes the panel.
+  // A click elsewhere or Escape closes the panel (a chip opens it without moving the focus into it).
   useEffect(() => {
     if (!open) return;
     const outside = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(null);
     };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(null);
+      buttonRef.current?.focus();
+    };
     window.addEventListener("pointerdown", outside);
-    return () => window.removeEventListener("pointerdown", outside);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", escape);
+    };
   }, [open, setOpen]);
 
   // Read again every time the panel opens: documents become ready in the background.
@@ -168,7 +177,6 @@ export function AttachData({
           className="attach-panel"
           role="group"
           aria-label={t.attachTitle}
-          onKeyDown={(e) => e.key === "Escape" && close()}
           data-group={open}
           data-testid="attach-panel"
         >

@@ -324,7 +324,7 @@ function Chat() {
     setError(null);
     setNotOpened(null);
     setFailure(null);
-    setNotices((n) => n.filter((x) => x !== t.rewriteFailed && x !== t.rewriteStopped));
+    setNotices((n) => n.filter((x) => x !== t.rewriteStopped));
     setStreaming(true);
     setConversationBusy(req.convId ?? "");
     openRef.current++;
@@ -421,9 +421,10 @@ function Chat() {
         const back = old !== null && keepsOld(old, now);
         update(back ? old : now);
         if (back) {
-          addNotice(controller.signal.aborted ? t.rewriteStopped : t.rewriteFailed);
-          // what was written is gone from the page: no note about an incomplete text
-          setFailure((f) => f && { ...f, partial: false });
+          // what was written is gone from the page: the error says so, without its note about an incomplete text
+          if (controller.signal.aborted) addNotice(t.rewriteStopped);
+          else setFailure((f) => f && { ...f, message: `${f.message} ${t.rewriteFailed}`, partial: false });
+          requestAnimationFrame(() => listRef.current?.scrollTo({ top: listRef.current.scrollHeight }));
         }
       }
     }
