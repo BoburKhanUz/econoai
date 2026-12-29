@@ -2,30 +2,29 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { DeepRunDetail } from "@/components/research/DeepRunDetail";
-import { StatusChip, formatTime } from "@/components/research/deepParts";
+import { deepProgress, DeepStages, formatTime, liveText, StatusChip } from "@/components/research/deepParts";
+import { DeepReport } from "@/components/research/DeepReport";
+import { Examples } from "@/components/research/parts";
 import { CheckChip } from "@/components/ui/ai";
-import { InputAids } from "@/components/ui/ExampleChips";
-import { IconSparkle } from "@/components/ui/icons";
+import { IconDocument, IconMore, IconRefresh, IconStop } from "@/components/ui/icons";
+import { Menu } from "@/components/ui/Menu";
+import { PromptBox } from "@/components/ui/PromptBox";
+import { ToolPage } from "@/components/ui/ToolPage";
 import { uz } from "@/i18n/uz";
-import { api, ApiError, type Work } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { deepApi, isActive, type DeepRun, type DeepRunSummary } from "@/lib/deepResearch";
-import { submitOnModEnter } from "@/lib/submitShortcut";
-import { workKey } from "@/lib/works";
-
-import styles from "./DeepResearchTab.module.css";
+import { setHash } from "@/lib/hash";
+import { saveFile } from "@/lib/saveFile";
 
 const t = uz.research.deep;
+const HASH = "chuqur";
 const MIN_LEN = 10;
 const MAX_LEN = 1000;
-/** Poll the open run while it is queued or running. */
+/** Poll the open run, or every active run on the start page, while it is queued or running. */
 const POLL_MS = 3000;
-/** Refresh the list while another (not open) run is still active, so its status chip does not go stale. */
-const LIST_POLL_MS = 15000;
-
-export type SaveState = "idle" | "saving" | "saved" | "failed";
 
 const normalize = (s: string) => s.split(/\s+/).filter(Boolean).join(" ");
+const errorText = (e: unknown) => (e instanceof ApiError ? e.message : uz.research.loadError);
 
 /** True while the browser tab is visible (Page Visibility API). */
 function useDocumentVisible(): boolean {
@@ -39,28 +38,87 @@ function useDocumentVisible(): boolean {
   return visible;
 }
 
+/** A queued or running job: what is done, what is going on and how much is left. */
+function ActiveRun({
+  run,
+  detail,
+  onStop,
+  onOpen,
+}: {
+  run: DeepRunSummary;
+  detail: DeepRun | null;
+  onStop: () => void;
+  onOpen?: () => void;
+}) {
+  const progress = detail ? deepProgress(detail) : { done: 0, of: 1 };
+  return (
+    <div className="rs-job" aria-busy="true">
+      <div className="rs-job-head">
+        {onOpen ? (
+          <button
+            type="button"
+            className="rs-job-title"
+            onClick={onOpen}
+            aria-label={t.openRun(run.question)}
+            data-testid="deep-run"
+          >
+            {run.question}
+          </button>
+        ) : (
+          <strong className="rs-job-title">{t.status[detail?.status ?? run.status]}</strong>
+        )}
+        {onOpen && <StatusChip status={detail?.status ?? run.status} />}
+      </div>
+      {detail ? <DeepStages run={detail} /> : <p className="muted">{t.detailLoading}</p>}
+      {(detail?.status ?? run.status) === "queued" && (
+        <p className="muted small">
+          {t.liveQueued}. {t.queuedWait}
+        </p>
+      )}
+      <progress className="rs-job-bar" value={progress.done} max={progress.of} aria-label={t.stagesLabel} />
+      <p className="sr-only" role="status" aria-live="polite" data-testid="deep-live">
+        {detail && liveText(detail)}
+      </p>
+      <div className="rs-job-foot">
+        <button type="button" className="ghost" onClick={onStop} aria-label={t.stopLabel(run.question)} data-testid="deep-remove">
+          <IconStop size={16} />
+          {t.stopRun}
+        </button>
+        {detail?.status === "running" && <span>{t.stageCount(progress.done + 1, progress.of)}</span>}
+      </div>
+    </div>
+  );
+}
+
 /**
- * Deep research (S5-4): queue a run, list own runs, poll the open run's progress and show its checked result.
- * Requests are made only while this tab panel is shown and the browser tab is visible (`live`).
+ * Deep research (S5-4): the start page queues a run and lists own runs, `#chuqur/<id>` opens one.
+ * Requests are made only while this tool is shown and the browser tab is visible (`live`).
  */
-export function DeepResearchTab({ active }: { active: boolean }) {
+export function DeepResearchTool({ active, runId }: { active: boolean; runId: string | null }) {
   const visible = useDocumentVisible();
   const live = active && visible;
 
   const [question, setQuestion] = useState("");
+  const questionRef = useRef<HTMLTextAreaElement | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const [runs, setRuns] = useState<DeepRunSummary[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<DeepRun | null>(null);
+  const [details, setDetails] = useState<Record<string, DeepRun>>({});
   const [detailError, setDetailError] = useState<string | null>(null);
-  const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
-  const libraryLoaded = useRef(false);
-  const detailRef = useRef<HTMLDivElement | null>(null);
-  const questionRef = useRef<HTMLTextAreaElement | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  /** a failed download or removal */
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // What is shown about one run does not belong to the next one (state adjusted during render, not in an effect).
+  const [shownId, setShownId] = useState(runId);
+  if (shownId !== runId) {
+    setShownId(runId);
+    setDetailError(null);
+    setActionError(null);
+  }
 
   const loadList = useCallback(
     (signal?: AbortSignal) =>
@@ -68,91 +126,77 @@ export function DeepResearchTab({ active }: { active: boolean }) {
         (list) => {
           setRuns(list);
           setListError(null);
-          // Open the newest run the first time the list arrives.
-          setSelectedId((cur) => cur ?? list[0]?.id ?? null);
         },
         (e: unknown) => {
-          if (!signal?.aborted) setListError(e instanceof ApiError ? e.message : uz.research.loadError);
+          if (!signal?.aborted) setListError(errorText(e));
         },
       ),
     [],
   );
 
-  // (Re)load the list whenever the panel becomes live: statuses may have changed while it was hidden.
+  // (Re)load the list whenever the tool becomes live: statuses may have changed while it was hidden.
   useEffect(() => {
     if (!live) return;
     const ctrl = new AbortController();
     void loadList(ctrl.signal);
-    if (!libraryLoaded.current) {
-      libraryLoaded.current = true;
-      api
-        .library("apa")
-        .then((lib) =>
-          setSaveStates(Object.fromEntries(lib.items.filter((i) => i.doi).map((i) => [`doi:${i.doi}`, "saved" as const]))),
-        )
-        .catch(() => undefined);
-    }
     return () => ctrl.abort();
   }, [live, loadList]);
 
-  // Poll the open run until it is done or failed. Stops while not live and on unmount / selection change.
-  const selectedFinal = detail !== null && detail.id === selectedId && !isActive(detail.status);
+  const forget = useCallback((id: string) => {
+    setRuns((rs) => rs?.filter((r) => r.id !== id) ?? rs);
+    setDetails((m) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== id)));
+  }, []);
+
+  // Runs to follow: the open one until it is final, or every active one of the start page.
+  const openDetail = runId ? (details[runId] ?? null) : null;
+  const followed = (
+    runId
+      ? openDetail && !isActive(openDetail.status)
+        ? []
+        : [runId]
+      : (runs ?? []).filter((r) => isActive(r.status)).map((r) => r.id)
+  ).join(" ");
   useEffect(() => {
-    if (!selectedId || !live || selectedFinal) return;
+    if (!live || !followed) return;
     const ctrl = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const tick = async () => {
+    const load = async (id: string): Promise<boolean> => {
       try {
-        const d = await deepApi.get(selectedId, ctrl.signal);
-        if (ctrl.signal.aborted) return;
-        setDetail(d);
-        setDetailError(null);
-        setRuns((rs) => rs?.map((r) => (r.id === d.id && r.status !== d.status ? { ...r, status: d.status } : r)) ?? rs);
-        if (isActive(d.status)) timer = setTimeout(tick, POLL_MS);
+        const d = await deepApi.get(id, ctrl.signal);
+        if (ctrl.signal.aborted) return true;
+        setDetails((m) => ({ ...m, [id]: d }));
+        setRuns((rs) => rs?.map((r) => (r.id === id && r.status !== d.status ? { ...r, status: d.status } : r)) ?? rs);
+        return true;
       } catch (e) {
-        if (ctrl.signal.aborted) return;
-        if (e instanceof ApiError && e.status === 404) {
-          setRuns((rs) => rs?.filter((r) => r.id !== selectedId) ?? rs);
-          setSelectedId(null);
-          setDetail(null);
+        if (ctrl.signal.aborted) return true;
+        // Deleted meanwhile, or the address holds no run id: back to the start page.
+        if (e instanceof ApiError && (e.status === 404 || e.status === 422)) {
+          forget(id);
           setListError(e.message);
-          return;
+          if (id === runId) setHash(HASH);
+          return true;
         }
-        setDetailError(e instanceof ApiError ? e.message : uz.research.loadError);
-        timer = setTimeout(tick, POLL_MS * 3); // back off on errors
+        setDetailError(errorText(e));
+        return false;
       }
+    };
+    const tick = async () => {
+      const ok = (await Promise.all(followed.split(" ").map(load))).every(Boolean);
+      if (ctrl.signal.aborted) return;
+      if (ok) setDetailError(null);
+      timer = setTimeout(tick, ok ? POLL_MS : POLL_MS * 3); // back off on errors
     };
     void tick();
     return () => {
       ctrl.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [selectedId, live, selectedFinal]);
+  }, [live, followed, runId, forget]);
 
-  const othersActive = (runs ?? []).some((r) => r.id !== selectedId && isActive(r.status));
-  useEffect(() => {
-    if (!live || !othersActive) return;
-    const ctrl = new AbortController();
-    const id = setInterval(() => void loadList(ctrl.signal), LIST_POLL_MS);
-    return () => {
-      clearInterval(id);
-      ctrl.abort();
-    };
-  }, [live, othersActive, loadList]);
-
-  function select(id: string, scroll = false) {
-    if (id !== selectedId) {
-      setSelectedId(id);
-      setDetail((d) => (d?.id === id ? d : null));
-      setDetailError(null);
-    }
-    if (scroll && window.matchMedia("(max-width: 899px)").matches) {
-      requestAnimationFrame(() => detailRef.current?.scrollIntoView({ block: "start" }));
-    }
-  }
+  if (!active) return null;
 
   const normalized = normalize(question);
-  const canSubmit = normalized.length >= MIN_LEN && normalized.length <= MAX_LEN && !submitting;
+  const tooShort = normalized.length < MIN_LEN;
 
   async function submit() {
     setSubmitting(true);
@@ -162,197 +206,258 @@ export function DeepResearchTab({ active }: { active: boolean }) {
       const r = await deepApi.create(normalized);
       const item: DeepRunSummary = { id: r.id, question: normalized, status: r.status, created_at: new Date().toISOString() };
       setRuns((rs) => [item, ...(rs ?? []).filter((x) => x.id !== r.id)]);
-      select(r.id);
       setQuestion("");
       setNotice(t.queued);
     } catch (e) {
-      setFormError(e instanceof ApiError ? e.message : uz.research.loadError);
+      setFormError(errorText(e));
     } finally {
       setSubmitting(false);
     }
   }
 
   async function remove(run: DeepRunSummary) {
-    const status = run.id === detail?.id ? detail.status : run.status;
+    const status = details[run.id]?.status ?? run.status;
     if (!window.confirm(isActive(status) ? t.confirmRemoveActive : t.confirmRemove)) return;
     try {
       await deepApi.remove(run.id);
-      setRuns((rs) => rs?.filter((r) => r.id !== run.id) ?? rs);
-      if (selectedId === run.id) {
-        setSelectedId(null);
-        setDetail(null);
-      }
+      forget(run.id);
+      setNotice(null);
       setListError(null);
+      if (runId === run.id) setHash(HASH);
     } catch (e) {
-      setListError(e instanceof ApiError ? e.message : uz.research.loadError);
+      (runId ? setActionError : setListError)(errorText(e));
     }
   }
 
-  async function save(work: Work) {
-    const key = workKey(work);
-    setSaveStates((m) => ({ ...m, [key]: "saving" }));
+  async function downloadWord(run: DeepRun) {
+    setDownloading(true);
+    setActionError(null);
     try {
-      await api.saveWork(work);
-      setSaveStates((m) => ({ ...m, [key]: "saved" }));
-    } catch {
-      setSaveStates((m) => ({ ...m, [key]: "failed" }));
+      saveFile(
+        await api.reportDocx({
+          title: run.question.slice(0, 300),
+          author: "",
+          style: "apa",
+          sections: [{ kind: "research", run_id: run.id, heading: "" }],
+          references: [],
+          include_software: true,
+        }),
+      );
+    } catch (e) {
+      setActionError(errorText(e));
+    } finally {
+      setDownloading(false);
     }
   }
 
   function retry(q: string) {
     setQuestion(q);
     setNotice(null);
-    questionRef.current?.focus();
-    questionRef.current?.scrollIntoView({ block: "center" });
+    setHash(HASH, true);
+    requestAnimationFrame(() => questionRef.current?.focus());
   }
 
-  const selected = runs?.find((r) => r.id === selectedId) ?? null;
-  const shownDetail = detail && detail.id === selectedId ? detail : null;
-
-  return (
-    <div className="tab-body">
-      <section className="card" aria-labelledby="deep-title">
-        <h2 id="deep-title">{t.title}</h2>
-        <p className="muted small">{t.intro}</p>
-        <form
-          className="tool-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (canSubmit) void submit();
-          }}
-        >
-          <label className="field">
-            {t.question}
-            <textarea
-              ref={questionRef}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t.questionPlaceholder}
-              rows={3}
-              maxLength={MAX_LEN}
-              required
-              onKeyDown={submitOnModEnter}
-              aria-describedby="deep-question-note deep-question-count deep-question-hint"
-              data-testid="deep-question"
-            />
-          </label>
-          <InputAids
-            hintId="deep-question-hint"
-            examples={t.examples}
-            disabled={submitting}
-            onPick={(text) => {
-              setQuestion(text);
-              questionRef.current?.focus();
-            }}
-            testId="deep-examples"
-          />
-          <div className={styles.formNotes}>
-            <p id="deep-question-note" className={styles.bgNote}>
-              <span aria-hidden="true">⏱</span> {t.backgroundNote} {t.privacyNote}
-            </p>
-            <span id="deep-question-count" className="muted small">
-              {t.counter(normalized.length, MAX_LEN)}
-            </span>
-          </div>
-          <div className={styles.formActions}>
-            <button type="submit" className="ai-action" disabled={!canSubmit} data-testid="deep-submit">
-              <IconSparkle size={15} />
-              {submitting ? t.submitting : t.submit}
-            </button>
-            {!submitting && normalized.length < MIN_LEN && <span className="muted small">{t.questionNeed}</span>}
-          </div>
-        </form>
-        {formError && (
-          <p className="error" role="alert" data-testid="deep-form-error">
-            {formError}
-          </p>
-        )}
-        {notice && (
-          <CheckChip kind="ok" role="status">
-            {notice}
-          </CheckChip>
-        )}
-      </section>
-
-      <div className={styles.layout}>
-        <section className={`card ${styles.runsCard}`} aria-labelledby="deep-runs-title">
-          <div className={styles.runsHead}>
-            <h2 id="deep-runs-title">{t.runsTitle}</h2>
-            <button type="button" className="secondary small-button" onClick={() => void loadList()} data-testid="deep-refresh">
-              {t.refresh}
-            </button>
-          </div>
-          {listError && (
-            <p className="error small" role="alert">
-              {listError}
+  if (runId) {
+    const summary = openDetail ?? runs?.find((r) => r.id === runId) ?? null;
+    const done = openDetail?.status === "done" && openDetail.result ? openDetail : null;
+    return (
+      <ToolPage
+        key="run"
+        title={summary?.question ?? t.detailLoading}
+        wide={done !== null}
+        actions={
+          <>
+            <a href={`#${HASH}`} className="ghost" data-testid="deep-all">
+              {t.allRuns}
+            </a>
+            {done && (
+              <button
+                type="button"
+                className="ghost"
+                onClick={() => void downloadWord(done)}
+                disabled={downloading}
+                title={t.wordLabel}
+                data-testid="deep-word"
+              >
+                <IconDocument size={16} />
+                {downloading ? t.wordWorking : t.word}
+              </button>
+            )}
+            {summary && !isActive(summary.status) && (
+              <Menu label={t.more} trigger={<IconMore size={18} />} className="menu-end" testId="deep-more">
+                <button type="button" onClick={() => void remove(summary)} data-testid="deep-remove">
+                  {t.remove}
+                </button>
+              </Menu>
+            )}
+          </>
+        }
+      >
+        <div className="rs-deep-detail" data-testid="deep-detail">
+          {(actionError ?? detailError) && (
+            <p className="error" role="alert">
+              {actionError ?? detailError}
             </p>
           )}
-          {runs === null ? (
-            !listError && <p className="muted small">{t.runsLoading}</p>
-          ) : runs.length === 0 ? (
-            <p className="muted small">{t.runsEmpty}</p>
+          {!openDetail ? (
+            !detailError && <p className="muted">{t.detailLoading}</p>
+          ) : done?.result ? (
+            <DeepReport run={done} result={done.result} />
+          ) : openDetail.status === "failed" ? (
+            <>
+              <div className="error" role="alert" data-testid="deep-error">
+                <span>
+                  <strong>{t.failedTitle}.</strong> {openDetail.error ?? uz.research.loadError}
+                </span>
+                <button type="button" className="secondary small-button" onClick={() => retry(openDetail.question)}>
+                  {t.retry}
+                </button>
+              </div>
+              <DeepStages run={openDetail} />
+            </>
           ) : (
-            <ul className={styles.runList} data-testid="deep-runs">
-              {runs.map((r) => {
-                const status = r.id === shownDetail?.id ? shownDetail.status : r.status;
-                const isSel = r.id === selectedId;
-                return (
-                  <li key={r.id} className={isSel ? `${styles.runItem} ${styles.runSelected}` : styles.runItem}>
-                    <button
-                      type="button"
-                      className={styles.runOpen}
-                      onClick={() => select(r.id, true)}
-                      aria-current={isSel ? "true" : undefined}
-                      aria-label={t.openRun(r.question)}
-                      data-testid="deep-run"
-                    >
-                      <span className={styles.runQuestion}>{r.question}</span>
-                      <span className={styles.runMeta}>
-                        <StatusChip status={status} />
-                        <span className={styles.runDate}>{formatTime(r.created_at)}</span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`link small danger-link ${styles.runRemove}`}
-                      onClick={() => void remove(r)}
-                      aria-label={t.removeLabel(r.question)}
-                      data-testid="deep-remove"
-                    >
-                      {t.remove}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <div className={styles.detailCol} ref={detailRef}>
-          {!selectedId ? (
-            runs && runs.length > 0 && <p className={`muted ${styles.placeholder}`}>{t.selectHint}</p>
-          ) : shownDetail ? (
-            <DeepRunDetail
-              run={shownDetail}
-              detailError={detailError}
-              saveStates={saveStates}
-              onSave={(w) => void save(w)}
-              onRetry={retry}
-            />
-          ) : (
-            <section className="card" aria-busy="true">
-              {selected && <h2 className={styles.detailTitle}>{selected.question}</h2>}
-              {detailError ? (
-                <p className="error" role="alert">
-                  {detailError}
-                </p>
-              ) : (
-                <p className="muted">{t.detailLoading}</p>
+            <>
+              <ActiveRun run={openDetail} detail={openDetail} onStop={() => void remove(openDetail)} />
+              {(openDetail.progress?.sub_questions ?? []).length > 0 && (
+                <section aria-labelledby="deep-sub-title">
+                  <h2 className="block-title" id="deep-sub-title">
+                    {t.subQuestions}
+                  </h2>
+                  <ol className="rs-plain-numbers">
+                    {openDetail.progress?.sub_questions?.map((q, i) => (
+                      <li key={i}>{q}</li>
+                    ))}
+                  </ol>
+                </section>
               )}
-            </section>
+              <p className="muted small">
+                {t.created(formatTime(openDetail.created_at))}
+                {openDetail.updated_at && `. ${t.updated(formatTime(openDetail.updated_at))}`}
+              </p>
+            </>
           )}
         </div>
-      </div>
-    </div>
+      </ToolPage>
+    );
+  }
+
+  const running = (runs ?? []).filter((r) => isActive(r.status));
+  const earlier = (runs ?? []).filter((r) => !isActive(r.status));
+  const composer = (
+    <>
+      <PromptBox
+        value={question}
+        onChange={setQuestion}
+        onSubmit={() => void submit()}
+        placeholder={t.questionPlaceholder}
+        label={t.question}
+        busy={submitting}
+        blocked={tooShort}
+        maxLength={MAX_LEN}
+        sendLabel={t.submit}
+        fieldRef={questionRef}
+        testId="deep-question"
+        sendTestId="deep-submit"
+        tools={
+          <span className="rs-bar-note">
+            {question.length > MAX_LEN * 0.8 ? t.counter(question.length, MAX_LEN) : t.timeNote}
+          </span>
+        }
+      />
+      <p className="rs-ask-note">{question.trim() !== "" && tooShort ? t.questionNeed : t.privacyNote}</p>
+      {formError && (
+        <p className="error" role="alert" data-testid="deep-form-error">
+          {formError}
+        </p>
+      )}
+      {notice && (
+        <CheckChip kind="ok" role="status">
+          {notice}
+        </CheckChip>
+      )}
+    </>
+  );
+
+  return (
+    <ToolPage key="start" title={uz.research.heads.deep} composer={composer}>
+      {runs !== null && running.length === 0 && (
+        <Examples
+          items={t.examples}
+          onPick={(text) => {
+            setQuestion(text);
+            questionRef.current?.focus();
+          }}
+          testId="deep-examples"
+        />
+      )}
+      {listError && (
+        <p className="error" role="alert">
+          {listError}
+        </p>
+      )}
+      {detailError && running.length > 0 && (
+        <p className="error" role="alert">
+          {detailError}
+        </p>
+      )}
+      {runs === null && !listError && <p className="muted small">{t.runsLoading}</p>}
+      {running.length > 0 && (
+        <ul className="rs-jobs" aria-label={t.activeTitle} data-testid="deep-active">
+          {running.map((r) => (
+            <li key={r.id}>
+              <ActiveRun
+                run={r}
+                detail={details[r.id] ?? null}
+                onStop={() => void remove(r)}
+                onOpen={() => setHash(`${HASH}/${r.id}`, true)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {earlier.length > 0 && (
+        <section aria-labelledby="deep-runs-title">
+          <div className="rs-runs-head">
+            <h2 id="deep-runs-title">{t.runsTitle}</h2>
+            <button
+              type="button"
+              className="prompt-icon"
+              onClick={() => void loadList()}
+              aria-label={t.refresh}
+              title={t.refresh}
+              data-testid="deep-refresh"
+            >
+              <IconRefresh size={16} />
+            </button>
+          </div>
+          <ul className="rs-runs" data-testid="deep-runs">
+            {earlier.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className="rs-run-open"
+                  onClick={() => setHash(`${HASH}/${r.id}`, true)}
+                  aria-label={t.openRun(r.question)}
+                  data-testid="deep-run"
+                >
+                  {r.question}
+                </button>
+                <StatusChip status={r.status} />
+                <time dateTime={r.created_at}>{formatTime(r.created_at).slice(0, 10)}</time>
+                <button
+                  type="button"
+                  className="link small"
+                  onClick={() => void remove(r)}
+                  aria-label={t.removeLabel(r.question)}
+                  data-testid="deep-remove"
+                >
+                  {t.remove}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </ToolPage>
   );
 }

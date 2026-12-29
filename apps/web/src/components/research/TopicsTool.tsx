@@ -1,37 +1,46 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { CheckSummary } from "@/components/CheckSummary";
 import { CitedText } from "@/components/research/CitedText";
+import {
+  CopyButton,
+  Examples,
+  How,
+  isBeyondCards,
+  ModelNote,
+  PanelToggle,
+  Picker,
+  plainText,
+  sourceLines,
+  Sources,
+  Steps,
+  type ModelInfo,
+  type Step,
+  type StepState,
+} from "@/components/research/parts";
 import { RewriteNote } from "@/components/research/RewriteNote";
 import { TrendChart } from "@/components/research/TrendChart";
-import { AiMark, Caret, ComputedLabel, ModelBadge, ModelLine, StreamingDots } from "@/components/ui/ai";
-import { InputAids } from "@/components/ui/ExampleChips";
-import { IconCheck, IconSparkle } from "@/components/ui/icons";
+import { Caret, StreamingDots } from "@/components/ui/ai";
+import { IconArrowRight, IconCalendar, IconSliders } from "@/components/ui/icons";
+import { PromptBox } from "@/components/ui/PromptBox";
 import { RetryError } from "@/components/ui/RetryError";
+import { ToolPage } from "@/components/ui/ToolPage";
+import { useSavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
-import { api, type Locality, type ReviewCheck, type TopicTrend, type Work } from "@/lib/api";
-import {
-  streamTopics,
-  type RewriteInfo,
-  type TopicsBody,
-  type TopicStage,
-  type TopicsEvent,
-} from "@/lib/researchStream";
+import type { ReviewCheck, TopicTrend, Work } from "@/lib/api";
+import { streamTopics, type RewriteInfo, type TopicsBody, type TopicStage, type TopicsEvent } from "@/lib/researchStream";
+import { focusTarget } from "@/lib/scroll";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
-import { submitOnModEnter } from "@/lib/submitShortcut";
 import { topicTitles } from "@/lib/topicTitles";
-import { workKey } from "@/lib/works";
 
 const t = uz.research.topics;
 const STAGES: TopicStage[] = ["query", "trend", "works", "write"];
 const SRC_PREFIX = "topic-src-";
-const CURRENT_YEAR = new Date().getFullYear();
-
-type SaveState = "idle" | "saving" | "saved" | "failed";
-type StageState = "done" | "active" | "pending" | "skipped" | "failed" | "not_run";
+const MIN_LEN = 3;
+const FIRST_YEAR = 1950;
 
 interface TopicsState {
   running: boolean;
@@ -40,7 +49,7 @@ interface TopicsState {
   trend: TopicTrend | null;
   sources: { n: number; work: Work }[];
   text: string;
-  model: { provider: string; model: string; locality: Locality } | null;
+  model: ModelInfo | null;
   check: ReviewCheck | null;
   latencyMs: number | null;
   error: StreamFailure | null;
@@ -97,7 +106,7 @@ function reduce(s: TopicsState, e: TopicsEvent): TopicsState {
   }
 }
 
-function stageState(s: TopicsState, stage: TopicStage): StageState {
+function stageState(s: TopicsState, stage: TopicStage): StepState {
   const i = STAGES.indexOf(stage);
   const seenIdx = s.seen.map((x) => STAGES.indexOf(x));
   const latest = seenIdx.length ? Math.max(...seenIdx) : -1;
@@ -110,50 +119,33 @@ function stageState(s: TopicsState, stage: TopicStage): StageState {
   return s.running ? "pending" : "not_run";
 }
 
-const STAGE_ICON: Record<StageState, string> = { done: "✓", active: "…", pending: "○", skipped: "–", failed: "✗", not_run: "○" };
+const stepsOf = (s: TopicsState): Step[] =>
+  STAGES.map((id) => {
+    const state = stageState(s, id);
+    return { id, state, text: (state === "done" ? t.stagesDone : t.stages)[id] };
+  });
 
-function Stages({ s }: { s: TopicsState }) {
-  return (
-    <ol className="stages" aria-label={t.stagesLabel} data-testid="stages">
-      {STAGES.map((stage) => {
-        const st = stageState(s, stage);
-        return (
-          <li key={stage} className={`stage stage-${st}`} aria-current={st === "active" ? "step" : undefined}>
-            <span className="stage-icon" aria-hidden="true">
-              {STAGE_ICON[st]}
-            </span>
-            <span>
-              {t.stages[stage]} <span className="muted small">— {t.stageStates[st]}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function CopyableQuery({ label, note, text, testId }: { label: string; note: string; text: string; testId: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="query-block">
-      <p className="small">
-        <strong>{label}</strong> — <span className="muted">{note}</span>
-      </p>
-      <div className="row">
-        <code className="query" data-testid={testId}>
-          {text}
-        </code>
-        <button
-          type="button"
-          className="secondary small-button"
-          onClick={() => {
-            void navigator.clipboard?.writeText(text).then(() => setCopied(true));
-          }}
-        >
-          {copied ? t.copied : t.copy}
-        </button>
-      </div>
+/** The search texts the program built: also usable by hand, e.g. on the Scopus site. */
+function Query({ query }: { query: NonNullable<TopicsState["query"]> }) {
+  const row = (label: string, text: string, testId: string) => (
+    <div className="rs-query-row">
+      <span className="muted small">{label}</span>
+      <code data-testid={testId} lang="en">
+        {text}
+      </code>
+      <CopyButton text={text} />
     </div>
+  );
+  return (
+    <details className="rs-more" data-testid="topic-query">
+      <summary>{t.queryTitle}</summary>
+      {row(t.searchText, query.search_text, "topic-search-text")}
+      {query.scopus_query && row(t.scopusQuery, query.scopus_query, "topic-scopus-query")}
+      <p className="muted small">
+        {query.scopus_query && `${t.scopusNote} `}
+        {t.periodFrom(query.year_from)} {query.llm ? t.queryByLlm(query.llm.provider, query.llm.model) : t.queryByUser}
+      </p>
+    </details>
   );
 }
 
@@ -162,21 +154,28 @@ const utc = (iso: string) => {
   return Number.isNaN(d.getTime()) ? iso : `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 };
 
-function TrendCard({ trend }: { trend: TopicTrend }) {
+function Trend({ trend }: { trend: TopicTrend }) {
   const ys = trend.years;
   const g = trend.growth;
   const p = trend.provenance;
   return (
-    <section className="subcard" aria-labelledby="trend-title" data-testid="trend-card">
-      <ComputedLabel>{uz.search.sourceNames[p.source] ?? p.source}</ComputedLabel>
-      <h3 id="trend-title">{t.trendTitle}</h3>
-      {ys.length > 0 && <p className="muted small">{t.trendTotal(trend.total, ys[0].year, ys[ys.length - 1].year)}</p>}
+    <section aria-labelledby="trend-title" className="rs-trend-block" data-testid="trend-card">
+      <h2 className="block-title" id="trend-title">
+        {t.trendTitle}{" "}
+        {ys.length > 0 && <span className="muted">{t.trendTotal(trend.total, ys[0].year, ys[ys.length - 1].year)}</span>}
+      </h2>
       <TrendChart years={ys} />
       <p className="small" data-testid="growth">
-        <strong>{t.growthLabel}:</strong>{" "}
+        {t.growthLabel}:{" "}
         {g ? (
           <>
-            {t.growth(g.from_year, g.to_year, g.from_count, g.to_count, `${g.change_pct > 0 ? "+" : ""}${g.change_pct.toFixed(1)}`)}{" "}
+            {t.growth(
+              g.from_year,
+              g.to_year,
+              g.from_count,
+              g.to_count,
+              `${g.change_pct > 0 ? "+" : ""}${g.change_pct.toFixed(1)}`,
+            )}{" "}
             <span className="muted">({t.growthNote})</span>
           </>
         ) : (
@@ -199,132 +198,55 @@ function TrendCard({ trend }: { trend: TopicTrend }) {
   );
 }
 
-function SourceItem({
-  n,
-  work,
-  cited,
-  saveState,
-  onSave,
-}: {
-  n: number;
-  work: Work;
-  cited: boolean;
-  saveState: SaveState;
-  onSave: () => void;
-}) {
-  const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
-  const authors = work.authors.slice(0, 3).map((a) => a.name).join(", ") + (work.authors.length > 3 ? ` ${t.etAl}` : "");
-  return (
-    <li id={`${SRC_PREFIX}${n}`} className={cited ? "cited" : undefined} data-testid="topic-source">
-      <div>
-        <span className="src-n">[{n}]</span>{" "}
-        {link ? (
-          <a href={link} target="_blank" rel="noreferrer noopener">
-            {work.title}
-          </a>
-        ) : (
-          work.title
-        )}
-      </div>
-      <div className="muted small">{[authors, work.year, work.venue].filter(Boolean).join(" · ")}</div>
-      <div className="work-meta">
-        {work.doi ? (
-          <a className="small" href={`https://doi.org/${work.doi}`} target="_blank" rel="noreferrer noopener">
-            doi:{work.doi}
-          </a>
-        ) : (
-          <span className="muted small">{t.noDoi}</span>
-        )}
-        {work.cited_by !== null && <span className="muted small">{t.citedBy(work.cited_by)}</span>}
-        {cited && <span className="badge badge-source">{t.citedInText}</span>}
-        {saveState === "saved" ? (
-          <span className="badge badge-ok" data-testid="saved">
-            <IconCheck size={12} />
-            {t.saved}
-          </span>
-        ) : (
-          <button type="button" className="secondary small-button" onClick={onSave} disabled={saveState === "saving"} data-testid="save-work">
-            {saveState === "saving" ? t.saving : saveState === "failed" ? `${t.saveFailed} — ${t.save}` : t.save}
-          </button>
-        )}
-      </div>
-    </li>
-  );
-}
+/** The proposal cut at its numbered «## 1. …» headings; the text before the first one is a part of its own. */
+const topicParts = (text: string) => text.split(/^(?=\s{0,3}#{2,4}\s*\d{1,2}\s*[.)])/m).filter((x) => x.trim());
 
-/** UX-1: the «## n. Mavzu» topics of a finished proposal, each handed to the methodology tab with one click. */
-function NextStep({ titles, onUse }: { titles: string[]; onUse: (title: string) => void }) {
-  return (
-    <div className="topic-next" data-testid="topic-next">
-      <h3 className="subhead">{t.nextTitle}</h3>
-      <p className="muted small">{t.nextIntro}</p>
-      <ul>
-        {titles.map((title) => (
-          <li key={title}>
-            <span>{title}</span>
-            <button
-              type="button"
-              className="secondary small-button"
-              onClick={() => onUse(title)}
-              aria-label={t.toMethodologyLabel(title)}
-              data-testid="topic-to-methodology"
-            >
-              {t.toMethodology}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function TopicsTab({ onUseTopic }: { onUseTopic?: (title: string) => void }) {
+export function TopicsTool({ active, onUseTopic }: { active: boolean; onUseTopic: (title: string) => void }) {
   const [area, setArea] = useState("");
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
-  /** Area of the last run (offered to the methodology tab when the text has no «## n.» topic headings). */
+  /** Area of the last run: shown above the result, and handed over when the text has no «## n.» topic headings. */
   const [ranArea, setRanArea] = useState("");
-  const [yearFrom, setYearFrom] = useState("");
+  const [year, setYear] = useState("");
   const [keywords, setKeywords] = useState("");
+  const [showKeywords, setShowKeywords] = useState(false);
   const [s, setS] = useState<TopicsState>(EMPTY);
-  const [saveStates, setSaveStates] = useState<Record<string, SaveState>>({});
+  const [allSources, setAllSources] = useState(false);
+  const saved = useSavedWorks(s.sources.length > 0);
   const abort = useRef<AbortController | null>(null);
   /** Request of the last run, resent unchanged by «Qayta urinish». */
   const lastBody = useRef<TopicsBody | null>(null);
 
-  useEffect(() => {
-    api
-      .library("apa")
-      .then((lib) =>
-        setSaveStates(Object.fromEntries(lib.items.filter((i) => i.doi).map((i) => [`doi:${i.doi}`, "saved" as const]))),
-      )
-      .catch(() => undefined);
-    return () => abort.current?.abort();
-  }, []);
-
-  const year = yearFrom.trim() ? Number(yearFrom) : null;
-  const yearBad = year !== null && (!Number.isInteger(year) || year < 1950 || year > CURRENT_YEAR);
-  const canRun = area.trim().length >= 3 && !yearBad && !s.running;
+  useEffect(() => () => abort.current?.abort(), []);
 
   async function run(retry = false) {
     const body: TopicsBody | null = retry
       ? lastBody.current
       : {
           area: area.trim(),
-          ...(year !== null ? { year_from: year } : {}),
+          ...(year ? { year_from: Number(year) } : {}),
           ...(keywords.trim() ? { search_text: keywords.trim() } : {}),
         };
     if (!body) return;
     lastBody.current = body;
     setRanArea(body.area);
+    if (!retry) setArea("");
+    setShowKeywords(false);
+    setAllSources(false);
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
+    // A run that was replaced or cleared must not write into the state of the next one.
+    const update = (fn: (x: TopicsState) => TopicsState) => {
+      if (abort.current === ctrl) setS(fn);
+    };
     setS({ ...EMPTY, running: true });
     try {
-      await streamTopics(body, (e) => setS((x) => reduce(x, e)), ctrl.signal);
+      await streamTopics(body, (e) => update((x) => reduce(x, e)), ctrl.signal);
     } catch (e) {
       const aborted = ctrl.signal.aborted;
-      setS((x) => ({
+      // Stopped: the text comes back to be changed and sent again.
+      if (aborted && abort.current === ctrl) setArea((cur) => cur || body.area);
+      update((x) => ({
         ...x,
         error: failureFromError(e, {
           aborted,
@@ -334,86 +256,69 @@ export function TopicsTab({ onUseTopic }: { onUseTopic?: (title: string) => void
         }),
       }));
     } finally {
-      setS((x) => ({ ...x, running: false }));
+      update((x) => ({ ...x, running: false, rewriting: false }));
     }
   }
 
-  async function save(work: Work) {
-    const key = workKey(work);
-    setSaveStates((m) => ({ ...m, [key]: "saving" }));
-    try {
-      await api.saveWork(work);
-      setSaveStates((m) => ({ ...m, [key]: "saved" }));
-    } catch {
-      setSaveStates((m) => ({ ...m, [key]: "failed" }));
-    }
+  function restart() {
+    const ctrl = abort.current;
+    abort.current = null;
+    ctrl?.abort();
+    setS(EMPTY);
+    requestAnimationFrame(() => areaRef.current?.focus());
   }
 
-  const started = s.running || s.seen.length > 0 || s.error || s.query;
-  // Topics from the final (checked) text only; without parsable headings the area itself is offered.
-  const titles = s.finished && s.text ? topicTitles(s.text) : [];
-  const nextTitles = titles.length > 0 ? titles : s.finished && s.text && ranArea ? [ranArea] : [];
-  const cited = new Set(s.check?.cited ?? []);
-  const labels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
+  if (!active) return null;
 
-  return (
-    <div className="tab-body">
-      <section className="card" aria-labelledby="topics-title">
-        <h2 id="topics-title">{t.title}</h2>
-        <p className="muted small">{t.intro}</p>
-        <form
-          className="tool-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (canRun) void run();
-          }}
-        >
-          <label className="field">
-            {t.area}
-            <textarea
-              ref={areaRef}
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-              onKeyDown={submitOnModEnter}
-              placeholder={t.areaPlaceholder}
-              rows={2}
-              minLength={3}
-              maxLength={500}
-              required
-              aria-describedby="topic-area-hint"
-              data-testid="topic-area"
-            />
-          </label>
-          <InputAids
-            hintId="topic-area-hint"
-            examples={t.examples}
-            disabled={s.running}
-            onPick={(text) => {
-              setArea(text);
-              areaRef.current?.focus();
-            }}
-            testId="topic-examples"
-          />
-          <div className="row form-row">
-            <label className="field narrow">
-              {t.yearFrom}
-              <input
-                type="number"
-                min={1950}
-                max={CURRENT_YEAR}
-                value={yearFrom}
-                onChange={(e) => setYearFrom(e.target.value)}
-                placeholder={String(CURRENT_YEAR - 10)}
-                aria-describedby="topic-year-hint"
-                aria-invalid={yearBad || undefined}
-                data-testid="topic-year"
-              />
-              <span id="topic-year-hint" className="small">
-                {yearBad ? t.yearInvalid(CURRENT_YEAR) : t.yearFromHint}
-              </span>
-            </label>
-            <label className="field grow">
-              {t.keywords}
+  const cited = s.check ? s.check.cited : null;
+  const cite = (n: number) => {
+    // The source must be on the page before it can get the focus.
+    if (!allSources && isBeyondCards(s.sources, cited, n)) flushSync(() => setAllSources(true));
+    focusTarget(`${SRC_PREFIX}${n}`);
+  };
+  const started = s !== EMPTY;
+  const parts = topicParts(s.text);
+  // Offered for the final (checked) text only.
+  const titles = parts.map((part) => (s.finished ? topicTitles(part)[0] : undefined));
+  const topicLink = (title: string) => (
+    <div className="rs-topic-next" data-testid="topic-next">
+      <button
+        type="button"
+        className="link rs-go"
+        onClick={() => onUseTopic(title)}
+        aria-label={t.toMethodologyLabel(title)}
+        data-testid="topic-to-methodology"
+      >
+        {t.toMethodology}
+        <IconArrowRight size={15} />
+      </button>
+    </div>
+  );
+  const tooShort = area.trim().length < MIN_LEN;
+  const now = new Date().getFullYear();
+  // Keywords change the search: once written they stay in sight.
+  const keywordsShown = showKeywords || keywords.trim() !== "";
+
+  const composer = (
+    <>
+      <PromptBox
+        value={area}
+        onChange={setArea}
+        onSubmit={() => void run()}
+        placeholder={t.areaPlaceholder}
+        label={t.area}
+        busy={s.running}
+        onStop={() => abort.current?.abort()}
+        blocked={tooShort}
+        maxLength={500}
+        sendLabel={t.submit}
+        fieldRef={areaRef}
+        testId="topic-area"
+        sendTestId="topic-run"
+        above={
+          keywordsShown && (
+            <label className="rs-ask-panel" id="topic-keywords-panel">
+              <span>{t.keywordsField}</span>
               <input
                 value={keywords}
                 onChange={(e) => setKeywords(e.target.value)}
@@ -422,119 +327,122 @@ export function TopicsTab({ onUseTopic }: { onUseTopic?: (title: string) => void
                 aria-describedby="topic-kw-hint"
                 data-testid="topic-keywords"
               />
-              <span id="topic-kw-hint" className="small">
+              <span id="topic-kw-hint" className="muted small">
                 {t.keywordsHint}
               </span>
             </label>
-          </div>
-          <div className="row">
-            {s.running ? (
-              <button type="button" className="secondary" onClick={() => abort.current?.abort()} data-testid="topic-stop">
-                {uz.research.stop}
-              </button>
-            ) : (
-              <button type="submit" className="ai-action" disabled={!canRun} data-testid="topic-run">
-                <IconSparkle size={15} />
-                {t.submit}
-              </button>
-            )}
-            {!s.running && area.trim().length < 3 && <span className="muted small">{t.areaNeed}</span>}
-          </div>
-        </form>
+          )
+        }
+        tools={
+          <>
+            <Picker icon={<IconCalendar size={16} />}>
+              <select value={year} onChange={(e) => setYear(e.target.value)} aria-label={t.year} data-testid="topic-year">
+                <option value="">{t.lastTen}</option>
+                {Array.from({ length: now - FIRST_YEAR + 1 }, (_, i) => now - i).map((y) => (
+                  <option key={y} value={y}>
+                    {t.since(y)}
+                  </option>
+                ))}
+              </select>
+            </Picker>
+            <PanelToggle
+              icon={<IconSliders size={16} />}
+              open={keywordsShown}
+              controls="topic-keywords-panel"
+              onToggle={() => setShowKeywords((v) => !v)}
+              testId="topic-keywords-toggle"
+            >
+              {t.keywords}
+            </PanelToggle>
+          </>
+        }
+      />
+      {area.trim() !== "" && tooShort && <p className="rs-ask-note">{t.areaNeed}</p>}
+    </>
+  );
 
-        {started && <Stages s={s} />}
-        {s.error && (
-          <RetryError failure={s.error} onRetry={() => void run(true)} disabled={s.running} testId="topic-error" />
-        )}
-
-        {s.query && (
-          <div className="built" data-testid="topic-query">
-            <h3 className="subhead">{t.queryTitle}</h3>
-            <CopyableQuery label={t.searchText} note={t.queryNote} text={s.query.search_text} testId="topic-search-text" />
-            {s.query.scopus_query && (
-              <CopyableQuery label={t.scopusQuery} note={t.scopusNote} text={s.query.scopus_query} testId="topic-scopus-query" />
-            )}
-            <p className="muted small">
-              {t.periodFrom(s.query.year_from)} ·{" "}
-              {s.query.llm ? (
-                <>
-                  {t.queryByLlm(s.query.llm.provider, s.query.llm.model)}{" "}
-                  <ModelBadge locality={s.query.llm.locality} />
-                </>
-              ) : (
-                t.queryByUser
-              )}
-            </p>
-          </div>
-        )}
-      </section>
-
-      {s.trend && <TrendCard trend={s.trend} />}
-
-      {(s.text || (s.running && s.sources.length > 0) || s.check) && (
-        <section className="card ai-card" aria-labelledby="proposal-title" aria-busy={s.running} data-testid="topic-proposal">
-          <header className="ai-head">
-            <AiMark size="md" />
-            <h2 id="proposal-title">{t.proposalTitle}</h2>
-            {s.running && s.text && <StreamingDots />}
-          </header>
-          {s.model && (
-            <ModelLine locality={s.model.locality} text={uz.research.modelUsed(s.model.provider, s.model.model)}>
-              {s.latencyMs !== null && <span>{t.latency((s.latencyMs / 1000).toFixed(1))}</span>}
-            </ModelLine>
+  const result = (
+    <>
+      {!s.finished && <Steps steps={stepsOf(s)} label={t.stagesLabel} testId="stages" />}
+      {(s.text || s.rewriting || s.check) && (
+        <section className="rs-answer" aria-label={t.resultTitle} aria-busy={s.running} data-testid="topic-proposal">
+          {s.finished && s.check && (
+            <How ok={s.check.ok} summary={t.summary(s.sources.length, s.check.ok)}>
+              {s.seen.length > 0 && <Steps steps={stepsOf(s)} label={t.stagesLabel} testId="stages" />}
+              {s.check.ok && <p>{t.checkOk}</p>}
+              {s.model && <ModelNote model={s.model} latencyMs={s.latencyMs} />}
+            </How>
           )}
-          {s.text ? (
-            <div className="interpretation">
-              <CitedText
-                text={s.text}
-                nSources={s.sources.length}
-                prefix={SRC_PREFIX}
-                unverified={s.check?.numbers.unverified ?? []}
-                labels={labels}
-              />
-              {s.running && <Caret />}
-            </div>
-          ) : (
-            s.running && <StreamingDots label={s.rewriting ? uz.research.rewriting : t.writing} />
-          )}
-          {s.rewriting && s.text && <p className="muted small">{uz.research.rewriting}</p>}
+          {parts.map((part, i) => {
+            const title = titles[i];
+            return (
+              <div className="rs-topic" key={i}>
+                <CitedText
+                  text={part}
+                  nSources={s.sources.length}
+                  prefix={SRC_PREFIX}
+                  unverified={s.check?.numbers.unverified ?? []}
+                  labels={t}
+                  onCite={cite}
+                />
+                {s.running && i === parts.length - 1 && <Caret />}
+                {title && topicLink(title)}
+              </div>
+            );
+          })}
+          {s.finished && s.text && ranArea && !titles.some(Boolean) && topicLink(ranArea)}
+          {s.rewriting && <StreamingDots label={uz.research.rewriting} />}
           {s.error?.partial && !s.running && (
             <p className="warning" role="status" data-testid="partial-mark">
               {uz.stream.partialMark}
             </p>
           )}
           <RewriteNote info={s.rewrite} />
-          {s.check && <CheckSummary check={s.check} texts={t} />}
-          <p className="muted small">{t.aiDisclaimer}</p>
-          {onUseTopic && nextTitles.length > 0 && !s.running && <NextStep titles={nextTitles} onUse={onUseTopic} />}
+          {/* unused sources are marked in the list below */}
+          {s.check && !s.check.ok && <CheckSummary check={{ ...s.check, uncited_sources: [] }} texts={t} />}
         </section>
       )}
+      {s.error && <RetryError failure={s.error} onRetry={() => void run(true)} disabled={s.running} testId="topic-error" />}
 
-      {s.sources.length > 0 && (
-        <section className="card" aria-labelledby="topic-sources-title">
-          <h2 id="topic-sources-title">{t.sourcesTitle(s.sources.length)}</h2>
-          <p className="muted small">
-            {t.sourcesIntro}{" "}
-            <Link href="/reports" className="small">
-              {t.libraryLink}
-            </Link>
-          </p>
-          <ol className="topic-sources" data-testid="topic-sources">
-            {s.sources.map(({ n, work }) => (
-              <SourceItem
-                key={n}
-                n={n}
-                work={work}
-                cited={cited.has(n)}
-                saveState={saveStates[workKey(work)] ?? "idle"}
-                onSave={() => void save(work)}
-              />
-            ))}
-          </ol>
-        </section>
+      <Sources
+        sources={s.sources}
+        cited={cited}
+        prefix={SRC_PREFIX}
+        saved={saved}
+        all={allSources}
+        onAll={setAllSources}
+        id="topic-sources-title"
+        testId="topic-sources"
+        itemTestId="topic-source"
+      />
+      {s.finished && s.text && (
+        <div className="rs-answer-actions">
+          <CopyButton text={[plainText(s.text), sourceLines(s.sources)].filter(Boolean).join("\n\n")} />
+        </div>
       )}
+      {s.trend && <Trend trend={s.trend} />}
+      {s.query && <Query query={s.query} />}
+      {s.text && <p className="rs-ai-note">{t.aiDisclaimer}</p>}
+    </>
+  );
 
-      {s.running && !s.trend && !s.error && <p className="muted">{t.waiting}</p>}
-    </div>
+  return (
+    <ToolPage
+      title={uz.research.heads.topics}
+      started={started}
+      asked={ranArea}
+      composer={composer}
+      result={result}
+      onRestart={restart}
+    >
+      <Examples
+        items={t.examples}
+        onPick={(text) => {
+          setArea(text);
+          areaRef.current?.focus();
+        }}
+        testId="topic-examples"
+      />
+    </ToolPage>
   );
 }

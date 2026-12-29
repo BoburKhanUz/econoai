@@ -1,348 +1,242 @@
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { CitedText } from "@/components/research/CitedText";
-import type { SaveState } from "@/components/research/DeepResearchTab";
-import { PartCheck, Stages, StatusChip, formatTime, liveText, markers } from "@/components/research/deepParts";
-import { AiMark, ModelBadge } from "@/components/ui/ai";
+import { DeepStages, formatTime, markers, PartProblems } from "@/components/research/deepParts";
+import {
+  CopyButton,
+  How,
+  isBeyondCards,
+  ModelNote,
+  plainText,
+  sourceLines,
+  Sources,
+  type Source,
+} from "@/components/research/parts";
+import { IconAlert, IconDocument } from "@/components/ui/icons";
+import { useSavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
-import type { Work } from "@/lib/api";
-import type { DeepResult, DeepRun, DeepSource } from "@/lib/deepResearch";
-import { workKey } from "@/lib/works";
-
-import styles from "./DeepResearchTab.module.css";
+import type { DeepResult, DeepRun } from "@/lib/deepResearch";
+import { focusTarget, scrollIntoViewGently } from "@/lib/scroll";
 
 const t = uz.research.deep;
-const tt = uz.research.topics; // shared source-list strings (save to library, DOI, citations)
 const SRC_PREFIX = "deep-src-";
+const SOURCES_ID = "deep-sources-title";
+const partId = (key: string) => `deep-part-${key}`;
 
-interface Props {
-  run: DeepRun;
-  detailError: string | null;
-  saveStates: Record<string, SaveState>;
-  onSave: (w: Work) => void;
-  onRetry: (question: string) => void;
+/** The heading that is being read: the last one above the upper third of the window. */
+function useCurrentHeading(ids: string[]): string {
+  const key = ids.join(" ");
+  const [current, setCurrent] = useState(ids[0]);
+  useEffect(() => {
+    const all = key.split(" ");
+    const update = () => {
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const passed = all.filter(
+        (id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 3,
+      );
+      setCurrent(atEnd && window.scrollY > 0 ? all[all.length - 1] : (passed.at(-1) ?? all[0]));
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [key]);
+  return current;
 }
 
-export function DeepRunDetail({ run, detailError, saveStates, onSave, onRetry }: Props) {
-  const p = run.progress;
-  const active = run.status === "queued" || run.status === "running";
-  const subQuestions = p?.sub_questions ?? [];
+function goTo(id: string) {
+  const el = document.getElementById(id);
+  el?.focus({ preventScroll: true });
+  scrollIntoViewGently(el);
+}
+
+function Outline({ items }: { items: { id: string; text: string }[] }) {
+  const current = useCurrentHeading(items.map((x) => x.id));
   return (
-    <>
-      <section className="card" aria-labelledby="deep-detail-title" aria-busy={active} data-testid="deep-detail">
-        <div className={styles.detailHead}>
-          <h2 id="deep-detail-title" className={styles.detailTitle}>
-            {run.question}
-          </h2>
-          <StatusChip status={run.status} />
-        </div>
-        <p className="muted small">
-          {t.created(formatTime(run.created_at))}
-          {run.updated_at ? ` · ${t.updated(formatTime(run.updated_at))}` : ""}
-        </p>
-        <p className={styles.live} role="status" aria-live="polite" data-testid="deep-live">
-          {liveText(run)}
-        </p>
-        {detailError && (
-          <p className="error small" role="alert">
-            {detailError}
-          </p>
-        )}
-        {run.status === "failed" && (
-          <div className={styles.failed} data-testid="deep-error">
-            <p className="error" role="alert">
-              <strong>{t.failedTitle}:</strong> {run.error ?? uz.research.loadError}
-            </p>
-            <div>
-              <button type="button" className="secondary" onClick={() => onRetry(run.question)}>
-                {t.retry}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {run.status === "done" ? (
-          <details className={styles.doneStages}>
-            <summary>{t.progressTitle}</summary>
-            <Stages run={run} />
-          </details>
-        ) : (
-          <>
-            <Stages run={run} />
-            {run.status === "queued" && <p className="muted small">{t.queuedWait}</p>}
-            {p && (p.completed?.length ?? 0) > 0 && (
-              <dl className={`summary ${styles.facts}`} data-testid="deep-facts">
-                <div>
-                  <dt>{t.facts.sources}</dt>
-                  <dd>{p.sources ?? 0}</dd>
-                </div>
-                <div>
-                  <dt>{t.facts.sections}</dt>
-                  <dd>{p.sections ?? 0}</dd>
-                </div>
-                <div>
-                  <dt>{t.facts.revisionRound}</dt>
-                  <dd>{p.revision_round ?? 0}</dd>
-                </div>
-                <div>
-                  <dt>{t.facts.failingParts}</dt>
-                  <dd>{p.failing_parts ?? 0}</dd>
-                </div>
-              </dl>
-            )}
-            {subQuestions.length > 0 && (
-              <div className={styles.block}>
-                <h3 className="subhead">{t.facts.subQuestions}</h3>
-                <ol className="rq-list">
-                  {subQuestions.map((q, i) => (
-                    <li key={i}>{q}</li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </>
-        )}
-
-      </section>
-
-      {run.status === "done" && run.result && <DeepResultView id={run.id} result={run.result} saveStates={saveStates} onSave={onSave} />}
-    </>
+    <nav className="rs-outline" aria-label={t.outline} data-testid="deep-outline">
+      <ul>
+        {items.map((x) => (
+          <li key={x.id}>
+            <button type="button" aria-current={x.id === current ? "location" : undefined} onClick={() => goTo(x.id)}>
+              {x.text}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {/* the same on a phone, where there is no room for a column */}
+      <select value={current} onChange={(e) => goTo(e.target.value)} aria-label={t.outline}>
+        {items.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.text}
+          </option>
+        ))}
+      </select>
+    </nav>
   );
 }
 
-function CheckBanner({ result }: { result: DeepResult }) {
+/** The program's check of the whole report: every problem is named above the text. */
+function Problems({ result }: { result: DeepResult }) {
   const c = result.check;
+  if (c.ok) return null;
   return (
-    <div className={`${styles.banner} ${c.ok ? styles.bannerOk : styles.bannerFail}`} data-testid="deep-check" data-ok={c.ok}>
-      <p className={styles.bannerTitle}>
-        <span aria-hidden="true">{c.ok ? "✓" : "⚠"}</span> {c.ok ? t.checkOkTitle : t.checkFailTitle}
-      </p>
-      {c.ok && <p className="small">{t.checkOkBody}</p>}
-      <ul className={styles.bannerList}>
-        {!c.ok && c.failed_parts.length > 0 && <li>{t.checkFailedParts(c.failed_parts.map((h) => `«${h}»`).join(", "))}</li>}
-        {c.invalid_markers.length > 0 && <li>{t.checkInvalid(c.invalid_markers.join(", "))}</li>}
-        {c.unverified_numbers.length > 0 && <li>{t.checkNumbers(c.unverified_numbers.join(", "))}</li>}
-        {c.uncited_sources.length > 0 && <li className="muted">{t.checkUnused(markers(c.uncited_sources))}</li>}
-        <li className="muted">{t.checkRounds(c.revision_rounds)}</li>
-      </ul>
+    <div className="check-chip check-warn" role="alert">
+      <span className="check-icon">
+        <IconAlert size={14} />
+      </span>
+      <div>
+        {t.checkFailTitle}
+        <ul>
+          {c.failed_parts.length > 0 && <li>{t.checkFailedParts(c.failed_parts.map((h) => `«${h}»`).join(", "))}</li>}
+          {c.invalid_markers.length > 0 && <li>{t.checkInvalid(c.invalid_markers.join(", "))}</li>}
+          {c.unverified_numbers.length > 0 && <li>{t.checkNumbers(c.unverified_numbers.join(", "))}</li>}
+        </ul>
+      </div>
     </div>
   );
 }
 
-function SourceItem({
-  source,
-  subQuestions,
-  cited,
-  saveState,
-  onSave,
-}: {
-  source: DeepSource;
-  subQuestions: string[];
-  cited: boolean;
-  saveState: SaveState;
-  onSave: () => void;
-}) {
-  const { n, work } = source;
-  const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
-  const authors = work.authors.slice(0, 3).map((a) => a.name).join(", ") + (work.authors.length > 3 ? ` ${tt.etAl}` : "");
-  const served = source.sub_questions.map((i) => i + 1);
-  return (
-    <li id={`${SRC_PREFIX}${n}`} className={cited ? "cited" : undefined} data-testid="deep-source">
-      <div>
-        <span className="src-n">[{n}]</span>{" "}
-        {link ? (
-          <a href={link} target="_blank" rel="noreferrer noopener">
-            {work.title}
-          </a>
-        ) : (
-          work.title
-        )}
-      </div>
-      <div className="muted small">{[authors, work.year, work.venue].filter(Boolean).join(" · ")}</div>
-      {served.length > 0 && (
-        <div className="small" title={source.sub_questions.map((i) => subQuestions[i]).filter(Boolean).join("\n")}>
-          {t.servedSub(served.join(", "))}
-        </div>
-      )}
-      <div className="work-meta">
-        {work.doi ? (
-          <a className="small" href={`https://doi.org/${work.doi}`} target="_blank" rel="noreferrer noopener">
-            doi:{work.doi}
-          </a>
-        ) : (
-          <span className="muted small">{tt.noDoi}</span>
-        )}
-        <span className="muted small">{t.via(uz.search.sourceNames[work.provenance.source] ?? work.provenance.source)}</span>
-        {work.cited_by !== null && <span className="muted small">{tt.citedBy(work.cited_by)}</span>}
-        {cited ? <span className="badge badge-source">{tt.citedInText}</span> : <span className="badge badge-muted">{t.notCited}</span>}
-        {saveState === "saved" ? (
-          <span className="badge badge-ok" data-testid="saved">
-            ✓ {tt.saved}
-          </span>
-        ) : (
-          <button type="button" className="secondary small-button" onClick={onSave} disabled={saveState === "saving"} data-testid="save-work">
-            {saveState === "saving" ? tt.saving : saveState === "failed" ? `${tt.saveFailed} — ${tt.save}` : tt.save}
-          </button>
-        )}
-      </div>
-    </li>
-  );
-}
-
-function DeepResultView({
-  id,
-  result,
-  saveStates,
-  onSave,
-}: {
-  id: string;
-  result: DeepResult;
-  saveStates: Record<string, SaveState>;
-  onSave: (w: Work) => void;
-}) {
-  const nSources = result.sources.length;
-  const uncited = new Set(result.check.uncited_sources);
-  const subQuestions = result.sub_questions.map((s) => s.question);
-  const labels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
+/** How the report was made: stages, sub-questions, searches and the sources each part was given. */
+function Making({ run, result }: { run: DeepRun; result: DeepResult }) {
   return (
     <>
-      <section className="card ai-card" aria-labelledby="deep-result-title" data-testid="deep-result">
-        <div className={styles.detailHead}>
-          <h2 id="deep-result-title" className="ai-head">
-            <AiMark size="md" />
-            {t.resultTitle}
-          </h2>
-          <div className={styles.reportAction}>
-            <Link href={`/reports?research=${encodeURIComponent(id)}`} className="button" data-testid="deep-add-report">
-              {t.addToReport}
-            </Link>
-          </div>
-        </div>
-        <p className="muted small">{t.addToReportNote}</p>
-        <CheckBanner result={result} />
-
-        {result.warnings.length > 0 && (
-          <div className={styles.block}>
-            <h3 className="subhead">{t.warningsTitle}</h3>
-            <ul className={styles.warnings}>
-              {result.warnings.map((w) => (
-                <li key={w} className="warning">
-                  {w}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {result.llm.length > 0 && (
-          <p className="msg-meta" data-testid="deep-llm">
-            <span>{t.llmTitle}:</span>
-            {result.llm.map((m) => (
-              <span key={`${m.provider}/${m.model}`} className={styles.llmItem}>
-                <ModelBadge locality={m.locality} />{" "}
-                {m.provider} · {m.model}
-              </span>
-            ))}
-          </p>
-        )}
-
-        <div className={styles.parts}>
-          {result.parts.map((part) => (
-            <article
-              key={part.key}
-              className={part.check.ok ? styles.part : `${styles.part} ${styles.partFail}`}
-              aria-labelledby={`deep-part-${part.key}`}
-              data-testid="deep-part"
-            >
-              <div className={styles.partHead}>
-                {part.heading !== t.partKinds[part.kind] && <span className="badge">{t.partKinds[part.kind] ?? part.kind}</span>}
-                <h3 id={`deep-part-${part.key}`}>{part.heading}</h3>
-              </div>
-              <div className="interpretation">
-                <CitedText
-                  text={part.text}
-                  nSources={nSources}
-                  prefix={SRC_PREFIX}
-                  unverified={part.check.numbers?.unverified ?? []}
-                  labels={labels}
-                />
-              </div>
-              <PartCheck check={part.check} revisions={part.revisions} sources={part.sources} />
-            </article>
-          ))}
-        </div>
-        <p className="muted small">{t.aiDisclaimer}</p>
-      </section>
-
-      <section className="card" aria-labelledby="deep-sources-title">
-        <h2 id="deep-sources-title">{t.sourcesTitle(nSources)}</h2>
-        {subQuestions.length > 0 && (
-          <div className={styles.block}>
-            <h3 className="subhead">{t.subQuestionsTitle}</h3>
-            <ol className="rq-list" data-testid="deep-subquestions">
-              {subQuestions.map((q, i) => (
-                <li key={i}>{q}</li>
-              ))}
-            </ol>
-          </div>
-        )}
-        <p className="muted small">
-          {t.sourcesIntro}{" "}
-          <Link href="/reports" className="small">
-            {tt.libraryLink}
-          </Link>
-        </p>
-        <ol className="topic-sources" data-testid="deep-sources">
-          {result.sources.map((s) => (
-            <SourceItem
-              key={s.n}
-              source={s}
-              subQuestions={subQuestions}
-              cited={!uncited.has(s.n)}
-              saveState={saveStates[workKey(s.work)] ?? "idle"}
-              onSave={() => onSave(s.work)}
-            />
-          ))}
-        </ol>
-      </section>
-
-      {result.searches.length > 0 && (
-        <section className="card" aria-labelledby="deep-searches-title">
-          <h2 id="deep-searches-title">{t.searchesTitle}</h2>
-          <p className="muted small">{t.searchesNote}</p>
-          <ol className={styles.searches} data-testid="deep-searches">
-            {result.searches.map((s, i) => (
+      <p>
+        {t.created(formatTime(run.created_at))}
+        {run.updated_at && `. ${t.updated(formatTime(run.updated_at))}`}
+      </p>
+      <DeepStages run={run} />
+      {result.searches.length > 0 ? (
+        <div data-testid="deep-subquestions">
+          <h3>{t.subQuestions}</h3>
+          <ol className="rs-plain-numbers" data-testid="deep-searches">
+            {result.searches.map((x, i) => (
               <li key={i}>
-                <div>{s.question}</div>
-                <dl className={`summary ${styles.searchFacts}`}>
-                  <div className={styles.searchQuery}>
-                    <dt>{t.colQuery}</dt>
-                    <dd>
-                      <code lang="en">{s.search_text}</code>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{t.colFound}</dt>
-                    <dd>{s.found}</dd>
-                  </div>
-                  <div>
-                    <dt>{t.colAbstract}</dt>
-                    <dd>{s.with_abstract}</dd>
-                  </div>
-                  <div>
-                    <dt>{t.colNew}</dt>
-                    <dd>{s.new}</dd>
-                  </div>
-                  <div>
-                    <dt>{t.colUsed}</dt>
-                    <dd>{s.used.length ? markers(s.used) : "—"}</dd>
-                  </div>
-                </dl>
+                {x.question}
+                <span className="rs-making-line">
+                  <code lang="en">{x.search_text}</code>
+                </span>
+                <span className="rs-making-line">
+                  {t.searchLine(x.found, x.with_abstract, x.new)}
+                  {x.used.length > 0 && `, ${t.searchUsed(markers(x.used))}`}
+                </span>
               </li>
             ))}
           </ol>
-        </section>
+          <p>{t.searchesNote}</p>
+        </div>
+      ) : (
+        result.sub_questions.length > 0 && (
+          <div>
+            <h3>{t.subQuestions}</h3>
+            <ol className="rs-plain-numbers" data-testid="deep-subquestions">
+              {result.sub_questions.map((x, i) => (
+                <li key={i}>{x.question}</li>
+              ))}
+            </ol>
+          </div>
+        )
       )}
+      <h3>{t.partsTitle}</h3>
+      <ul>
+        {result.parts.map((p) => (
+          <li key={p.key}>
+            {p.heading}: {p.sources.length > 0 ? markers(p.sources) : "—"}
+            {p.revisions > 0 && ` (${t.revised(p.revisions)})`}
+          </li>
+        ))}
+      </ul>
+      <div data-testid="deep-llm">
+        {result.llm.map((m) => (
+          <ModelNote key={`${m.provider}/${m.model}`} model={m} />
+        ))}
+      </div>
     </>
+  );
+}
+
+/** A finished deep research run, read like a document: outline, text with [n], sources. */
+export function DeepReport({ run, result }: { run: DeepRun; result: DeepResult }) {
+  const [allSources, setAllSources] = useState(false);
+  const saved = useSavedWorks(true);
+  const uncited = new Set(result.check.uncited_sources);
+  const cited = result.sources.map((s) => s.n).filter((n) => !uncited.has(n));
+  const sources: Source[] = result.sources.map((s) => ({
+    n: s.n,
+    work: s.work,
+    note: s.sub_questions.length > 0 ? t.servedSub(s.sub_questions.map((i) => i + 1).join(", ")) : undefined,
+  }));
+  const labels = { invalidMarker: t.invalidMarker, unverifiedNumber: t.unverifiedNumber, citeTitle: t.citeTitle };
+  const cite = (n: number) => {
+    // The source must be on the page before it can get the focus.
+    if (!allSources && isBeyondCards(sources, cited, n)) flushSync(() => setAllSources(true));
+    focusTarget(`${SRC_PREFIX}${n}`);
+  };
+  const outline = [
+    ...result.parts.map((p) => ({ id: partId(p.key), text: p.heading })),
+    ...(sources.length > 0 ? [{ id: SOURCES_ID, text: t.outlineSources(sources.length) }] : []),
+  ];
+  const text = [result.question, ...result.parts.map((p) => `${p.heading}\n${plainText(p.text)}`), sourceLines(sources)].join(
+    "\n\n",
+  );
+
+  return (
+    <div className="rs-deep-report" data-testid="deep-result">
+      <Outline items={outline} />
+      <article className="rs-answer">
+        <div data-testid="deep-check" data-ok={result.check.ok}>
+          <How ok={result.check.ok} summary={result.check.ok ? t.summaryOk(sources.length) : t.summaryProblems(sources.length)}>
+            <Making run={run} result={result} />
+          </How>
+        </div>
+        <Problems result={result} />
+        {result.warnings.map((w) => (
+          <p key={w} className="warning">
+            {w}
+          </p>
+        ))}
+
+        {result.parts.map((part) => (
+          <section key={part.key} aria-labelledby={partId(part.key)} data-testid="deep-part">
+            <h2 id={partId(part.key)} tabIndex={-1}>
+              {part.heading}
+            </h2>
+            <CitedText
+              text={part.text}
+              nSources={result.sources.length}
+              prefix={SRC_PREFIX}
+              unverified={part.check.numbers?.unverified ?? []}
+              labels={labels}
+              onCite={cite}
+            />
+            <PartProblems check={part.check} />
+          </section>
+        ))}
+
+        <Sources
+          sources={sources}
+          cited={cited}
+          prefix={SRC_PREFIX}
+          saved={saved}
+          all={allSources}
+          onAll={setAllSources}
+          id={SOURCES_ID}
+          testId="deep-sources"
+          itemTestId="deep-source"
+        />
+        <div className="rs-answer-actions">
+          <CopyButton text={text} />
+          <Link href={`/reports?research=${encodeURIComponent(run.id)}`} className="ghost" data-testid="deep-add-report">
+            <IconDocument size={16} />
+            {uz.research.addToReport}
+          </Link>
+        </div>
+        <p className="rs-ai-note">{t.aiDisclaimer}</p>
+      </article>
+    </div>
   );
 }

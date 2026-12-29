@@ -1,24 +1,28 @@
 "use client";
 
 // Pieces shared by the four research tools: choices in the text field, steps, checks, sources, copying.
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import type { SavedWorks } from "@/components/useSavedWorks";
 import { ModelBadge } from "@/components/ui/ai";
-import { IconAlert, IconCheck, IconChevronDown, IconCopy, IconLock } from "@/components/ui/icons";
+import { IconAlert, IconCheck, IconChevronDown, IconCopy, IconDocument, IconLock } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import type { Locality, Work } from "@/lib/api";
+import { EMPTY_REPORT, loadReport, saveReport } from "@/lib/reportStore";
 
 const r = uz.research;
 const s = r.sources;
+/** Longest text section the report builder accepts (services/api/app/reports/spec.py). */
+const MAX_SECTION = 20_000;
 
 /* The text field ------------------------------------------------------------- */
 
 /** A select inside the text field: an icon, the chosen value and a small arrow. */
 export function Picker({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <span className="picker research-picker">
-      <span className="picker-lead">{icon}</span>
+    <span className="picker rs-picker">
+      <span className="rs-picker-lead">{icon}</span>
       {children}
       <IconChevronDown size={14} />
     </span>
@@ -44,7 +48,7 @@ export function PanelToggle({
   return (
     <button
       type="button"
-      className="ghost panel-toggle"
+      className="ghost rs-panel-toggle"
       aria-expanded={open}
       aria-controls={open ? controls : undefined}
       onClick={onToggle}
@@ -58,7 +62,15 @@ export function PanelToggle({
 }
 
 /** Example texts: a click only fills the field, sending stays a separate step. */
-export function Examples({ items, onPick, testId }: { items: readonly string[]; onPick: (text: string) => void; testId: string }) {
+export function Examples({
+  items,
+  onPick,
+  testId,
+}: {
+  items: readonly string[];
+  onPick: (text: string) => void;
+  testId: string;
+}) {
   return (
     <div className="chips" role="group" aria-label={uz.forms.examplesLabel} data-testid={testId}>
       {items.map((x) => (
@@ -81,26 +93,29 @@ export interface Step {
 }
 
 function StepMark({ state }: { state: StepState }) {
-  if (state === "active") return <span className="spinner" aria-hidden="true" />;
+  if (state === "active") return <span className="rs-spinner" aria-hidden="true" />;
   if (state === "done") return <IconCheck size={18} />;
   if (state === "failed") return <IconAlert size={18} />;
-  return <span className="step-dot" aria-hidden="true" />;
+  return <span className="rs-step-dot" aria-hidden="true" />;
 }
 
+/** The steps so far: what is still to come is not listed. */
 export function Steps({ steps, label, testId }: { steps: Step[]; label: string; testId: string }) {
   return (
-    <ol className="steps" aria-label={label} data-testid={testId}>
-      {steps.map(({ id, state, text }) => (
-        <li key={id} data-step={id} data-state={state} aria-current={state === "active" ? "step" : undefined}>
-          <span className="step-mark">
-            <StepMark state={state} />
-          </span>
-          <span>
-            {text}
-            <span className={state === "failed" || state === "skipped" ? "muted" : "sr-only"}> — {r.stepStates[state]}</span>
-          </span>
-        </li>
-      ))}
+    <ol className="rs-steps" aria-label={label} data-testid={testId}>
+      {steps
+        .filter((x) => x.state !== "pending" && x.state !== "not_run")
+        .map(({ id, state, text }) => (
+          <li key={id} data-step={id} data-state={state} aria-current={state === "active" ? "step" : undefined}>
+            <span className="rs-step-mark">
+              <StepMark state={state} />
+            </span>
+            <span>
+              {text}
+              <span className={state === "failed" || state === "skipped" ? "muted" : "sr-only"}> — {r.stepStates[state]}</span>
+            </span>
+          </li>
+        ))}
     </ol>
   );
 }
@@ -108,13 +123,13 @@ export function Steps({ steps, label, testId }: { steps: Step[]; label: string; 
 /** What was done, in one line; a click shows how. `ok` false: the check found a problem (shown below the text). */
 export function How({ ok, summary, children }: { ok: boolean; summary: string; children: ReactNode }) {
   return (
-    <details className="how" data-ok={ok} data-testid="how">
-      <summary>
+    <details className="rs-how" data-ok={ok} data-testid="how">
+      <summary data-testid="how-toggle">
         {ok ? <IconCheck size={18} /> : <IconAlert size={18} />}
         <span>{summary}</span>
         <IconChevronDown size={14} />
       </summary>
-      <div className="how-body">{children}</div>
+      <div className="rs-how-body">{children}</div>
     </details>
   );
 }
@@ -122,7 +137,7 @@ export function How({ ok, summary, children }: { ok: boolean; summary: string; c
 /** Confidential data: the answer was made by the local model only. */
 export function LocalOnly({ children }: { children: ReactNode }) {
   return (
-    <p className="quiet-line" role="note">
+    <p className="rs-quiet-line" role="note">
       <IconLock size={15} />
       <span>{children}</span>
     </p>
@@ -137,7 +152,7 @@ export interface ModelInfo {
 
 export function ModelNote({ model, latencyMs, children }: { model: ModelInfo; latencyMs?: number | null; children?: ReactNode }) {
   return (
-    <p className="model-note">
+    <p className="rs-model-note">
       <ModelBadge locality={model.locality} />
       <span>{r.modelUsed(model.provider, model.model)}</span>
       {children}
@@ -174,6 +189,38 @@ export function CopyButton({ text, label = r.copy }: { text: string; label?: str
     >
       {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
       <span aria-live="polite">{copied ? r.copied : label}</span>
+    </button>
+  );
+}
+
+/** Adds an AI text to the report builder as an ordinary text section (its own page loads the stored report). */
+export function AddTextToReport({ heading, body }: { heading: string; body: string }) {
+  const [added, setAdded] = useState(false);
+  if (added) {
+    return (
+      <Link href="/reports" className="ghost" data-testid="report-added">
+        <IconCheck size={16} />
+        <span role="status">{r.addedToReport}</span>
+      </Link>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="ghost"
+      onClick={() => {
+        const base = loadReport() ?? EMPTY_REPORT;
+        const sections = Array.isArray(base.sections) ? base.sections : [];
+        const text = body.slice(0, MAX_SECTION);
+        if (!sections.some((x) => x.kind === "text" && x.body === text)) {
+          saveReport({ ...base, sections: [...sections, { kind: "text", heading, body: text }] });
+        }
+        setAdded(true);
+      }}
+      data-testid="add-to-report"
+    >
+      <IconDocument size={16} />
+      {r.addToReport}
     </button>
   );
 }
@@ -215,8 +262,8 @@ export const isBeyondCards = (sources: Source[], cited: number[] | null, n: numb
 function Title({ n, work }: { n: number; work: Work }) {
   const link = linkOf(work);
   return (
-    <span className="source-title" title={work.title}>
-      <span className="src-n">{n}</span>{" "}
+    <span className="rs-source-title" title={work.title}>
+      <span className="rs-src-n">{n}</span>{" "}
       {link ? (
         <a href={link} target="_blank" rel="noreferrer noopener">
           {work.title}
@@ -231,7 +278,7 @@ function Title({ n, work }: { n: number; work: Work }) {
 function SaveButton({ work, saveState, saveError, onSave }: { work: Work } & ReturnType<SavedWorks["cardProps"]>) {
   if (saveState === "saved") {
     return (
-      <span className="source-saved" data-testid="saved">
+      <span className="rs-source-saved" data-testid="saved">
         <IconCheck size={14} />
         {s.saved}
       </span>
@@ -261,6 +308,7 @@ export function Sources({
   all,
   onAll,
   id,
+  testId,
   itemTestId,
 }: {
   sources: Source[];
@@ -270,26 +318,28 @@ export function Sources({
   saved: SavedWorks;
   all: boolean;
   onAll: (all: boolean) => void;
+  /** id of the heading */
   id: string;
+  testId: string;
   itemTestId: string;
 }) {
   if (sources.length === 0) return null;
   const list = ordered(sources, cited);
   const item = ({ n }: Source) => ({ id: `${prefix}${n}`, tabIndex: -1, "data-testid": itemTestId });
   return (
-    <section className="sources-block" aria-labelledby={id}>
-      <h2 className="block-title" id={id}>
-        {s.titleCount(sources.length)}
+    <section className="rs-sources-block" aria-labelledby={id} data-testid={testId}>
+      <h2 className="block-title" id={id} tabIndex={-1}>
+        {s.title}
       </h2>
       {all ? (
-        <ol className="source-rows" data-testid="sources-all">
+        <ol className="rs-source-rows">
           {list.map((x) => {
             const { n, work, note } = x;
             return (
               <li key={n} {...item(x)}>
                 <Title n={n} work={work} />
-                <span className="source-sub">{[authorsOf(work), work.year, work.venue].filter(Boolean).join(" · ")}</span>
-                <span className="source-sub source-facts">
+                <span className="rs-source-sub">{[authorsOf(work), work.year, work.venue].filter(Boolean).join(" · ")}</span>
+                <span className="rs-source-sub rs-source-facts">
                   {work.doi ? (
                     <a href={`https://doi.org/${work.doi}`} target="_blank" rel="noreferrer noopener">
                       doi:{work.doi}
@@ -308,18 +358,24 @@ export function Sources({
           })}
         </ol>
       ) : (
-        <ol className="source-cards">
+        <ol className="rs-source-cards">
           {list.slice(0, CARDS).map((x) => (
             <li key={x.n} {...item(x)}>
               <Title n={x.n} work={x.work} />
-              <span className="source-sub">{[x.work.year, x.work.venue].filter(Boolean).join(" · ")}</span>
+              <span className="rs-source-sub">{[x.work.year, x.work.venue].filter(Boolean).join(" · ")}</span>
               <SaveButton work={x.work} {...saved.cardProps(x.work)} />
             </li>
           ))}
         </ol>
       )}
       {(all || sources.length > 0) && (
-        <button type="button" className="ghost sources-more" aria-expanded={all} onClick={() => onAll(!all)} data-testid="sources-more">
+        <button
+          type="button"
+          className="ghost rs-sources-more"
+          aria-expanded={all}
+          onClick={() => onAll(!all)}
+          data-testid="sources-more"
+        >
           {all ? s.fewer : s.all(sources.length)}
           <IconChevronDown size={14} />
         </button>

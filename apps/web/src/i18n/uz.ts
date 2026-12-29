@@ -1403,6 +1403,8 @@ export const uz = {
     stop: "To‘xtatish",
     copy: "Nusxa",
     copied: "Nusxa olindi",
+    addToReport: "Hisobotga qo‘shish",
+    addedToReport: "Hisobotga qo‘shildi, ochish",
     modelUsed: (p: string, m: string) => `Model: ${p} · ${m}`,
     latency: (s: string) => `${s} soniyada tayyor bo‘ldi`,
     // N-3: one automatic rewrite of a text that failed the program's check (the check itself is unchanged).
@@ -1421,14 +1423,13 @@ export const uz = {
     /** Sources of a topic proposal and of a deep research report. */
     sources: {
       title: "Manbalar",
-      titleCount: (n: number) => `Manbalar (${n})`,
       all: (n: number) => `Barcha manbalar (${n})`,
       fewer: "Qisqartirish",
       notCited: "matnda ishlatilmagan",
       citedBy: (n: number) => `${n.toLocaleString("uz")} marta iqtibos qilingan`,
       noDoi: "DOI yo‘q",
       etAl: "va boshq.",
-      via: (name: string) => `${name} bazasidan`,
+      via: (name: string) => `baza: ${name}`,
       save: "Saqlash",
       saveLabel: (title: string) => `Kutubxonaga saqlash: ${title}`,
       saving: "Saqlanmoqda…",
@@ -1455,12 +1456,17 @@ export const uz = {
       toMethodologyLabel: (title: string) => `«${title}» mavzusi uchun metodologiya tuzish`,
       stagesLabel: "Bajarilish bosqichlari",
       stages: {
-        query: "Kalit so‘zlar ajratiladi",
-        trend: "Nashrlar soni yillar bo‘yicha olinadi (OpenAlex)",
-        works: "Eng ko‘p iqtibos olgan ishlar topiladi (OpenAlex)",
-        write: "Mavzular yoziladi",
+        query: "Kalit so‘zlar ajratilmoqda",
+        trend: "Nashrlar soni yillar bo‘yicha olinmoqda (OpenAlex)",
+        works: "Eng ko‘p iqtibos olgan ishlar qidirilmoqda (OpenAlex)",
+        write: "Mavzular yozilmoqda, bir necha daqiqa olishi mumkin",
       },
-      writing: "Mavzular yozilmoqda, bir necha daqiqa kuting…",
+      stagesDone: {
+        query: "Kalit so‘zlar ajratildi",
+        trend: "Nashrlar soni yillar bo‘yicha olindi (OpenAlex)",
+        works: "Eng ko‘p iqtibos olgan ishlar topildi (OpenAlex)",
+        write: "Mavzular yozildi",
+      },
       summary: (works: number, checked: boolean) =>
         `${works > 0 ? `Nashrlar soni va ${works} ta asosiy ish ko‘rildi, mavzular yozildi` : "Mavzular yozildi"}, ${
           checked ? "manbalar tekshirildi" : "tekshiruvda kamchilik topildi"
@@ -1512,7 +1518,8 @@ export const uz = {
       submit: "Tavsiya yozish",
       run: "Tahlil natijasi",
       runPlaceholder: "Tahlil natijasini tanlang",
-      runOption: (tool: string, day: string, question: string | null) => `${tool}, ${day}${question ? ` — ${question}` : ""}`,
+      runOption: (id: number, tool: string, day: string, question: string | null) =>
+        `${tool}, ${day}${question ? ` — ${question}` : ""} (#${id})`,
       today: "bugun",
       yesterday: "kecha",
       noRuns: "Tavsiya tahlil natijasiga tayanadi, sizda esa hali natija yo‘q.",
@@ -1540,6 +1547,8 @@ export const uz = {
       invalidMarker: "Ro‘yxatda yo‘q manba raqami",
       unverifiedNumber: "Bu raqam hisob natijasida ham, manbalarda ham topilmadi",
       citeTitle: (n: number) => `Manba [${n}]`,
+      reportNote: "Quyidagi matn AI taklifi, qaror emas. [Natija] belgisi hisoblangan tahlil natijasiga ishora qiladi.",
+      reportProblems: "Diqqat: dastur tekshiruvi bu matnda kamchilik topdi, foydalanishdan oldin tekshiring.",
       aiDisclaimer: "Bu AI taklifi, qaror emas. Korrelyatsiya va regressiya sababiyatni isbotlamaydi.",
     },
     methodology: {
@@ -1563,9 +1572,10 @@ export const uz = {
       repairing: (chars: number) => `Javobda xato topildi, AI uni tuzatmoqda… ${chars} belgi`,
       catalog: "Usullar katalogi",
       catalogTitle: (n: number) => `Usullar katalogi (${n})`,
+      catalogClose: "Katalogni yopish",
       catalogIntro: "Har bir usulning adabiyoti DOI orqali tekshirilgan. AI faqat shu ro‘yxatdan tanlaydi.",
       summary: (all: number, chosen: number, hypotheses: number) =>
-        `${all > 0 ? `${all} ta usuldan ${chosen} tasi tanlandi` : `${chosen} ta usul tanlandi`}, ${
+        `${chosen > 0 ? `${all > chosen ? `${all} ta usuldan ${chosen} tasi` : `${chosen} ta usul`} tanlandi` : "Usul tanlanmadi"}, ${
           hypotheses > 0 ? `${hypotheses} ta gipoteza yozildi` : "gipoteza yozilmadi"
         }`,
       methodsTitle: "Tavsiya etilgan usullar",
@@ -1605,7 +1615,6 @@ export const uz = {
       notTestableHere: "Bu gipotezani tanlangan ma’lumotda tekshirib bo‘lmaydi.",
       alpha: "Ahamiyatlilik darajasi (α)",
       test: "Tekshirish",
-      testLabel: (n: number) => `H${n} gipotezani tekshirish`,
       testing: "Hisoblanmoqda…",
       retest: "Qayta tekshirish",
       verdicts: {
@@ -1618,8 +1627,6 @@ export const uz = {
       pValue: "p-qiymat",
       modelNames: { fe: "Fixed effects", re: "Random effects", pooled: "Pooled OLS" } as Record<string, string>,
       runLink: (id: number) => `To‘liq hisobni ochish (#${id})`,
-      addToReport: "Hisobotga qo‘shish",
-      addedToReport: "Hisobotga qo‘shildi, ochish",
       reportHeading: "Metodologiya",
       reportNote: "Quyidagi usullar, savollar va gipotezalar AI taklifi, hisoblangan natija emas.",
     },
@@ -1674,6 +1681,7 @@ export const uz = {
       revising: "Tekshiruvdan o‘tmagan qismlar qayta yozilmoqda",
       failing: (n: number) => `${n} ta qism tekshiruvdan o‘tmagan`,
       revised: (n: number) => `${n} marta qayta yozildi`,
+      stageCount: (i: number, n: number) => `${i}/${n}-bosqich`,
       liveStage: (i: number, n: number, stage: string) => `${i}/${n}-bosqich: ${stage}`,
       liveQueued: "Navbatda, oldingi ishlar tugagach boshlanadi",
       liveDone: "Tadqiqot tugadi",
@@ -1686,9 +1694,10 @@ export const uz = {
       wordLabel: "Hisobotni Word faylida yuklab olish",
       wordWorking: "Tayyorlanmoqda…",
       more: "Boshqa amallar",
-      addToReport: "Hisobotga qo‘shish",
       outline: "Mundarija",
+      outlineSources: (n: number) => `Manbalar (${n})`,
       summaryOk: (n: number) => `${n} ta manba, barcha iqtibos va raqamlar tekshirildi`,
+      summaryProblems: (n: number) => `${n} ta manba, tekshiruvda kamchilik topildi`,
       checkFailTitle: "Ba’zi qismlar tekshiruvdan o‘tmadi — ularni asl manbalardan tekshiring",
       checkFailedParts: (items: string) => `O‘tmagan qismlar: ${items}`,
       checkInvalid: (items: string) => `Noto‘g‘ri manba belgilari: ${items}`,
