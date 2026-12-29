@@ -111,7 +111,7 @@ function Panel({ panel, first }: { panel: ChartPanel; first: boolean }) {
     <figure className="plot">
       {(panel.title || unit) && (
         <figcaption>
-          <strong>{panel.title}</strong>
+          {panel.title && <strong>{panel.title}</strong>}
           {unit && <span>{unit}</span>}
         </figcaption>
       )}
