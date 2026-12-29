@@ -14,8 +14,8 @@ Texnik qaror: [ADR-020](../decisions/ADR-020-ocr-scanned-pdf.md).
      qo‘shiladi. Birinchi skanerlangan hujjatda OCR modeli yuklangani uchun biroz ko‘proq vaqt ketadi.
 3. Tanib olinadigan tillar: **o‘zbek (lotin va kirill), rus, ingliz**. Bir hujjatda yoki bir sahifada
    aralash kelsa ham bo‘ladi.
-4. Hujjat «Tayyor» bo‘lgach, unga oddiy hujjat kabi savol bering. Javob parchalarga [n] havola bilan
-   beriladi.
+4. Hujjat «Tayyor» bo‘lgach, unga oddiy hujjat kabi savol bering. Javobda bet raqami turadi;
+   u bosilsa, o‘sha betdan o‘qilgan matn ochiladi.
 
 Word (.docx) fayllar OCR qilinmaydi: ularda matn doim bor.
 
