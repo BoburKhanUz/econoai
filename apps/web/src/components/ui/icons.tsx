@@ -271,3 +271,9 @@ export const IconTable = (p: IconProps) => (
     <path d="M4 10h16M4 14.500h16M10 10v9" />
   </Svg>
 );
+export const IconCalendar = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="5.5" width="16" height="14" rx="2" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </Svg>
+);

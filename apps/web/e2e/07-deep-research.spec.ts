@@ -18,9 +18,9 @@ test.afterEach(async ({ page }) => {
 // Only the queue wiring through the UI: the full run takes many LLM calls (scripts/demo_scenarios.py --deep).
 test("chuqur tadqiqot: savol navbatga qo‘yiladi, holat belgisi bilan ro‘yxatda, so‘ng o‘chiriladi", async ({ page }) => {
   await page.goto("/research#chuqur");
-  await expect(page.getByRole("tab", { name: uz.research.tabs.deep, exact: true })).toHaveAttribute("aria-selected", "true");
-  const panel = page.getByRole("tabpanel", { name: uz.research.tabs.deep });
-  await expect(panel.getByRole("heading", { name: t.title, exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/#chuqur$/);
+  const panel = page.getByRole("main");
+  await expect(panel.getByRole("heading", { level: 1, name: uz.research.heads.deep, exact: true })).toBeVisible();
 
   await panel.getByTestId("deep-question").fill(QUESTION);
   const created = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/research/deep");
@@ -39,8 +39,9 @@ test("chuqur tadqiqot: savol navbatga qo‘yiladi, holat belgisi bilan ro‘yxat
   const status = (await chip.getAttribute("data-status")) ?? "";
   await expect(chip).toContainText(t.status[status]);
 
+  // An active run is stopped, a finished one deleted: the same button, named after what it does.
   const confirmed = acceptNextDialog(page);
-  await item.getByRole("button", { name: t.removeLabel(QUESTION) }).click();
+  await item.getByRole("button", { name: new RegExp(`^(${t.stopRun}|${t.remove}): `) }).click();
   expect([t.confirmRemove, t.confirmRemoveActive]).toContain(await confirmed);
   await expect(item).toHaveCount(0);
   expect((await page.request.get(`/api/research/deep/${run.id}`)).status()).toBe(404);

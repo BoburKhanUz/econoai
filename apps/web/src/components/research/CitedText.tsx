@@ -11,6 +11,8 @@ export interface CitedTextLabels {
   citeTitle: (n: number) => string;
   /** Title of the [R] marker (computed analysis result); only used when `resultHref` is given. */
   resultTitle?: string;
+  /** Text of that marker («R» when omitted). */
+  resultMarker?: string;
 }
 
 const RESULT = /\[R\]/; // not global: .test() must not keep state between calls
@@ -119,7 +121,9 @@ function Inline(props: {
           <Fragment key={i}>
             {i > 0 && (
               <a href={resultHref} className="cite-link cite-result" title={labels.resultTitle} data-testid="cite-result">
-                <span className="sr-only">[</span>R<span className="sr-only">]</span>
+                <span className="sr-only">[</span>
+                {labels.resultMarker ?? "R"}
+                <span className="sr-only">]</span>
               </a>
             )}
             {part && <Inline {...props} text={part} resultHref={undefined} />}
