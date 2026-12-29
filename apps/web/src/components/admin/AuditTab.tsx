@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { useAdminData, when } from "@/components/admin/useAdminData";
+import { IconRefresh } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type AdminAuditEntry } from "@/lib/api";
 
@@ -31,14 +32,14 @@ export function AuditTab({ active, version }: { active: boolean; version: number
 
   return (
     <div className="tab-body">
-      <section className="card" aria-labelledby="admin-audit-title">
-        <header className="card-header">
-          <h2 id="admin-audit-title">{a.title}</h2>
-          <button type="button" className="secondary small-button" onClick={() => void reload()} disabled={busy}>
+      <section aria-label={a.title}>
+        <header className="admin-head">
+          <p>{a.intro}</p>
+          <button type="button" className="ghost" onClick={() => void reload()} disabled={busy}>
+            <IconRefresh size={16} />
             {busy ? t.loading : t.refresh}
           </button>
         </header>
-        <p className="muted small">{a.intro}</p>
         {error && (
           <p className="error" role="alert">
             {error}
@@ -51,8 +52,8 @@ export function AuditTab({ active, version }: { active: boolean; version: number
         )}
         {data && data.length === 0 && <p className="muted">{a.empty}</p>}
         {data && data.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table" data-testid="admin-audit">
+          <div className="admin-scroll">
+            <table className="admin-table" data-testid="admin-audit">
               <caption className="sr-only">{a.caption}</caption>
               <thead>
                 <tr>
@@ -66,11 +67,11 @@ export function AuditTab({ active, version }: { active: boolean; version: number
               <tbody>
                 {data.map((e) => (
                   <tr key={e.id}>
-                    <td>{when(e.created_at, "")}</td>
-                    <td>{e.actor_email}</td>
-                    <td>{a.actions[e.action] ?? e.action}</td>
-                    <td>{e.target_email}</td>
-                    <td className="muted">{detail(e)}</td>
+                    <td className="admin-when">{when(e.created_at, "")}</td>
+                    <td data-label={a.cols.actor}>{e.actor_email}</td>
+                    <td data-label={a.cols.action}>{a.actions[e.action] ?? e.action}</td>
+                    <td data-label={a.cols.target}>{e.target_email}</td>
+                    <td data-label={detail(e) && a.cols.detail}>{detail(e)}</td>
                   </tr>
                 ))}
               </tbody>

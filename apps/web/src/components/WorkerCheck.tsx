@@ -46,10 +46,10 @@ export function WorkerCheck() {
   };
 
   return (
-    <section className="card">
-      <header className="card-header">
+    <section>
+      <header className="admin-head">
         <h2>{t.title}</h2>
-        <button type="button" className="secondary small-button" onClick={() => void run()} disabled={busy}>
+        <button type="button" className="secondary pill" onClick={() => void run()} disabled={busy}>
           {t.run}
         </button>
       </header>

@@ -3,18 +3,13 @@
 import { useRef, useState } from "react";
 
 import { useAdminData, when } from "@/components/admin/useAdminData";
+import { IconChevronDown, IconRefresh } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import { api, type JobStatus } from "@/lib/api";
 
 const t = uz.admin;
 const j = t.jobs;
 const STATUSES: JobStatus[] = ["failed", "queued", "running", "succeeded"];
-const BADGE: Record<string, string> = {
-  failed: "badge doc-failed",
-  queued: "badge badge-muted",
-  running: "badge badge-cloud",
-  succeeded: "badge badge-ok",
-};
 
 /** Background jobs with their errors (latest 50). Payloads are never shown. */
 export function JobsTab({ active }: { active: boolean }) {
@@ -24,16 +19,16 @@ export function JobsTab({ active }: { active: boolean }) {
 
   return (
     <div className="tab-body">
-      <section className="card" aria-labelledby="admin-jobs-title">
-        <header className="card-header">
-          <h2 id="admin-jobs-title">{j.title}</h2>
-          <button type="button" className="secondary small-button" onClick={() => void reload()} disabled={busy}>
+      <section aria-label={j.title}>
+        <header className="admin-head">
+          <p>{j.intro}</p>
+          <button type="button" className="ghost" onClick={() => void reload()} disabled={busy}>
+            <IconRefresh size={16} />
             {busy ? t.loading : t.refresh}
           </button>
         </header>
-        <p className="muted small">{j.intro}</p>
-        <label className="field admin-filter">
-          {j.filter}
+        <label className="admin-filter picker">
+          {j.filter}:
           <select
             value={status}
             data-testid="admin-jobs-filter"
@@ -51,6 +46,7 @@ export function JobsTab({ active }: { active: boolean }) {
               </option>
             ))}
           </select>
+          <IconChevronDown size={14} />
         </label>
         {error && (
           <p className="error" role="alert">
@@ -64,8 +60,8 @@ export function JobsTab({ active }: { active: boolean }) {
         )}
         {data && data.length === 0 && <p className="muted">{j.empty}</p>}
         {data && data.length > 0 && (
-          <div className="table-wrap">
-            <table className="data-table" data-testid="admin-jobs">
+          <div className="admin-scroll">
+            <table className="admin-table" data-testid="admin-jobs">
               <caption className="sr-only">{j.caption}</caption>
               <thead>
                 <tr>
@@ -81,17 +77,21 @@ export function JobsTab({ active }: { active: boolean }) {
               <tbody>
                 {data.map((row) => (
                   <tr key={row.id} data-testid={`job-row-${row.id}`}>
-                    <td className="num">{row.id}</td>
-                    <td>{j.types[row.type] ?? row.type}</td>
-                    <td>
-                      <span className={BADGE[row.status] ?? "badge badge-muted"}>{j.statuses[row.status] ?? row.status}</span>
+                    <td className="num" data-label={j.cols.id}>
+                      {row.id}
                     </td>
-                    <td className="num">
+                    <td className="admin-key">{j.types[row.type] ?? row.type}</td>
+                    <td data-label={j.cols.status} data-testid="job-status">
+                      <span className={row.status === "failed" ? "admin-problem" : undefined}>{j.statuses[row.status] ?? row.status}</span>
+                    </td>
+                    <td className="num" data-label={j.cols.attempts}>
                       {row.attempts}/{row.max_attempts}
                     </td>
-                    <td>{row.owner_email ?? j.noOwner}</td>
-                    <td>{when(row.created_at, "")}</td>
-                    <td className="job-error">{row.error ?? ""}</td>
+                    <td data-label={j.cols.owner}>{row.owner_email ?? j.noOwner}</td>
+                    <td data-label={j.cols.created} className="admin-when">{when(row.created_at, "")}</td>
+                    <td className="job-error" data-label={row.error && j.cols.error}>
+                      {row.error}
+                    </td>
                   </tr>
                 ))}
               </tbody>
