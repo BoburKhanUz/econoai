@@ -374,6 +374,9 @@ button.drop-file:hover:not(:disabled) {
   color: var(--warn-text);
   font-size: var(--fs-sm);
 }
+.doc-note-quiet {
+  color: var(--text-3);
+}
 .doc-note-error {
   color: var(--danger-text);
 }

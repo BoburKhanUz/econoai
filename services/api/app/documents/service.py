@@ -76,6 +76,15 @@ def document_out(d: Document) -> dict[str, Any]:
     }
 
 
+def documents_out(db: Session, docs: list[Document]) -> list[dict[str, Any]]:
+    """With `ahead` for a document that waits because the worker is reading another file (null: not waiting,
+    or no worker is working). A 553-page book held several small files, and each of them said that the
+    reading service might be down (2026-12-29)."""
+    waiting = [d.job_id for d in docs if d.status == "queued" and d.job_id is not None]
+    ahead = queue.jobs_ahead(db, waiting, get_settings().worker_heartbeat_fresh_seconds)
+    return [{**document_out(d), "ahead": ahead.get(d.job_id) if d.job_id else None} for d in docs]
+
+
 def detect_kind(data: bytes) -> tuple[str, str]:
     """(extension, mime) from the file content, not its name: PDF, or a DOCX package (ZIP with
     word/document.xml). Anything else, including legacy .doc and other ZIP files (xlsx, pptx), is refused."""

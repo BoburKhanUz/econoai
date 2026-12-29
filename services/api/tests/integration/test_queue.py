@@ -72,3 +72,16 @@ def test_ping_job_end_to_end(session):
     assert run_once(session, "w1") is True
     row = status_of(session, jid)
     assert row.status == "succeeded" and row.result["echo"] == "salom"
+
+
+def test_jobs_ahead_only_while_a_worker_is_working(session):
+    """Small files behind one big book: they wait for it, the worker is not down (2026-12-29)."""
+    book, a, b = (queue.enqueue(session, "ping") for _ in range(3))
+    assert queue.jobs_ahead(session, [a, b], 30) == {}  # nobody works: the wait has another cause
+    assert queue.claim(session, "w1").id == book
+    session.commit()
+    assert queue.jobs_ahead(session, [book, a, b], 30) == {a: 1, b: 2}
+    assert queue.jobs_ahead(session, [], 30) == {}
+    session.execute(text("UPDATE jobs SET locked_at = now() - interval '5 minutes' WHERE status = 'running'"))
+    session.commit()
+    assert queue.jobs_ahead(session, [a, b], 30) == {}  # the worker died in the middle of the book

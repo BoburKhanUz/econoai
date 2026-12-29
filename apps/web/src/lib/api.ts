@@ -369,6 +369,8 @@ export interface DocumentInfo {
   confidential_reason: "user" | "sensitive_data" | null;
   embedding_model: string | null;
   created_at: string;
+  /** Files before this one while the worker is reading another; null = not waiting, or no worker is working. */
+  ahead: number | null;
 }
 
 export type ColumnType = "integer" | "numeric" | "datetime" | "text";

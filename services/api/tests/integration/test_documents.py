@@ -13,6 +13,7 @@ from app.db.models import Document
 from app.documents import service
 from app.documents.chunker import Block, normalize_for_search
 from app.documents.parser import ParsedDocument
+from app.jobs import queue
 from app.main import create_app
 from tests.docx_sample import sample_docx
 
@@ -605,3 +606,13 @@ def test_cli_delete_user_removes_uploaded_files(env):
     env["db"].expire_all()
     assert cli_main(["delete-user", "--email", "d1@uni.uz"]) == 0
     assert not path.exists()
+
+
+def test_a_waiting_document_says_how_many_are_before_it(env):
+    c = login("d1@uni.uz")
+    first, second = upload(c).json(), upload(c).json()
+    assert first["ahead"] is None and second["ahead"] is None  # no worker is working yet
+    queue.claim(env["db"], "w1")
+    env["db"].commit()
+    assert c.get(f"/api/documents/{second['id']}").json()["ahead"] == 1
+    assert {d["id"]: d["ahead"] for d in c.get("/api/documents").json()}[second["id"]] == 1

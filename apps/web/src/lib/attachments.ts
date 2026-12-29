@@ -7,6 +7,13 @@ export const MAX_DOCS = 10;
 /** A document still queued after this long means the worker is probably not taking jobs. */
 export const QUEUED_LONG_MS = 2 * 60 * 1000;
 
+/** Why a queued document still waits: "behind" another file the worker is reading, or "stuck" (no worker is working). */
+export function queueState(d: { status: DocumentInfo["status"]; ahead?: number | null }, waitedMs: number): "behind" | "stuck" | null {
+  if (d.status !== "queued") return null;
+  if (d.ahead) return "behind";
+  return waitedMs > QUEUED_LONG_MS ? "stuck" : null;
+}
+
 /** An attached dataset (the list gives columns for example questions). */
 export interface Attachment {
   id: string;
@@ -22,8 +29,10 @@ export interface DocAttachment {
   error: string | null;
   /** when it was attached here (ms), to notice one stuck in the queue */
   since: number;
-  /** still queued after QUEUED_LONG_MS */
+  /** still queued after QUEUED_LONG_MS although no other file is being read */
   slow: boolean;
+  /** files before this one in the queue */
+  ahead: number | null;
 }
 
 export const attachmentOf = (d: DatasetInfo): Attachment => ({
@@ -33,7 +42,7 @@ export const attachmentOf = (d: DatasetInfo): Attachment => ({
   columns: d.columns,
 });
 
-type DocState = Pick<DocumentInfo, "id" | "title" | "status" | "error">;
+type DocState = Pick<DocumentInfo, "id" | "title" | "status" | "error"> & Partial<Pick<DocumentInfo, "ahead">>;
 
 export const docAttachment = (d: DocState, now: number): DocAttachment => ({
   id: d.id,
@@ -42,6 +51,7 @@ export const docAttachment = (d: DocState, now: number): DocAttachment => ({
   error: d.error,
   since: now,
   slow: false,
+  ahead: d.ahead ?? null,
 });
 
 /** Adds a document (once, up to MAX_DOCS). */
@@ -58,7 +68,8 @@ export function updateDoc(list: DocAttachment[], d: DocState, now: number): DocA
           title: d.title,
           status: d.status,
           error: d.error,
-          slow: d.status === "queued" && now - x.since > QUEUED_LONG_MS,
+          slow: queueState(d, now - x.since) === "stuck",
+          ahead: d.ahead ?? null,
         }
       : x,
   );

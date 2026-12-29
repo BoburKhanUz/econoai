@@ -83,7 +83,7 @@ async def upload(
         )
     except DocumentError as e:
         return _err(e)
-    return service.document_out(doc)
+    return service.documents_out(db, [doc])[0]
 
 
 @router.get("")
@@ -91,13 +91,13 @@ def list_documents(user: CurrentUser, db: SessionDep) -> list[dict[str, Any]]:
     rows = db.scalars(
         select(Document).where(Document.user_id == user.id).order_by(Document.created_at.desc()).limit(200)
     )
-    return [service.document_out(d) for d in rows]
+    return service.documents_out(db, list(rows))
 
 
 @router.get("/{document_id}")
 def get_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
     try:
-        return service.document_out(service.get_owned(db, user.id, document_id))
+        return service.documents_out(db, [service.get_owned(db, user.id, document_id)])[0]
     except DocumentError as e:
         return _err(e)
 
@@ -144,7 +144,7 @@ def patch_document(document_id: uuid.UUID, body: DocumentPatch, user: CurrentUse
         if body.confidential and not doc.confidential:
             doc.confidential, doc.confidential_reason = True, "user"
     db.commit()
-    return service.document_out(doc)
+    return service.documents_out(db, [doc])[0]
 
 
 @router.delete("/{document_id}", status_code=204, response_model=None)

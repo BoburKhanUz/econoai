@@ -28,7 +28,7 @@ import { ToolPage } from "@/components/ui/ToolPage";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DocumentInfo } from "@/lib/api";
 import { askCheck, streamAsk, type AskEvent } from "@/lib/askStream";
-import { chatHref, MAX_DOCS, QUEUED_LONG_MS } from "@/lib/attachments";
+import { chatHref, MAX_DOCS, queueState } from "@/lib/attachments";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
 import type { UIMessage } from "@/lib/turnView";
 
@@ -272,7 +272,7 @@ function ReadyToAsk({ docs, disabled, onAsk }: { docs: DocumentInfo[]; disabled:
 function DocRow({
   d,
   chosen,
-  stuck,
+  wait,
   onToggle,
   onConfidential,
   onDelete,
@@ -280,7 +280,7 @@ function DocRow({
   d: DocumentInfo;
   chosen: boolean;
   /** waits in the queue for too long */
-  stuck: boolean;
+  wait: ReturnType<typeof queueState>;
   onToggle: () => void;
   onConfidential: () => void;
   onDelete: () => void;
@@ -341,9 +341,14 @@ function DocRow({
         </button>
       </div>
       {d.error && <p className="doc-note doc-note-error">{d.error}</p>}
-      {stuck && (
+      {wait === "stuck" && (
         <p className="doc-note" role="status" data-testid="doc-queued-long">
           {t.queuedLong}
+        </p>
+      )}
+      {wait === "behind" && (
+        <p className="doc-note doc-note-quiet" data-testid="doc-queued-behind">
+          {t.queuedBehind(d.ahead ?? 0)}
         </p>
       )}
     </li>
@@ -517,14 +522,13 @@ export function DocumentsApp() {
 
   if (!user) return <PageState failed={failed} />;
 
-  const stuck = (d: DocumentInfo) =>
-    d.status === "queued" && checkedAt !== null && checkedAt - Date.parse(d.created_at) > QUEUED_LONG_MS;
+  const waitOf = (d: DocumentInfo) => queueState(d, checkedAt === null ? 0 : checkedAt - Date.parse(d.created_at));
   const picked = docs.filter((d) => chosen.includes(d.id));
   // A file added to the question is waited for; it can also be taken off the question.
   const waiting = picked.some((d) => d.status === "queued" || d.status === "parsing");
   const broken = picked.filter((d) => d.status === "failed");
   const hint = waiting
-    ? picked.some(stuck)
+    ? picked.some((d) => waitOf(d) === "stuck")
       ? t.queuedLong
       : t.waitReady
     : ready.length > 0 || (docs.length === 0 && !question)
@@ -734,7 +738,7 @@ export function DocumentsApp() {
                 key={d.id}
                 d={d}
                 chosen={d.status === "ready" && chosen.includes(d.id)}
-                stuck={stuck(d)}
+                wait={waitOf(d)}
                 onToggle={() => toggle(d.id)}
                 onConfidential={() => void markConfidential(d)}
                 onDelete={() => void remove(d)}

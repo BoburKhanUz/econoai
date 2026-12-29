@@ -729,6 +729,8 @@ export const uz = {
       ready: "Tayyor",
       failed: "Xato",
     } as Record<string, string>,
+    queuedBehind: (n: number) =>
+      `Navbatda, oldinda ${n} ta vazifa bor. Ular bittalab bajariladi: katta kitob o‘qilguncha qolganlari kutadi.`,
     queuedLong:
       "Hujjat 2 daqiqadan beri navbatda: fayllarni o‘qiydigan xizmat ishlamayotgan bo‘lishi mumkin. Administratorga xabar bering.",
     pages: (n: number) => `${n} bet`,
