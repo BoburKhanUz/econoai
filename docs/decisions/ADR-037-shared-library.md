@@ -5,7 +5,7 @@
 - **Bog‘liq:** ADR-009 (maxfiylik), ADR-026 (harakatlar jurnali), ADR-028 (chat vositalari), ADR-033 (nashr qilingan ish)
 
 ## Muammo
-1. Har kim faqat o‘z hujjatidan foydalanardi: fakultet darsligini har o‘qituvchi alohida yuklab, har safar qaytadan
+1. Har kim faqat o‘z hujjatidan foydalanardi: kafedra darsligini har o‘qituvchi alohida yuklab, har safar qaytadan
    o‘qilishini kutishi kerak edi (553 betlik kitob noutbukda 20–25 daqiqa).
 2. Darsliklarning o‘zi «maxfiy» bo‘lib qolardi. 553 betlik o‘quv qo‘llanma shifrlash haqidagi gaplardagi «konfidensial»,
    «maxfiylik» so‘zlari va muallifning pochtasi uchun belgilangan. Bunday kitobni AI suhbatda o‘zi ochmaydi.

@@ -722,7 +722,7 @@ export const uz = {
     upload: "Fayl yuklash",
     mine: "Hujjatlarim",
     library: "Umumiy kutubxona",
-    libraryHint: "Fakultet kitoblari: hamma ulardan savol so‘rashi mumkin.",
+    libraryHint: "Kafedra kitoblari: hamma ulardan savol so‘rashi mumkin.",
     sharedBadge: "Hamma uchun",
     share: "Hammaga ochish",
     unshare: "Umumiy kutubxonadan olish",
