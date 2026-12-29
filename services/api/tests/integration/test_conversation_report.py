@@ -71,6 +71,50 @@ def test_document_answer_names_the_parts_and_forgets_deleted_ones(env):  # noqa:
     assert "[1] hujjat o‘chirilgan" in text and source["document_title"] not in text
 
 
+def test_one_answer_with_its_question_and_only_its_sources(env):  # noqa: F811
+    m = tools.Model(route=tools.SEARCH, answer="Birinchi xulosa [1].")
+    c = tools.client(m)
+    conv = conversation(c)
+    turn(c, conv, "Pul o‘tkazmalari haqida olimlar nima deydi?")
+    m.answer = "Ikkinchi xulosa [2]."
+    _, ev = turn(c, conv, "Yana maqolalar top")
+    works = [w["work"]["title"] for w in dict(ev)["tool_data"]["data"]["works"]]
+    r = report(c, conv, message_id=dict(ev)["saved"]["message_id"], style="gost")
+    d, text = read(r)
+    assert (
+        d.paragraphs[0].text == "Yana maqolalar top"
+        and "Yana_maqolalar_top" in r.headers["content-disposition"]
+    )
+    assert "1. Yana maqolalar top" in text and "olimlar" not in text and "Birinchi xulosa" not in text
+    # The only source of this answer is number 1 in its list.
+    assert "Ikkinchi xulosa [1]." in text and works[1] in text and works[0] not in text
+
+
+def test_one_answer_of_a_computed_table(data_env):  # noqa: F811
+    c = data.client(data.Model())
+    conv = conversation(c)
+    _, ev = turn(c, conv, "O‘zbekistonda inflyatsiyani 3 yilga prognoz qil")
+    d, text = read(report(c, conv, message_id=dict(ev)["saved"]["message_id"]))
+    assert d.tables and d.inline_shapes and "World Bank" in text
+
+
+def test_one_answer_refusals(env):  # noqa: F811
+    m = tools.Model(answer="Uzun javob matni")
+    c = tools.client(m)
+    conv, second = conversation(c), conversation(c)
+    _, ev = turn(c, conv, "Savol", tool="chat")
+    events = dict(ev)
+    answer, question = events["saved"]["message_id"], events["turn"]["user_message_id"]
+    assert report(c, second, message_id=answer).status_code == 404  # another conversation's answer
+    assert report(c, conv, message_id=question).status_code == 404
+    assert report(c, conv, message_id=10**12).status_code == 404
+    assert report(login("d2@uni.uz"), conv, message_id=answer).status_code == 404
+    m.provider.fail_after = 4
+    _, ev = turn(c, conv, "Ikkinchi savol", tool="chat")
+    r = report(c, conv, message_id=dict(ev)["saved"]["message_id"])
+    assert r.status_code == 422 and "tugallanmagan" in r.json()["detail"]
+
+
 def test_refusals(env):  # noqa: F811
     c = tools.client(tools.Model())
     conv = conversation(c)

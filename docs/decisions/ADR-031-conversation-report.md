@@ -21,6 +21,8 @@ web: suhbat sarlavhasidagi «Word hisobot»)
    shuning uchun begona matn «tekshirilgan AI javobi» bo‘lib chiqmaydi.
 5. Tugallanmagan yoki xatoli javoblar va aniqlashtiruvchi savollar kiritilmaydi. Hisob bajarilib, sharhi uzilgan
    bo‘lsa, hisob sharhsiz kiradi. Chegara: 40 ta javob, 20 ta tahlil.
+6. **Bitta javob** (2026-12-29): `message_id` berilsa, hisobotga faqat shu javob va uning savoli kiradi; raqamlash va
+   adabiyotlar ro‘yxati shu javob uchun tuziladi. Begona yoki topilmagan javob — 404, tugallanmagani — 422.
 
 ## Oqibatlar
 - Iqtibos uslubi API da tanlanadi (`style`: `apa` | `gost`), tugma APA beradi. Bo‘limlarni tanlash va tahrirlash
