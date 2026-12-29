@@ -5,7 +5,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from app.auth import service
@@ -27,6 +27,13 @@ class LoginIn(BaseModel):
 class PasswordChangeIn(BaseModel):
     current_password: str = Field(max_length=service.MAX_PASSWORD)
     new_password: str = Field(max_length=service.MAX_PASSWORD)
+
+
+class ProfileIn(BaseModel):
+    """Only the name: a body with an email, a role or anything else is refused, not silently ignored."""
+
+    model_config = ConfigDict(extra="forbid")
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]
 
 
 class RegisterIn(LoginIn):
@@ -139,6 +146,13 @@ def logout(request: Request, response: Response, db: SessionDep) -> None:
 
 @router.get("/me")
 def me(user: CurrentUser) -> dict[str, Any]:
+    return user_out(user)
+
+
+@router.patch("/me")
+def update_me(body: ProfileIn, user: CurrentUser, db: SessionDep) -> dict[str, Any]:
+    """The user's own display name; empty means "no name" (the interface then shows the email)."""
+    service.set_full_name(db, user, body.full_name)
     return user_out(user)
 
 

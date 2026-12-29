@@ -81,7 +81,7 @@ export type ChatAnalysisEvent =
  * the AI interprets the stored result; both messages are saved in the conversation. */
 export const streamChatAnalysis = (
   conversationId: string,
-  body: { dataset_id: string; question: string },
+  body: { dataset_id: string; question: string; /** see TurnBody */ replace?: boolean },
   onEvent: (e: ChatAnalysisEvent) => void,
   signal: AbortSignal,
 ) => postSse<ChatAnalysisEvent>(`/api/chat/conversations/${conversationId}/analyze`, body, onEvent, signal);

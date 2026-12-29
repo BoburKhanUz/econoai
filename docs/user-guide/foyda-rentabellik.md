@@ -33,7 +33,7 @@ ma’lumotlari maxfiy bo‘lsa, yuklashda **«Maxfiy»** belgisini qo‘ying: un
    - «Ekinlar bo‘yicha zararsizlik nuqtasi qancha? Ijara — doimiy xarajat.»
 
    Yoki vositani qo‘lda tanlang: **Foyda va rentabellik tahlili**, so‘ng ustunlarni belgilang.
-3. Natija hisobotga (DOCX) qo‘shiladi. **Tadqiqot yordamchisi → Tavsiyalar** bo‘limi shu natija va
+3. Natija hisobotga (DOCX) qo‘shiladi. **Vositalar → Tavsiyalar** shu natija va
    kutubxonadagi manbalar asosida tavsiya yozadi.
 
 ## Natijada nima bo‘ladi

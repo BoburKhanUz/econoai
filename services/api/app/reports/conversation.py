@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.chat.service import ChatError, get_owned
+from app.chat.service import ChatError, get_owned, list_messages
 from app.db.models import AnalysisRun, ChatMessage
 from app.references.styles import Style
 from app.reports import labels as L
@@ -52,15 +52,25 @@ def _answer(question: str, m: ChatMessage) -> AnswerSection | None:
 
 
 def conversation_report(
-    db: Session, user_id: int, conversation_id: uuid.UUID, style: Style = "apa"
+    db: Session,
+    user_id: int,
+    conversation_id: uuid.UUID,
+    style: Style = "apa",
+    message_id: int | None = None,
 ) -> ConversationReport:
+    """The whole conversation, or with `message_id` one answer and its question."""
     try:
         conv = get_owned(db, user_id, conversation_id)
     except ChatError as e:
         raise ReportError(e.status, e.detail) from e
-    messages = db.scalars(
-        select(ChatMessage).where(ChatMessage.conversation_id == conv.id).order_by(ChatMessage.id)
-    )
+    messages = list_messages(db, conv.id)
+    title = conv.title
+    if message_id is not None:
+        at = next((i for i, m in enumerate(messages) if m.id == message_id and m.role == "assistant"), None)
+        if at is None:
+            raise ReportError(404, "Javob topilmadi.")
+        messages = messages[max(at - 1, 0) : at + 1]
+        title = messages[0].content if messages[0].role == "user" else title
     computed = set(
         db.scalars(
             select(AnalysisRun.id)
@@ -74,7 +84,9 @@ def conversation_report(
         if m.role == "user":
             question = m
             continue
-        if question is None or (m.tool_data or {}).get("kind") == "clarify":
+        data = m.tool_data or {}
+        # a question back to the user is not an answer
+        if question is None or data.get("kind") == "clarify" or data.get("status") == "ask":
             continue
         if m.analysis_run_id in computed:
             sections.append(RunSection(run_id=m.analysis_run_id, heading=_heading(question.content)))
@@ -86,6 +98,8 @@ def conversation_report(
                 sections.append(answer)
         question = None
     if not sections:
+        if message_id is not None:
+            raise ReportError(422, "Bu javob tugallanmagan, uni Word fayliga yozib bo‘lmaydi.")
         raise ReportError(422, "Suhbatda hisobotga qo‘shiladigan tugallangan javob yo‘q.")
     runs = sum(isinstance(s, RunSection) for s in sections)
     if len(sections) > MAX_SECTIONS or runs > MAX_RUN_SECTIONS:
@@ -94,6 +108,4 @@ def conversation_report(
             f"Suhbat bitta hisobot uchun juda uzun (ko‘pi bilan {MAX_SECTIONS} ta javob, shundan "
             f"{MAX_RUN_SECTIONS} ta tahlil). Kerakli tahlillarni «Hisobotlar» sahifasida tanlang.",
         )
-    return ConversationReport(
-        title=(conv.title or L.CONVERSATION_TITLE)[:300], style=style, sections=sections
-    )
+    return ConversationReport(title=_heading(title) or L.CONVERSATION_TITLE, style=style, sections=sections)

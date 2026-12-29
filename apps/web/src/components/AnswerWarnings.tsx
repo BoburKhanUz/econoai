@@ -6,7 +6,8 @@ interface WarningTexts {
   uncited: string;
   checkInvalid: (items: string) => string;
   checkNumbers: (nums: string) => string;
-  checkOk: string;
+  /** left out: a passed check says nothing here (the chat has it in the line of steps) */
+  checkOk?: string;
 }
 
 /** Result of the server's check of a finished answer with [n] markers: missing or invented citations, numbers that are
@@ -20,7 +21,8 @@ export function AnswerWarnings({
   check: AskCheck | null;
   texts?: WarningTexts;
 }) {
-  if (!uncited && !check) return null;
+  const passed = check && !uncited && !check.invalidMarkers.length && !check.unverified.length;
+  if ((!uncited && !check) || (passed && !texts.checkOk)) return null;
   return (
     <div className="review-check" data-testid="answer-check" aria-label={uz.ai.checks} role="group">
       {uncited && (
@@ -38,7 +40,7 @@ export function AnswerWarnings({
           {texts.checkNumbers(check.unverified.join(", "))}
         </CheckChip>
       )}
-      {check && !uncited && !check.invalidMarkers.length && !check.unverified.length && (
+      {passed && (
         <CheckChip kind="ok" testId="answer-check-ok">
           {texts.checkOk}
         </CheckChip>

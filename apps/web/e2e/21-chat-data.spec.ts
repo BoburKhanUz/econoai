@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { uz } from "../src/i18n/uz";
 import type { ChatMessage, DataToolData } from "../src/lib/api";
 import { EXPECT_PLAN } from "./env";
+import { reopenLatest } from "./chat";
 import { expect, test } from "./fixtures";
 
 const t = uz.chat;
@@ -62,6 +63,8 @@ test("chat: faylsiz savol — rasmiy ma’lumot topiladi, hisoblanadi, sharhlana
   }
   const data = first.tool_data as DataToolData;
   await expect(shown.getByTestId("step-data")).toHaveAttribute("data-state", "done");
+  const names = [...new Set(data.indicators.map((i) => t.indicatorSources[i.source]))].join(t.steps.and);
+  await expect(shown.getByTestId("steps-summary")).toContainText(t.steps.dataDone(names, data.indicators.length));
   await expect(shown.getByTestId("indicator")).toHaveCount(data.indicators.length);
   await expect(shown.getByTestId("indicator").first().getByRole("link")).toHaveAttribute("href", /^https:\/\//);
   if (!EXPECT_PLAN) return; // the tool and its interpretation depend on the model
@@ -79,8 +82,7 @@ test("chat: faylsiz savol — rasmiy ma’lumot topiladi, hisoblanadi, sharhlana
   await page.screenshot({ path: test.info().outputPath("chat-data-2.png"), fullPage: true });
 
   // Reopened from history: the same indicators and both computed cards.
-  await page.reload();
-  await page.locator(".conv").first().click();
+  await reopenLatest(page);
   await expect(page.getByTestId("run")).toHaveCount(2);
   await expect(page.getByTestId("msg-assistant").first().getByTestId("indicator")).toHaveCount(data.indicators.length);
 });

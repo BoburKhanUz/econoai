@@ -1,8 +1,8 @@
+import { Steps, type Step, type StepState } from "@/components/research/parts";
+import { IconAlert, IconCheck } from "@/components/ui/icons";
 import { uz } from "@/i18n/uz";
 import type { ReviewCheck } from "@/lib/api";
-import { DEEP_NODES, type DeepNode, type DeepRun, type DeepStatus } from "@/lib/deepResearch";
-
-import styles from "./DeepResearchTab.module.css";
+import type { DeepNode, DeepRun, DeepStatus } from "@/lib/deepResearch";
 
 const t = uz.research.deep;
 
@@ -15,83 +15,93 @@ export function formatTime(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-const STATUS_ICON: Record<DeepStatus, string> = { queued: "◷", running: "↻", done: "✓", failed: "✗" };
-const STATUS_CLASS: Record<DeepStatus, string> = {
-  queued: styles.chipQueued,
-  running: styles.chipRunning,
-  done: styles.chipDone,
-  failed: styles.chipFailed,
-};
-
-/** Status as icon + text (never colour alone). */
+/** Status in words, with an icon for the finished ones. */
 export function StatusChip({ status }: { status: DeepStatus }) {
   return (
-    <span className={`${styles.chip} ${STATUS_CLASS[status] ?? ""}`} data-testid="deep-status" data-status={status}>
-      <span className={status === "running" ? styles.spin : undefined} aria-hidden="true">
-        {STATUS_ICON[status] ?? "•"}
-      </span>
+    <span className="rs-deep-status" data-testid="deep-status" data-status={status}>
+      {status === "done" && <IconCheck size={14} />}
+      {status === "failed" && <IconAlert size={14} />}
       {t.status[status] ?? status}
     </span>
   );
 }
 
-type StageState = "done" | "active" | "pending" | "skipped" | "failed" | "not_run";
-const STAGE_ICON: Record<StageState, string> = { done: "✓", active: "…", pending: "○", skipped: "–", failed: "✗", not_run: "○" };
+/** The graph nodes as the user sees them: rewriting parts that failed the check belongs to the check. */
+const STAGES = ["plan", "search", "write", "synthesize", "check", "assemble"] as const;
+type Stage = (typeof STAGES)[number];
 
-/**
- * State of each graph node from the run's progress: `completed` lists finished nodes in order (check/revise
- * may repeat), `next` is the node running now (or where a failed run stopped).
- */
-export function stageStates(run: DeepRun): { node: DeepNode; state: StageState; count: number }[] {
-  const p = run.progress ?? { node: null, next: "plan" };
-  const completed = p.completed ?? [];
-  return DEEP_NODES.map((node) => {
-    const count = completed.filter((x) => x === node).length;
-    let state: StageState;
-    if (run.status === "running" && p.next === node) state = "active";
-    else if (run.status === "failed" && p.next === node) state = "failed";
-    else if (count > 0) state = "done";
+const stageOf = (node: DeepNode): Stage => (node === "revise" ? "check" : node);
+
+/** The stage running now (or where a failed run stopped). */
+const currentStage = (run: DeepRun): Stage => stageOf(run.progress?.next ?? "plan");
+
+/** What a finished stage found, from the run's own counters. */
+function doneText(stage: Stage, run: DeepRun): string {
+  const p = run.progress;
+  const d = t.stagesDone;
+  switch (stage) {
+    case "plan":
+      return d.plan(p?.sub_questions?.length ?? 0);
+    case "search":
+      return d.search(p?.sources ?? 0);
+    case "write":
+      return d.write(p?.sections ?? 0);
+    case "check":
+      return p?.revision_round ? `${d.check} (${t.revised(p.revision_round)})` : d.check;
+    default:
+      return d[stage];
+  }
+}
+
+/** `completed` lists finished nodes in order (check and revise may repeat), `next` is the node running now. */
+export function deepSteps(run: DeepRun): Step[] {
+  const completed = (run.progress?.completed ?? []).map(stageOf);
+  const current = currentStage(run);
+  return STAGES.map((stage) => {
+    let state: StepState;
+    if (run.status === "running" && stage === current) state = "active";
+    else if (run.status === "failed" && stage === current) state = "failed";
+    else if (completed.includes(stage)) state = "done";
     else if (run.status === "done") state = "skipped";
-    else if (run.status === "queued" || run.status === "running") state = "pending";
-    else state = "not_run";
-    return { node, state, count };
+    else if (run.status === "failed") state = "not_run";
+    else state = "pending";
+    const revising = state === "active" && run.progress?.next === "revise";
+    const failing = run.progress?.failing_parts ?? 0;
+    const text =
+      state === "done"
+        ? doneText(stage, run)
+        : revising
+          ? `${t.revising}${failing > 0 ? ` (${t.failing(failing)})` : ""}`
+          : t.stages[stage];
+    return { id: stage, state, text };
   });
 }
 
-/** One-line text for the aria-live region; changes only when the step changes. */
+/** Finished stages of all, for the progress bar. */
+export const deepProgress = (run: DeepRun) => ({
+  done: run.status === "queued" ? 0 : STAGES.indexOf(currentStage(run)),
+  of: STAGES.length,
+});
+
+/** One-line text for the aria-live region; changes only when the stage changes. */
 export function liveText(run: DeepRun): string {
   if (run.status === "queued") return t.liveQueued;
   if (run.status === "done") return t.liveDone;
   if (run.status === "failed") return t.liveFailed;
-  const next = run.progress?.next ?? "plan";
-  return t.liveStage(t.stages[next] ?? next);
+  const stage = currentStage(run);
+  const text = run.progress?.next === "revise" ? t.revising : t.stages[stage];
+  return t.liveStage(STAGES.indexOf(stage) + 1, STAGES.length, text);
 }
 
-export function Stages({ run }: { run: DeepRun }) {
-  return (
-    <ol className={`stages ${styles.stages}`} aria-label={t.stagesLabel} data-testid="deep-stages">
-      {stageStates(run).map(({ node, state, count }) => (
-        <li key={node} className={`stage stage-${state}`} aria-current={state === "active" ? "step" : undefined} data-state={state}>
-          <span className="stage-icon" aria-hidden="true">
-            {STAGE_ICON[state]}
-          </span>
-          <span>
-            {t.stages[node] ?? node}{" "}
-            <span className="muted small">
-              — {t.stageStates[state]}
-              {count > 1 || (node === "revise" && count > 0) ? ` (${t.timesDone(count)})` : ""}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
+export const DeepStages = ({ run }: { run: DeepRun }) => (
+  <Steps steps={deepSteps(run)} label={t.stagesLabel} testId="deep-stages" />
+);
 
-const markers = (ns: number[]) => ns.map((n) => `[${n}]`).join(", ");
+export const markers = (ns: number[]) => ns.map((n) => `[${n}]`).join(", ");
 
-/** Compact per-part check: ok/failed chip, given sources, and each concrete problem. */
-export function PartCheck({ check, revisions, sources }: { check: ReviewCheck; revisions: number; sources: number[] }) {
+/** What is wrong with one part of the report; nothing for a part that passed the check. */
+export function PartProblems({ check }: { check: ReviewCheck }) {
+  if (check.ok) return null;
   const unverified = check.numbers?.unverified ?? [];
   const problems: string[] = [];
   if (check.no_citations) problems.push(t.partNoCitations);
@@ -99,24 +109,18 @@ export function PartCheck({ check, revisions, sources }: { check: ReviewCheck; r
   if (check.paragraphs_without_citation.length) problems.push(t.partUncited(check.paragraphs_without_citation.length));
   if (unverified.length) problems.push(t.partNumbers(unverified.join(", ")));
   return (
-    <div className={styles.partCheck} data-testid="deep-part-check">
-      <div className={styles.partCheckHead}>
-        <span className={`${styles.chip} ${check.ok ? styles.chipDone : styles.chipWarn}`}>
-          <span aria-hidden="true">{check.ok ? "✓" : "⚠"}</span>
-          {check.ok ? t.partOk : t.partFail}
-        </span>
-        {revisions > 0 && <span className="muted small">{t.partRevisions(revisions)}</span>}
-        {sources.length > 0 && <span className="muted small">{t.partSources(markers(sources))}</span>}
-      </div>
-      {problems.length > 0 && (
-        <ul className={styles.problems}>
+    <div className="check-chip check-warn" data-testid="deep-part-check">
+      <span className="check-icon">
+        <IconAlert size={14} />
+      </span>
+      <div>
+        {t.partFail}
+        <ul>
           {problems.map((p) => (
             <li key={p}>{p}</li>
           ))}
         </ul>
-      )}
+      </div>
     </div>
   );
 }
-
-export { markers };

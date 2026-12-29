@@ -52,8 +52,8 @@ export function UploadDataset({ onCreated }: { onCreated: (d: DatasetInfo) => vo
   }
 
   return (
-    <div>
-      <div className="row upload-row">
+    <div className="data-form">
+      <div className="upload-row">
         <label className="button file-button">
           <IconUpload size={16} />
           {uploading ? t.uploading : t.upload}
@@ -132,13 +132,12 @@ export function WorldBankImport({ onCreated }: { onCreated: (d: DatasetInfo) => 
 
   return (
     <form
-      className="wb-form"
+      className="data-form"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
     >
-      {/* The title is the <summary> of the collapsible block around this form (AnalysisApp). */}
       <p className="muted small">{t.wbIntro}</p>
       <fieldset className="checks">
         <legend>{t.wbIndicators}</legend>
@@ -229,7 +228,6 @@ export function SiatImport({ onCreated }: { onCreated: (d: DatasetInfo) => void 
   const [filters, setFilters] = useState<SiatFilters>(DEFAULT_FILTERS);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [imported, setImported] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const q = query.trim();
@@ -264,7 +262,6 @@ export function SiatImport({ onCreated }: { onCreated: (d: DatasetInfo) => void 
 
   function toggle(item: SiatIndicator, on: boolean) {
     setError(null);
-    setImported(null);
     if (!on) {
       setPicked((p) => p.filter((x) => x.id !== item.id));
       return;
@@ -304,14 +301,8 @@ export function SiatImport({ onCreated }: { onCreated: (d: DatasetInfo) => void 
     if (!canImport) return;
     setBusy(true);
     setError(null);
-    setImported(null);
     try {
-      const ds = await api.importSiat(siatImportBody(picked.map((p) => p.id), effective));
-      // The flow ends here: the result list is closed so the new dataset (below) is close at hand.
-      setPicked([]);
-      setQuery("");
-      setImported(ds.title);
-      onCreated(ds);
+      onCreated(await api.importSiat(siatImportBody(picked.map((p) => p.id), effective)));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -337,15 +328,13 @@ export function SiatImport({ onCreated }: { onCreated: (d: DatasetInfo) => void 
 
   return (
     <form
-      className="wb-form siat-form"
+      className="data-form siat-form"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
       data-testid="siat-import"
     >
-      {/* The title is the <summary> of the collapsible block around this form (AnalysisApp). */}
-      <p className="muted small">{t.siatIntro}</p>
       <label className="field" htmlFor={`${ids}-q`}>
         {t.siatSearchLabel}
       </label>
@@ -608,11 +597,6 @@ export function SiatImport({ onCreated }: { onCreated: (d: DatasetInfo) => void 
         {picked.length === 0 && !busy && <span className="muted small siat-next">{t.siatNeedIndicator}</span>}
       </div>
       {error && <RetryError failure={{ message: error, retryable: true, partial: false }} onRetry={() => void submit()} disabled={busy} testId="siat-error" />}
-      {imported && (
-        <p className="ok small" role="status" data-testid="siat-imported">
-          {t.siatImported(imported)}
-        </p>
-      )}
       <p className="muted small siat-attribution" data-testid="siat-attribution">
         {t.siatAttribution}: {t.siatPublisher},{" "}
         <a href={SIAT_PORTAL_URL} target="_blank" rel="noreferrer noopener">

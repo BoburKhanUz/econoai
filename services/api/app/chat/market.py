@@ -46,7 +46,7 @@ _PRICE = re.compile(
 )
 _PRICE_AFTER = re.compile(rf"(?P<n>{_ANY_NUMBER}){_UNIT}\s+narx\w*(?:da|ga|ni)\b", re.IGNORECASE)
 _PRICE_END = re.compile(rf"^\s*(?:ga|da|ni|dan)?\s*(?:{_SET})", re.IGNORECASE)
-_CHANGE = re.compile(rf"osh|ko{AP}tar|ort|tush|kamay|pasay|arzon|qimmat", re.IGNORECASE)
+_CHANGE = re.compile(rf"osh|ko{AP}tar|ort(?!iqcha)|tush|kamay|pasay|arzon|qimmat", re.IGNORECASE)
 _LEVY = r"(?P<{k}>soliq|aksiz|subsidiya|dotatsiya)"
 _TAX = re.compile(
     rf"(?P<a>{_ANY_NUMBER})(?!\s*(?:%|foiz)){_UNIT}\s*(?:miqdor\w*\s+|lik\s+|dan\s+|hajm\w*\s+){{0,2}}{_LEVY.format(k='ka')}|"
@@ -282,7 +282,8 @@ def _read_tasks(words: str, out: Read) -> None:
     for m in _PRICE.finditer(levied):
         end, gap = m["end"], m["gap"]
         fixed = _PRICE_END.match(end) or re.search(r"[-=]\s*$", gap)
-        if fixed and not _CHANGE.search(gap + end[:20]):
+        after = _CHANGE.search(levied, m.start("end"))  # in the whole text: a cut word reads as another one
+        if fixed and not _CHANGE.search(gap) and not (after and after.start() < m.start("end") + 20):
             for n in re.findall(_ANY_NUMBER, m["n"]):
                 _add(out.prices, _fraction(n))
             used.append(m.span("n"))

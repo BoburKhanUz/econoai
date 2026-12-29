@@ -192,7 +192,7 @@ export interface TitledRef {
 }
 
 /** Ways the chat can answer a question; the user may force one (`tool` in the `/turn` request). */
-export type ChatTool = "chat" | "search" | "documents" | "data";
+export type ChatTool = "chat" | "search" | "documents" | "data" | "market";
 
 /** Deterministic check of a finished answer with [n] markers. */
 export interface AnswerCheck {
@@ -253,6 +253,19 @@ export interface DataToolData {
   notes: string[];
 }
 
+/** A supply and demand problem the program solved itself (ADR-035); `ask`: the formulas are missing. */
+export interface MarketToolData {
+  kind: "market";
+  status: "solved" | "ask";
+  question: string;
+  demand?: string;
+  supply?: string;
+  equilibrium?: { price: number; quantity: number }[];
+  prices?: { price: number; demand: number; supply: number; gap: number; state: "balance" | "surplus" | "shortage" }[];
+  /** points [quantity, price] of both curves; null when they do not cross */
+  curves?: { demand: [number, number][]; supply: [number, number][] } | null;
+}
+
 /** The analysis assistant asked back instead of computing: a question and ready answers. */
 export interface ClarifyData {
   kind: "clarify";
@@ -262,7 +275,7 @@ export interface ClarifyData {
   dataset_id?: string;
 }
 
-export type ToolData = SearchToolData | DocumentsToolData | DataToolData | ClarifyData;
+export type ToolData = SearchToolData | DocumentsToolData | DataToolData | MarketToolData | ClarifyData;
 
 export type SourceName =
   | "openalex"
@@ -524,10 +537,21 @@ export interface ResultTable {
   rows: (string | number | boolean | null)[][];
 }
 
+/** Points of a chart: x labels and one line, with a band for a forecast or an impulse response. */
+export interface ResultSeries {
+  name: string;
+  x: (string | number)[];
+  y: (number | null)[];
+  lower?: (number | null)[] | null;
+  upper?: (number | null)[] | null;
+}
+
 export interface AnalysisResult {
   tool: ToolName;
   summary: Record<string, string | number | boolean | null>;
   tables: ResultTable[];
+  /** absent in results stored before charts were drawn from it */
+  series?: ResultSeries[];
   notes: string[];
   n_obs: number | null;
   dropped_rows: number;
@@ -856,6 +880,8 @@ export const api = {
 
   authConfig: () => request<{ registration_open: boolean }>("/api/auth/config"),
   me: () => request<User>("/api/auth/me"),
+  /** The user's own name; the server trims it. */
+  updateMe: (full_name: string) => request<User>("/api/auth/me", json("PATCH", { full_name })),
   login: (email: string, password: string) => request<User>("/api/auth/login", json("POST", { email, password })),
   register: (body: { email: string; password: string; full_name: string; invite_code: string }) =>
     request<User>("/api/auth/register", json("POST", body)),
@@ -941,8 +967,9 @@ export const api = {
 
   /** Builds the report on the server and returns the .docx file with its suggested name. */
   reportDocx: (spec: ReportSpec) => postForFile("/api/reports/docx", spec),
-  /** A whole chat conversation as a .docx report. */
-  conversationDocx: (id: string) => postForFile(`/api/reports/conversations/${id}`, {}),
+  /** A whole chat conversation, or one answer of it with its question, as a .docx report. */
+  conversationDocx: (id: string, messageId?: number) =>
+    postForFile(`/api/reports/conversations/${id}`, messageId === undefined ? {} : { message_id: messageId }),
 };
 
 async function postForFile(url: string, body: unknown): Promise<{ blob: Blob; filename: string }> {

@@ -81,13 +81,14 @@ test("hisobot: kutubxona APA/GOST, DOI shakli, DOCX hisobot yuklab olinadi (LLM 
   const ref = (doi: string) => item(doi).getByTestId("ref");
 
   // APA 7 by default: each saved work is shown exactly as the server formatted it.
-  await expect(page.getByTestId("style")).toHaveValue("apa");
+  const style = (s: "apa" | "gost") => page.getByTestId("style").getByRole("button", { name: t.stylesShort[s] });
+  await expect(style("apa")).toHaveAttribute("aria-pressed", "true");
   const apa = await apiRefs(page, "apa");
   for (const w of WORKS) await expect(ref(w.doi)).toHaveText(apa.get(w.doi)!);
 
   // GOST: the list is formatted again by the server, and differs from APA.
   loaded = libraryLoaded("gost");
-  await page.getByTestId("style").selectOption("gost");
+  await style("gost").click();
   expect((await loaded).status()).toBe(200);
   const gost = await apiRefs(page, "gost");
   for (const w of WORKS) {
@@ -95,13 +96,19 @@ test("hisobot: kutubxona APA/GOST, DOI shakli, DOCX hisobot yuklab olinadi (LLM 
     await expect(ref(w.doi)).toHaveText(gost.get(w.doi)!);
   }
 
+  // One reference is copied exactly as it is shown.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await item(WORKS[0].doi).getByRole("button", { name: t.copy }).click();
+  await expect(page.getByText(t.copied, { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(gost.get(WORKS[0].doi));
+
   // DOI form without any Crossref request: an invalid DOI is refused in Uzbek, a saved one is reported as such.
   const doiInput = page.getByTestId("doi-input");
   await doiInput.fill("bu doi emas");
-  await page.getByRole("button", { name: t.addDoi }).click();
+  await page.getByRole("button", { name: t.add, exact: true }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(BACKEND.invalidDoi);
   await doiInput.fill(`https://doi.org/${WORKS[0].doi}`);
-  await page.getByRole("button", { name: t.addDoi }).click();
+  await page.getByRole("button", { name: t.add, exact: true }).click();
   await expect(page.getByText(t.already, { exact: true })).toBeVisible();
   await expect(item(WORKS[0].doi)).toHaveCount(1);
 
@@ -112,22 +119,26 @@ test("hisobot: kutubxona APA/GOST, DOI shakli, DOCX hisobot yuklab olinadi (LLM 
   const title = "E2E sinov hisoboti";
   const body = "Bu bo‘lim brauzer testida yozildi (sinov matni).";
   await page.getByTestId("report-title").fill(title);
-  await page.getByRole("button", { name: `+ ${t.addText}` }).click();
+  await page.getByRole("button", { name: t.addSection }).click();
+  await page.getByRole("button", { name: t.addText }).click();
   const section = page.getByTestId("sections").locator("li");
   await expect(section).toHaveCount(1);
   await section.getByRole("textbox", { name: t.heading }).fill("Kirish");
   await section.getByRole("textbox", { name: t.body }).fill(body);
   for (const w of WORKS) await item(w.doi).getByRole("checkbox").check();
-  await expect(page.getByText(t.references(WORKS.length))).toBeVisible();
-  await expect(download).toHaveText(`${t.download} (${t.styles.gost})`);
+  await expect(page.getByTestId("report-references")).toHaveText(t.references(WORKS.length, t.styles.gost));
+  await expect(download).toHaveText(t.download);
+  // The review is offered for the ticked works (it needs a language model and is not run here).
+  await expect(page.getByTestId("review-open")).toHaveText(t.reviewOpen(WORKS.length));
 
   // The builder is kept in the browser: a reload restores the title, the section, the style and the choice.
   loaded = libraryLoaded("gost");
   await page.reload();
   expect((await loaded).status()).toBe(200);
   await expect(page.getByTestId("report-title")).toHaveValue(title);
+  await section.getByRole("button", { name: "Kirish" }).click(); // sections are folded after a reload
   await expect(section.getByRole("textbox", { name: t.body })).toHaveValue(body);
-  await expect(page.getByTestId("style")).toHaveValue("gost");
+  await expect(style("gost")).toHaveAttribute("aria-pressed", "true");
   for (const w of WORKS) await expect(item(w.doi).getByRole("checkbox")).toBeChecked();
 
   // A real .docx from the server (python-docx), downloaded by the browser.

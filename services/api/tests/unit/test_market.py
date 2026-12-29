@@ -212,6 +212,8 @@ def test_many_ways_to_type_the_same_market(text):
         ("narx 5, 8 va 12 bo‘lganda miqdorlarni toping", [5, 8, 12]),
         ("narxi 7,5 pul birligi darajasida belgilansa", [7.5]),
         ("15 so‘m narxda nechta sotiladi?", [15]),
+        ("davlat narxni 15 pul birligi etib belgilasa, ortiqcha talab yoki ortiqcha taklif bo‘ladimi?", [15]),
+        ("narx 15 so‘m bo‘lsa ortiqcha taklif qancha?", [15]),
         ("narx 10% ga oshsa", []),
         ("narx 5 so‘mga oshsa", []),
     ],

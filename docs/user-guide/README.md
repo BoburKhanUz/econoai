@@ -19,11 +19,11 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 ## 1. Kirish
 
 1. Brauzerda platforma manzilini oching. Lokal o‘rnatishda bu <http://localhost:3000>.
-2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi — **Boshqaruv → Foydalanuvchilar** sahifasida
+2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi — **Boshqaruv paneli → Foydalanuvchilar** bo‘limida
    yoki terminaldan (`docker compose exec api python -m app.cli create-user --email ...`).
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
-   Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
-3. **Boshqaruv paneli** (`/admin`, chap menyudagi «Boshqaruv» guruhi) faqat administratorga ko‘rinadi. Uning
+   Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Profil»).
+3. **Boshqaruv paneli** (`/admin`, chap menyu pastidagi ismingizni bosing) faqat administratorga ko‘rinadi. Uning
    beshta bo‘limi bor:
    - **Umumiy ko‘rinish** — foydalanuvchilar soni, hozir tizimda va 7 kunda kirganlar, savollar, tahlillar,
      hujjatlar, ma’lumot fayllari, chuqur tadqiqotlar va xatolar soni; so‘nggi 14 kunlik faollik grafigi
@@ -37,18 +37,24 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
    - **Tizim va modellar** — ma’lumotlar bazasi, pgvector, worker va «Tekshirish» tugmasi, til modellari
      (model nomlari, qaysi `.env` o‘zgaruvchisi kerakligi).
 
-   Bosh sahifada texnik bloklar yo‘q. `/admin` ni ochgan oddiy foydalanuvchi bosh sahifaga qaytariladi (API ham
+   Boshqa sahifalarda texnik bloklar yo‘q. `/admin` ni ochgan oddiy foydalanuvchi suhbatga qaytariladi (API ham
    uni rad etadi). Model ishlamasa, oddiy foydalanuvchi buni AI suhbat sahifasidagi ogohlantirishdan biladi.
 
-**Interfeys.** Chap tomondagi menyu ikki yo‘nalish bo‘yicha guruhlangan (kichik ekranda u yuqoridagi
-☰ tugmasi bilan ochiladi):
-- **Umumiy:** Bosh sahifa, AI suhbat;
-- **A. Ilmiy tadqiqot AI:** Tadqiqot yordamchisi, Ilmiy qidiruv, Hujjatlar (PDF, DOCX), Kutubxona va hisobotlar;
-- **B. Iqtisodiy tahlil AI:** Ma’lumot tahlili, Metodologiya va gipoteza, Dalilga asoslangan tavsiyalar.
+**Interfeys (ADR-034).** Kirgandan keyin suhbat ochiladi: savolni yozasiz, kerakli vositani AI o‘zi tanlaydi.
+Chap tomonda bitta panel bor (kichik ekranda u yuqoridagi ☰ tugmasi bilan ochiladi):
+- **Yangi suhbat** va suhbatlarni nomi bo‘yicha qidirish (lupa belgisi);
+- **Kutubxona va hisobotlar** — saqlangan ishlar va Word hisobot;
+- **Vositalar** — har bir vosita alohida sahifada, ikki yo‘nalish bo‘yicha:
+  - *Ilmiy tadqiqot:* mavzu tanlash, ilmiy qidiruv, hujjatlar (PDF, DOCX), chuqur tadqiqot;
+  - *Iqtisodiy tahlil:* ma’lumot tahlili, metodologiya va gipoteza, dalilga asoslangan tavsiyalar;
+- **suhbatlar** kun bo‘yicha; ochiq suhbat manzilda turadi, shuning uchun sahifani yangilash va «orqaga» ishlaydi;
+- pastda **foydalanuvchi menyusi**: profil, boshqaruv paneli (faqat administratorda) va chiqish.
 
-**Administrator (foydalanuvchilarni boshqarish).** Administrator rolidagi foydalanuvchi menyuda qo‘shimcha
-**Boshqaruv → Foydalanuvchilar** bandini ko‘radi (`/admin`). Jadvalda har bir foydalanuvchining roli, holati,
-faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
+Kirmagan odam `/` da qisqa tanishtiruvni ko‘radi.
+
+**Administrator (foydalanuvchilarni boshqarish).** Administrator rolidagi foydalanuvchi ismini bosganda ochiladigan
+menyuda **Boshqaruv paneli** ni ko‘radi (`/admin`), undagi **Foydalanuvchilar** bo‘limini oching. Jadvalda har bir foydalanuvchining roli, holati,
+faol seanslari soni va oxirgi kirish vaqti bor. Amallar qatordagi «…» tugmasida:
 - **Faolsizlantirish** — foydalanuvchi tizimdan darhol chiqariladi va qayta kira olmaydi; ma’lumotlari
   (suhbatlar, hujjatlar, tahlillar) o‘chirilmaydi. **Faollashtirish** kirishni qaytaradi;
 - **Administrator qilish / Oddiy foydalanuvchi qilish** — rolni almashtiradi;
@@ -56,7 +62,7 @@ faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
   ishlamay qoladi, foydalanuvchining barcha seanslari darhol tugaydi va bloklash (ko‘p noto‘g‘ri urinishdan
   keyingi 15 daqiqa) olib tashlanadi.
 
-**Foydalanuvchi qo‘shish** (jadval ustidagi forma): email, ism-familiya va rol (Foydalanuvchi yoki
+**Foydalanuvchi qo‘shish** (jadval ustidagi tugma formani ochadi): email, ism-familiya va rol (Foydalanuvchi yoki
 Administrator). Parol maydoni ixtiyoriy: bo‘sh qoldirilsa, dastur vaqtinchalik parol yaratadi (masalan
 `Ab3d-Ef4g-Hj5k-Mn6p` ko‘rinishida; o‘xshash belgilar — 0/O, 1/l/I — ishlatilmaydi). Bir xil email bilan
 ikkinchi foydalanuvchi yaratilmaydi («allaqachon mavjud» xabari).
@@ -65,7 +71,7 @@ ikkinchi foydalanuvchi yaratilmaydi («allaqachon mavjud» xabari).
 tugmasi uni buferga ko‘chiradi. Sahifa yangilansa yoki blok yopilsa, parolni qayta ko‘rib bo‘lmaydi: server
 uni ochiq holda saqlamaydi va jurnalga yozmaydi (faqat argon2id xeshi saqlanadi). Kerak bo‘lsa, parolni qayta
 tiklang. Parolni foydalanuvchiga xavfsiz yo‘l bilan bering va birinchi kirishdan so‘ng uni o‘zgartirishni
-so‘rang. O‘z qatoringizda tiklash tugmasi yo‘q — o‘z parolingizni «Parolni o‘zgartirish» sahifasida
+so‘rang. O‘z qatoringizda amallar yo‘q — o‘z parolingizni «Profil» sahifasida
 o‘zgartirasiz (API orqali o‘z parolini tiklagan administratorning faqat joriy seansi ochiq qoladi).
 
 Administrator o‘zini faolsizlantira yoki oddiy foydalanuvchiga aylantira olmaydi (oxirgi administrator
@@ -76,10 +82,11 @@ chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan 
 - `docker compose exec api python -m app.cli set-password --email ...` — yangi parol (bloklash olib
   tashlanadi, barcha seanslar tugaydi).
 
-**Parolni o‘zgartirish (har bir foydalanuvchi).** Chap menyuning pastidagi ismingiz ostida
-**Parolni o‘zgartirish** havolasi bor (`/account`). Joriy parolni va yangi parolni (kamida 8 belgi, ikki
+**Profil (har bir foydalanuvchi).** Chap menyuning pastidagi ismingizni bosing va **Profil** ni tanlang
+(`/account`). Bu yerda ismingizni o‘zgartirasiz (email va rol faqat ko‘rsatiladi) va parolni almashtirasiz.
+Hozirgi parolni va yangi parolni (kamida 8 belgi, ikki
 marta) kiriting. Yangi parol joriysidan farq qilishi kerak. O‘zgartirilgach, shu brauzerdagi seans ochiq
-qoladi, boshqa qurilmalardagi seanslaringiz tugaydi. Joriy parol noto‘g‘ri kiritilsa, «Joriy parol
+qoladi, boshqa qurilmalardagi seanslaringiz tugaydi. Hozirgi parol noto‘g‘ri kiritilsa, «Hozirgi parol
 noto‘g‘ri» xabari chiqadi; bunday urinishlar kirish formasidagi noto‘g‘ri urinishlar bilan birga sanaladi —
 5 tadan keyin (sukut bo‘yicha) hisob 15 daqiqaga bloklanadi (ochiq seans yopilmaydi; administrator «Parolni tiklash» bilan
 bloklashni olib tashlashi mumkin).
@@ -100,16 +107,15 @@ AI yozgan matn binafsha rangli kartada, ✦ belgisi va «Lokal» yoki «Bulut» 
 Dastur hisoblagan natijalar esa «Σ Hisoblangan natija» belgili alohida ramkada. Qorong‘i rejim qurilmaning
 sozlamasiga qarab o‘zi yoqiladi.
 
-**Kam harakat bilan ishlash (UX-1).** Ko‘p qatorli savol maydonlarida (tahlil yordamchisi, hujjatlar bo‘yicha
-savol, mavzu, metodologiya, tavsiyalar, chuqur tadqiqot):
-- **Ctrl+Enter** (Mac: **⌘+Enter**) — yuborish; oddiy **Enter** yangi qator qo‘shadi. AI suhbatda esa avvalgidek
-  **Enter** yuboradi, **Shift+Enter** — yangi qator.
-- Maydon ostidagi **namuna** tugmalari (chiplar) matnni maydonga qo‘yadi, lekin **yubormaydi** — matnni
-  tahrirlab, so‘ng o‘zingiz yuborasiz. AI suhbatning bo‘sh oynasidagi namunalar ham shunday ishlaydi.
+**Yozish maydoni.** Hamma vositada bir xil ishlaydi:
+- **Enter** yuboradi, **Shift+Enter** yangi qator qo‘shadi. Javob kelayotganda yuborish tugmasi **To‘xtatish** ga aylanadi.
+- Vosita ochilganda maydon o‘rtada turadi. Natija chiqqach, suhbatdagidek pastga tushadi; natija tepada qoladi.
+  **Boshidan** tugmasi vositani boshlang‘ich holatga qaytaradi.
+- Maydon ostidagi **namunalar** matnni maydonga qo‘yadi, lekin **yubormaydi**: tahrirlab, o‘zingiz yuborasiz.
 
 **AI suhbatda ma’lumot tahlili (ADR-027).** Alohida sahifaga o‘tmasdan, suhbatning o‘zida fayl bo‘yicha savol
 berish mumkin:
-1. Bosh sahifadagi katta yozish maydonida yoki **AI suhbat** sahifasida **«Ma’lumot fayli»** tugmasini bosing.
+1. Suhbatdagi yozish maydonida **+** tugmasini bosing va faylni tanlang.
 2. Kompyuterdan CSV/XLSX yuklang yoki oldin yuklangan faylni tanlang (World Bank, SIAT, IMF ma’lumotini
    **Ma’lumot tahlili** sahifasida oling — u ham shu ro‘yxatda chiqadi). Fayl nomi yozish maydoni ustida ko‘rinadi;
    ostida fayl ustunlaridan tuzilgan namuna savollar chiqadi.
@@ -161,14 +167,22 @@ berish mumkin:
 - **Word hisobot** (suhbat sarlavhasidagi tugma) — butun suhbat bitta Word faylida: har bir savol alohida bo‘lim,
   hisoblangan jadval va grafiklar, AI sharhi, tekshiruv natijasi va manbalar. AI matnni qayta yozmaydi. Manbasiz
   oddiy javoblar «tekshirilmagan» deb belgilanadi; xato bilan tugagan javoblar kiritilmaydi.
+- Har bir javob ostida: **Nusxa** (matn va raqamlangan manbalar ro‘yxati), **Word** (faqat shu savol va javob),
+  oxirgi javobda **Qayta yozish** ham bor. Yangi javob eskisining o‘rniga yoziladi; u tugallanmasa, to‘liq eski
+  javob joyida qoladi. Qilingan ishlar bitta qatorga yig‘iladi, ustiga bosilsa to‘liq ro‘yxat ochiladi.
 - Hujjat o‘chirilsa, uning parchalari suhbatdan ham o‘chadi; AI yozgan javob matni qoladi.
 
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,
   DOAJ, OpenAIRE, HAL, World Bank OKR, arXiv, Semantic Scholar (kalit bilan) va ZiyoNET dan olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
-- **So‘rov generatori (AI):** savolni o‘zbek tilida yozasiz. AI asosiy tushunchalarni ajratadi, qidiruv
-  matnini esa dastur tuzadi. Scopus so‘rovi faqat nusxa olish uchun matn sifatida beriladi.
+- **Yil** va **bazalar** maydonning o‘zida tanlanadi: davrni qisqartirish, faqat ba’zi bazalarda qidirish va har bazadan
+  nechta natija olishni o‘zgartirish mumkin.
+- **AI so‘rovi:** savolni o‘zbek tilida yozib, shu tugmani bosing. AI asosiy tushunchalarni ajratadi, qidiruv
+  matnini esa dastur tuzadi; **Shu so‘zlar bilan qidirish** ularni maydonga qo‘yadi va qidiradi. Scopus so‘rovi faqat
+  nusxa olish uchun matn sifatida beriladi.
+- **«N ta ish topildi»** qatorini ochsangiz, har bir baza javob bergani ko‘rinadi. Javob bermagan baza alohida
+  ogohlantirishda aytiladi.
 - **Scopus:** institutsional API kaliti sozlanmaguncha `not_configured` holatida turadi. Bu holatda Scopus
   hech qanday natija, shu jumladan namuna natija ham qaytarmaydi.
 - Shaxsiy ma’lumot (JSHSHIR, pasport, telefon) bor so‘rov tashqi bazalarga yuborilmaydi.
@@ -177,18 +191,19 @@ berish mumkin:
 
 ## 3. Hujjatlar (`Hujjatlar (PDF, DOCX)`)
 
-1. **PDF yoki DOCX yuklash** tugmasini bosing. PDF va Word (.docx) fayllar qabul qilinadi; fayl turi nomidan
+1. Faylni **«Faylni shu yerga tashlang yoki tanlang»** joyiga tashlang (bir nechtasi ham mumkin). PDF va Word (.docx) fayllar qabul qilinadi; fayl turi nomidan
    emas, mazmunidan aniqlanadi. Eski Word formati (.doc) qabul qilinmaydi — uni Word da .docx yoki PDF qilib
    saqlang. Fayl worker da Docling orqali tahlil qilinadi; bu bir necha daqiqa olishi mumkin. Holat «tayyor»
    bo‘lishini kuting.
-2. **Hujjatlar bo‘yicha savol** maydoniga savol yozing va **So‘rash** tugmasini bosing. Javobda [1], [2]
+2. Ro‘yxatdan bitta yoki bir nechta hujjatni belgilang (belgilanmasa, hammasidan qidiriladi), savolni yozib yuboring. Javobda [1], [2]
    belgilari bor. Har bir belgi hujjat nomi, bo‘limi va sahifasini ko‘rsatadi. Word faylida sahifa
    tushunchasi yo‘q (sahifalar Word ochganda hisoblanadi), shuning uchun DOCX parchalarida faqat bo‘lim
    ko‘rsatiladi.
-3. Maxfiy deb belgilangan hujjat faqat lokal modelda tahlil qilinadi.
-4. Savol maydoni ostida ikkita namuna savol bor (bosilsa, maydonga qo‘yiladi); **Ctrl+Enter** — yuborish.
+3. Maxfiy hujjat uchun yuklashdan oldin **Maxfiy** ni yoqing yoki keyin qatordagi «…» menyusidan belgilang. Bunday hujjat
+   faqat lokal modelda tahlil qilinadi.
+4. Bu sahifadagi savol-javoblar saqlanmaydi. Saqlanishi kerak bo‘lsa, **Suhbatda davom etish** ni bosing.
 5. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
-   ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N bet OCR» belgisi chiqadi.
+   ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N beti skanerdan o‘qildi» yozuvi chiqadi.
    Batafsil: [ocr.md](ocr.md).
 6. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
    va ma’no bo‘yicha (embedding, lokal `bge-m3` modeli). Ma’no bo‘yicha qidiruv savol boshqa so‘zlar bilan
@@ -220,22 +235,20 @@ o‘lchanmagan; tekshirish: savol bergandan keyin `ollama ps` — `bge-m3` `100%
 - Sahifa shu brauzerda **oxirgi ochilgan ma’lumotlar to‘plamini** eslab qoladi va keyingi safar uni o‘zi ochadi.
   Bitta to‘plamingiz bo‘lsa, u avtomatik ochiladi. Boshqa sahifadan kelgan havola (`/analysis?dataset=...`)
   doim ustun turadi. To‘plam o‘chirilsa, eslab qolingani ham o‘chadi.
-- **SIAT ko‘rsatkichlari (stat.uz)** bloki (O‘zbekiston rasmiy statistikasi) eng yuqorida va ochiq turadi:
-  qidiring → belgilang → import qiling ([4.1-bo‘lim](#41-siat-korsatkichlarini-import-qilish)).
-- **IMF ko‘rsatkichlari (World Economic Outlook)** bloki — makroko‘rsatkichlar mamlakatlar bo‘yicha (haqiqiy
+- **SIAT** (stat.uz, O‘zbekiston rasmiy statistikasi) — qidiring → belgilang → import qiling ([4.1-bo‘lim](#41-siat-korsatkichlarini-import-qilish)).
+- **IMF** (World Economic Outlook) — makroko‘rsatkichlar mamlakatlar bo‘yicha (haqiqiy
   qiymat va IMF prognozi alohida belgilanadi): [imf.md](imf.md).
-- **World Bank ko‘rsatkichlari** bloki yig‘ilgan holda turadi (kamida bitta to‘plam bo‘lsa); ochish uchun
-  sarlavhasini bosing. To‘plam hali yo‘q bo‘lsa, blok ochiq turadi.
+- **Jahon banki** — World Development Indicators, mamlakatlar bo‘yicha, 1960-yildan.
 - Vosita yoki AI yordamchisi yangi natija hisoblaganda sahifa **natija kartasiga o‘zi aylantiriladi**
   («harakatni kamaytirish» sozlamasi yoqilgan bo‘lsa — silliq animatsiyasiz).
-- AI yordamchisi ostida ochiq to‘plam ustunlaridan tuzilgan **3 ta namuna savol** bor (tavsifiy statistika,
+- Savol maydoni ostida ochiq to‘plam ustunlaridan tuzilgan **3 ta namuna savol** bor (tavsifiy statistika,
   yil ustuni bo‘lsa — prognoz, ikki ustun bo‘lsa — korrelyatsiya). Namuna faqat maydonni to‘ldiradi.
 - Har bir natija kartasidagi **Hisobotga qo‘shish** tugmasi natijani «Kutubxona va hisobotlar» sahifasidagi
   hisobot quruvchisiga bo‘lim sifatida qo‘shadi (shu brauzerda saqlanadi). Bir natija ikki marta qo‘shilmaydi;
   qo‘shilgach, **Hisobotni ochish →** havolasi chiqadi.
 
-1. **CSV/XLSX yuklash** orqali fayl yuklang (birinchi varaq o‘qiladi) yoki **SIAT ko‘rsatkichlari** /
-   **World Bank ko‘rsatkichlari** bo‘limidan ko‘rsatkich oling. Dastur ustun turlarini aniqlaydi va o‘nlik vergullarni to‘g‘ri o‘qiydi.
+1. **Excel yoki CSV** tugmasi bilan fayl yuklang (birinchi varaq o‘qiladi) yoki **SIAT**, **Jahon banki**, **IMF** dan
+   ko‘rsatkich oling. Dastur ustun turlarini aniqlaydi va o‘nlik vergullarni to‘g‘ri o‘qiydi.
    Tozalash hisobotini ham ko‘rsatadi.
    - *Ko‘p qatorli sarlavha:* sarlavha 2–3 qatordan iborat bo‘lsa (masalan, birlashtirilgan «YaIM, mlrd so‘m»
      katagi ostida «2023», «2024» ustunlari), ustun nomlari yuqoridan pastga « / » bilan birlashtiriladi:
@@ -256,7 +269,7 @@ o‘lchanmagan; tekshirish: savol bergandan keyin `ollama ps` — `bge-m3` `100%
      yuklangan fayllar uchun SIAT manbasini ko‘rsatish kerak bo‘lsa, faylni qayta yuklang.
    - *SIAT ko‘rsatkichlarini to‘g‘ridan-to‘g‘ri import qilish* — quyidagi
      [4.1-bo‘lim](#41-siat-korsatkichlarini-import-qilish).
-2. **Vosita** ro‘yxatidan birini tanlang:
+2. Savolni o‘z so‘zingiz bilan yozing (3-band) yoki **Modelni o‘zim tanlayman** ni bosib, vositani o‘zingiz tanlang:
    - tavsifiy statistika;
    - korrelyatsiya;
    - OLS regressiya;
@@ -299,7 +312,7 @@ o‘lchanmagan; tekshirish: savol bergandan keyin `ollama ps` — `bge-m3` `100%
      isbotlamaydi. To‘liq VAR modeli, impuls javoblari (IRF) va Johansen kointegratsiya testi — alohida
      vositalar ([var-irf-kointegratsiya.md](var-irf-kointegratsiya.md)), dispersiya dekompozitsiyasi (FEVD) va
      Engle–Granger testi ham. VECM va strukturaviy VAR (SVAR) hisoblanmaydi.
-3. **AI tahlil yordamchisi:** savolni o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
+3. **AI bilan:** savolni yozish maydoniga o‘zbek tilida yozing. AI vositani tanlaydi, dastur hisoblaydi, AI esa
    natijani sharhlaydi. Sharh ostida raqamlar tekshiruvi ko‘rsatiladi. Natijada yo‘q raqam sariq rangda
    bo‘ladi.
    - Dastur sharhdagi xulosalarni ham hisob bilan solishtiradi: test xulosasi (H0 rad etildimi, nima aniqlandi)
@@ -416,23 +429,25 @@ Qiymatlar SIAT faylidagidek qoladi.
 
 ## 5. Kutubxona, sharh va hisobot (`Kutubxona va hisobotlar`)
 
-- **Manbalar kutubxonasi:**
+- **Kutubxona** (chapda, telefonda yuqorida):
   - qidiruvda saqlangan manbalar shu yerda;
   - **DOI bo‘yicha qo‘shish** orqali manbani to‘g‘ridan-to‘g‘ri qo‘shish mumkin;
-  - **Uslub** maydonida APA 7 yoki GOST R 7.0.100-2018 tanlanadi;
+  - iqtibos uslubi — **APA** (APA 7) yoki **GOST** (GOST R 7.0.100-2018) — o‘ngdagi tugmalar bilan tanlanadi;
+  - ish ustiga kelganda chiqadigan belgilar bilan iqtibosdan nusxa olinadi yoki ish o‘chiriladi;
   - «Crossref javob bermadi» belgisi to‘liq ma’lumot olinmaganini va qidiruv natijasidagi ma’lumot
     ishlatilganini bildiradi.
 - **AI adabiyotlar sharhi:**
-  - 2–20 ta manba tanlang va **Sharh yozish** tugmasini bosing;
+  - 2–20 ta ishni belgilang, ro‘yxat ostidagi **N ta ish bo‘yicha adabiyotlar sharhi yozish** ni, so‘ng
+    **Sharh yozish** ni bosing;
   - AI faqat shu manbalarning sarlavha va annotatsiyalaridan foydalanadi;
   - dastur quyidagilarni tekshiradi: ro‘yxatda yo‘q [n] belgisi, manbasiz uzun xatboshi, annotatsiyada yo‘q
     raqam va birorta ham iqtibos yo‘qligi;
   - sharh **Hisobotga qo‘shish** tugmasi bilan hisobotga o‘tadi.
-- **DOCX hisobot:**
-  - sarlavha va muallifni yozing;
-  - bo‘limlarni tartib bilan qo‘shing: **Matn bo‘limi**, **Tahlil natijasini qo‘shish** (jadval, grafik va
-    AI sharhi bilan) va sharh;
-  - so‘ng **DOCX yuklab olish** tugmasini bosing.
+- **Word hisobot** (o‘ngda, telefonda pastda):
+  - sarlavhani yozing (muallif — **Muallif va qo‘shimchalar** ichida);
+  - **Bo‘lim qo‘shish** orqali matn yoki tahlil natijasini (jadval, grafik va AI sharhi bilan) qo‘shing;
+  - bo‘limni bossangiz, u ochiladi: sarlavhasi, matni va tartibi o‘zgartiriladi yoki o‘chiriladi;
+  - so‘ng **Word yuklab olish** tugmasini bosing.
 
   Hujjatda quyidagilar bo‘ladi:
   - titul sahifa;
@@ -450,37 +465,36 @@ Qiymatlar SIAT faylidagidek qoladi.
   - «O‘zgartirishlar» qatori: fayl tozalangan va CSV ga o‘tkazilgan, kerak bo‘lsa uzun formatga o‘tkazilgan.
     Fayl tayyorlovchisining izohi ham shu qatorga qo‘shiladi.
 
-## 6. Tadqiqot yordamchisi (`Tadqiqot yordamchisi`)
+## 6. Tadqiqot vositalari
 
-Menyudagi **Tadqiqot yordamchisi** sahifasi tadqiqotning boshlang‘ich bosqichlari uchun: mavzu tanlash, usul va gipoteza,
-natijadan tavsiyalar. Sahifada to‘rtta bo‘lim (tab) bor: «Mavzu», «Metodologiya va gipoteza», «Tavsiyalar» va
-«Chuqur tadqiqot». Hammasi uchun bitta qoida amal qiladi:
+**Vositalar** sahifasida tadqiqotning boshlang‘ich bosqichlari uchun to‘rtta vosita bor: «Mavzu tanlash»,
+«Metodologiya va gipoteza», «Tavsiyalar» va «Chuqur tadqiqot». Hammasi uchun bitta qoida amal qiladi:
 
 > **AI taklif qiladi, dastur hisoblaydi va tekshiradi.** AI usul, gipoteza va matnni taklif qiladi. Nashrlar
 > soni, koeffitsiyent, p-qiymat va gipoteza xulosasini dastur hisoblaydi. AI yozgan matnni ham dastur
 > tekshiradi: har bir [n] belgisi ro‘yxatdagi manbaga mosmi, har bir xatboshida manba bormi, raqamlar
-> ma’lumotlarda bormi. Natija ostidagi **tekshiruv blokini** doim o‘qing.
+> ma’lumotlarda bormi. Natija ustidagi ✓ qatorini ochib, tekshiruvni o‘qing; kamchilik topilsa, u ochiq ko‘rinadi.
 
 **Tekshiruv natijasini qanday o‘qish kerak:**
 
 | Tekshiruvda | Ma’nosi va nima qilish kerak |
 |---|---|
-| «Iqtiboslar tekshirildi…» / «Tekshirildi…» | barcha [n] (va [R]) belgilari to‘g‘ri, har bir xatboshida dalil bor, raqamlar manbada bor. Bu matn **to‘g‘ri** degani emas — faqat dalilga bog‘langan degani |
+| «Iqtiboslar tekshirildi…» / «Tekshirildi…» | barcha [n] (va «Natija») belgilari to‘g‘ri, har bir xatboshida dalil bor, raqamlar manbada bor. Bu matn **to‘g‘ri** degani emas — faqat dalilga bog‘langan degani |
 | «Ro‘yxatda yo‘q manba raqami» | AI mavjud bo‘lmagan manbaga ishora qilgan — bu da’voni ishlatmang |
 | «… ta xatboshida dalil yo‘q» | manbasiz da’vo — o‘zingiz tekshiring yoki olib tashlang |
 | sariq raqam, «… yo‘q raqamlar (ishonmang)» | raqam ma’lumotlarda topilmadi — AI o‘ylab topgan bo‘lishi mumkin |
 | «Matnda birorta ham iqtibos yo‘q» | matnni dalilga bog‘lab bo‘lmaydi — qayta urinib ko‘ring yoki kuchliroq model ishlating |
 | «Matnda ishlatilmagan manbalar» | ogohlantirish emas, ma’lumot: bu manbalar matnda tilga olinmagan |
 
-### 6.1 Mavzu
+### 6.1 Mavzu tanlash
 
-1. **Tadqiqot yo‘nalishi** maydoniga yo‘nalishni o‘zbek tilida yozing, masalan: «O‘zbekiston hududlarida
+1. Maydonga yo‘nalishni o‘zbek tilida yozing, masalan: «O‘zbekiston hududlarida
    investitsiyalar va iqtisodiy o‘sish».
-2. Ixtiyoriy maydonlar:
-   - **Yildan** — bo‘sh qolsa, so‘nggi 10 yil olinadi;
-   - **Inglizcha kalit so‘zlar** — masalan, `regional investment economic growth Uzbekistan`. Yozilsa, AI so‘rov
+2. Ixtiyoriy sozlamalar (maydonning o‘zida):
+   - **So‘nggi 10 yil** — nashrlar davri, boshqa boshlang‘ich yil tanlash mumkin;
+   - **Kalit so‘zlar** — inglizcha, masalan, `regional investment economic growth Uzbekistan`. Yozilsa, AI so‘rov
      tuzmaydi va aynan shu so‘zlar ishlatiladi. Aniqroq natija uchun kalit so‘zlarni o‘zingiz yozish tavsiya etiladi.
-3. **Mavzu taklif qilish** tugmasini bosing. Bajarilish bosqichlari ko‘rinadi: kalit so‘zlarni ajratish (AI) →
+3. Yuboring. Bajarilish bosqichlari ko‘rinadi: kalit so‘zlarni ajratish (AI) →
    nashrlar dinamikasi (OpenAlex) → eng ko‘p iqtibos olgan ishlar (OpenAlex) → mavzu takliflarini yozish (AI).
 
 Natijada:
@@ -489,7 +503,7 @@ Natijada:
   qiziqish pasayganini bildirmaydi.
 - **O‘zgarish** — oxirgi to‘liq yil va undan 5 yilgacha oldingi yil solishtiriladi. Foizni dastur hisoblaydi, AI emas.
 - **Manbalar** — davrning eng ko‘p iqtibos olgan va so‘nggi 3 yildagi ishlari: DOI, iqtiboslar soni va
-  **Kutubxonaga saqlash** tugmasi bilan. Saqlangan manbalar keyin tavsiyalar va hisobotda ishlatiladi.
+  **Saqlash** tugmasi bilan. Saqlangan manbalar keyin tavsiyalar va hisobotda ishlatiladi.
 - **Mavzu takliflari (AI)** — 2–3 ta dolzarb muammo va 3–5 ta tadqiqot mavzusi. Har bir da’vo [n] orqali
   manbaga bog‘langan; [n] ni bossangiz, o‘sha manbaga o‘tasiz.
 - Matn dastur tekshiruvidan o‘tmasa (manbasiz xatboshi, ro‘yxatda yo‘q [n] yoki manbada yo‘q raqam), AI uni
@@ -499,21 +513,18 @@ Natijada:
 
 Mavzu taklifi — boshlang‘ich g‘oya. Mavzuni ilmiy rahbar bilan muhokama qiling va manbalarni o‘qib chiqing.
 
-**Mavzudan metodologiyaga (UX-1).** Taklif tugagach, matn ostidagi **«Keyingi qadam»** blokida har bir taklif
-qilingan mavzu (`## 1. Mavzu nomi` sarlavhalari) yonida **Metodologiya tuzish →** tugmasi bo‘ladi. Bosilsa,
-«Metodologiya va gipoteza» bo‘limi ochiladi va mavzu **Tadqiqot savoli** maydoniga qo‘yiladi — kerak bo‘lsa
-tahrirlab, yuborasiz. Matnda bunday sarlavha topilmasa, yozgan yo‘nalishingiz taklif qilinadi.
-Yo‘nalish maydoni ostida 3 ta namuna bor.
+**Mavzudan metodologiyaga.** Har bir taklif qilingan mavzu ostida **Metodologiya tuzish →** tugmasi bor. Bosilsa,
+«Metodologiya va gipoteza» ochiladi va mavzu savol maydoniga qo‘yiladi: kerak bo‘lsa tahrirlab, yuborasiz.
 
 ### 6.2 Metodologiya va gipoteza
 
-1. **Tadqiqot savoli** maydoniga savolni yozing (kamida 10 belgi), masalan: «Hududlarda aholi jon boshiga
+1. Maydonga tadqiqot savolini yozing (kamida 10 belgi), masalan: «Hududlarda aholi jon boshiga
    investitsiyalar yalpi hududiy mahsulotga qanday ta’sir qiladi?»
-2. **Ma’lumotlar to‘plami** — ixtiyoriy. Tanlansa, gipotezalar shu to‘plam ustunlariga moslanadi va ularni
+2. **Ma’lumot tanlang** — ixtiyoriy. Tanlansa, gipotezalar shu to‘plam ustunlariga moslanadi va ularni
    dasturda tekshirish mumkin bo‘ladi. Tanlanmasa, gipotezalar faqat matn bo‘lib qoladi.
-3. **Metodologiya taklif qilish** tugmasini bosing (yoki **Ctrl+Enter**). Savol maydoni ostida 3 ta namuna savol bor.
+3. Yuboring.
 
-**Usullar katalogi.** Sahifada 8 ta ekonometrik usuldan iborat katalog bor. Har bir usulning qachon qo‘llanishi,
+**Usullar katalogi** tugmasi 8 ta ekonometrik usul ro‘yxatini ochadi. Har bir usulning qachon qo‘llanishi,
 kerakli ma’lumot va adabiyoti (DOI havolasi bilan; DOI lar Crossref orqali tekshirilgan) ko‘rsatiladi. Har bir
 usulda belgi bor:
 - **«EconoAI da hisoblanadi»** — usul platformada bor (vosita nomi yoziladi): tavsifiy statistika va korrelyatsiya,
@@ -554,20 +565,20 @@ bo‘limida va DOCX hisobotda ishlatish mumkin.
 
 ### 6.3 Tavsiyalar
 
-1. **Tahlil natijasi** ni tanlang: «Ma’lumot tahlili» sahifasidagi hisob yoki gipoteza testi natijasi. Eng
+1. Maydondagi tugmadan **tahlil natijasini** tanlang: «Ma’lumot tahlili» sahifasidagi hisob yoki gipoteza testi natijasi. Eng
    yangi natija oldindan tanlangan bo‘ladi — boshqasi kerak bo‘lsa, ro‘yxatdan almashtiring.
 2. Ixtiyoriy: **Masala** (masalan, «Hududlarda investitsiya samaradorligini qanday oshirish mumkin?») va
    kutubxonadan 10 tagacha **manba**.
-3. **Tavsiya yozish** tugmasini bosing.
+3. Yuboring.
 
 AI uch qismli matn yozadi: «Asosiy xulosa», «Tavsiyalar» (3–5 ta band) va «Cheklovlar». Matndagi belgilar:
-- **[R]** — dastur **hisoblagan** tahlil natijasiga tayanadi;
+- **Natija** — dastur **hisoblagan** tahlil natijasiga tayanadi (bosilsa, natija ochiladi; Word da `[Natija]`);
 - **[n]** — kutubxonadan tanlangan n-manbaga tayanadi (manbalar ro‘yxati matn ostida).
 
-Dastur tekshiradi: har bir xatboshi va har bir tavsiya bandida [R] yoki [n] bormi, [n] ro‘yxatga mosmi va har
+Dastur tekshiradi: har bir xatboshi va har bir tavsiya bandida «Natija» yoki [n] bormi, [n] ro‘yxatga mosmi va har
 bir raqam natija, manbalar annotatsiyasi yoki masala matnida bormi. Bundan tashqari, matn hisob natijasiga zid
 bo‘lmasligi kerak: masalan, 5% darajada ahamiyatsiz koeffitsiyent «ahamiyatli» yoki «ta’siri aniqlangan» deb
-yozilmasligi kerak (bunday gap tekshiruvdan o‘tmaydi). Manba tanlanmasa, tavsiyalar faqat [R] ga
+yozilmasligi kerak (bunday gap tekshiruvdan o‘tmaydi). Manba tanlanmasa, tavsiyalar faqat hisob natijasiga
 tayanadi. Ma’lumotlar to‘plami maxfiy bo‘lsa, faqat lokal model ishlatiladi. Tekshiruvdan o‘tmagan matnni AI
 kamchiliklar ro‘yxati bilan bir marta avtomatik qayta yozadi. Ko‘rsatilgan tekshiruv natijasi ekrandagi yakuniy
 matnga tegishli.
@@ -576,13 +587,9 @@ AI tavsiyalari — qaror emas, natija va manbalardan kelib chiqqan taklif. Regre
 
 ### 6.4 Chuqur tadqiqot
 
-> **Holat:** «Tadqiqot» sahifasidagi **«Chuqur tadqiqot»** tabi. Server qismi lokal `gemma4:e4b` (CPU) bilan
-> namoyish skriptida boshidan oxirigacha sinalgan (`docs/audit/2026-12-19-stage5-verification.md`). Web tab
-> faqat soxta (mock) API javoblari bilan sinalgan — haqiqiy server bilan brauzerda hali **sinalmagan**.
-
 Chuqur tadqiqot bitta savol bo‘yicha manbalarga asoslangan qisqa sharh tayyorlaydi:
 1. Savolni yozasiz (10–1000 belgi), masalan: «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday
-   ta’sir qiladi?» Maydon ostida 2 ta namuna bor; **Ctrl+Enter** — yuborish.
+   ta’sir qiladi?» Yuborilgach, sahifani yopsangiz ham ish davom etadi.
 2. AI savolni 2–4 ta kichik savolga bo‘ladi va har biri uchun inglizcha qidiruv so‘rovini tuzadi.
 3. Dastur har bir kichik savol bo‘yicha ilmiy bazalarda qidiradi. Faqat annotatsiyasi bor ishlar olinadi
    (har bir savolga 5 tagacha), takrorlar olib tashlanadi, manbalar [1..n] raqamlanadi.
@@ -617,7 +624,7 @@ yozilgandan keyin ham uzilgan bo‘lsa, oxirgi to‘liq gapgacha qisqartiriladi 
 - Bulut modellari sukut bo‘yicha o‘chiq (`LLM_CLOUD_ENABLED=false`). Maxfiy ma’lumot hech qachon bulutga
   yuborilmaydi.
 - Scopus funksiyasi API kaliti va obuna tasdiqlanmaguncha ishlamaydi.
-- **Tadqiqot yordamchisi:**
+- **Tadqiqot vositalari:**
   - Farqlar farqi (DiD) klassik 2×2 va ikki yo‘nalishli fixed effects ko‘rinishida hisoblanadi; bosqichma-bosqich
     joriy etish uchun Callaway–Sant’Anna usuli va event-study **yo‘q** ([farqlar-farqi.md](farqlar-farqi.md)).
   - OpenAlex dagi nashrlar soni tanlangan kalit so‘zlarga bog‘liq: boshqa so‘zlar boshqa son beradi. Bu sohadagi

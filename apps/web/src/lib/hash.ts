@@ -10,9 +10,12 @@ export const getHash = (): string => window.location.hash;
 
 export const getServerHash = (): string => "";
 
-export function setHash(hash: string): void {
-  const next = hash.startsWith("#") ? hash : `#${hash}`;
+/** "" removes the hash. `push`: a new history entry, so that «back» returns to the previous hash. */
+export function setHash(hash: string, push = false): void {
+  const next = hash === "" || hash.startsWith("#") ? hash : `#${hash}`;
   if (window.location.hash === next) return;
-  window.history.replaceState(null, "", next);
+  const url = next || window.location.pathname + window.location.search;
+  if (push) window.history.pushState(null, "", url);
+  else window.history.replaceState(null, "", url);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }

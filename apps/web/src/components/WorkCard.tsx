@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { Fragment, useState } from "react";
 
-import { IconCheck } from "@/components/ui/icons";
+import { IconBookmark, IconCheck, IconChevronDown } from "@/components/ui/icons";
 import type { SaveState } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
 import type { SourceName, Work, WorkFullText } from "@/lib/api";
@@ -35,8 +36,10 @@ export function WorkCard({
 }) {
   const [open, setOpen] = useState(false);
   const [passages, setPassages] = useState(false);
-  const authors = work.authors.slice(0, 4).map((a) => a.name).join(", ") + (work.authors.length > 4 ? ` ${t.etAl}` : "");
+  const names = work.authors.map((a) => a.name);
+  const authors = names.length > 2 ? `${names[0]} ${t.etAl}` : names.join(", ");
   const link = work.doi ? `https://doi.org/${work.doi}` : work.url;
+  const retrieved = new Date(work.provenance.retrieved_at).toLocaleString("uz");
   return (
     <article className="work" id={id} tabIndex={id ? -1 : undefined} data-testid="work">
       <h3>
@@ -49,65 +52,68 @@ export function WorkCard({
           work.title
         )}
       </h3>
-      <p className="muted small">
+      <p className="work-by" title={names.length > 2 ? names.join(", ") : undefined}>
         {[authors, work.year, work.venue].filter(Boolean).join(" · ")}
       </p>
-      <div className="work-meta">
-        {sources.map((s, i) => (
-          <span key={s} className={`badge ${i === 0 ? "badge-source" : ""}`} title={i === 0 ? undefined : t.alsoIn}>
-            {t.sourceNames[s] ?? s}
-          </span>
-        ))}
-        {work.provenance.cached && (
-          <span className="badge" title={t.retrievedAt(new Date(work.provenance.retrieved_at).toLocaleString("uz"))}>
-            {t.cached}
-          </span>
-        )}
-        {work.doi ? (
-          <a className="small" href={`https://doi.org/${work.doi}`} target="_blank" rel="noreferrer noopener" data-testid="doi">
-            doi:{work.doi}
-          </a>
-        ) : (
-          <span className="muted small">{t.noDoi}</span>
-        )}
-        {work.cited_by !== null && <span className="muted small">{t.citedBy(work.cited_by)}</span>}
+      <div className="work-line">
+        {work.cited_by !== null && work.cited_by > 0 && <span>{t.citedBy(work.cited_by)}</span>}
         {work.open_access_url && (
-          <a className="small" href={work.open_access_url} target="_blank" rel="noreferrer noopener">
+          <a href={work.open_access_url} target="_blank" rel="noreferrer noopener">
             {t.openAccess}
           </a>
         )}
-        {work.abstract && (
-          <button type="button" className="link small" onClick={() => setOpen(!open)} aria-expanded={open}>
-            {t.showAbstract}
-          </button>
-        )}
-        {fulltext && (
-          <button
-            type="button"
-            className="link small"
-            onClick={() => setPassages(!passages)}
-            aria-expanded={passages}
-            data-testid="fulltext-toggle"
+        {work.doi && (
+          <a
+            href={`https://doi.org/${work.doi}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            title={work.doi}
+            aria-label={`${t.doi}: ${work.doi}`}
+            data-testid="doi"
           >
-            {t.fulltext(fulltext.passages.length)}
-          </button>
+            {t.doi}
+          </a>
         )}
-        {saveState === "saved" ? (
-          <span className="badge badge-ok" data-testid="saved">
-            <IconCheck size={12} />
-            {t.saved}
-          </span>
-        ) : (
-          <button
-            type="button"
-            className="secondary small-button"
-            onClick={onSave}
-            disabled={saveState === "saving"}
-            data-testid="save-work"
-          >
-            {saveState === "saving" ? t.saving : saveState === "failed" ? `${t.saveFailed} — ${t.save}` : t.save}
-          </button>
-        )}
+        <span title={[t.retrievedAt(retrieved), work.provenance.cached && t.cached].filter(Boolean).join(", ")}>
+          {sources.map((s, i) => (
+            <Fragment key={s}>
+              {i > 0 && ", "}
+              {/* the first one is where this record came from */}
+              <span className={i === 0 ? "badge-source" : undefined}>{t.sourceNames[s] ?? s}</span>
+            </Fragment>
+          ))}
+        </span>
+        <span className="work-actions">
+          {fulltext && (
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setPassages(!passages)}
+              aria-expanded={passages}
+              data-testid="fulltext-toggle"
+            >
+              <IconChevronDown size={14} />
+              {t.fulltext(fulltext.passages.length)}
+            </button>
+          )}
+          {work.abstract && (
+            <button type="button" className="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
+              <IconChevronDown size={14} />
+              {t.showAbstract}
+            </button>
+          )}
+          {saveState === "saved" ? (
+            <Link href="/reports" className="ghost work-saved" title={t.openLibrary} data-testid="saved">
+              <IconCheck size={15} />
+              {t.saved}
+            </Link>
+          ) : (
+            <button type="button" className="ghost" onClick={onSave} disabled={saveState === "saving"} data-testid="save-work">
+              <IconBookmark size={15} />
+              {saveState === "saving" ? t.saving : saveState === "failed" ? `${t.saveFailed} — ${t.save}` : t.save}
+            </button>
+          )}
+        </span>
       </div>
       {saveState === "failed" && saveError && (
         <p className="error small" role="alert">
@@ -126,7 +132,11 @@ export function WorkCard({
             <a href={fulltext.url} target="_blank" rel="noreferrer noopener">
               {t.fulltextSource}
             </a>{" "}
-            {[t.fulltextPages(fulltext.n_pages), fulltext.license, t.retrievedAt(new Date(fulltext.retrieved_at).toLocaleString("uz"))]
+            {[
+              t.fulltextPages(fulltext.n_pages),
+              fulltext.license,
+              t.retrievedAt(new Date(fulltext.retrieved_at).toLocaleString("uz")),
+            ]
               .filter(Boolean)
               .join(" · ")}
           </p>

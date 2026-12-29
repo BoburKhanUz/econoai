@@ -37,7 +37,17 @@ from app.analysis.runs import RunError
 from app.chat import market, prompts, routing
 from app.chat.analysis_turn import clarify_data, parse_event, prior_analyses
 from app.chat.glossary import glossary
-from app.chat.service import ChatError, conversation_out, get_owned, history_for_model, make_title
+from app.chat.service import (
+    ChatError,
+    answer_to,
+    conversation_out,
+    earlier,
+    get_owned,
+    history_for_model,
+    last_question,
+    make_title,
+    store_answer,
+)
 from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
 from app.connectors.fulltext import FullText, FullTextReader, Passage, coverage, passages
@@ -47,7 +57,7 @@ from app.connectors.uzbek import to_latin
 from app.core.config import get_settings
 from app.datasets.service import DatasetError
 from app.datasources.auto import AutoDataError, load_for_question
-from app.db.models import AnalysisRun, ChatMessage, Conversation, Dataset, Document
+from app.db.models import AnalysisRun, ChatMessage, Dataset, Document
 from app.db.session import get_sessionmaker
 from app.documents import qa
 from app.documents.embeddings import OllamaEmbedder
@@ -111,6 +121,8 @@ class ToolTurn:
     document_ids: list[uuid.UUID]  # documents the answer may read
     previous_dataset_id: uuid.UUID | None = None  # the table of the last analysis in this conversation
     prior: list[assistant.PriorTurn] = field(default_factory=list)  # for follow-ups about that table
+    replace: bool = False  # the question was asked before: the new answer takes the place of the old one
+    keep_old: bool = False  # ...and the old answer is a finished one: only a real answer may replace it
     # filled while streaming
     tool: str = "chat"
     data: dict[str, Any] | None = None
@@ -147,6 +159,7 @@ def prepare(
     content: str,
     document_ids: list[uuid.UUID] | None = None,
     tool: ToolName | None = None,
+    replace: bool = False,
 ) -> ToolTurn:
     settings = runtime.settings
     content = content.strip()
@@ -155,6 +168,9 @@ def prepare(
     if len(content) > settings.chat_max_message_chars:
         raise ChatError(422, f"Xabar juda uzun (ko‘pi bilan {settings.chat_max_message_chars} belgi).")
     conv = get_owned(db, user_id, conversation_id)
+    asked = last_question(db, conv.id, content, document_ids=set(document_ids or ())) if replace else None
+    before = asked.id if asked else None
+    old = answer_to(db, asked.id, conv.id) if asked else None
     ready = list(
         db.scalars(
             select(Document)
@@ -183,10 +199,10 @@ def prepare(
     if not conv.title:
         conv.title = make_title(content)
     conv.updated_at = datetime.now(UTC)
-    history = history_for_model(db, conv.id, settings.chat_history_messages)
-    previous = _previous_dataset(db, conv.id)
-    prior = prior_analyses(db, conv.id)
-    msg = ChatMessage(
+    history = history_for_model(db, conv.id, settings.chat_history_messages, before)
+    previous = _previous_dataset(db, conv.id, before)
+    prior = prior_analyses(db, conv.id, before)
+    msg = asked or ChatMessage(
         conversation_id=conv.id,
         role="user",
         content=content,
@@ -212,22 +228,25 @@ def prepare(
             history=history,
             previous_dataset=previous.title if previous else None,
             previous_market=_previous_market(db, conv.id, msg.id),
-            answers_clarification=_answers_clarification(db, conv.id, content, prior, previous),
+            answers_clarification=_answers_clarification(db, conv.id, content, prior, previous, before),
         ),
         messages=[Message("system", prompts.SYSTEM_PROMPT), *history, Message("user", content)],
         findings=[f.label_uz for f in findings],
         document_ids=[d.id for d in readable],
         previous_dataset_id=previous.id if previous else None,
         prior=prior,
+        replace=replace,
+        keep_old=old is not None and old.status == "complete",
     )
 
 
-def _previous_dataset(db: Session, conversation_id: uuid.UUID) -> Dataset | None:
+def _previous_dataset(db: Session, conversation_id: uuid.UUID, before: int | None = None) -> Dataset | None:
     """The dataset of the conversation's last analysis (or of the AI's question back about one), for
     questions like «endi prognoz qil»."""
     last = db.scalars(
         select(ChatMessage)
         .where(
+            earlier(before),
             ChatMessage.conversation_id == conversation_id,
             or_(ChatMessage.analysis_run_id.is_not(None), ChatMessage.tool_data["kind"].astext == "clarify"),
         )
@@ -263,12 +282,17 @@ def _answers_clarification(
     content: str,
     prior: list[assistant.PriorTurn],
     ds: Dataset | None,
+    before: int | None = None,
 ) -> bool:
     """The last answer was a question back and this message is one of its options or names a column. Anything
     else is a new question, which the router sees as usual."""
     last = db.scalars(
         select(ChatMessage)
-        .where(ChatMessage.conversation_id == conversation_id, ChatMessage.role == "assistant")
+        .where(
+            earlier(before),
+            ChatMessage.conversation_id == conversation_id,
+            ChatMessage.role == "assistant",
+        )
         .order_by(ChatMessage.id.desc())
         .limit(1)
     ).first()
@@ -283,12 +307,10 @@ def _save(turn: ToolTurn, status: str) -> None:
     turn.saved = True
     prov = turn.provider or {}
     with get_sessionmaker()() as db:
-        conv = db.get(Conversation, turn.conversation_id)
-        if conv is None:  # deleted while the answer was streaming
-            return
-        m = ChatMessage(
-            conversation_id=turn.conversation_id,
-            role="assistant",
+        turn.message_id = store_answer(
+            db,
+            turn.conversation_id,
+            replaces_answer_to=turn.user_message_id if turn.replace else None,
             content="".join(turn.text),
             status=status,
             provider=prov.get("provider"),
@@ -302,10 +324,6 @@ def _save(turn: ToolTurn, status: str) -> None:
             analysis_run_id=turn.run_id,
             **turn.tokens,
         )
-        db.add(m)
-        conv.updated_at = datetime.now(UTC)
-        db.commit()
-        turn.message_id = m.id
 
 
 def _fail(turn: ToolTurn, code: str, message: str) -> str:
@@ -597,6 +615,9 @@ async def _search(
         yield sse_event("delta", {"text": turn.text[-1]})
     if not works:
         ok = any(s.status == "ok" for s in result.sources)
+        if turn.keep_old:  # an empty search is no reason to lose the works found before
+            yield _fail(turn, "nothing_found", NO_WORKS if ok else SOURCES_DOWN)
+            return
         turn.text.append(NO_WORKS if ok else SOURCES_DOWN)
         yield sse_event("delta", {"text": turn.text[-1]})
         return

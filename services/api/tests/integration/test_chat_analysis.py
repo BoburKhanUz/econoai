@@ -191,3 +191,32 @@ def test_question_back_about_an_attached_file_and_the_answer_in_context(env):
     assert dict(events)["saved"]["run_id"] and "Nima kerak?" in plans[1]
     analyze(c, conv, dataset_id=ds, question="Endi buni logarifmda")
     assert '"tool": "ols"' in plans[2]
+
+
+def test_an_analysis_written_again_replaces_the_answer_only_when_complete(env):
+    failing = [False]
+
+    def interpret(res):
+        if failing[0]:
+            raise LLMError("ollama", "upstream", "cut")
+        return interpretation(res)
+
+    c = client(llm(interpret=interpret))
+    ds, conv = dataset(c), conversation(c)
+    body = {"dataset_id": ds, "question": "x y ga qanday ta’sir qiladi?"}
+
+    def messages():
+        return c.get(f"/api/chat/conversations/{conv}").json()["messages"]
+
+    analyze(c, conv, **body)
+    old = messages()
+    failing[0] = True
+    _, events = analyze(c, conv, **body, replace=True)
+    assert [k for k, _ in events][-2:] == ["error", "saved"] and dict(events)["saved"]["message_id"] is None
+    assert messages() == old
+    failing[0] = False
+    _, events = analyze(c, conv, **body, replace=True)
+    new = messages()
+    assert [m["id"] for m in new] == [m["id"] for m in old]
+    assert new[1]["analysis_run_id"] == dict(events)["saved"]["run_id"] != old[1]["analysis_run_id"]
+    assert analyze(c, conv, dataset_id=dataset(c), question=body["question"], replace=True)[0] == 409

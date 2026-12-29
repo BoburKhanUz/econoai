@@ -25,10 +25,18 @@ from sqlalchemy.orm import Session
 
 from app.analysis import assistant
 from app.analysis.runs import RunError
-from app.chat.service import ChatError, conversation_out, get_owned, make_title
+from app.chat.service import (
+    ChatError,
+    conversation_out,
+    earlier,
+    get_owned,
+    last_question,
+    make_title,
+    store_answer,
+)
 from app.chat.sse import sse_event
 from app.datasets.service import DatasetError
-from app.db.models import ChatMessage, Conversation
+from app.db.models import ChatMessage
 from app.db.session import get_sessionmaker
 from app.llm.privacy import detect_sensitive
 from app.llm.runtime import LLMRuntime
@@ -44,6 +52,7 @@ class AnalysisTurn:
     conversation: dict[str, Any]
     # filled while streaming
     run_id: int | None = None
+    replace: bool = False  # the question was asked before: the new answer takes the place of the old one
     clarify: dict[str, Any] | None = None  # the assistant asked back: stored as tool_data (ADR-030)
     text: list[str] = field(default_factory=list)
     final: str | None = None
@@ -60,12 +69,14 @@ def prepare(
     question: str,
     tool: str | None = None,
     params: dict[str, Any] | None = None,
+    replace: bool = False,
 ) -> AnalysisTurn:
     question = question.strip()
     if not question:
         raise ChatError(422, "Savolni yozing.")
     conv = get_owned(db, user_id, conversation_id)
-    prior = prior_analyses(db, conv.id)
+    asked = last_question(db, conv.id, question, dataset_id=dataset_id) if replace else None
+    prior = prior_analyses(db, conv.id, before=asked.id if asked else None)
     try:
         p = assistant.prepare(db, user_id, dataset_id, question, tool, params)
     except (DatasetError, RunError) as e:
@@ -78,7 +89,7 @@ def prepare(
     if not conv.title:
         conv.title = make_title(question)
     conv.updated_at = datetime.now(UTC)
-    msg = ChatMessage(
+    msg = asked or ChatMessage(
         conversation_id=conv.id,
         role="user",
         content=question,
@@ -88,13 +99,21 @@ def prepare(
     db.add(msg)
     db.commit()
     return AnalysisTurn(
-        conversation_id=conv.id, user_message_id=msg.id, prepared=p, conversation=conversation_out(conv)
+        conversation_id=conv.id,
+        user_message_id=msg.id,
+        prepared=p,
+        conversation=conversation_out(conv),
+        replace=replace,
     )
 
 
-def prior_analyses(db: Session, conversation_id: uuid.UUID) -> list[assistant.PriorTurn]:
+def prior_analyses(
+    db: Session, conversation_id: uuid.UUID, before: int | None = None
+) -> list[assistant.PriorTurn]:
     rows = db.scalars(
-        select(ChatMessage).where(ChatMessage.conversation_id == conversation_id).order_by(ChatMessage.id)
+        select(ChatMessage)
+        .where(earlier(before), ChatMessage.conversation_id == conversation_id)
+        .order_by(ChatMessage.id)
     )
     return assistant.prior_turns(db, rows.all())
 
@@ -126,9 +145,10 @@ def _save(turn: AnalysisTurn, status: str, latency_ms: int | None) -> int | None
     content = turn.final if turn.final is not None else "".join(turn.text)
     prov = turn.provider or {}
     with get_sessionmaker()() as db:
-        m = ChatMessage(
-            conversation_id=turn.conversation_id,
-            role="assistant",
+        return store_answer(
+            db,
+            turn.conversation_id,
+            replaces_answer_to=turn.user_message_id if turn.replace else None,
             content=content,
             status=status,
             provider=prov.get("provider"),
@@ -139,12 +159,6 @@ def _save(turn: AnalysisTurn, status: str, latency_ms: int | None) -> int | None
             analysis_run_id=turn.run_id,
             tool_data=turn.clarify,
         )
-        db.add(m)
-        conv = db.get(Conversation, turn.conversation_id)
-        if conv is not None:
-            conv.updated_at = datetime.now(UTC)
-        db.commit()
-        return m.id
 
 
 async def stream(turn: AnalysisTurn, runtime: LLMRuntime) -> AsyncIterator[str]:

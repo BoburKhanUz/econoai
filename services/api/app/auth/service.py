@@ -138,6 +138,13 @@ def _verify(stored: str, password: str) -> bool:
         return False
 
 
+def set_full_name(db: Session, user: User, full_name: str) -> None:
+    """One line of printable text: line breaks become spaces, control characters (NUL too) are dropped."""
+    one_line = " ".join(full_name.split())
+    user.full_name = "".join(c for c in one_line if c.isprintable()).strip()[:200]
+    db.commit()
+
+
 def set_password(db: Session, user: User, password: str, keep_token: str | None = None) -> int:
     """New password (policy-checked); lifts a lockout and ends the user's sessions, except the one whose
     raw token is `keep_token` (the caller's own session). Returns the number of unexpired sessions ended."""
@@ -171,7 +178,7 @@ def change_password(
             user.locked_until = now + timedelta(minutes=settings.auth_lockout_minutes)
             user.failed_logins = 0
         db.commit()
-        raise AuthError("wrong_password", "Joriy parol noto‘g‘ri.", 403)
+        raise AuthError("wrong_password", "Hozirgi parol noto‘g‘ri.", 403)
     if new == current:
         db.rollback()
         raise AuthError("same_password", "Yangi parol joriy paroldan farq qilishi kerak.", 422)
