@@ -59,3 +59,13 @@ Haqiqiy model (`gemma4:e4b`) va haqiqiy bazalar bilan, `11-scopus-question.log`:
   Endi «e-…» so‘zi butun solishtiriladi va shu ish 17-o‘ringa tushdi.
 - **Cheklov:** sinov paytida OpenAlex javob bermadi (kalitsiz limit, keyin 503), shuning uchun eng ko‘p iqtibos olingan ishlar
   ro‘yxatda yo‘q. OpenAlex kaliti bilan sinalmagan.
+
+### Saralash (2026-12-29, `12-search-order.log`)
+
+Sakkizta mavzu bo‘yicha haqiqiy bazalarning bir xil javoblarida eski va yangi tartib solishtirildi, so‘ng ikki savol haqiqiy
+model bilan berildi. OpenAlex bu safar ishladi (kalitsiz).
+
+- Faqat mamlakat nomi mos kelgan ishlar («yong‘oq genetikasi», «Business Ready 2025») chiqmaydi: ikkala savolda 20/20 ish mavzuga oid.
+- Mavzuga bir xil mos ishlar orasida yiliga ko‘p iqtibos olgani yuqorida; Amit va Zott (2001) birinchi o‘rinda.
+- Har bazadan 10 emas, 25 ta ish olinadi; O‘zbekiston ishlariga kamida 4 o‘rin ajratiladi.
+- **Cheklov:** `/search` sahifasi va chuqur tadqiqot eski tartibda qoldi. OpenAlex ishlamasa, mashhur ishlar baribir kamroq chiqadi.
