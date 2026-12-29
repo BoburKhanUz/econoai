@@ -609,7 +609,7 @@ export function AnalysisApp() {
       {errorLine}
       {datasets.length > 0 && (
         <section aria-labelledby="recent-title">
-          <h2 id="recent-title" className="block-title">
+          <h2 id="recent-title" className="list-title">
             {t.recent}
           </h2>
           <ul className="item-list">

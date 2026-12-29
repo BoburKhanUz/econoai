@@ -302,6 +302,7 @@ button.drop-file:hover:not(:disabled) {
   padding: 5px 4px;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
+  background: none;
 }
 .doc-main {
   display: flex;

@@ -263,19 +263,33 @@ button.tile[aria-expanded="true"] {
   font-size: var(--fs-md);
   font-weight: 600;
 }
+/* above a list to choose from */
+.list-title {
+  margin: 0 0 6px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
 
 /* The page of one tool (ToolPage) */
 .tool-page {
   display: grid;
-  grid-template-columns: minmax(0, 760px);
-  justify-content: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 760px) minmax(0, 1fr);
   align-content: start;
-  gap: 28px;
+  gap: 28px 0;
   min-height: 100dvh;
   padding: 12px 32px 64px;
 }
 .tool-page[data-wide="true"] {
-  grid-template-columns: minmax(0, 1000px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1000px) minmax(0, 1fr);
+}
+.tool-page > * {
+  grid-column: 2;
+}
+/* the way back is in the corner of the page, like the buttons of a conversation */
+.tool-page > .page-top {
+  grid-column: 1 / -1;
+  margin-inline: -12px;
 }
 .page-top {
   display: flex;
@@ -384,8 +398,11 @@ button.tile[aria-expanded="true"] {
   background: linear-gradient(transparent, var(--bg) 20px);
 }
 @media (max-width: 960px) {
+  .tool-page > .page-top {
+    margin-inline: 0;
+  }
   .tool-page {
-    gap: 20px;
+    gap: 20px 0;
     min-height: calc(100dvh - var(--topbar-h));
     padding: 0 16px 48px;
   }

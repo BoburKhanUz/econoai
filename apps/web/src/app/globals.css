@@ -411,6 +411,41 @@ input[type="radio"] {
   margin: 0;
   flex: none;
 }
+input[type="checkbox"]:not(.sr-only) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: pointer;
+}
+input[type="checkbox"]:not(.sr-only)::before {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 0 1.75px 1.75px;
+  opacity: 0;
+  transform: rotate(-45deg);
+}
+input[type="checkbox"]:not(.sr-only):checked {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+input[type="checkbox"]:not(.sr-only):checked::before {
+  opacity: 1;
+}
+input[type="checkbox"]:not(.sr-only):disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+@media (forced-colors: active) {
+  input[type="checkbox"]:not(.sr-only) {
+    appearance: auto;
+  }
+}
 input[aria-invalid="true"],
 .field input[aria-invalid="true"] {
   border-color: var(--danger) !important;

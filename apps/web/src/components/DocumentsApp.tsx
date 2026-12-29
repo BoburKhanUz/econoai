@@ -182,7 +182,7 @@ function DocRow({
       </label>
       <div className="doc-facts">
         {!!d.pages && <span>{t.pages(d.pages)}</span>}
-        {!!d.ocr_pages && <span>{t.ocrPages(d.ocr_pages, d.pages)}</span>}
+        {!!d.ocr_pages && <span title={t.ocrCheck}>{t.ocrPages(d.ocr_pages, d.pages)}</span>}
         <span className={d.status === "failed" ? "doc-state doc-state-failed" : "doc-state"}>
           {(d.status === "queued" || d.status === "parsing") && <span className="doc-spin" aria-hidden="true" />}
           {d.status === "failed" && <IconAlert size={14} />}
@@ -192,6 +192,11 @@ function DocRow({
       <div className="item-actions doc-actions">
         <Menu label={t.actions(nameOf(d))} trigger={<IconMore size={17} />} testId="doc-menu">
           <p className="menu-note">{details.filter(Boolean).join(" · ")}</p>
+          {ready && !!d.ocr_pages && (
+            <p className="menu-note" data-testid="doc-ocr">
+              {t.ocrCheck}
+            </p>
+          )}
           {!d.confidential && (
             <button type="button" onClick={onConfidential}>
               <IconLock size={16} />
@@ -211,11 +216,6 @@ function DocRow({
         </button>
       </div>
       {d.error && <p className="doc-note doc-note-error">{d.error}</p>}
-      {ready && !!d.ocr_pages && (
-        <p className="doc-note" role="note" data-testid="doc-ocr">
-          {t.ocrCheck}
-        </p>
-      )}
       {stuck && (
         <p className="doc-note" role="status" data-testid="doc-queued-long">
           {t.queuedLong}
@@ -628,7 +628,7 @@ export function DocumentsApp() {
 
       {docs.length > 0 && (
         <section aria-labelledby="my-docs">
-          <h2 id="my-docs" className="block-title">
+          <h2 id="my-docs" className="list-title">
             {t.mine}
           </h2>
           <ul className="item-list doc-rows">
