@@ -238,3 +238,19 @@ export const IconRefresh = (p: IconProps) => (
     <path d="M19.5 11.500a7.5 7.5 0 1 0-2 5.600M19.5 5.500v6h-6" />
   </Svg>
 );
+export const IconUser = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4.5 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500" />
+  </Svg>
+);
+export const IconTrash = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7" />
+  </Svg>
+);
+export const IconArrowDown = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 5v14M6.500 13.500L12 19l5.500-5.500" />
+  </Svg>
+);

@@ -856,6 +856,8 @@ export const api = {
 
   authConfig: () => request<{ registration_open: boolean }>("/api/auth/config"),
   me: () => request<User>("/api/auth/me"),
+  /** The user's own name; the server trims it. */
+  updateMe: (full_name: string) => request<User>("/api/auth/me", json("PATCH", { full_name })),
   login: (email: string, password: string) => request<User>("/api/auth/login", json("POST", { email, password })),
   register: (body: { email: string; password: string; full_name: string; invite_code: string }) =>
     request<User>("/api/auth/register", json("POST", body)),

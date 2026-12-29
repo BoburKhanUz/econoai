@@ -15,22 +15,18 @@ import {
   IconMore,
   IconSearch,
   IconServer,
+  IconUser,
 } from "@/components/ui/icons";
 import { Menu } from "@/components/ui/Menu";
 import { uz } from "@/i18n/uz";
 import { api, type Conversation, type User } from "@/lib/api";
 import { byPeriod, loadConversations, matching, useConversations } from "@/lib/conversations";
 import { setHash } from "@/lib/hash";
+import { initials } from "@/lib/initials";
 import { TOOL_PATHS } from "@/lib/tools";
 
 const s = uz.shell;
 const t = uz.chat;
-
-function initials(user: User): string {
-  const name = user.full_name.trim() || user.email;
-  const parts = name.split(/[\s@._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "?") + (parts[1]?.[0] ?? "")).toUpperCase();
-}
 
 function UserMenu({ user, path }: { user: User; path: string }) {
   return (
@@ -49,16 +45,16 @@ function UserMenu({ user, path }: { user: User; path: string }) {
       }
     >
       <p className="menu-note">{user.email}</p>
+      <Link href="/account" aria-current={path === "/account" ? "page" : undefined}>
+        <IconUser size={17} />
+        {uz.account.title}
+      </Link>
       {user.role === "admin" && (
         <Link href="/admin" aria-current={path === "/admin" ? "page" : undefined}>
           <IconServer size={17} />
           {s.admin}
         </Link>
       )}
-      <Link href="/account" aria-current={path === "/account" ? "page" : undefined}>
-        <IconLock size={17} />
-        {uz.account.navLink}
-      </Link>
       <button
         type="button"
         onClick={async () => {

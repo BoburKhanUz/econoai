@@ -13,9 +13,14 @@ import { loadConversations } from "@/lib/conversations";
 
 const s = uz.shell;
 
-const Session = createContext<{ user: User | null; failed: boolean }>({ user: null, failed: false });
+const Session = createContext<{ user: User | null; failed: boolean; setUser: (user: User) => void }>({
+  user: null,
+  failed: false,
+  setUser: () => {},
+});
 
-/** The current user; null until the shell has loaded it (the page shows <PageState> meanwhile). */
+/** The current user; null until the shell has loaded it (the page shows <PageState> meanwhile).
+ * `setUser`: the changed user as the server returned it, so the sidebar shows the new name at once. */
 export const useRequireUser = () => useContext(Session);
 
 export function PageState({ failed }: { failed: boolean }) {
@@ -92,7 +97,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [open]);
 
   return (
-    <Session.Provider value={{ user, failed }}>
+    <Session.Provider value={{ user, failed, setUser }}>
       <a className="skip-link" href="#main" onClick={focusMain}>
         {s.skip}
       </a>

@@ -51,7 +51,7 @@ def test_wrong_current_password_is_refused_in_uzbek(user):
     c = login()
     r = change(c, "notogri-parol", NEW)
     assert r.status_code == 403
-    assert r.json() == {"detail": "Joriy parol noto‘g‘ri.", "code": "wrong_password"}
+    assert r.json() == {"detail": "Hozirgi parol noto‘g‘ri.", "code": "wrong_password"}
     assert c.get("/api/auth/me").status_code == 200  # the session is not ended
     assert login(PW) is not None and login(NEW) is None
 

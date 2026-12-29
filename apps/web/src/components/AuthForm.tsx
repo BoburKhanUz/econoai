@@ -64,87 +64,85 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const closed = mode === "register" && registrationOpen === false;
 
   return (
-    <main className="auth-page">
-      <div className="auth-panel">
-        <header className="auth-brand">
-          <AiMark size="lg" label={false} />
-          <h1>
-            <Link href="/">{uz.appName}</Link>
-          </h1>
-          <p>{uz.tagline}</p>
-        </header>
-        <section className="card" aria-labelledby="auth-title">
-          <h2 id="auth-title">{mode === "login" ? t.loginTitle : t.registerTitle}</h2>
-          {expired && !error && (
-            <p className="warning" role="status" data-testid="session-expired">
-              {t.sessionExpired}
-            </p>
-          )}
-          {next && !expired && !error && (
-            <p className="muted" role="status" data-testid="login-required">
-              {t.loginRequired}
-            </p>
-          )}
-          {closed ? (
-            <p className="error" role="alert">
-              {t.registrationClosed}
-            </p>
-          ) : (
-            <form className="form" onSubmit={onSubmit}>
-              {mode === "register" && (
-                <label>
-                  {t.fullName}
-                  <input name="full_name" autoComplete="name" maxLength={200} />
-                </label>
-              )}
-              <label>
-                {t.email}
-                <input name="email" type="email" autoComplete="email" required maxLength={254} />
-              </label>
-              <label>
-                {t.password}
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  required
-                  minLength={mode === "register" ? 8 : undefined}
-                  maxLength={256}
-                />
-                {mode === "register" && <small className="muted">{t.passwordHint}</small>}
-              </label>
-              {mode === "register" && (
-                <label>
-                  {t.inviteCode}
-                  <input name="invite_code" required autoComplete="off" maxLength={200} />
-                  <small className="muted">{t.inviteHint}</small>
-                </label>
-              )}
-              {error && (
-                <p className="error" role="alert">
-                  {error}
-                </p>
-              )}
-              <button type="submit" disabled={busy}>
-                {busy ? t.working : mode === "login" ? t.submitLogin : t.submitRegister}
-              </button>
-            </form>
-          )}
-          <p className="muted">
-            {mode === "login" ? (
-              registrationOpen && (
-                <>
-                  {t.noAccount} <Link href="/register">{uz.nav.register}</Link>
-                </>
-              )
-            ) : (
-              <>
-                {t.haveAccount} <Link href="/login">{uz.nav.login}</Link>
-              </>
-            )}
+    <>
+      <header className="landing-top">
+        <Link href="/" className="brand">
+          <AiMark size="md" label={false} />
+          <span className="brand-name">{uz.appName}</span>
+        </Link>
+      </header>
+      <main className="auth-page">
+        <h1>{mode === "login" ? t.loginTitle : t.registerTitle}</h1>
+        {expired && !error && (
+          <p className="warning" role="status" data-testid="session-expired">
+            {t.sessionExpired}
           </p>
-        </section>
-      </div>
-    </main>
+        )}
+        {next && !expired && !error && (
+          <p className="auth-note" role="status" data-testid="login-required">
+            {t.loginRequired}
+          </p>
+        )}
+        {closed ? (
+          <p className="error" role="alert">
+            {t.registrationClosed}
+          </p>
+        ) : (
+          <form className="form soft-fields" onSubmit={onSubmit}>
+            {mode === "register" && (
+              <label>
+                {t.fullName}
+                <input name="full_name" autoComplete="name" maxLength={200} />
+              </label>
+            )}
+            <label>
+              {t.email}
+              <input name="email" type="email" autoComplete="email" required maxLength={254} />
+            </label>
+            <label>
+              {t.password}
+              <input
+                name="password"
+                type="password"
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                required
+                minLength={mode === "register" ? 8 : undefined}
+                maxLength={256}
+              />
+              {mode === "register" && <small className="muted">{t.passwordHint}</small>}
+            </label>
+            {mode === "register" && (
+              <label>
+                {t.inviteCode}
+                <input name="invite_code" required autoComplete="off" maxLength={200} />
+                <small className="muted">{t.inviteHint}</small>
+              </label>
+            )}
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <button type="submit" className="pill" disabled={busy}>
+              {busy ? t.working : mode === "login" ? t.submitLogin : t.submitRegister}
+            </button>
+          </form>
+        )}
+        {/* Nothing until the server has said whether people may register themselves. */}
+        <p className="auth-note">
+          {mode === "register" ? (
+            <>
+              {t.haveAccount} <Link href="/login">{uz.nav.login}</Link>
+            </>
+          ) : registrationOpen === null ? null : registrationOpen ? (
+            <>
+              {t.noAccount} <Link href="/register">{uz.nav.register}</Link>
+            </>
+          ) : (
+            t.accountsByAdmin
+          )}
+        </p>
+      </main>
+    </>
   );
 }

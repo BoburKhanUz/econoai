@@ -37,6 +37,14 @@ export function useAdminData<T>(active: boolean, load: () => Promise<T>) {
   return { data, error, busy, reload };
 }
 
+const DATE_TIME: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+};
+
 export function when(iso: string | null, fallback: string): string {
-  return iso ? new Date(iso).toLocaleString("uz") : fallback;
+  return iso ? new Date(iso).toLocaleString("uz", DATE_TIME) : fallback;
 }
