@@ -1,10 +1,13 @@
+import { AiSteps } from "@/components/chat/AiSteps";
 import { AnalysisAnswer } from "@/components/chat/AnalysisAnswer";
 import { AnswerActions } from "@/components/chat/AnswerActions";
+import { MarketChart } from "@/components/chat/MarketChart";
 import { DocumentsAnswer, SearchAnswer } from "@/components/chat/SourcedAnswer";
 import { Caret, ModelBadge } from "@/components/ui/ai";
 import { IconChart, IconDocument } from "@/components/ui/icons";
 import type { SavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
+import { answerSteps } from "@/lib/answerSteps";
 import { plainMath } from "@/lib/plainMath";
 import { toolOf, type UIMessage } from "@/lib/turnView";
 
@@ -100,8 +103,11 @@ function Answer({ m, saved, onOption }: Pick<Props, "m" | "saved" | "onOption">)
         </>
       );
     case "chat":
+    case "market":
       return (
         <>
+          <AiSteps steps={answerSteps(m)} running={!!m.streaming} />
+          {m.tool_data?.kind === "market" && m.tool_data.curves && <MarketChart data={m.tool_data} curves={m.tool_data.curves} />}
           {/* e.g. why a confidential conversation does not search the web */}
           {m.route?.note && (
             <p className="muted small" data-testid="route-note">
@@ -152,7 +158,7 @@ export function Message({ m, saved, onOption, conversationId, onRewrite }: Props
         {question ? <Question m={m} /> : <Answer m={m} saved={saved} onOption={onOption} />}
         {finished && (
           <footer className="answer-foot">
-            <AnswerActions m={m} conversationId={conversationId} onRewrite={onRewrite} />
+            <AnswerActions m={m} conversationId={conversationId} onRewrite={toolOf(m) === "market" ? undefined : onRewrite} />
             <Meta m={m} />
           </footer>
         )}

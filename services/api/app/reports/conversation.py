@@ -84,7 +84,9 @@ def conversation_report(
         if m.role == "user":
             question = m
             continue
-        if question is None or (m.tool_data or {}).get("kind") == "clarify":
+        data = m.tool_data or {}
+        # a question back to the user is not an answer
+        if question is None or data.get("kind") == "clarify" or data.get("status") == "ask":
             continue
         if m.analysis_run_id in computed:
             sections.append(RunSection(run_id=m.analysis_run_id, heading=_heading(question.content)))

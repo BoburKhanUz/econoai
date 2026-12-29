@@ -447,6 +447,7 @@ ANSWER_LABELS = {
     "search": "AI javobi: ilmiy bazalardan topilgan ishlar (annotatsiya va ochiq matn parchalari) asosida",
     "documents": "AI javobi: foydalanuvchi hujjatlari asosida",
     "data": "AI sharhi: hisoblangan natija o‘chirilgan, faqat matn saqlangan",
+    "market": "Dastur hisobi: talab va taklif formulalari savoldan olingan, AI ishlatilmagan",
     "chat": "AI javobi: manbasiz, raqam va faktlar tekshirilmagan",
 }
 ANSWER_EXCERPTS = "Hujjat parchalari:"

@@ -192,7 +192,7 @@ export interface TitledRef {
 }
 
 /** Ways the chat can answer a question; the user may force one (`tool` in the `/turn` request). */
-export type ChatTool = "chat" | "search" | "documents" | "data";
+export type ChatTool = "chat" | "search" | "documents" | "data" | "market";
 
 /** Deterministic check of a finished answer with [n] markers. */
 export interface AnswerCheck {
@@ -253,6 +253,19 @@ export interface DataToolData {
   notes: string[];
 }
 
+/** A supply and demand problem the program solved itself (ADR-035); `ask`: the formulas are missing. */
+export interface MarketToolData {
+  kind: "market";
+  status: "solved" | "ask";
+  question: string;
+  demand?: string;
+  supply?: string;
+  equilibrium?: { price: number; quantity: number }[];
+  prices?: { price: number; demand: number; supply: number; gap: number; state: "balance" | "surplus" | "shortage" }[];
+  /** points [quantity, price] of both curves; null when they do not cross */
+  curves?: { demand: [number, number][]; supply: [number, number][] } | null;
+}
+
 /** The analysis assistant asked back instead of computing: a question and ready answers. */
 export interface ClarifyData {
   kind: "clarify";
@@ -262,7 +275,7 @@ export interface ClarifyData {
   dataset_id?: string;
 }
 
-export type ToolData = SearchToolData | DocumentsToolData | DataToolData | ClarifyData;
+export type ToolData = SearchToolData | DocumentsToolData | DataToolData | MarketToolData | ClarifyData;
 
 export type SourceName =
   | "openalex"

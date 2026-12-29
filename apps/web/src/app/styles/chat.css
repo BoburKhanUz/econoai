@@ -523,3 +523,43 @@ button.sources-fold {
     scroll-snap-align: start;
   }
 }
+
+/* supply and demand (ADR-035): price up, quantity across; reuses the plot styles of the analysis charts */
+.market-plot {
+  max-width: 640px;
+  margin: 4px 0 18px;
+}
+.market-guide {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-dasharray: 3 4;
+}
+.market-point {
+  fill: var(--text);
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.market-gap {
+  stroke: var(--text-2);
+  stroke-width: 2;
+}
+.market-halo {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+/* beside «Narx (P)», above the plot: over it, it would hide the names of the curves */
+.plot-tip.market-tip {
+  top: -24px;
+  right: 0;
+  left: auto;
+  display: flex;
+  flex-flow: row wrap;
+  gap: 0 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}

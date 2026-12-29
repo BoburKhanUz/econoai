@@ -476,6 +476,16 @@ export const uz = {
     placeholderDocs: (n: number) => `${n} ta hujjat bo‘yicha savol bering`,
     dataExamplesLabel: "Bu fayl bo‘yicha namuna savollar",
     runDeleted: "Bu tahlil natijasi o‘chirilgan, faqat sharh matni qoldi.",
+    market: {
+      label: (demand: string, supply: string) => `Talab va taklif grafigi. Talab: ${demand}. Taklif: ${supply}.`,
+      demand: "Talab",
+      supply: "Taklif",
+      price: "Narx (P)",
+      quantity: "Miqdor (Q)",
+      balance: "Muvozanat",
+      surplus: "ortiqcha taklif",
+      shortage: "tanqislik",
+    },
     steps: {
       label: "Javob qanday tayyorlandi",
       routeNames: {
@@ -483,6 +493,7 @@ export const uz = {
         search: "ilmiy qidiruv",
         documents: "hujjatdan javob",
         data: "rasmiy statistika",
+        market: "talab va taklif masalasi",
       },
       routeBy: {
         attachment: (name: string) => `Biriktirilgan fayl bo‘yicha: ${name}`,
@@ -536,6 +547,8 @@ export const uz = {
       compute: "Dastur hisoblamoqda",
       computeDone: "Dastur hisobladi, raqamlar shu hisobdan olinadi",
       computeStopped: "Hisoblanmadi",
+      marketDone: "Dastur masalani formulalar bo‘yicha aniq yechdi, AI hisoblamadi",
+      marketBrief: "Talab va taklif masalasini dastur yechdi",
       computed: {
         describe: "ko‘rsatkichlar hisoblandi",
         dynamics: "dinamika hisoblandi",

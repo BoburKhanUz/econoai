@@ -225,6 +225,10 @@ export function answerSteps(m: UIMessage): AiStep[] {
       const loaded = data?.kind === "data" ? data : null;
       return [routeStep(m), dataStep(m.analysis, loaded), ...analysisSteps(m.analysis, !!loaded)];
     }
+    case "market": {
+      if (data?.kind !== "market" || data.status === "ask") return [];
+      return [routeStep(m), { id: "compute", state: "done", text: s.marketDone, brief: s.marketBrief }];
+    }
     default:
       return [];
   }
