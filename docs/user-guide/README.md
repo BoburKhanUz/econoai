@@ -156,6 +156,9 @@ berish mumkin:
 - **Word hisobot** (suhbat sarlavhasidagi tugma) — butun suhbat bitta Word faylida: har bir savol alohida bo‘lim,
   hisoblangan jadval va grafiklar, AI sharhi, tekshiruv natijasi va manbalar. AI matnni qayta yozmaydi. Manbasiz
   oddiy javoblar «tekshirilmagan» deb belgilanadi; xato bilan tugagan javoblar kiritilmaydi.
+- Har bir javob ostida: **Nusxa** (matn va raqamlangan manbalar ro‘yxati), **Word** (faqat shu savol va javob),
+  oxirgi javobda **Qayta yozish** ham bor. Yangi javob eskisining o‘rniga yoziladi; u tugallanmasa, to‘liq eski
+  javob joyida qoladi. Qilingan ishlar bitta qatorga yig‘iladi, ustiga bosilsa to‘liq ro‘yxat ochiladi.
 - Hujjat o‘chirilsa, uning parchalari suhbatdan ham o‘chadi; AI yozgan javob matni qoladi.
 
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
