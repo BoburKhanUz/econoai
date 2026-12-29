@@ -10,6 +10,7 @@ import path from "node:path";
 import type { Page, Request } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
+import { datasetAction, openModelForm, openSource } from "./analysis";
 import { appCli } from "./env";
 import { expect, test } from "./fixtures";
 
@@ -39,6 +40,7 @@ const listDatasets = async (page: Page) => (await (await page.request.get("/api/
 async function uploadInUi(page: Page, file: string): Promise<Listed> {
   const before = new Set((await listDatasets(page)).map((d) => d.id));
   const uploaded = page.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname === "/api/datasets");
+  await openSource(page, "upload");
   await page.getByTestId("dataset-upload").setInputFiles(file);
   expect((await uploaded).status()).toBe(201);
   let fresh: Listed | undefined;
@@ -79,24 +81,28 @@ function countPosts(page: Page, pathname: string): () => number {
   return () => n;
 }
 
-test("tahlil: oxirgi ochilgan to‘plam qayta ochiladi, World Bank bloki yig‘iladi", async ({ page }) => {
+test("tahlil: oxirgi ochilgan to‘plam qayta ochiladi, ma’lumot manbalari bittadan ochiladi", async ({ page }) => {
   await page.goto("/analysis");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
-  if ((await listDatasets(page)).length === 0) {
-    // No dataset yet: the World Bank import starts open.
-    await expect(page.getByTestId("wb-details")).toHaveAttribute("open", "");
-  }
+  // The four sources are there from the start, also for a user without data; one opens at a time.
+  await openSource(page, "worldbank");
+  await expect(page.getByTestId("wb-details")).toBeVisible();
+  await openSource(page, "siat");
+  await expect(page.getByTestId("siat-details")).toBeVisible();
+  await expect(page.getByTestId("wb-details")).toBeHidden();
   const panel = await uploadInUi(page, PANEL_XLSX);
   const republic = await uploadInUi(page, REPUBLIC_XLSX);
   expect(await page.evaluate((k) => localStorage.getItem(k), LAST_DATASET_KEY)).toBe(republic.id);
 
-  // Reload: the last opened dataset is open again without any click; the World Bank block is closed.
+  // Reload: the last opened dataset is open again without any click; no import block is in the way.
   await page.reload();
   await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(republic.title);
-  await expect(page.getByTestId("wb-details")).not.toHaveAttribute("open", "");
+  await expect(page.getByTestId("wb-details")).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/analysis(\\?dataset=${republic.id})?$`));
 
   // Open the other one, reload: it is remembered instead.
-  await page.getByTestId("dataset").filter({ hasText: panel.title }).getByTestId("dataset-open").click();
+  await page.getByTestId("dataset-change").click();
+  await page.getByTestId("dataset").filter({ hasText: panel.title }).first().getByTestId("dataset-open").click();
   await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(panel.title);
   await page.reload();
   await expect(page.getByTestId("dataset-detail").getByRole("heading", { level: 2 })).toHaveText(panel.title);
@@ -107,8 +113,10 @@ test("tahlil: oxirgi ochilgan to‘plam qayta ochiladi, World Bank bloki yig‘i
 
   // Deleting the remembered dataset clears the key.
   page.once("dialog", (d) => void d.accept());
-  await page.getByTestId("dataset").filter({ hasText: republic.title }).getByRole("button", { name: t.delete, exact: true }).click();
-  await expect(page.getByTestId("dataset").filter({ hasText: republic.title })).toHaveCount(0);
+  await datasetAction(page.getByTestId("dataset-detail"), t.delete);
+  await expect(page.getByTestId("dataset-detail")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
+  expect((await listDatasets(page)).map((d) => d.id)).not.toContain(republic.id);
   expect(await page.evaluate((k) => localStorage.getItem(k), LAST_DATASET_KEY)).toBeNull();
 });
 
@@ -118,12 +126,13 @@ test("tahlil: yangi natija kartasi ko‘rinadi, «Hisobotga qo‘shish» → /re
 
   // Start from the top of the page; Playwright scrolls the run button only just into view.
   await page.evaluate(() => window.scrollTo(0, 0));
+  await openModelForm(page);
   await page.getByTestId("tool-select").selectOption("describe");
   await page.getByTestId("run-tool").click();
   const run = page.getByTestId("run").first();
   await expect(run).toBeVisible({ timeout: 60_000 });
-  // The new card was scrolled to the top of the viewport (its CSS scroll-margin-top is 80px), not left below
-  // the manual form.
+  // The new card was scrolled to the top of the viewport (its CSS scroll-margin-top is at most 80px), not left below
+  // the data or behind the field.
   await expect
     .poll(async () => run.evaluate((el) => Math.round(el.getBoundingClientRect().top)), { timeout: 5_000 })
     .toBeLessThanOrEqual(81);
@@ -152,7 +161,7 @@ test("tahlil: yangi natija kartasi ko‘rinadi, «Hisobotga qo‘shish» → /re
   expect(stored.sections.filter((s: { kind: string; run_id: number }) => s.kind === "run" && s.run_id === runId)).toHaveLength(1);
 });
 
-test("tahlil: namuna savollar maydonni to‘ldiradi (yubormaydi), Enter — yangi qator, Ctrl+Enter — yuboradi", async ({ page }) => {
+test("tahlil: namuna savollar maydonni to‘ldiradi (yubormaydi), Shift+Enter — yangi qator, Enter — yuboradi", async ({ page }) => {
   await page.goto("/analysis");
   await uploadInUi(page, REPUBLIC_XLSX);
   const posts = countPosts(page, "/api/analysis/ask");
@@ -163,17 +172,46 @@ test("tahlil: namuna savollar maydonni to‘ldiradi (yubormaydi), Enter — yang
   const input = page.getByTestId("analysis-ask-input");
   await expect(input).toHaveValue(first);
   await expect(input).toBeFocused();
-  await expect(page.getByText(uz.forms.submitHint).first()).toBeVisible();
 
   await input.press("End");
-  await input.press("Enter");
+  await input.press("Shift+Enter");
   await expect(input).toHaveValue(`${first}\n`);
   expect(posts()).toBe(0);
 
+  // Enter sends, as in the chat; the question moves above the field as a bubble.
   const sent = await abortPost(page, "/api/analysis/ask");
-  await input.press("Control+Enter");
+  await input.press("Enter");
   const req = await sent();
   expect(req.postDataJSON()).toMatchObject({ question: first });
+  const state = page.getByTestId("ask-state");
+  await expect(state.locator(".asked")).toHaveText(first);
+  await expect(input).toHaveValue("");
+
+  // «Qayta urinish» sends the same question again, unchanged.
+  const again = await abortPost(page, "/api/analysis/ask");
+  await state.getByRole("button", { name: uz.stream.retry }).click();
+  expect((await again()).postDataJSON()).toMatchObject({ question: first });
+
+  // Ctrl+Enter still sends too.
+  const third = await abortPost(page, "/api/analysis/ask");
+  await input.fill("Ikkinchi savol");
+  await input.press("Control+Enter");
+  expect((await third()).postDataJSON()).toMatchObject({ question: "Ikkinchi savol" });
+});
+
+test("tahlil: ma’lumotsiz yozilgan savol to‘plam tanlangach o‘zi yuboriladi", async ({ page }) => {
+  await page.goto("/analysis");
+  const field = page.getByTestId("analysis-ask-input");
+  await expect(field).toBeVisible();
+  if (await page.getByTestId("tool-restart").isVisible()) await page.getByTestId("tool-restart").click();
+  const sent = await abortPost(page, "/api/analysis/ask");
+  const posts = countPosts(page, "/api/analysis/ask");
+  await field.fill("Investitsiya o‘sdimi?");
+  await field.press("Enter");
+  await expect(page.getByTestId("pending-note")).toHaveText(t.pendingAsk);
+  expect(posts()).toBe(0);
+  const ds = await uploadInUi(page, REPUBLIC_XLSX);
+  expect((await sent()).postDataJSON()).toEqual({ dataset_id: ds.id, question: "Investitsiya o‘sdimi?" });
 });
 
 test("tadqiqot: namunalar va Ctrl+Enter (mavzu, metodologiya, chuqur tadqiqot)", async ({ page }) => {

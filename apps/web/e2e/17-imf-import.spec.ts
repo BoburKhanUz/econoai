@@ -5,6 +5,7 @@
 import type { Page, Response } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
+import { openModelForm, openSource } from "./analysis";
 import { expect, test } from "./fixtures";
 
 const t = uz.analysis;
@@ -68,10 +69,10 @@ test("IMF WEO: qidiruv → NGDP_RPCH (UZB) → import; haqiqiy ma’lumot, manba
   const before = new Set((await listDatasets(page)).map((d) => d.id));
   await page.goto("/analysis");
   const block = page.getByTestId("imf-details");
-  // Collapsed by default (SIAT is the main source); nothing is listed before a search.
-  await expect(block).not.toHaveAttribute("open", "");
-  await block.locator("summary").first().click();
-  await expect(block).toHaveAttribute("open", "");
+  // Closed until its tile is chosen; nothing is listed before a search.
+  await expect(block).toBeHidden();
+  await openSource(page, "imf");
+  await expect(block).toBeVisible();
   await expect(page.getByTestId("imf-results")).toHaveCount(0);
   await expect(page.getByTestId("imf-countries")).toHaveValue(COUNTRY);
   await expect(page.getByTestId("imf-import-submit")).toBeDisabled();
@@ -159,29 +160,30 @@ test("IMF WEO: qidiruv → NGDP_RPCH (UZB) → import; haqiqiy ma’lumot, manba
   await expect(detail).toContainText(t.rows(actualRows));
   await expect(detail).toContainText(ti.sourceLabel);
   await expect(page.getByTestId("imf-imported")).toContainText(ti.imported(fresh!.title));
-  await expect(page.getByTestId("imf-picked")).toHaveCount(0);
-  await expect(page.getByTestId("imf-search")).toHaveValue("");
-  const item = page.locator('[data-testid="dataset"].active');
-  await expect(item).toContainText(fresh!.title);
-  await expect(item.locator(".badge", { hasText: ti.sourceLabel })).toBeVisible();
+  await expect(page.getByTestId("dataset-chip")).toContainText(fresh!.title);
   expect(await page.evaluate((k) => localStorage.getItem(k), LAST_DATASET_KEY)).toBe(fresh!.id);
 
   // Provenance as shown: IMF, WEO link, terms, «via API», actual data only, no stale warning, the request URL.
   const shown = detail.getByTestId("provenance");
   await expect(shown).toHaveAttribute("data-source", "imf");
   await expect(shown).toContainText(ti.publisher);
-  await expect(shown).toContainText(ti.viaApi);
   await expect(shown.getByRole("link", { name: ti.terms })).toHaveAttribute("href", "https://www.imf.org/en/about/copyright-and-terms");
   await expect(shown.getByTestId("provenance-stale")).toHaveCount(0);
-  await expect(shown.getByTestId("provenance-projections")).toHaveText(ti.projectionsExcluded);
-  await shown.getByText(t.requestUrls(1)).click();
-  await expect(shown.getByRole("link", { name: /api\.imf\.org/ })).toHaveAttribute("href", prov.request_urls[0]);
+  // The rest of the provenance is behind «Manba».
+  await detail.getByTestId("dataset-source").click();
+  const more = detail.getByTestId("provenance-details");
+  await expect(more).toContainText(ti.viaApi);
+  await expect(more.getByTestId("provenance-projections")).toHaveText(ti.projectionsExcluded);
+  await more.getByText(t.requestUrls(1)).click();
+  await expect(more.getByRole("link", { name: /api\.imf\.org/ })).toHaveAttribute("href", prov.request_urls[0]);
+  await detail.getByTestId("dataset-table").click();
   await expect(detail.getByTestId("preview")).toContainText(COUNTRY);
   // The preview shows the first rows: the first published year.
   await expect(detail.getByTestId("preview")).toContainText(String(uzb.first_year));
 
   // Opens in analysis: the IMF column is the default measure; a describe run shows its meaning from the provenance.
   const name = prov.indicator_meta[CODE].name;
+  await openModelForm(page);
   await page.getByTestId("tool-select").selectOption("forecast");
   await expect(page.getByTestId("value-select")).toHaveValue(COLUMN);
   await expect(page.getByTestId("value-select").locator(`option[value="${COLUMN}"]`)).toContainText(name);
@@ -202,4 +204,12 @@ test("IMF WEO: qidiruv → NGDP_RPCH (UZB) → import; haqiqiy ma’lumot, manba
   const run = page.getByTestId("run").first();
   await expect(run.getByTestId("column-meaning")).toContainText(COLUMN);
   await expect(run.getByTestId("column-meaning")).toContainText(name);
+
+  // Back to choosing data: the import form is empty again and the list shows the new dataset with its source.
+  await openSource(page, "imf");
+  await expect(page.getByTestId("imf-picked")).toHaveCount(0);
+  await expect(page.getByTestId("imf-search")).toHaveValue("");
+  const item = page.getByTestId("dataset").first();
+  await expect(item).toContainText(fresh!.title);
+  await expect(item).toContainText(ti.sourceLabel);
 });

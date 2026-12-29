@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
+import { openSource } from "./analysis";
 import { BACKEND } from "./env";
 import { expect, test } from "./fixtures";
 import { xlsx } from "./xlsx";
@@ -42,6 +43,7 @@ test.afterEach(async ({ page }) => {
 });
 
 async function upload(page: Page, longFormat: boolean, rows: number) {
+  await openSource(page, "upload");
   const box = page.getByLabel(t.longFormat);
   if (longFormat) await box.check();
   else await box.uncheck();
@@ -57,13 +59,20 @@ async function upload(page: Page, longFormat: boolean, rows: number) {
   const ds = list.find((d) => d.title === TITLE && d.rows === rows && !created.includes(d.id));
   expect(ds, `uploaded dataset «${TITLE}» (${rows} rows) is listed by the API`).toBeDefined();
   created.push(ds!.id);
+  // The first rows and the cleaning report are behind «Jadval».
+  await detail.getByTestId("dataset-table").click();
+  await expect(detail.getByTestId("report")).toBeVisible();
   return detail;
 }
 
 test("uzun format: SIAT ko‘rinishidagi XLSX (yillar ustunlarda) katakcha bilan Hudud/Yil/Qiymat bo‘lib o‘qiladi", async ({ page }) => {
   await page.goto("/analysis");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
+  // The options of an upload appear with the upload step, not before.
   const box = page.getByTestId("dataset-long-format");
+  await expect(box).toBeHidden();
+  await openSource(page, "upload");
+  await expect(box).toBeVisible();
   await expect(box).not.toBeChecked();
   await expect(box).toHaveAccessibleDescription(t.longFormatHint);
 
