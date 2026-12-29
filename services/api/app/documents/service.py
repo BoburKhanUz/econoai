@@ -11,13 +11,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.db.models import ChatMessage, Conversation, Document, DocumentChunk
 from app.documents.chunker import chunk_blocks, normalize_for_search
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder, chunk_embedding_text, to_pgvector
+from app.documents.overview import is_overview_question, overview_chunks
 from app.jobs import queue
 from app.llm.privacy import detect_sensitive_document
 from app.storage import get_storage
@@ -300,7 +301,7 @@ class Retrieved:
 _QUESTION_WORDS = re.compile(
     r"(?:kitob|hujjat|maqola|matn|fayl)(?:im)?(?:lar)?(?:im)?(?:da|dagi|ning|ni|dan|ga)?|haqida|togrisida|boyicha|"
     r"nima(?:lar)?|qanday|qanaqa|qancha|qaysi|deyilgan(?:mi)?|yozilgan(?:mi)?|aytilgan(?:mi)?|keltirilgan(?:mi)?|"
-    r"bormi|va|bilan|uchun|bu|shu|the|what|does|about|say|says|book|document|and|of|in|is|are|how|"
+    r"bormi|bolim(?:i)?(?:da|ning)?|va|bilan|uchun|bu|shu|the|what|does|about|say|says|book|document|and|of|in|is|are|how|"
     r"что|как|какие|какой|книге|документе|сказано|написано|говорится|о|об|и|в"
 )
 # Sections that name works or pages instead of saying something. A question about water found the entries of
@@ -317,29 +318,56 @@ _ASKS_LISTING = re.compile(
 )
 
 
+# Sections worth offering as a question: not a caption, a list or a page of the front matter.
+_NOT_A_TOPIC = re.compile(
+    r"^\W*(?:figure|table|box|annex|appendix|rasm|jadval|ilova|рис|табл|приложение)\b|"
+    r"summary|abstract|introduction|conclusion|acronym|abbreviation|acknowledge|foreword|preface|"
+    r"annotatsiya|kirish|xulosa|qisqartma|sozboshi|аннотация|введение|заключение|сокращени"
+)
+_NUMBERED = re.compile(r"^\s*\d+(?:\.\d+)*\.?\s+")
+
+
+def topic_sections(db: Session, doc: Document, limit: int = 3) -> list[str]:
+    """Headings of the longest sections, to ask about; numbered ones first (they are surely sections)."""
+    size = func.sum(func.length(DocumentChunk.content))
+    rows = db.scalars(
+        select(DocumentChunk.heading)
+        .where(DocumentChunk.document_id == doc.id, DocumentChunk.kind == "text")
+        .group_by(DocumentChunk.heading)
+        .having(func.count() > 1)
+        .order_by(size.desc(), DocumentChunk.heading)
+    )
+    names = [
+        h
+        for h in rows
+        if not _LISTING_HEADING.match(normalize_for_search(h))
+        and not _NOT_A_TOPIC.search(normalize_for_search(h))
+    ]
+    names.sort(key=lambda h: _NUMBERED.match(h) is None)
+    topics = [_NUMBERED.sub("", h).strip() for h in names]
+    return [t for t in dict.fromkeys(topics) if 8 <= len(t) <= 60][:limit]
+
+
+def get_chunk(db: Session, doc: Document, chunk_id: int) -> DocumentChunk:
+    chunk = db.scalar(
+        select(DocumentChunk).where(DocumentChunk.id == chunk_id, DocumentChunk.document_id == doc.id)
+    )
+    if chunk is None:
+        raise DocumentError(404, "Hujjatning bu joyi topilmadi.")
+    return chunk
+
+
 def fts_query(question: str) -> str | None:
     words = list(dict.fromkeys(_WORD.findall(normalize_for_search(question))))[:16]
     words = [w for w in words if not _QUESTION_WORDS.fullmatch(w)] or words
     return " | ".join(f"{w}:*" for w in words) or None
 
 
-def retrieve(
-    db: Session,
-    documents: list[Document],
-    question: str,
-    k: int,
-    embedder: OllamaEmbedder | None,
-) -> list[Retrieved]:
-    """Hybrid retrieval: full-text (prefix match for Uzbek suffixes) + vector cosine, rank-fused."""
+def _search(
+    db: Session, documents: list[Document], question: str, embedder: OllamaEmbedder | None, listing: set[int]
+) -> list[tuple[int, float]]:
+    """Chunk ids with their fused rank, best first."""
     ids = [d.id for d in documents]
-    if not ids:
-        return []
-    listing = set()
-    if not _ASKS_LISTING.search(normalize_for_search(question)):
-        headings = db.execute(
-            select(DocumentChunk.id, DocumentChunk.heading).where(DocumentChunk.document_id.in_(ids))
-        )
-        listing = {cid for cid, h in headings if _LISTING_HEADING.match(normalize_for_search(h))}
     ranked: dict[int, float] = {}
     tsq = fts_query(question)
     if tsq:
@@ -366,7 +394,31 @@ def retrieve(
         ).scalars()
         for rank, cid in enumerate(rows):
             ranked[cid] = ranked.get(cid, 0.0) + 1.0 / (60 + rank)
-    top = sorted(ranked.items(), key=lambda kv: kv[1], reverse=True)[:k]
+    return sorted(ranked.items(), key=lambda kv: kv[1], reverse=True)
+
+
+def retrieve(
+    db: Session,
+    documents: list[Document],
+    question: str,
+    k: int,
+    embedder: OllamaEmbedder | None,
+) -> list[Retrieved]:
+    """Hybrid retrieval: full-text (prefix match for Uzbek suffixes) + vector cosine, rank-fused.
+    A question about the document as a whole is answered from its summary instead (`overview`)."""
+    ids = [d.id for d in documents]
+    if not ids:
+        return []
+    listing = set()
+    if not _ASKS_LISTING.search(normalize_for_search(question)):
+        headings = db.execute(
+            select(DocumentChunk.id, DocumentChunk.heading).where(DocumentChunk.document_id.in_(ids))
+        )
+        listing = {cid for cid, h in headings if _LISTING_HEADING.match(normalize_for_search(h))}
+    if is_overview_question(question):
+        top = [(cid, 0.0) for cid in overview_chunks(db, ids, question, k, listing)]
+    else:
+        top = _search(db, documents, question, embedder, listing)[:k]
     if not top:
         return []
     titles = {d.id: d.title for d in documents}

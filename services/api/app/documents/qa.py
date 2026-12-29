@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.analysis.numbers import check_numbers
 from app.chat import prompts as chat_prompts
 from app.chat.sse import SSE_PING, sse_event
-from app.db.models import Document
+from app.db.models import Document, DocumentChunk
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder
 from app.documents.service import DocumentError, Retrieved, retrieve
 from app.llm.privacy import detect_sensitive
@@ -49,7 +49,7 @@ NO_DOCS = "Savol berish uchun avval hujjat (PDF yoki DOCX) yuklang va tahlil tug
 NO_MATCH = "Yuklangan hujjatlarda bu savolga mos parcha topilmadi. Savolni boshqa so‘zlar bilan bering."
 
 
-def page_label(r: Retrieved) -> str:
+def page_label(r: Retrieved | DocumentChunk) -> str:
     if r.page_from is None:
         return ""
     if r.page_to is None or r.page_to == r.page_from:
@@ -61,6 +61,7 @@ def source_out(n: int, r: Retrieved) -> dict[str, Any]:
     excerpt = r.content if len(r.content) <= EXCERPT_CHARS else r.content[:EXCERPT_CHARS].rstrip() + "…"
     return {
         "n": n,
+        "chunk_id": r.chunk_id,
         "document_id": str(r.document_id),
         "document_title": r.document_title,
         "heading": r.heading,

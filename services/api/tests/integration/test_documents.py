@@ -362,6 +362,16 @@ def test_ask_answers_with_numbered_sources_and_pages(env):
     assert meta["retrieval"] == "hybrid" and meta["persisted"] is False and meta["local_only"] is False
     first = meta["sources"][0]
     assert first["n"] == 1 and first["heading"] == "Metodologiya" and first["page_label"] == "2-bet"
+    # the whole passage of a source can be read, by its owner only
+    passage = f"/api/documents/{first['document_id']}/chunks/{first['chunk_id']}"
+    body = c.get(passage).json()
+    assert body["content"].startswith(first["excerpt"].rstrip("…")) and body["page_label"] == "2-bet"
+    assert body["heading"] == "Metodologiya" and body["document_title"] == "test hujjat"
+    assert c.get(f"/api/documents/{first['document_id']}/chunks/999999999").status_code == 404
+    other = login("d2@uni.uz")
+    assert other.get(passage).status_code == 404
+    assert other.get(f"/api/documents/{first['document_id']}/sections").status_code == 404
+    assert c.get(f"/api/documents/{first['document_id']}/sections").json() == []  # too short to have topics
     # the prompt carries numbered sources with section and page
     prompt = local.calls[0][-1].content
     assert "[1] «test hujjat», bo‘lim: Metodologiya, 2-bet" in prompt and "Savol:" in prompt

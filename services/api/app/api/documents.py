@@ -18,7 +18,7 @@ from app.db.models import Document
 from app.db.session import get_session
 from app.documents import service
 from app.documents.embeddings import OllamaEmbedder
-from app.documents.qa import prepare_ask, stream_ask
+from app.documents.qa import page_label, prepare_ask, stream_ask
 from app.documents.service import DocumentError
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 
@@ -100,6 +100,32 @@ def get_document(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> A
         return service.document_out(service.get_owned(db, user.id, document_id))
     except DocumentError as e:
         return _err(e)
+
+
+@router.get("/{document_id}/sections")
+def get_sections(document_id: uuid.UUID, user: CurrentUser, db: SessionDep) -> Any:
+    """Headings of the main sections: the page offers questions about them."""
+    try:
+        return service.topic_sections(db, service.get_owned(db, user.id, document_id))
+    except DocumentError as e:
+        return _err(e)
+
+
+@router.get("/{document_id}/chunks/{chunk_id}")
+def get_chunk(document_id: uuid.UUID, chunk_id: int, user: CurrentUser, db: SessionDep) -> Any:
+    """The whole passage a source of an answer comes from (an answer carries only its first lines)."""
+    try:
+        doc = service.get_owned(db, user.id, document_id)
+        chunk = service.get_chunk(db, doc, chunk_id)
+    except DocumentError as e:
+        return _err(e)
+    return {
+        "document_title": doc.title,
+        "heading": chunk.heading,
+        "page_label": page_label(chunk),
+        "kind": chunk.kind,
+        "content": chunk.content,
+    }
 
 
 @router.patch("/{document_id}")
