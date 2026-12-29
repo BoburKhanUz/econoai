@@ -18,10 +18,17 @@ function canonical(n: string): string {
   return joined.replace(",", ".").replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
-/** Numbers that tell sentences apart: a single digit or a year is in too many of them. */
+const PERCENT = /^[\s-]*(?:%|foiz|percent|per cent|процент)/i;
+
+/** Numbers that tell sentences apart: a single digit or a year is in too many of them, unless it is a percentage. */
 function numbers(text: string): Set<string> {
-  const found = (text.match(NUMBER) ?? []).map(canonical);
-  return new Set(found.filter((n) => !/^\d$/.test(n) && !/^(?:19|20)\d\d$/.test(n)));
+  const found = new Set<string>();
+  for (const m of text.matchAll(NUMBER)) {
+    const n = canonical(m[0]);
+    if (PERCENT.test(text.slice(m.index + m[0].length))) found.add(`${n}%`);
+    if (!/^\d$/.test(n) && !/^(?:19|20)\d\d$/.test(n)) found.add(n);
+  }
+  return found;
 }
 
 /** Beginnings of the longer words: endings differ from sentence to sentence. */

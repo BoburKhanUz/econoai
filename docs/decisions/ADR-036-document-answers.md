@@ -16,8 +16,8 @@
 - **Asl matn.** Belgi yoki karta bosilsa, o‘ngda bo‘lakning to‘liq matni ochiladi:
   `GET /api/documents/{id}/chunks/{chunk_id}` (faqat egasiga). Manba bilan birga `chunk_id` saqlanadi. Eski javoblarda u
   yo‘q — saqlangan boshlanishi ko‘rsatiladi va buni panel aytadi.
-- **Gapni bo‘yash** (`apps/web/src/lib/quote.ts`) — oddiy qoida, model chaqirilmaydi: da’vodagi raqamlar (yil va bir xonali
-  sonlar hisobga olinmaydi), raqam bo‘lmasa bir tildagi so‘zlarning ko‘pi mos kelishi. Mos gap ikkitadan ko‘p yoki aniq
+- **Gapni bo‘yash** (`apps/web/src/lib/quote.ts`) — oddiy qoida, model chaqirilmaydi: da’vodagi raqamlar (yil va
+  foizsiz bir xonali sonlar hisobga olinmaydi), raqam bo‘lmasa bir tildagi so‘zlarning ko‘pi mos kelishi. Mos gap ikkitadan ko‘p yoki aniq
   bo‘lmasa, hech narsa bo‘yalmaydi: noto‘g‘ri bo‘yalgan gap bo‘yalmaganidan yomon.
 - **Umumiy savol** (`app/documents/overview.py`). Savolda «mazmun», «nima haqida», «raqamlar» kabi so‘z bo‘lib, boshqa
   mavzu so‘zi bo‘lmasa, javob xulosa bo‘limlaridan olinadi; ular bo‘lmasa — kirish va xulosadan, ular ham bo‘lmasa —

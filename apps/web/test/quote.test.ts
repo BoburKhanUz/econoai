@@ -32,6 +32,10 @@ test("markClaim: an Uzbek claim finds its English sentence by the numbers", () =
   assert.match(only, /^Cotton and wheat/);
   assert.equal(rest.length, 0);
   assert.match(marked(PASSAGE, "YalMning 2,1 foizi")[0], /2\.1 percent/); // decimal comma
+  // one digit is too common to tell sentences apart, one digit of percent is not
+  const summary = "Land degradation costs 4 percent of GDP. There are 4 themes. Air pollution costs 6 percent of GDP.";
+  assert.deepEqual(marked(summary, "Yer degradatsiyasi YIMning 4 foiziga teng"), ["Land degradation costs 4 percent of GDP."]);
+  assert.deepEqual(marked(summary, "Kitobda 4 ta mavzu bor"), []);
   assert.match(marked("Jami 1,200 ta korxona bor. Boshqa gap.", "1 200 ta korxona")[0], /1,200/);
 });
 
