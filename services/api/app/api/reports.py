@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.auth.deps import CurrentUser
@@ -25,6 +25,7 @@ DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.docu
 
 class ConversationReportIn(BaseModel):
     style: Style = "apa"
+    message_id: int | None = Field(default=None, description="only this answer, with its question")
 
 
 def filename_for(title: str) -> str:
@@ -45,9 +46,9 @@ def report_docx(spec: ReportSpec, user: CurrentUser, db: SessionDep) -> Any:
 def conversation_docx(
     conversation_id: uuid.UUID, body: ConversationReportIn, user: CurrentUser, db: SessionDep
 ) -> Any:
-    """The whole conversation as a Word file: stored answers, computed tables and charts, sources."""
+    """The conversation, or one answer of it, as a Word file: stored answers, tables, charts, sources."""
     try:
-        spec = conversation_report(db, user.id, conversation_id, body.style)
+        spec = conversation_report(db, user.id, conversation_id, body.style, body.message_id)
         content = build_report(db, user.id, spec)
     except ReportError as e:
         return JSONResponse({"detail": e.detail}, status_code=e.status)

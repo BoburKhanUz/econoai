@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
 import type { ChatMessage, DocumentsToolData, SearchToolData } from "../src/lib/api";
 import { BACKEND, EXPECT_CITATIONS, EXPECT_LLM, EXPECT_PLAN } from "./env";
-import { acceptNextDialog, expect, test } from "./fixtures";
+import { deleteConversation, reopenLatest } from "./chat";
+import { expect, test } from "./fixtures";
 import { docx, zipText } from "./ooxml";
 
 const t = uz.chat;
@@ -42,16 +43,31 @@ async function storedAnswer(page: Page): Promise<ChatMessage> {
   return conv.messages.at(-1)!;
 }
 
-async function reopen(page: Page) {
-  await page.reload();
-  await page.locator(".conv").first().click();
+/** Downloads a Word file with the button and returns the text of its body (XML). */
+async function wordFile(page: Page, button: Locator): Promise<string> {
+  const downloaded = page.waitForEvent("download");
+  await button.click();
+  const file = await downloaded;
+  expect(file.suggestedFilename()).toMatch(/\.docx$/);
+  return zipText(readFileSync((await file.path())!), "word/document.xml") ?? "";
 }
 
-async function deleteConversation(page: Page) {
-  const confirmed = acceptNextDialog(page);
-  await page.getByRole("button", { name: t.delete, exact: true }).click();
-  expect(await confirmed).toBe(t.confirmDelete);
-  await expect(page.getByTestId("msg-user")).toHaveCount(0);
+/** A passed check is said in the line of steps, a failed one also under the text. */
+async function expectCheckShown(answer: Locator) {
+  const failed = (await answer.getByTestId("step-check").getAttribute("data-state")) === "error";
+  await expect(answer.getByTestId("answer-check")).toHaveCount(failed ? 1 : 0);
+  await expect(answer.getByTestId("steps-summary")).toContainText(failed ? t.steps.problemBrief : t.steps.textCheckBrief);
+}
+
+/** Cards for up to three sources; the last one stands for the rest. Opens the full list with it. */
+async function openSources(answer: Locator, total: number) {
+  const more = answer.getByTestId("sources-more");
+  const cards = answer.getByTestId("source-card");
+  await expect(cards).toHaveCount(total > 3 ? 2 : total);
+  if (total > 3) {
+    await expect(more).toContainText(t.found.more(total - 2));
+    await more.click();
+  } else await cards.first().click();
 }
 
 // The tool is forced: the tiny CI model is not expected to route well. Structure only, the text is never judged.
@@ -67,8 +83,7 @@ test("chat: «Ilmiy qidiruv» — qadamlar, topilgan ishlar havolasi bilan, tari
 
   const answer = page.getByTestId("msg-assistant");
   await expect(answer).toHaveCount(1);
-  await expect(answer.getByRole("list", { name: t.steps.label }).getByRole("listitem")).toHaveCount(4);
-  await expect(answer.getByTestId("step-route")).toContainText(t.steps.routeBy.user(t.steps.routeNames.search));
+  await expect(answer.getByTestId("step-route")).toHaveText(t.steps.routeBy.user(t.steps.routeNames.search));
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 7 * 60_000 });
 
   const stored = await storedAnswer(page);
@@ -90,23 +105,26 @@ test("chat: «Ilmiy qidiruv» — qadamlar, topilgan ishlar havolasi bilan, tari
   }
 
   await expect(answer.getByTestId("step-search")).toHaveAttribute("data-state", "done");
-  await expect(answer.getByTestId("summarized-note")).toBeVisible();
-  await expect(works.first()).toBeVisible();
-  await expect(works.first().locator(".badge-source")).toHaveCount(1);
+  // route, search, answer, check; and reading the full texts, when it happened
+  await expect(answer.locator("[data-testid^='step-']")).toHaveCount(data.read === undefined ? 4 : 5);
+  await expect(answer.getByTestId("steps-summary")).toContainText(t.steps.searchBrief(data.works.length));
   expect(data.works.every((w) => !w.work.provenance.is_sample), "real records only").toBe(true);
-  const shown = await works.count();
-  expect(shown).toBe(Math.min(data.works.length, 5));
-  if (data.works.length > shown) {
-    await answer.getByTestId("works-more").click();
-    await expect(works).toHaveCount(data.works.length);
-  }
+
+  // Compact cards first; the full records (save, abstract, databases) are one click away, and fold back.
+  await expect(works).toHaveCount(0);
+  await openSources(answer, data.works.length);
+  await expect(works).toHaveCount(data.works.length);
+  await expect(answer.getByTestId("summarized-note")).toBeVisible();
+  await expect(works.first().locator(".badge-source")).toHaveCount(1);
   const links = await works.locator("a[href^='http']").count();
   expect(links, "at least one work links to its source").toBeGreaterThan(0);
+  await answer.getByTestId("sources-fold").click();
+  await expect(works).toHaveCount(0);
 
   if (EXPECT_LLM) {
     await expect(answer.getByTestId("step-answer")).toHaveAttribute("data-state", "done");
     await expect(answer.getByTestId("step-check")).toHaveAttribute("data-state", /^(done|error)$/);
-    await expect(answer.getByTestId("answer-check")).toBeVisible();
+    await expectCheckShown(answer);
     await expect(answer.getByTestId("msg-locality")).toHaveText(uz.llm.local);
     if (EXPECT_CITATIONS) await expect(answer.getByTestId("cite").first()).toBeVisible();
     const cite = answer.getByTestId("cite").first();
@@ -120,13 +138,11 @@ test("chat: «Ilmiy qidiruv» — qadamlar, topilgan ishlar havolasi bilan, tari
   // The conversation as a Word file (ADR-031): the question and the found works are in it. Without a model the works
   // are stored with a failed answer, which the report leaves out.
   if (stored.status === "complete") {
-    const downloaded = page.waitForEvent("download");
-    await page.getByTestId("conversation-report").click();
-    const file = await downloaded;
-    expect(file.suggestedFilename()).toMatch(/\.docx$/);
-    const xml = zipText(readFileSync((await file.path())!), "word/document.xml");
-    expect(xml).toContain("Remittances and household consumption");
-    expect(xml).toContain(BACKEND.reportReferences);
+    for (const button of [page.getByTestId("conversation-report"), answer.getByTestId("answer-word")]) {
+      const xml = await wordFile(page, button);
+      expect(xml).toContain("Remittances and household consumption");
+      expect(xml).toContain(BACKEND.reportReferences);
+    }
   }
 
   // The choice is per conversation: a new one starts with the automatic mode again.
@@ -134,8 +150,8 @@ test("chat: «Ilmiy qidiruv» — qadamlar, topilgan ishlar havolasi bilan, tari
   await page.getByTestId("new-chat").click();
   await expect(mode).toHaveValue("auto");
 
-  await reopen(page);
-  await expect(page.getByTestId("search-answer").getByTestId("work")).toHaveCount(shown);
+  await reopenLatest(page);
+  await expect(page.getByTestId("source-card")).toHaveCount(data.works.length > 3 ? 2 : data.works.length);
   await expect(page.getByTestId("step-search")).toHaveAttribute("data-state", "done");
   await deleteConversation(page);
 });
@@ -188,16 +204,16 @@ test("chat: hujjat biriktirib savol — tayyor bo‘lishi kutiladi, javob parcha
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 5 * 60_000 });
 
   const answer = page.getByTestId("documents-answer");
-  await expect(answer.getByRole("list", { name: t.steps.label }).getByRole("listitem")).toHaveCount(4);
+  await expect(answer.locator("[data-testid^='step-']")).toHaveCount(4);
   await expect(answer.getByTestId("step-find")).toHaveAttribute("data-state", "done");
   const data = (await storedAnswer(page)).tool_data as DocumentsToolData;
   expect(data.sources.length, "the question repeats the document's words").toBeGreaterThan(0);
-  await answer.locator(".sources summary").click();
+  await openSources(answer, data.sources.length);
   await expect(answer.getByTestId("source")).toHaveCount(data.sources.length);
   await expect(answer.getByTestId("source").first()).toContainText("Hausman");
   if (EXPECT_LLM) {
     await expect(answer.getByTestId("step-answer")).toHaveAttribute("data-state", "done");
-    await expect(answer.getByTestId("answer-check")).toBeVisible();
+    await expectCheckShown(answer);
     // Invented markers are flagged in the text and in the warning alike.
     const inText = (await answer.getByTestId("cite-invalid").count()) > 0;
     expect((await answer.getByTestId("answer-invalid-markers").count()) > 0).toBe(inText);
@@ -205,10 +221,56 @@ test("chat: hujjat biriktirib savol — tayyor bo‘lishi kutiladi, javob parcha
     await expect(answer.getByTestId("step-answer")).toHaveAttribute("data-state", /^(done|error)$/);
   }
 
-  await reopen(page);
+  await reopenLatest(page);
+  await openSources(page.getByTestId("documents-answer"), data.sources.length);
   await expect(page.getByTestId("documents-answer").getByTestId("source")).toHaveCount(data.sources.length);
   await expect(page.getByTestId("attachment-doc")).toHaveAttribute("data-status", "ready");
   await page.getByTestId("attachment-doc-remove").click();
   await expect(page.getByTestId("tool-mode")).toBeVisible();
+  await deleteConversation(page);
+});
+
+// Plain chat, so that it depends on nothing but a model that answers.
+test("chat: «Qayta yozish» — savol ikki marta so‘ralmaydi, yangi javob eskisining o‘rniga yoziladi; «Word» faqat shu javobni beradi", async ({
+  page,
+}) => {
+  test.skip(!EXPECT_LLM, "needs a model that finishes an answer");
+  test.setTimeout(16 * 60_000);
+  await page.goto("/chat");
+  await page.getByTestId("tool-mode").selectOption("chat");
+  const answers = page.getByTestId("msg-assistant");
+  const questions = ["Inflyatsiya nima? Bir gap bilan javob bering.", "Deflyatsiya nima? Bir gap bilan javob bering."];
+  for (const [i, q] of questions.entries()) {
+    await sendTurn(page, q);
+    await expect(answers.nth(i).getByTestId("answer-word")).toBeVisible({ timeout: 5 * 60_000 });
+  }
+  // Only the last answer can be written again.
+  await expect(page.getByTestId("answer-rewrite")).toHaveCount(1);
+  const before = await storedAnswer(page);
+
+  // One answer as a file: its question is in it, the other one is not.
+  const xml = await wordFile(page, answers.nth(1).getByTestId("answer-word"));
+  expect(xml).toContain("Deflyatsiya nima?");
+  expect(xml).not.toContain("Inflyatsiya nima?");
+
+  const again = page.waitForRequest((r) => r.method() === "POST" && TURN.test(new URL(r.url()).pathname));
+  await answers.nth(1).getByTestId("answer-rewrite").click();
+  expect((await again).postDataJSON()).toMatchObject({ content: questions[1], replace: true });
+  await expect(page.getByTestId("answer-rewrite")).toHaveCount(0);
+  await expect(page.getByTestId("answer-rewrite")).toBeVisible({ timeout: 5 * 60_000 });
+  await expect(page.getByTestId("msg-user")).toHaveCount(2);
+  await expect(answers).toHaveCount(2);
+
+  const conv = (await (await page.request.get(`/api/chat/conversations/${conversationId}`)).json()) as { messages: ChatMessage[] };
+  expect(conv.messages.map((m) => m.role)).toEqual(["user", "assistant", "user", "assistant"]);
+  const after = conv.messages[3];
+  expect([after.id, after.status]).toEqual([before.id, "complete"]);
+
+  // Stopped half-way: the finished answer comes back, on the page and in the database.
+  await page.getByTestId("answer-rewrite").click();
+  await page.getByRole("button", { name: t.stop, exact: true }).click();
+  await expect(page.getByText(t.rewriteStopped)).toBeVisible();
+  await expect(answers).toHaveCount(2);
+  expect((await storedAnswer(page)).content).toBe(after.content);
   await deleteConversation(page);
 });

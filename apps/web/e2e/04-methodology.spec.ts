@@ -6,13 +6,12 @@ const t = uz.research.methodology;
 
 test("metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan (LLM kerak emas)", async ({ page }) => {
   await page.goto("/research#metodologiya");
-  await expect(page.getByRole("tab", { name: uz.research.tabs.methodology, exact: true })).toHaveAttribute("aria-selected", "true");
-  const panel = page.getByRole("tabpanel", { name: uz.research.tabs.methodology });
-  await expect(panel.getByRole("heading", { name: t.title })).toBeVisible();
+  await expect(page).toHaveURL(/#metodologiya$/);
+  await expect(page.getByRole("heading", { level: 1, name: uz.research.heads.methodology, exact: true })).toBeVisible();
 
-  const catalog = panel.locator("details.catalog");
-  await catalog.getByText(t.catalogTitle(8), { exact: true }).click();
-  await expect(catalog).toHaveAttribute("open", "");
+  await page.getByRole("button", { name: t.catalog, exact: true }).click();
+  const catalog = page.getByRole("dialog", { name: t.catalogTitle(8), exact: true });
+  await expect(catalog).toBeVisible();
   await expect(catalog.getByText(t.catalogIntro)).toBeVisible();
 
   const methods = catalog.getByTestId("method");
@@ -29,6 +28,13 @@ test("metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan 
   }
   // At least one method is computed inside EconoAI (OLS / panel).
   await expect(catalog.getByTestId("method-available").first()).toBeVisible();
+  // Data and references of a method are one click away; the dialog closes back to the question.
+  const first = methods.first();
+  await expect(first.locator('a[href^="https://doi.org/10."]').first()).toBeHidden();
+  await first.getByText(t.catalogDetails, { exact: true }).click();
+  await expect(first.locator('a[href^="https://doi.org/10."]').first()).toBeVisible();
+  await catalog.getByRole("button", { name: t.catalogClose }).click();
+  await expect(catalog).toBeHidden();
 });
 
 // R-1: the plan streams (SSE), so a slow CPU model is not cut by the proxy's 300 s header timeout. Structure only:
@@ -36,7 +42,7 @@ test("metodologiya: usullar katalogi — 8 ta usul, har biri DOI havolasi bilan 
 test("metodologiya: reja oqim (SSE) bilan keladi va natija yoki o‘zbekcha xato bilan tugaydi (LLM)", async ({ page }) => {
   test.setTimeout(12 * 60_000);
   await page.goto("/research#metodologiya");
-  const panel = page.getByRole("tabpanel", { name: uz.research.tabs.methodology });
+  const panel = page.getByRole("main");
   await panel.getByTestId("method-question").fill("Investitsiyalar hududlarda iqtisodiy o‘sishga qanday ta’sir qiladi?");
   const streamed = page.waitForResponse(
     (r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/research/methodology/stream",

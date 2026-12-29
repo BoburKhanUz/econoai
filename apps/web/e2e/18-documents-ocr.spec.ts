@@ -56,13 +56,21 @@ test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish;
 
   // What the user sees: the OCR mark in the document line and the warning to check numbers against the scan.
   await expect(doc.getByTestId("doc-status")).toHaveText(t.statuses.ready);
-  await expect(doc).toContainText(t.ocrPages(1));
+  await expect(doc).toContainText(t.ocrPages(1, 1));
   await expect(doc).toContainText(t.pages(1));
+  await doc.hover();
+  await doc.getByTestId("doc-menu").click();
+  await expect(doc.getByTestId("doc-ocr")).toHaveText(t.ocrCheck);
+  await expect(doc.getByTestId("doc-ocr")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await doc.hover();
+  await doc.getByTestId("doc-menu").click();
   await expect(doc).toContainText(t.chunks(parsed.chunks!));
-  await expect(doc.getByTestId("doc-ocr")).toHaveText(t.ocrUsed(1));
+  await doc.getByTestId("doc-menu").click();
 
   if (EXPECT_LLM) {
-    await page.getByRole("combobox", { name: t.askScope }).selectOption(documentId);
+    await doc.getByRole("checkbox").check();
+    await expect(page.getByTestId("ask-scope")).toContainText(t.chosen(1));
     await page.getByTestId("ask-input").fill("Qaysi viloyatda investitsiyalar oshgani aytilgan?");
     await page.getByTestId("ask-submit").click();
     const answer = page.getByTestId("answer");
@@ -76,6 +84,9 @@ test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish;
     await expect(sources.first()).toBeVisible();
     await expect(sources.filter({ hasText: "Samarqand" }).first()).toBeVisible();
     await expect(sources.first()).toContainText(parsed.title);
+
+    // The warning about OCR text stays with the answer, where the list of documents is no longer on the page.
+    await expect(answer.getByText(t.ocrCheck)).toBeVisible();
 
     // [n] markers link to given excerpts; server-flagged invalid markers match the text (R-6). The real demo model
     // must cite (E2E_EXPECT_CITATIONS=1); the CI tiny model (64 output tokens) does not, and then the page must
@@ -104,8 +115,10 @@ test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish;
     test.info().annotations.push({ type: "info", description: "E2E_EXPECT_LLM is not 1: the question on the OCR text is not asked" });
   }
 
+  if (EXPECT_LLM) await page.getByTestId("tool-restart").click();
   const confirmed = acceptNextDialog(page);
-  await doc.getByRole("button", { name: t.delete, exact: true }).click();
+  await doc.hover();
+  await doc.getByTestId("doc-delete").click();
   expect(await confirmed).toBe(t.confirmDelete);
   await expect(page.getByTestId("doc").filter({ hasText: FILENAME })).toHaveCount(0);
   documentId = null;

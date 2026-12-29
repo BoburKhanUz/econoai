@@ -28,8 +28,8 @@ export function LlmStatusPanel({ isAdmin = false }: { isAdmin?: boolean }) {
   }, []);
 
   return (
-    <section className="card" aria-busy={!data && !failed}>
-      <header className="card-header">
+    <section aria-busy={!data && !failed}>
+      <header className="admin-head">
         <h2>{t.title}</h2>
       </header>
       {failed && (
@@ -39,7 +39,7 @@ export function LlmStatusPanel({ isAdmin = false }: { isAdmin?: boolean }) {
       )}
       {data && (
         <>
-          <p className="muted status-meta">
+          <p className="status-meta">
             {t.routing}: {t.routingModes[data.routing]} · {t.cloud}: {data.cloud_enabled ? t.cloudOn : t.cloudOff}
           </p>
           <ul className="status-list">

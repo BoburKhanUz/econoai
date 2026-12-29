@@ -168,6 +168,14 @@ export function settle(m: UIMessage): UIMessage {
   return { ...withAnalysis(m, (v) => ({ ...v, streaming: false })), streaming: false };
 }
 
+const brought = (m: UIMessage) => !!(m.content || m.analysis?.run || m.analysis?.live?.text);
+
+/** Whether the old answer stays after it was asked for again: an unfinished new one never replaces a finished answer,
+ * nor text with nothing. The server follows the same rule (`store_answer`). */
+export function keepsOld(old: UIMessage, now: UIMessage): boolean {
+  return now.status !== "complete" && (old.status === "complete" || (brought(old) && !brought(now)));
+}
+
 /** A message of a reopened conversation. The run card reads the stored interpretation and its check. */
 export function storedMessage(m: ChatMessage): UIMessage {
   const failed = m.status !== "complete";

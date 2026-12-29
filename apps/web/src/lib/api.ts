@@ -524,10 +524,21 @@ export interface ResultTable {
   rows: (string | number | boolean | null)[][];
 }
 
+/** Points of a chart: x labels and one line, with a band for a forecast or an impulse response. */
+export interface ResultSeries {
+  name: string;
+  x: (string | number)[];
+  y: (number | null)[];
+  lower?: (number | null)[] | null;
+  upper?: (number | null)[] | null;
+}
+
 export interface AnalysisResult {
   tool: ToolName;
   summary: Record<string, string | number | boolean | null>;
   tables: ResultTable[];
+  /** absent in results stored before charts were drawn from it */
+  series?: ResultSeries[];
   notes: string[];
   n_obs: number | null;
   dropped_rows: number;
@@ -856,6 +867,8 @@ export const api = {
 
   authConfig: () => request<{ registration_open: boolean }>("/api/auth/config"),
   me: () => request<User>("/api/auth/me"),
+  /** The user's own name; the server trims it. */
+  updateMe: (full_name: string) => request<User>("/api/auth/me", json("PATCH", { full_name })),
   login: (email: string, password: string) => request<User>("/api/auth/login", json("POST", { email, password })),
   register: (body: { email: string; password: string; full_name: string; invite_code: string }) =>
     request<User>("/api/auth/register", json("POST", body)),
@@ -941,8 +954,9 @@ export const api = {
 
   /** Builds the report on the server and returns the .docx file with its suggested name. */
   reportDocx: (spec: ReportSpec) => postForFile("/api/reports/docx", spec),
-  /** A whole chat conversation as a .docx report. */
-  conversationDocx: (id: string) => postForFile(`/api/reports/conversations/${id}`, {}),
+  /** A whole chat conversation, or one answer of it with its question, as a .docx report. */
+  conversationDocx: (id: string, messageId?: number) =>
+    postForFile(`/api/reports/conversations/${id}`, messageId === undefined ? {} : { message_id: messageId }),
 };
 
 async function postForFile(url: string, body: unknown): Promise<{ blob: Blob; filename: string }> {

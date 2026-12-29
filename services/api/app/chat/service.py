@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select, true
 from sqlalchemy.orm import Session
 
 from app.chat import prompts
@@ -134,10 +134,18 @@ def list_messages(db: Session, conversation_id: uuid.UUID) -> list[ChatMessage]:
     )
 
 
-def history_for_model(db: Session, conversation_id: uuid.UUID, limit: int) -> list[Message]:
+def earlier(before: int | None) -> ColumnElement[bool]:
+    """Only messages before this id: a question that is answered again must not see its old answer."""
+    return true() if before is None else ChatMessage.id < before
+
+
+def history_for_model(
+    db: Session, conversation_id: uuid.UUID, limit: int, before: int | None = None
+) -> list[Message]:
     rows = db.scalars(
         select(ChatMessage)
         .where(
+            earlier(before),
             ChatMessage.conversation_id == conversation_id,
             ChatMessage.status == "complete",
             ChatMessage.content != "",
@@ -157,6 +165,74 @@ def _model_text(m: ChatMessage) -> str:
         f"[{w['n']}] {w['work']['title']} ({w['work'].get('year') or 'yil ko‘rsatilmagan'})" for w in works
     ]
     return m.content + "\n\nTopilgan ishlar:\n" + "\n".join(lines[:HISTORY_WORKS])
+
+
+# --- answering the last question again ------------------------------------------------------------
+
+QUESTION_CHANGED = "Suhbatdagi oxirgi savol boshqa. Sahifani yangilab, qayta urinib ko‘ring."
+FILE_CHANGED = "Savolga biriktirilgan fayl o‘chirilgan, shuning uchun javobni qayta yozib bo‘lmaydi."
+ANSWER_COLUMNS = (
+    "content", "status", "provider", "model", "locality", "route_reason", "input_tokens", "output_tokens",
+    "latency_ms", "error_code", "analysis_run_id", "tool", "tool_data",
+)  # fmt: skip
+
+
+def last_question(
+    db: Session,
+    conversation_id: uuid.UUID,
+    content: str,
+    dataset_id: uuid.UUID | None = None,
+    document_ids: set[uuid.UUID] | None = None,
+) -> ChatMessage:
+    """The conversation's last question, to be answered again. It must be the one the user sees (the
+    conversation may have gone on in another tab) with the same files."""
+    q = db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation_id, ChatMessage.role == "user")
+        .order_by(ChatMessage.id.desc())
+        .limit(1)
+    ).first()
+    if q is None or q.content != content:
+        raise ChatError(409, QUESTION_CHANGED)
+    if q.dataset_id != dataset_id or set(attached_document_ids(q)) != {str(i) for i in document_ids or ()}:
+        raise ChatError(409, FILE_CHANGED)
+    return q
+
+
+def answer_to(db: Session, question_id: int, conversation_id: uuid.UUID) -> ChatMessage | None:
+    """The stored answer: the message right after the question."""
+    m = db.scalars(
+        select(ChatMessage)
+        .where(ChatMessage.conversation_id == conversation_id, ChatMessage.id > question_id)
+        .order_by(ChatMessage.id)
+        .limit(1)
+    ).first()
+    return m if m is not None and m.role == "assistant" else None
+
+
+def store_answer(
+    db: Session, conversation_id: uuid.UUID, *, replaces_answer_to: int | None = None, **values: Any
+) -> int | None:
+    """Stores an answer and returns its id. With `replaces_answer_to` (a question's id) it takes the place of
+    the old answer; an unfinished one never replaces more than it brings: the old answer stays and None is
+    returned."""
+    conv = db.get(Conversation, conversation_id)
+    if conv is None:  # deleted while the answer was streaming
+        return None
+    old = answer_to(db, replaces_answer_to, conversation_id) if replaces_answer_to is not None else None
+    if old is None:
+        old = ChatMessage(conversation_id=conversation_id, role="assistant", **values)
+        db.add(old)
+    else:
+        brings = bool(values.get("content") or values.get("analysis_run_id"))
+        if values["status"] != "complete" and (old.status == "complete" or (old.content and not brings)):
+            return None
+        for column in ANSWER_COLUMNS:
+            setattr(old, column, values.get(column))
+        old.created_at = datetime.now(UTC)
+    conv.updated_at = datetime.now(UTC)
+    db.commit()
+    return old.id
 
 
 def make_title(text: str) -> str:

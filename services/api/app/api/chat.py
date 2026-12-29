@@ -25,6 +25,12 @@ SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 RuntimeDep = Annotated[LLMRuntime, Depends(get_llm_runtime)]
 
 
+REPLACE = (
+    "answer the conversation's last question again: the new answer takes the place of the old one once it is "
+    "complete; 409 when `content` or the files are not those of the last question"
+)
+
+
 class ConversationIn(BaseModel):
     title: str = Field(default="", max_length=200)
     local_only: bool = False
@@ -45,12 +51,14 @@ class AnalyzeIn(BaseModel):
     # as in /api/analysis/ask: the user picks the tool, no planning by the model
     tool: str | None = None
     params: dict[str, Any] | None = None
+    replace: bool = Field(default=False, description=REPLACE)
 
 
 class TurnIn(BaseModel):
     content: str = Field(max_length=100_000)
     document_ids: list[uuid.UUID] | None = Field(default=None, max_length=10)
     tool: tool_turn.ToolName | None = Field(default=None, description="the user's choice; absent = automatic")
+    replace: bool = Field(default=False, description=REPLACE)
 
 
 def _err(e: ChatError) -> JSONResponse:
@@ -147,7 +155,7 @@ def analyze_in_conversation(
     computes it, the AI interprets the stored result and its numbers are checked; both messages are saved."""
     try:
         turn = analysis_turn.prepare(
-            db, user.id, conversation_id, body.dataset_id, body.question, body.tool, body.params
+            db, user.id, conversation_id, body.dataset_id, body.question, body.tool, body.params, body.replace
         )
     except ChatError as e:
         return _err(e)
@@ -171,7 +179,7 @@ def turn_in_conversation(
     documents or official statistics with a computed analysis. What the answer cites is stored with it."""
     try:
         turn = tool_turn.prepare(
-            db, runtime, user.id, conversation_id, body.content, body.document_ids, body.tool
+            db, runtime, user.id, conversation_id, body.content, body.document_ids, body.tool, body.replace
         )
     except ChatError as e:
         return _err(e)

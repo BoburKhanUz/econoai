@@ -302,3 +302,98 @@ def test_interrupted_answer_is_kept_as_partial(env):
     assert kinds(ev)[-2:] == ["error", "saved"]
     answer = stored(c, conv)[1]
     assert answer["status"] == "partial" and answer["content"] == "Uzun"
+
+
+def test_an_answer_written_again_takes_the_place_of_the_old_one(env):
+    m = Model(answer="Birinchi javob")
+    c = client(m)
+    conv = conversation(c)
+    turn(c, conv, "Kirish savoli", tool="chat")
+    turn(c, conv, "Panel nima?", tool="chat")
+    before = stored(c, conv)
+    m.answer = "Ikkinchi javob"
+    status, ev = turn(c, conv, "Panel nima?", tool="chat", replace=True)
+    assert status == 200 and dict(ev)["done"]["text"] == "Ikkinchi javob"
+    after = stored(c, conv)
+    assert [x["content"] for x in after] == [
+        "Kirish savoli",
+        "Birinchi javob",
+        "Panel nima?",
+        "Ikkinchi javob",
+    ]
+    assert [x["id"] for x in after] == [x["id"] for x in before]
+    assert dict(ev)["turn"]["user_message_id"] == after[2]["id"]
+    assert dict(ev)["saved"]["message_id"] == after[3]["id"]
+    # The model sees the conversation before the question, not its own old answer to it.
+    seen = [x.content for x in m.writer_calls[-1]][1:]
+    assert seen == ["Kirish savoli", "Birinchi javob", "Panel nima?"]
+
+
+def test_a_search_written_again_forgets_the_works_of_the_old_answer(env):
+    m = Model(answer="Topildi [1].")
+    c = client(m)
+    conv = conversation(c)
+    turn(c, conv, "Pul o‘tkazmalari", tool="search")
+    assert stored(c, conv)[1]["tool_data"]["works"]
+    m.answer = "Oddiy javob"
+    turn(c, conv, "Pul o‘tkazmalari", tool="chat", replace=True)
+    answer = stored(c, conv)[1]
+    assert answer["content"] == "Oddiy javob" and answer["tool"] is None and answer["tool_data"] is None
+
+
+def test_a_failed_new_answer_leaves_the_old_one(env):
+    m = Model(answer="Uzun javob matni")
+    c = client(m)
+    conv = conversation(c)
+    turn(c, conv, "Savol", tool="chat")
+    old = stored(c, conv)
+    m.provider.fail_after = 4
+    _, ev = turn(c, conv, "Savol", tool="chat", replace=True)
+    assert kinds(ev)[-2:] == ["error", "saved"] and dict(ev)["saved"]["message_id"] is None
+    assert stored(c, conv) == old
+    # The databases are down: the works found before are not lost either.
+    m.provider.fail_after = None
+    turn(c, conv, "Pul o‘tkazmalari", tool="search")
+    old = stored(c, conv)
+    down = client(m, transport=httpx.MockTransport(lambda r: httpx.Response(500)))
+    with env.bind.begin() as db:
+        db.execute(text("TRUNCATE connector_cache"))
+    _, ev = turn(down, conv, "Pul o‘tkazmalari", tool="search", replace=True)
+    assert dict(ev)["error"]["code"] == "nothing_found"
+    assert stored(c, conv) == old
+
+
+def test_a_failed_answer_is_replaced_by_a_new_one(env):
+    m = Model(answer="Uzun javob matni")
+    m.provider.fail_after = 4
+    c = client(m)
+    conv = conversation(c)
+    turn(c, conv, "Savol", tool="chat")
+    m.provider.fail_after = 0  # brings nothing: the part written before stays
+    turn(c, conv, "Savol", tool="chat", replace=True)
+    assert [x["content"] for x in stored(c, conv)] == ["Savol", "Uzun"]
+    m.provider.fail_after = None
+    turn(c, conv, "Savol", tool="chat", replace=True)
+    question, answer = stored(c, conv)
+    assert (answer["content"], answer["status"], answer["error_code"]) == (
+        "Uzun javob matni",
+        "complete",
+        None,
+    )
+
+
+def test_only_the_last_question_with_its_files_is_answered_again(env):
+    c = client(Model())
+    conv = conversation(c)
+    assert turn(c, conv, "Savol", replace=True)[0] == 409  # nothing asked yet
+    turn(c, conv, "Savol", tool="chat")
+    assert turn(c, conv, "Boshqa savol", tool="chat", replace=True)[0] == 409
+    assert turn(client(Model(), email="d2@uni.uz"), conv, "Savol", replace=True)[0] == 404
+    doc = ready_document(env, c)
+    turn(c, conv, "Pul o‘tkazmalari iste’molga qanday ta’sir qiladi?", document_ids=[doc])
+    status, body = turn(c, conv, "Pul o‘tkazmalari iste’molga qanday ta’sir qiladi?", replace=True)
+    assert status == 409 and "fayl" in body["detail"]
+    n = len(stored(c, conv))
+    question = "Pul o‘tkazmalari iste’molga qanday ta’sir qiladi?"
+    assert turn(c, conv, question, document_ids=[doc], replace=True)[0] == 200
+    assert len(stored(c, conv)) == n

@@ -4,12 +4,12 @@
 import type { Page } from "@playwright/test";
 
 import { uz } from "../src/i18n/uz";
+import { openModelForm, openSource } from "./analysis";
 import { expect, test } from "./fixtures";
 
 const t = uz.analysis;
 const LIVE = process.env.E2E_SIAT_LIVE !== "0";
 const LAST_DATASET_KEY = "econoai.analysis.lastDataset";
-const SIAT_OPEN_KEY = "econoai.analysis.siatOpen";
 /** «Doimiy aholi soni (jami)» — annual, 14 regions + the Republic (the indicator ADR-019 verified). */
 const POPULATION = 246;
 /** «Yalpi ichki (hududiy) mahsulot hajmi (choraklik)» — quarterly. */
@@ -41,10 +41,11 @@ test("SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84
   const before = new Set((await listDatasets(page)).map((d) => d.id));
   await page.goto("/analysis");
   const block = page.getByTestId("siat-details");
-  // The main source: open by default, above the World Bank block; nothing is listed before a search.
-  await expect(block).toHaveAttribute("open", "");
-  const boxes = await Promise.all([block.boundingBox(), page.getByTestId("wb-details").boundingBox()]);
-  expect(boxes[0]!.y).toBeLessThan(boxes[1]!.y);
+  // The main official source stands before World Bank; nothing is listed before a search.
+  await openSource(page, "siat");
+  await expect(block).toBeVisible();
+  const boxes = await Promise.all([page.getByTestId("source-siat").boundingBox(), page.getByTestId("source-worldbank").boundingBox()]);
+  expect(boxes[0]!.x).toBeLessThan(boxes[1]!.x);
   await expect(page.getByTestId("siat-results")).toHaveCount(0);
   await expect(page.getByTestId("siat-attribution").getByRole("link", { name: t.siatPortal })).toHaveAttribute("href", "https://siat.stat.uz");
   await expect(page.getByTestId("siat-attribution").getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute(
@@ -98,12 +99,7 @@ test("SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84
   await expect(detail).toContainText(t.rows(84));
   await expect(detail).toContainText(t.sources.siat);
   await expect(page.getByTestId("siat-imported")).toContainText(t.siatImported(fresh!.title));
-  await expect(page.getByTestId("siat-picked")).toHaveCount(0);
-  await expect(page.getByTestId("siat-search")).toHaveValue("");
-  await expect(page.getByTestId("siat-results")).toHaveCount(0);
-  const item = page.locator('[data-testid="dataset"].active');
-  await expect(item).toContainText(fresh!.title);
-  await expect(item.locator(".badge", { hasText: t.sources.siat })).toBeVisible();
+  await expect(page.getByTestId("dataset-chip")).toContainText(fresh!.title);
   expect(await page.evaluate((k) => localStorage.getItem(k), LAST_DATASET_KEY)).toBe(fresh!.id);
 
   // Provenance of a connector import: CC BY 4.0, SIAT link, request URL; no «declared in sheet» text.
@@ -111,15 +107,19 @@ test("SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84
   await expect(prov).toHaveAttribute("data-source", "siat");
   await expect(prov).toHaveAttribute("data-via", "siat_api");
   await expect(prov).toContainText("Statistika agentligi");
-  await expect(prov).toContainText(t.siatViaApi);
   await expect(prov).not.toContainText("varag‘iga ko‘ra");
   await expect(prov.getByRole("link", { name: "SIAT portali" })).toHaveAttribute("href", "https://siat.stat.uz");
   await expect(prov.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
-  await prov.getByText(t.requestUrls(1)).click();
-  await expect(prov.getByRole("link", { name: new RegExp(`sdmx_data_${POPULATION}\\.json$`) })).toHaveAttribute(
+  // The request itself is and how the data came are behind «Manba».
+  await detail.getByTestId("dataset-source").click();
+  const details = detail.getByTestId("provenance-details");
+  await expect(details).toContainText(t.siatViaApi);
+  await details.getByText(t.requestUrls(1)).click();
+  await expect(details.getByRole("link", { name: new RegExp(`sdmx_data_${POPULATION}\\.json$`) })).toHaveAttribute(
     "href",
     `https://api.siat.stat.uz/media/uploads/sdmx/sdmx_data_${POPULATION}.json`,
   );
+  await detail.getByTestId("dataset-table").click();
   await expect(detail.getByTestId("preview")).toContainText("Hudud");
 
   // The column is `siat_246`: pickers and the run card show its meaning from the stored SIAT metadata.
@@ -129,6 +129,7 @@ test("SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84
   };
   const name = meta.provenance.indicator_meta[String(POPULATION)].name;
   expect(meta.provenance.indicator_meta[String(POPULATION)].column).toBe(column);
+  await openModelForm(page);
   await page.getByTestId("tool-select").selectOption("forecast");
   // The year column is numeric too, but it is never the default measure.
   await expect(page.getByTestId("value-select")).toHaveValue(column);
@@ -140,12 +141,22 @@ test("SIAT: qidiruv → belgilash → yillar → import; to‘plam tanlanadi, 84
   const legend = page.getByTestId("run").first().getByTestId("column-meaning");
   await expect(legend).toContainText(column);
   await expect(legend).toContainText(name);
+
+  // Back to choosing data: the import form is empty again and the list shows the new dataset with its source.
+  await openSource(page, "siat");
+  await expect(page.getByTestId("siat-picked")).toHaveCount(0);
+  await expect(page.getByTestId("siat-search")).toHaveValue("");
+  await expect(page.getByTestId("siat-results")).toHaveCount(0);
+  const item = page.getByTestId("dataset").first();
+  await expect(item).toContainText(fresh!.title);
+  await expect(item).toContainText(t.sources.siat);
 });
 
-test("SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; blok holati eslab qolinadi", async ({
+test("SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik ogohlantiriladi; tanlov boshqa manbaga o‘tganda saqlanadi", async ({
   page,
 }) => {
   await page.goto("/analysis");
+  await openSource(page, "siat");
   const chip = t.siatSuggestions.find((s) => s.query === "aholi soni")!;
   const searched = page.waitForResponse(isSearch(chip.query), { timeout: 90_000 });
   await page.getByTestId("siat-suggestions").getByRole("button", { name: chip.label }).click();
@@ -175,17 +186,16 @@ test("SIAT: tez qidiruv chipi faqat haqiqiy qidiruvni boshlaydi; turli davriylik
   await expect(page.getByTestId("siat-filters")).toContainText(t.siatYearOrder);
   await expect(page.getByTestId("siat-import-submit")).toBeDisabled();
 
-  // Closing the block is remembered in this browser; reopening too.
-  await page.getByTestId("siat-details").locator("summary").first().click();
-  await expect(page.getByTestId("siat-details")).not.toHaveAttribute("open", "");
-  // "toggle" fires as a separate task (see below): wait until "closed" is stored, or the reload can come first
-  // and the block opens again (seen once on the CPU regression stack, 2026-12-25).
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SIAT_OPEN_KEY)).toBe("0");
-  await page.reload();
-  await expect(page.getByTestId("siat-details")).not.toHaveAttribute("open", "");
-  await page.getByTestId("siat-details").locator("summary").first().click();
-  await expect(page.getByTestId("siat-details")).toHaveAttribute("open", "");
-  // The browser fires <details> "toggle" as a separate task after `open` changes, so the remembered value is
-  // written a moment after the attribute: poll instead of reading once (CI saw "0" on a single read).
-  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SIAT_OPEN_KEY)).toBe("1");
+  // Another source is opened and closed again: the half-made choice is kept.
+  await openSource(page, "worldbank");
+  await expect(page.getByTestId("siat-details")).toBeHidden();
+  await openSource(page, "siat");
+  await expect(page.getByTestId("siat-search")).toHaveValue(String(GRP_QUARTERLY));
+  await expect(page.getByTestId("siat-year-from")).toHaveValue("2021");
+  await expect(page.getByTestId("siat-picked").locator(`li[data-id="${POPULATION}"]`)).toBeVisible();
+
+  // The tile closes the block too.
+  await page.getByTestId("source-siat").click();
+  await expect(page.getByTestId("source-siat")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("siat-details")).toBeHidden();
 });

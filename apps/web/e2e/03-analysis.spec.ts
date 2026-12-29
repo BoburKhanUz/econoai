@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { uz } from "../src/i18n/uz";
+import { datasetAction, openModelForm, openSource, openTables } from "./analysis";
 import { acceptNextDialog, expect, test } from "./fixtures";
 
 const t = uz.analysis;
@@ -27,6 +28,7 @@ test("panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» ka
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.title);
 
   const uploaded = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/datasets");
+  await openSource(page, "upload");
   await page.getByTestId("dataset-upload").setInputFiles(PANEL_XLSX);
   expect((await uploaded).status()).toBe(201);
   const detail = page.getByTestId("dataset-detail");
@@ -38,12 +40,13 @@ test("panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» ka
   expect(ds, `uploaded dataset «${title}» is listed by the API`).toBeDefined();
   datasetId = ds!.id;
 
+  await openModelForm(page);
   await page.getByTestId("tool-select").selectOption("panel");
   await page.getByTestId("y-select").selectOption("ln_YHM");
   await page.getByTestId("x-checks").getByLabel("ln_Investitsiya", { exact: true }).check();
   await page.getByLabel(labelled(t.fields.entity)).selectOption("Hudud");
   await page.getByLabel(labelled(t.fields.time)).selectOption("Yil");
-  await page.getByLabel(labelled(t.fields.model)).selectOption("compare");
+  await page.getByRole("combobox", { name: labelled(t.fields.model) }).selectOption("compare");
   await page.getByTestId("run-tool").click();
   await expect(page.getByTestId("run-error")).toHaveCount(0);
 
@@ -53,24 +56,27 @@ test("panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» ka
   const computed = run.getByRole("region", { name: uz.ai.computed });
   await expect(computed.locator(".computed-title")).toHaveText(uz.ai.computed);
   await expect(computed).toContainText(t.obs(224));
+  // Every computed table opens with one click.
+  await openTables(run);
 
   // Coefficients computed by linearmodels: the FE table has a numeric coefficient for the regressor.
-  const fe = computed.getByRole("table", { name: t.tableNames.coefficients_fe });
+  const fe = run.getByRole("table", { name: t.tableNames.coefficients_fe });
   await expect(fe.getByRole("columnheader", { name: t.columnNames.coef })).toBeVisible();
   const row = fe.getByRole("row").filter({ has: page.getByRole("cell", { name: "ln_Investitsiya", exact: true }) });
   await expect(row).toHaveCount(1);
   const coef = Number(await row.getByRole("cell").nth(1).textContent());
   expect(Number.isFinite(coef) && coef !== 0, `FE coefficient is a number: ${coef}`).toBe(true);
-  await expect(computed.getByRole("table", { name: t.tableNames.coefficients_re })).toBeVisible();
-  await expect(computed.getByRole("table", { name: t.tableNames.hausman })).toBeVisible();
-  await expect(computed.getByTestId("summary-hausman_p")).toHaveText(/^\d/);
+  await expect(run.getByRole("table", { name: t.tableNames.coefficients_re })).toBeVisible();
+  await expect(run.getByRole("table", { name: t.tableNames.hausman })).toBeVisible();
+  await expect(run.getByTestId("summary-hausman_p")).toHaveText(/^\d/);
   // No AI interpretation was requested: nothing AI-written is on the card.
   await expect(run.getByTestId("interpretation")).toHaveCount(0);
 
-  // Delete the dataset (and its run) through the UI.
+  // Delete the dataset (and its run) through the UI: from the list, where every dataset has its own actions.
+  await page.getByTestId("dataset-change").click();
   const item = page.getByTestId("dataset").filter({ hasText: title });
   const confirmed = acceptNextDialog(page);
-  await item.getByRole("button", { name: t.delete, exact: true }).click();
+  await datasetAction(item, t.delete);
   expect(await confirmed).toBe(t.confirmDelete);
   await expect(item).toHaveCount(0);
   await expect(page.getByTestId("dataset-detail")).toHaveCount(0);
@@ -80,6 +86,7 @@ test("panel regressiya: XLSX yuklash, FE/RE hisoblash, «Hisoblangan natija» ka
 test("statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels natijasi (LLM kerak emas)", async ({ page }) => {
   await page.goto("/analysis");
   const uploaded = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/datasets");
+  await openSource(page, "upload");
   await page.getByTestId("dataset-upload").setInputFiles(REPUBLIC_XLSX);
   expect((await uploaded).status()).toBe(201);
   const detail = page.getByTestId("dataset-detail");
@@ -91,6 +98,7 @@ test("statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels
   datasetId = ds!.id;
 
   // ADF: the year column is offered as time (pre-selected) and not as a series to test.
+  await openModelForm(page);
   await page.getByTestId("tool-select").selectOption("unit_root");
   await expect(page.getByLabel(labelled(t.fields.timeOptional))).toHaveValue("Yil");
   const checks = page.getByTestId("adf-checks");
@@ -101,6 +109,7 @@ test("statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels
   const run = page.getByTestId("run");
   await expect(run).toHaveCount(1, { timeout: 60_000 });
   await expect(run.first().locator(".run-title")).toContainText(t.tools.unit_root);
+  await openTables(run.first());
   const adf = run.first().getByRole("table", { name: t.tableNames.adf });
   await expect(adf.getByRole("columnheader", { name: t.columnNames.crit_5 })).toBeVisible();
   await expect(adf.getByRole("row")).toHaveCount(3); // header + level + first difference
@@ -116,8 +125,10 @@ test("statsionarlik (ADF) va Granger testlari: respublika qatorlari, statsmodels
   await page.getByLabel(t.fields.grangerDifferences).check();
   await page.getByTestId("run-tool").click();
   await expect(run).toHaveCount(2, { timeout: 60_000 });
-  const g = run.first();
+  // The newest result is the last one, as in the chat.
+  const g = run.last();
   await expect(g.locator(".run-title")).toContainText(t.tools.granger);
+  await openTables(g);
   for (const name of [t.tableNames.granger, t.tableNames.granger_reverse, t.tableNames.stationarity]) {
     await expect(g.getByRole("table", { name })).toBeVisible();
   }

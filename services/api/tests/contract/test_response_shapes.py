@@ -113,6 +113,7 @@ def test_auth_and_system_shapes(app):
     check(r.json(), "User")
     assert set(r.json()) == set(interface(API, "User")), "login returns exactly the User fields (no secrets)"
     check(c.get("/api/auth/me").json(), "User")
+    check(c.patch("/api/auth/me", json={"full_name": "Yangi ism"}).json(), "User")
     check(c.get("/api/system/status").json(), "SystemStatus")
 
     # signed-in only since QA-1

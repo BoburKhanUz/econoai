@@ -43,10 +43,10 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
    - inglizcha qidiruv matni;
    - Scopus uchun nusxa olinadigan so‘rov. Bu natija emas: Scopus kaliti yo‘q, shuning uchun u
      `not_configured` holatida.
-2. Qidiruv maydoniga `money supply inflation` yozing (yoki generator taklifini ishlating). Kamida 10 ta DOI li
+2. Qidiruv maydoniga `money supply inflation` yozing (yoki «AI so‘rovi» taklifini ishlating). Kamida 10 ta DOI li
    maqola chiqadi. Har birida manba (OpenAlex / Crossref / …), DOI havolasi va olingan vaqt bor.
 3. 2–3 ta maqolani **Saqlash** tugmasi bilan kutubxonaga qo‘shing (3-senariy uchun kerak).
-4. **Hujjatlar** → **PDF yuklash**:
+4. **Vositalar → Hujjatlar**: ikkala faylni yuklash joyiga tashlang:
    - `demo/docs/pul_massasi_inflyatsiya.pdf`;
    - `demo/docs/panel_regressiya.pdf`.
 
@@ -61,9 +61,9 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
 
 **Savol:** hududlarda aholi jon boshiga investitsiyalar va YHM o‘rtasidagi bog‘liqlik.
 
-1. **Ma’lumot tahlili** → **CSV/XLSX yuklash** → `demo/data/hududlar_panel_2010_2025.xlsx`.
+1. **Vositalar → Ma’lumot tahlili** → **Excel yoki CSV** → `demo/data/hududlar_panel_2010_2025.xlsx`.
    Natija: 224 qator, 14 hudud, 2010–2025 yillar; ustun turlari aniqlangan.
-2. **Vosita:** «Panel regressiya (FE/RE)» ni quyidagicha sozlang:
+2. **Modelni o‘zim tanlayman** → «Panel regressiya (FE/RE)» ni quyidagicha sozlang:
 
    | Maydon | Qiymat |
    |---|---|
@@ -87,7 +87,7 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
    > **Muhim:** namoyishda panelni qo‘lda sozlang. Real model sinovida (P0-2,
    > `docs/audit/2026-12-20-p0-ai-planning-real.md`) qo‘lda hisoblangan panel + «AI sharhi» yo‘li 4/4 marta
    > o‘tdi, barcha raqamlar tasdiqlandi.
-   > «AI tahlil yordamchisi»ga erkin savolda AI hali ham OLS ni tanlaydi. Dastur buni panel regressiyaga
+   > Yozish maydonidagi erkin savolda AI hali ham OLS ni tanlaydi. Dastur buni panel regressiyaga
    > almashtiradi va reja ostida «reja tuzatildi» belgisi bilan ko‘rsatadi (3/3). Lekin AI o‘zgaruvchilarni
    > boshqacha tanlaydi (`ln_Investitsiya` va `Mehnat_ulushi` o‘rniga `Investitsiya_aholi_boshiga`) va vaqt
    > effektlarisiz hisoblaydi. Shuning uchun natija yuqoridagi sozlamadan farq qiladi.
@@ -100,14 +100,14 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
    Qator qisqa (16 kuzatuv), shuning uchun noaniqlik yuqori va bu natijada yozilgan.
 
 5. **Ixtiyoriy — SIAT importi** (internet bilan jonli; oflayn — `warm_cache.py` keshlagan bo‘lsa, oxirgi saqlangan
-   nusxadan: [namoyish-kuni.md](namoyish-kuni.md), 4-qadam). «Ma’lumot tahlili» → **SIAT ko‘rsatkichlari (stat.uz)**:
+   nusxadan: [namoyish-kuni.md](namoyish-kuni.md), 4-qadam). «Ma’lumot tahlili» → **SIAT**:
    - qidiruvga `yalpi hududiy mahsulot` yozing va «Yalpi ichki (hududiy) mahsulot hajmi (yillik)» ni belgilang (SIAT 1299, birinchi natija);
    - `investitsiyalar` ni qidiring va «Asosiy kapitalga investitsiyalar hajmi (yillik)» ni belgilang (SIAT 1326, birinchi natija);
    - **Yillar va hududlar**: 2015–2024, barcha hududlar (14 ta, respublika jami olinmaydi);
    - **Import qilish** tugmasini bosing. Natija: `Hudud, Yil, siat_1299, siat_1326` jadvali, manba va
      CC BY 4.0 litsenziyasi bilan. Ustun tanlash ro‘yxatlarida ko‘rsatkich nomi va birligi ko‘rinadi.
 
-   So‘ng **AI tahlil yordamchisi** ga yozing: «Asosiy kapitalga investitsiyalar hududlarda yalpi hududiy
+   So‘ng yozish maydoniga yozing: «Asosiy kapitalga investitsiyalar hududlarda yalpi hududiy
    mahsulotga qanday ta’sir qiladi? Regressiya bilan baholang.» Real model o‘lchovida (API orqali, CPU)
    reja 8/8 marta to‘g‘ri bo‘ldi (panel, y = YaIM, x = investitsiya) va sharh hisoblangan yo‘nalishni yozdi
    (`docs/audit/logs/2026-12-22-siat-column-labels-probe/README.md`).
@@ -120,16 +120,16 @@ uning raqamlari tekshiriladi.
 
 ## 3-senariy. Hisobot
 
-1. **Kutubxona va hisobotlar** → **Manbalar kutubxonasi**: 1-senariyda saqlangan maqolalar shu yerda. **Uslub** ni
-   o‘zgartiring (APA 7 ↔ GOST) va formatlash o‘zgarishini ko‘rsating.
-2. (Ixtiyoriy) 2–4 ta manbani tanlab, **AI adabiyotlar sharhi** → **Sharh yozish**. Iqtiboslar tekshiruvi
+1. **Kutubxona va hisobotlar**: 1-senariyda saqlangan maqolalar shu yerda. Iqtibos uslubini
+   o‘zgartiring (**APA** ↔ **GOST**) va formatlash o‘zgarishini ko‘rsating.
+2. (Ixtiyoriy) 2–4 ta ishni belgilab, **N ta ish bo‘yicha adabiyotlar sharhi yozish** → **Sharh yozish**. Iqtiboslar tekshiruvi
    chiqadi. Sharhni **Hisobotga qo‘shish** tugmasi bilan hisobotga o‘tkazing.
    - CPU dagi kuchliroq modelda bu 10–15 daqiqa olishi mumkin; uni oldindan tayyorlab qo‘ying.
-3. **DOCX hisobot** blokini to‘ldiring:
+3. **Word hisobot** ni to‘ldiring:
    - sarlavha: «Hududlarda investitsiyalar va iqtisodiy o‘sish»;
-   - **Matn bo‘limi**: kirish;
-   - **Tahlil natijasini qo‘shish**: panel regressiya va prognoz.
-4. **DOCX yuklab olish** tugmasini bosing va faylni Word yoki LibreOffice da oching. Unda quyidagilar bor:
+   - **Bo‘lim qo‘shish** → **Matn yozish**: kirish;
+   - **Bo‘lim qo‘shish** → tahlil natijasi: panel regressiya va prognoz.
+4. **Word yuklab olish** tugmasini bosing va faylni Word yoki LibreOffice da oching. Unda quyidagilar bor:
    - titul sahifa;
    - raqamlangan jadvallar (koeffitsiyentlar, Hausman, prognoz);
    - prognoz grafigi;
@@ -141,7 +141,7 @@ uning raqamlari tekshiriladi.
 **Ko‘rsatiladigan nuqta:** natijalar to‘g‘ridan-to‘g‘ri ilmiy hisobot formatiga o‘tadi va bibliografiya APA
 yoki GOST uslubida tayyor bo‘ladi.
 
-## 4-senariy. Tadqiqot yordamchisi (5-bosqich)
+## 4-senariy. Tadqiqot vositalari (5-bosqich)
 
 > **Holat:** `scripts/demo_scenarios.py --repeat 3 --expect-llm --deep` lokal `gemma4:e4b` (CPU) bilan compose
 > stekida 2026-12-22 da 3/3 marta ogohlantirishsiz o‘tdi (`04916f1`; 4695 s, 2562 s, 3756 s). Keyingi bir martalik
@@ -155,22 +155,22 @@ yoki GOST uslubida tayyor bo‘ladi.
 **Mavzu:** «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish». Ma’lumotlar — 2-senariydagi hududlar
 paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
 
-1. **Tadqiqot yordamchisi** → **Mavzu**:
+1. **Vositalar → Mavzu tanlash**:
    - yo‘nalish: «O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish»;
-   - inglizcha kalit so‘zlar: `regional investment economic growth Uzbekistan`;
-   - **Mavzu taklif qilish**.
+   - **Kalit so‘zlar**: `regional investment economic growth Uzbekistan`;
+   - yuboring.
 
    Natija: OpenAlex dagi nashrlar soni yillar bo‘yicha (joriy yil «to‘liq emas»), dastur hisoblagan o‘zgarish
    foizi, eng ko‘p iqtibos olgan ishlar va AI yozgan 3–5 ta mavzu — har bir da’vo [n] bilan, ostida tekshiruv.
-   2–3 ta DOI li manbani **Kutubxonaga saqlash** tugmasi bilan saqlang (3-qadam uchun).
+   2–3 ta DOI li manbani **Saqlash** tugmasi bilan saqlang (3-qadam uchun).
 2. **Metodologiya va gipoteza**:
    - savol: «Hududlarda aholi jon boshiga investitsiyalar yalpi hududiy mahsulotga qanday ta’sir qiladi?»;
-   - ma’lumotlar to‘plami: `hududlar_panel_2010_2025.xlsx` (2-senariyda yuklangan);
-   - **Metodologiya taklif qilish**.
+   - **Ma’lumot tanlang**: `hududlar_panel_2010_2025.xlsx` (2-senariyda yuklangan);
+   - yuboring.
 
    Natija: katalogdan 1–3 ta usul (DOI li adabiyot bilan; «EconoAI da hisoblanadi» / «hozircha yo‘q» belgisi),
-   tadqiqot savollari va to‘plam ustunlariga moslangan gipotezalar (H0/H1 bilan). Usullar katalogini ochib,
-   4 ta usul EconoAI da hisoblanmasligini ko‘rsating.
+   tadqiqot savollari va to‘plam ustunlariga moslangan gipotezalar (H0/H1 bilan). **Usullar katalogi** da
+   8 ta usul va ularning adabiyotini ko‘rsating.
 3. Gipotezani tekshiring. AI taklif qilgan gipoteza mos bo‘lsa, o‘shani oling; aks holda skriptdagi gipoteza:
 
    | Maydon | Qiymat |
@@ -195,21 +195,21 @@ paneli (`demo/data/hududlar_panel_2010_2025.xlsx`, 14 hudud × 2010–2025).
    - manbalar: 1-qadamda saqlanganlar;
    - **Tavsiya yozish**.
 
-   Natija: «Asosiy xulosa», 3–5 ta tavsiya va «Cheklovlar»; har bir band [R] (hisob natijasi) yoki [n] (manba)
+   Natija: «Asosiy xulosa», 3–5 ta tavsiya va «Cheklovlar»; har bir band «Natija» belgisi (hisob natijasi) yoki [n] (manba)
    bilan, ostida tekshiruv (dalilsiz band, natijada yo‘q raqam).
 5. (Ixtiyoriy, oldindan tayyorlang) **Chuqur tadqiqot**: «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga
-   qanday ta’sir qiladi?». Web tabi tayyor bo‘lmaguncha `--deep` bilan skript orqali bajariladi; CPU da bir necha
-   daqiqadan ancha ko‘p olishi mumkin. Natija: kichik savollar, bo‘limlar, har bir qism tekshiruvi va manbalar
+   qanday ta’sir qiladi?». CPU da yarim soat yoki ko‘proq oladi, noutbuk GPU sida ancha tez; `--deep` bilan
+   skript orqali ham bajariladi. Natija: kichik savollar, bo‘limlar, har bir qism tekshiruvi va manbalar
    ro‘yxati; skript uni DOCX hisobotga `research` bo‘limi sifatida ham qo‘shib tekshiradi.
 
-**Kutilgan natija:** mavzu → usul → gipoteza → hisob → tavsiya zanjiri bitta sahifada ko‘rinadi; har bir raqam
-dasturdan yoki OpenAlex dan, har bir da’vo manbaga yoki [R] ga bog‘langan, tasdiqlanmagani belgilangan.
+**Kutilgan natija:** mavzu → usul → gipoteza → hisob → tavsiya zanjiri ketma-ket vositalarda ko‘rinadi; har bir raqam
+dasturdan yoki OpenAlex dan, har bir da’vo manbaga yoki hisob natijasiga bog‘langan, tasdiqlanmagani belgilangan.
 
 **Muammo bo‘lsa (zaxira yo‘llar):**
 
 | Holat | Nima qilish kerak |
 |---|---|
-| OpenAlex javob bermayapti (internet yo‘q, limit) | 1-qadamni o‘tkazib yuboring — skript buni xato emas, ogohlantirish deb hisoblaydi. Tavsiyalarni manbasiz (faqat [R]) yozdiring |
+| OpenAlex javob bermayapti (internet yo‘q, limit) | 1-qadamni o‘tkazib yuboring — skript buni xato emas, ogohlantirish deb hisoblaydi. Tavsiyalarni manbasiz (faqat «Natija») yozdiring |
 | Metodologiya: «Model javobidan … ajratib bo‘lmadi» | Qayta urinib ko‘ring; bo‘lmasa 3-qadamdagi jadval bo‘yicha gipotezani qo‘lda tekshiring (u AI siz ishlaydi) |
 | AI matni tekshiruvdan o‘tmadi (sariq raqam, dalilsiz band) | Yashirmang — bu dasturning tekshiruvi ishlayotganini ko‘rsatadi. Kuchliroq model bilan qayta yozdirish mumkin |
 | Lokal model sekin | Mavzu va tavsiyalarni namoyishdan oldin tayyorlab qo‘ying; chuqur tadqiqotni oldindan ishga tushiring |
@@ -243,15 +243,15 @@ aytib o‘ting. 4 ekin × 2021–2024, ming so‘m.
    - zarar ko‘rgan ekin — paxta (−28 498); grafikda qizil ustun;
    - eng katta xarajat moddasi — ish haqi (31.97%);
    - AI sharhi, ostida raqam va xulosa tekshiruvi.
-3. Vositani qo‘lda tanlang (**Foyda va rentabellik tahlili**) va zararsizlik nuqtasini ko‘rsating:
+3. **Modelni o‘zim tanlayman** ni bosing (**Foyda va rentabellik tahlili**) va zararsizlik nuqtasini ko‘rsating:
    - daromad `tushum`; xarajatlar — 5 ta ustun; mahsulot `ekin`; yil `yil`; maydon `maydon_ga`;
      hajm `hosil_t`; doimiy xarajat `ijara`.
 
    Natija (oxirgi yil, 2024): bug‘doy 43.3 t (haqiqiy 212 t), sabzavot 12.8 t, bog‘ 8.9 t. Paxtada zararsizlik
    nuqtasi **yo‘q**: narx (7500) birlik o‘zgaruvchan xarajatidan (≈8000) past — har bir tonna zarar keltiradi.
    Birinchi va oxirgi yil solishtiruvi: daromad +20.26%, xarajat +17.89% — xarajat sekinroq o‘sgan.
-4. **Tadqiqot yordamchisi → Tavsiyalar**: tahlil natijasi — 2-qadamdagi run; masala: «Xo‘jalik foydasini
-   oshirish va zararni kamaytirish uchun nima qilish kerak?». Manba tanlanmasa, tavsiya faqat [R] ga tayanadi.
+4. **Vositalar → Tavsiyalar**: tahlil natijasi — 2-qadamdagi run; masala: «Xo‘jalik foydasini
+   oshirish va zararni kamaytirish uchun nima qilish kerak?». Manba tanlanmasa, tavsiya faqat hisob natijasiga tayanadi.
 
 **Ko‘rsatiladigan nuqta:** foydalanuvchi oddiy savol yozadi; AI vosita va ustunlarni tanlaydi, natijani
 tushuntiradi va maslahat beradi. Har bir raqamni esa dastur hisoblaydi va sharhdagi raqamlarni tekshiradi.
@@ -314,7 +314,7 @@ so‘zlar noto‘g‘ri tarjima bo‘lishi mumkin, shuning uchun parcha va manba
 |---|---|
 | DOCX Word/LibreOffice da to‘g‘ri ochiladi | LibreOffice da tekshirildi (`--render`, PDF ga aylantirish). Microsoft Word da **sinalmagan** |
 | 1–3-senariylar boshidan oxirigacha 3 marta xatosiz | ✅ 2026-12-19: `--repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU, GPU siz) — 3/3 o‘tdi (154 s, 119 s, 113 s), ogohlantirishsiz |
-| 4-senariy (Tadqiqot yordamchisi) | ✅ 2026-12-22: `--repeat 3 --expect-llm --deep`, `04916f1` — 3/3 o‘tdi (4695 s, 2562 s, 3756 s), ogohlantirishsiz (`docs/audit/logs/2026-12-22-regress-demo-x3-deep-04916f1.log`). Oldingi holat — 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan); o‘sha paytda 3 marta ketma-ket bajarilmagan edi. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
+| 4-senariy (Tadqiqot vositalari) | ✅ 2026-12-22: `--repeat 3 --expect-llm --deep`, `04916f1` — 3/3 o‘tdi (4695 s, 2562 s, 3756 s), ogohlantirishsiz (`docs/audit/logs/2026-12-22-regress-demo-x3-deep-04916f1.log`). Oldingi holat — 🟡 2026-12-19: `--repeat 1 --expect-llm --render --deep`, lokal `gemma4:e4b` (CPU) — 2 marta o‘tdi (2605 s, ogohlantirishsiz; 3763 s, 1 ogohlantirish: chuqur tadqiqotning bitta qismi tekshiruvdan o‘tmagan deb belgilangan); o‘sha paytda 3 marta ketma-ket bajarilmagan edi. Loglar: `docs/audit/logs/`, hisobot: `docs/audit/2026-12-19-stage5-verification.md` |
 | RTX 3060 noutbuk (GPU) | ✅ 2026-12-23, `c8758df`: `--expect-llm --render --deep` — 1/1 o‘tdi (137 s, 66 PASS, 1 WARN — tekshiruvchining soxta signali); Wi‑Fi o‘chiq, `--expect-llm` — 1/1 o‘tdi (50 s, ogohlantirishsiz). `31b79e6`: `--repeat 3 --expect-llm --render --deep` — 3/3 o‘tdi (142, 127, 158 s; 2 WARN, ikkalasi to‘g‘ri topilgan); `08b7da5`: 3/3 o‘tdi (663, 772, 332 s — sekinlik sababi aniqlanmagan; 2 WARN, biri soxta signal — PR #66) (`docs/audit/logs/2026-12-23-rtx3060/README.md`) |
 | 6-senariy (AI suhbat, to‘liq matn bilan) | ✅ 2026-12-27: `--only 6 --repeat 3 --expect-llm --render`, lokal `gemma4:e4b` (CPU), `90d6902` — 3/3 o‘tdi (438, 439, 439 s), ogohlantirishsiz, har safar 3 ta ochiq maqola o‘qildi. Oldingi kodda 3-takror yiqilgan, sababi tuzatilgan. Internetsiz, oldin berilgan savollar bilan (`853d9cb`) — 1/1 o‘tdi (687 s) (`docs/audit/logs/2026-12-27-demo6-fulltext/README.md`). GPU noutbukda hali **sinalmagan** |
 | Hamma ssenariy birga (`--expect-llm --deep --render`) | ✅ 2026-12-27, `f65af49`, lokal `gemma4:e4b` (CPU): 1/1 o‘tdi (3930 s), ogohlantirishsiz; brauzer testlari 46/46, zaxira sinovi o‘tdi (`docs/audit/logs/2026-12-27-final-regression/README.md`) |

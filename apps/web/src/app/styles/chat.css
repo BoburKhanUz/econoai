@@ -1,0 +1,525 @@
+/* The chat ----------------------------------------------------------------- */
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.chat-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px 20px;
+}
+.chat-top .badge {
+  margin-right: auto;
+}
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.messages-inner,
+.chat-dock {
+  width: 100%;
+  max-width: 808px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.messages-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding-block: 4px 36px;
+}
+.messages-inner > .notice {
+  margin: 0;
+}
+.msg-user .msg-inner {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.msg-user .msg-body {
+  max-width: min(100%, 620px);
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--bubble);
+  font-size: var(--fs-md);
+}
+.msg-assistant .msg-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.msg-assistant .msg-body {
+  font-size: var(--fs-md);
+  line-height: 1.7;
+}
+.msg-error {
+  justify-self: start;
+  margin: 0;
+}
+.chat-dock {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.chat-dock > p {
+  margin: 0;
+}
+.chat-dock > .chat-disclaimer {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+/* a new conversation: everything in the middle of the page */
+.chat[data-empty="true"] .chat-dock {
+  gap: 18px;
+  margin-block: auto;
+  padding-bottom: 14vh;
+}
+.chat-title {
+  margin: 0 0 10px;
+  font-size: 2rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.chat-missing {
+  color: var(--text-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Files for the question: the panel is placed by the text field (.prompt-box), above it */
+.attach {
+  position: static;
+}
+.attach-panel {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: min(400px, 100%);
+  max-height: min(520px, 56dvh);
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+/* the field is in the middle of the page: more room below it */
+.chat[data-empty="true"] .attach-panel {
+  top: calc(100% + 8px);
+  bottom: auto;
+  max-height: min(520px, 42dvh);
+}
+.attach-panel p {
+  margin: 0;
+}
+.attach-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-left: 6px;
+}
+.attach-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.attach-group + .attach-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.attach-group > :not(.attach-list) {
+  justify-self: start;
+  margin-left: 6px;
+}
+.attach-group-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.attach-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+}
+/* both kinds at once: a long list of one does not push the other out of sight */
+[data-group="all"] .attach-list {
+  max-height: 156px;
+  overflow-y: auto;
+}
+button.attach-item {
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px 6px 6px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 450;
+  text-align: left;
+}
+button.attach-item:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+button.attach-item[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+.attach-item > .muted {
+  flex: none;
+}
+.attach-item-title,
+.attachment-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attach-item-title {
+  flex: 1;
+}
+/* attached files: above the text field, and with the question they were sent with */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.attachment-chip,
+.msg-dataset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: min(100%, 420px);
+  border-radius: 12px;
+  background: var(--surface-3);
+  font-size: var(--fs-sm);
+}
+.attachment-chip {
+  min-height: 38px;
+  padding: 4px 6px 4px 12px;
+}
+.msg-dataset {
+  padding: 6px 12px;
+  color: var(--text-2);
+}
+.attachment-chip > .icon,
+.msg-dataset > .icon {
+  flex: none;
+  color: var(--brand-text);
+}
+.attachment-chip > .muted,
+.attachment-state {
+  flex: none;
+  color: var(--text-2);
+}
+.attachment-chip button.link {
+  flex: none;
+  justify-content: center;
+  min-width: 26px;
+  min-height: 26px;
+  color: var(--text-2);
+}
+.attachment-chip.attachment-failed,
+.attachment-failed > .icon,
+.attachment-failed .attachment-state,
+.attachment-note-error {
+  color: var(--danger-text);
+}
+.attachment-chip.attachment-failed {
+  background: var(--danger-soft);
+}
+.attachment-note {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0 4px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.attachment-note.attachment-note-error {
+  color: var(--danger-text);
+}
+
+/* An answer: steps, text, sources, actions — directly on the page */
+.tool-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--brand-border);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+.working {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+.ai-steps {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.ai-step {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.ai-step-mark {
+  display: grid;
+  place-items: center;
+  height: 1.5em;
+  color: var(--ok-text);
+}
+.ai-step[data-state="active"] {
+  color: var(--text);
+}
+/* what is still to come is not announced, only kept in the page */
+.ai-step[data-state="waiting"] {
+  display: none;
+}
+.ai-step[data-state="error"] .ai-step-mark,
+.ai-folded[data-ok="false"] > summary > .icon:first-child {
+  color: var(--warn-text);
+}
+.ai-step-note {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.ai-folded > summary {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
+}
+.ai-folded > summary::-webkit-details-marker {
+  display: none;
+}
+.ai-folded > summary:hover {
+  color: var(--text);
+}
+.ai-folded > summary > .icon {
+  flex: none;
+  margin-top: 2px;
+}
+.ai-folded > summary > .icon:first-child {
+  color: var(--ok-text);
+}
+.ai-folded[open] > summary > .icon:last-child {
+  transform: rotate(180deg);
+}
+.ai-folded .ai-steps {
+  margin: 12px 0 4px;
+}
+.ai-folded .ai-step {
+  font-size: var(--fs-sm);
+}
+.answer-sources {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.answer-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.source-cards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+.source-cards > li {
+  display: grid;
+  min-width: 0;
+}
+.source-card,
+button.source-card {
+  display: grid;
+  align-content: space-between;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 78px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: none;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 450;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+}
+a.source-card:hover,
+button.source-card:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+.source-card-title {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.source-card-sub {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-testid="sources-more"] .source-card-sub {
+  color: var(--brand-text);
+}
+.works-in-chat {
+  gap: 0;
+}
+.works-in-chat .work {
+  padding: 14px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  scroll-margin: 80px;
+}
+.works-in-chat .work:first-child {
+  border-top: 0;
+}
+.works-in-chat .work h3 {
+  font-size: var(--fs-base);
+}
+.works-in-chat .work:focus,
+.tool-answer .sources li:focus {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+  background: var(--brand-soft);
+}
+button.sources-fold {
+  justify-self: start;
+}
+.clarify-options {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.answer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-left: -10px;
+}
+.answer-foot > .msg-error {
+  order: 3;
+  flex: 1 1 100%;
+}
+.answer-foot > .msg-meta {
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.answer-foot .badge {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+@media (max-width: 960px) {
+  .chat {
+    height: calc(100dvh - var(--topbar-h));
+  }
+  .chat-top {
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+}
+@media (max-width: 640px) {
+  .messages-inner,
+  .chat-dock {
+    padding-inline: 14px;
+  }
+  .chat-title {
+    font-size: 1.625rem;
+  }
+  /* sources side by side, moved with a finger; the next one shows that there is more */
+  .source-cards {
+    grid-template-columns: none;
+    grid-auto-columns: min(72%, 260px);
+    grid-auto-flow: column;
+    margin-inline: -14px;
+    padding: 2px 14px;
+    overflow-x: auto;
+    scroll-padding-inline: 14px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .source-cards > li {
+    scroll-snap-align: start;
+  }
+}

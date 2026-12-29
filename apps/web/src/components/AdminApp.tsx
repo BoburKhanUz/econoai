@@ -7,18 +7,22 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import { AuditTab } from "@/components/admin/AuditTab";
 import { JobsTab } from "@/components/admin/JobsTab";
 import { OverviewTab } from "@/components/admin/OverviewTab";
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { when } from "@/components/admin/useAdminData";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { LlmStatusPanel } from "@/components/LlmStatusPanel";
 import { StatusPanel } from "@/components/StatusPanel";
+import { IconMore, IconPlus } from "@/components/ui/icons";
+import { Menu } from "@/components/ui/Menu";
 import { WorkerCheck } from "@/components/WorkerCheck";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type AdminPasswordResult, type AdminUserRow } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
 import { getHash, getServerHash, setHash, subscribeHash } from "@/lib/hash";
 import { MAX_PASSWORD, optionalPasswordProblem } from "@/lib/passwordForm";
 
 const t = uz.admin;
 
-// The URL hash names the open tab (/admin#tizim), so the sidebar links switch tabs like on /research.
+// The URL hash names the open tab (/admin#tizim), so a tab can be linked to and survives a reload.
 const TABS = [
   { id: "overview", hash: "umumiy", label: t.tabs.overview },
   { id: "users", hash: "foydalanuvchilar", label: t.tabs.users },
@@ -27,10 +31,6 @@ const TABS = [
   { id: "system", hash: "tizim", label: t.tabs.system },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
-
-function when(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString("uz") : t.never;
-}
 
 /** A server-generated temporary password: shown once, never fetched again (the server does not keep it). */
 interface Secret {
@@ -56,6 +56,7 @@ export function AdminApp() {
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -71,7 +72,7 @@ export function AdminApp() {
   // Ordinary users never see this page: they are sent to the home page (the API refuses them anyway).
   const denied = forbidden || (user !== null && user.role !== "admin");
   useEffect(() => {
-    if (denied) router.replace("/");
+    if (denied) router.replace("/chat");
   }, [denied, router]);
 
   useEffect(() => {
@@ -160,16 +161,6 @@ export function AdminApp() {
     }
   }
 
-  async function copySecret(password: string) {
-    try {
-      if (!navigator.clipboard) throw new Error("clipboard");
-      await navigator.clipboard.writeText(password);
-      setCopy("copied");
-    } catch {
-      setCopy("failed");
-    }
-  }
-
   function select(id: TabId, focus = false) {
     const next = TABS.find((x) => x.id === id)?.hash;
     if (next) setHash(next);
@@ -188,19 +179,20 @@ export function AdminApp() {
     select(TABS[j].id, true);
   }
 
+  // A narrow screen shows only some of the tabs: bring the open one into view.
+  const ready = user !== null && !denied;
+  useEffect(() => {
+    if (ready) tabRefs.current[tab]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab, ready]);
+
   if (!user || denied) return <PageState failed={failed} />;
 
   return (
     <>
-      <AppNav user={user} />
-      <main className="container wide">
-        <header className="page-header">
-          <p className="eyebrow">{t.eyebrow}</p>
-          <h1>{t.title}</h1>
-          <p className="muted">{t.intro}</p>
-        </header>
+      <main id="main" className="admin-page">
+        <h1>{t.title}</h1>
 
-        <div className="tabs" role="tablist" aria-label={t.tabsLabel} onKeyDown={onKey}>
+        <div className="admin-tabs" role="tablist" aria-label={t.tabsLabel} onKeyDown={onKey}>
           {TABS.map((x) => (
             <button
               key={x.id}
@@ -213,7 +205,6 @@ export function AdminApp() {
               aria-selected={tab === x.id}
               aria-controls={`panel-${x.id}`}
               tabIndex={tab === x.id ? 0 : -1}
-              className={tab === x.id ? "tab active" : "tab"}
               onClick={() => select(x.id)}
               data-testid={`admin-tab-${x.id}`}
             >
@@ -234,21 +225,29 @@ export function AdminApp() {
         </div>
         <div role="tabpanel" id="panel-system" aria-labelledby="tab-system" hidden={tab !== "system"}>
           <div className="tab-body">
-            <div className="system-grid">
-              <StatusPanel />
-              <div className="system-side">
-                <WorkerCheck />
-              </div>
-            </div>
+            <StatusPanel />
+            <WorkerCheck />
             <LlmStatusPanel isAdmin />
           </div>
         </div>
         <div role="tabpanel" id="panel-users" aria-labelledby="tab-users" hidden={tab !== "users"}>
           <div className="tab-body">
-            <p className="muted">{t.usersIntro}</p>
-            <section className="card" aria-labelledby="admin-create-title">
-              <h2 id="admin-create-title">{t.create.title}</h2>
-              <form className="admin-create" onSubmit={create} data-testid="admin-create">
+            <div className="admin-head">
+              <p>{t.usersIntro}</p>
+              <button
+                type="button"
+                className="pill"
+                aria-expanded={formOpen}
+                aria-controls="admin-create"
+                onClick={() => setFormOpen(!formOpen)}
+                data-testid="admin-create-open"
+              >
+                <IconPlus size={16} />
+                {t.create.title}
+              </button>
+            </div>
+            <section id="admin-create" aria-label={t.create.title} hidden={!formOpen}>
+              <form className="admin-create soft-fields" onSubmit={create} data-testid="admin-create">
                 <label className="field">
                   {t.create.email}
                   <input name="email" type="email" required maxLength={254} autoComplete="off" />
@@ -283,7 +282,7 @@ export function AdminApp() {
                   </p>
                 )}
                 <div className="admin-create-actions">
-                  <button type="submit" disabled={creating}>
+                  <button type="submit" className="pill" disabled={creating}>
                     {creating ? t.create.working : t.create.submit}
                   </button>
                 </div>
@@ -294,19 +293,19 @@ export function AdminApp() {
               {notice && <p className="notice">{notice}</p>}
             </div>
             {secret && (
-              <section className="card temp-password" aria-labelledby="temp-password-title" data-testid="temp-password">
+              <section className="temp-password" aria-labelledby="temp-password-title" data-testid="temp-password">
                 <h2 id="temp-password-title" ref={secretRef} tabIndex={-1}>
                   {t.temp.title}
                 </h2>
                 <p>{t.temp.forUser(secret.email)}</p>
                 <div className="row">
-                  <code className="query" data-testid="temp-password-value">
+                  <code data-testid="temp-password-value">
                     {secret.password}
                   </code>
-                  <button type="button" className="secondary" onClick={() => void copySecret(secret.password)}>
+                  <button type="button" className="secondary pill" onClick={async () => setCopy((await copyText(secret.password)) ? "copied" : "failed")}>
                     {copy === "copied" ? t.temp.copied : t.temp.copy}
                   </button>
-                  <button type="button" className="secondary" onClick={() => setSecret(null)}>
+                  <button type="button" className="secondary pill" onClick={() => setSecret(null)}>
                     {t.temp.close}
                   </button>
                 </div>
@@ -317,7 +316,7 @@ export function AdminApp() {
               </section>
             )}
 
-            <section className="card">
+            <section aria-label={t.tableCaption}>
               {error && (
                 <p className="error" role="alert">
                   {error}
@@ -328,9 +327,9 @@ export function AdminApp() {
                   {uz.status.loading}
                 </p>
               ) : (
-                <div className="table-wrap">
-                  <table className="data-table" data-testid="admin-users">
-                    <caption>{t.tableCaption}</caption>
+                <div>
+                  <table className="admin-table" data-testid="admin-users">
+                    <caption className="sr-only">{t.tableCaption}</caption>
                     <thead>
                       <tr>
                         <th scope="col">{t.columns.user}</th>
@@ -340,7 +339,9 @@ export function AdminApp() {
                           {t.columns.sessions}
                         </th>
                         <th scope="col">{t.columns.lastLogin}</th>
-                        <th scope="col">{t.columns.actions}</th>
+                        <th scope="col">
+                          <span className="sr-only">{t.columns.actions}</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -350,32 +351,28 @@ export function AdminApp() {
                           <tr key={r.id} data-testid={`admin-row-${r.email}`}>
                             <td>
                               <strong>{r.full_name || r.email}</strong>
-                              {self && <span className="badge badge-muted self-badge">{t.you}</span>}
-                              {r.full_name && <div className="muted">{r.email}</div>}
+                              {self && <span className="self-badge">({t.you})</span>}
+                              {r.full_name && <div className="admin-sub">{r.email}</div>}
                             </td>
-                            <td>
-                              <span className={r.role === "admin" ? "badge badge-cloud" : "badge badge-muted"}>
-                                {t.roles[r.role] ?? r.role}
-                              </span>
-                            </td>
-                            <td>
-                              <span className={r.is_active ? "badge badge-ok" : "badge doc-failed"}>
+                            <td data-label={t.columns.role}>{t.roles[r.role] ?? r.role}</td>
+                            <td data-label={t.columns.status}>
+                              <span className={r.is_active ? undefined : "admin-problem"}>
                                 {r.is_active ? t.active : t.inactive}
                               </span>
-                              {r.locked && <span className="badge doc-failed">{t.locked}</span>}
+                              {r.locked && <div className="admin-problem">{t.locked}</div>}
                             </td>
-                            <td className="num">{r.active_sessions}</td>
-                            <td>{when(r.last_login_at)}</td>
-                            <td>
+                            <td className="num" data-label={t.columns.sessions}>
+                              {r.active_sessions}
+                            </td>
+                            <td data-label={t.columns.lastLogin}>{when(r.last_login_at, t.never)}</td>
+                            <td className="admin-actions">
                               {self ? (
-                                <Link href="/account" className="small">
-                                  {uz.account.navLink}
-                                </Link>
+                                <Link href="/account">{uz.account.title}</Link>
                               ) : (
-                                <div className="row-actions">
+                                <Menu label={t.actionsFor(r.full_name || r.email)} trigger={<IconMore size={18} />} testId="user-actions">
                                   <button
                                     type="button"
-                                    className={r.is_active ? "secondary danger small-button" : "secondary small-button"}
+                                    className={r.is_active ? "danger" : undefined}
                                     disabled={busy === r.id}
                                     onClick={() => void change(r, { is_active: !r.is_active })}
                                   >
@@ -383,7 +380,6 @@ export function AdminApp() {
                                   </button>
                                   <button
                                     type="button"
-                                    className="secondary small-button"
                                     disabled={busy === r.id}
                                     onClick={() => void change(r, { role: r.role === "admin" ? "user" : "admin" })}
                                   >
@@ -391,13 +387,12 @@ export function AdminApp() {
                                   </button>
                                   <button
                                     type="button"
-                                    className="secondary small-button"
                                     disabled={busy === r.id}
                                     onClick={() => void resetPassword(r)}
                                   >
                                     {t.resetPassword}
                                   </button>
-                                </div>
+                                </Menu>
                               )}
                             </td>
                           </tr>
