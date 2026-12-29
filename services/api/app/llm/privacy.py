@@ -49,9 +49,11 @@ _PUBLISHED = re.compile(
     re.IGNORECASE,
 )
 PUBLISHED_HEAD_CHARS = 8000
-# A printed book describes itself: «Toshkent: TDPU, 2020, 554 bet», «М.: Экономика, 2019. – 320 с.»
+# A printed book describes itself: «Toshkent: TDPU, 2020, 554 bet», «М.: Экономика, 2019. – 320 с.» The place
+# and the publisher are required: «2024 – 1500 с.» in a private table is a sum of money.
 _BOOK_EXTENT = re.compile(
-    r"\b(?:19|20)\d{2}\s*(?:y\.|г\.)?\s*[.,;–—-]+\s*(?:[–—-]\s*)?\d{2,4}\s*(?:bet\b|b\.|бет\b|с\.|стр\b|pp?\.)",
+    r"[^\W\d_][\w.]*\s*:\s*[^:\n]{2,80}?[,\s]\s*(?:19|20)\d{2}\s*(?:y\.|г\.)?[\s.,;–—-]+"
+    r"\d{2,4}\s*(?:bet\b|b\.|бет\b|с\.|стр\b|pp?\.)",
     re.IGNORECASE,
 )
 # A journal article opens with an abstract and keywords.

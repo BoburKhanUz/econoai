@@ -94,6 +94,9 @@ def test_a_textbook_about_encryption_is_not_confidential():
     )
     assert detect_sensitive_document(title + body) == []
     assert detect_sensitive_document("М.: Экономика, 2019. – 320 с.\n" + body) == []
+    # a year and a sum in a private table are not the description of a book
+    assert detect_sensitive_document("Xarajatlar 2024 – 1500 с.\n" + body)
+    assert detect_sensitive_document("Hisobot 2023, 350 b.\n" + body)
     article = "Annotatsiya. Maqolada elektron biznes ko‘rib chiqiladi.\nKalit so‘zlar: elektron tijorat.\n"
     assert detect_sensitive_document(article + body) == []
     # the same words in a paper that is not a published work, and one signal of an article, are not enough
