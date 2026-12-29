@@ -866,7 +866,7 @@ _COMPARE = re.compile(
 _JOINED = {",", "va", "hamda", "and", norm("и"), norm("ва")}
 
 
-def _country_of(word: str) -> str | None:
+def country_of(word: str) -> str | None:
     for iso, (_, names) in COUNTRIES.items():
         if any(word.startswith(norm(n)) for n in names.split()):
             return iso
@@ -878,7 +878,7 @@ def countries_to_compare(question: str) -> list[str]:
     «O‘zbekiston va Qozog‘istonda inflyatsiya». Two names alone are not enough: «Rossiyadan O‘zbekistonga pul
     o‘tkazmalari» is a flow, one series of one country. Empty when nothing is compared."""
     text = norm(question)
-    at = [(m, iso) for m in _WORD.finditer(text) if (iso := _country_of(m.group()))]
+    at = [(m, iso) for m in _WORD.finditer(text) if (iso := country_of(m.group()))]
     found = list(dict.fromkeys(iso for _, iso in at))
     if not found:
         return []
