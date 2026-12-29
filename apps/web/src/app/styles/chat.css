@@ -386,6 +386,7 @@ button.attach-item[aria-pressed="true"] {
 .source-card,
 button.source-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: space-between;
   justify-items: start;
   gap: 6px;

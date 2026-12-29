@@ -227,6 +227,15 @@ export interface SearchToolData {
   check: AnswerCheck | null;
 }
 
+/** A whole passage of a document (`GET /api/documents/{id}/chunks/{chunk_id}`). */
+export interface Passage {
+  document_title: string;
+  heading: string;
+  page_label: string;
+  kind: "text" | "table";
+  content: string;
+}
+
 export interface DocumentsToolData {
   kind: "documents";
   documents: TitledRef[];
@@ -915,6 +924,9 @@ export const api = {
   },
   updateDocument: (id: string, patch: { title?: string; confidential?: boolean }) =>
     request<DocumentInfo>(`/api/documents/${id}`, json("PATCH", patch)),
+  /** Headings of the main sections, for example questions. */
+  documentSections: (id: string) => request<string[]>(`/api/documents/${id}/sections`),
+  passage: (id: string, chunk: number) => request<Passage>(`/api/documents/${id}/chunks/${chunk}`),
   deleteDocument: (id: string) => request<void>(`/api/documents/${id}`, { method: "DELETE" }),
 
   datasets: () => request<DatasetInfo[]>("/api/datasets"),

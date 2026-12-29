@@ -6,7 +6,7 @@ import pytest
 from app.auth.service import create_user
 from app.db.models import Document, DocumentChunk
 from app.documents.chunker import normalize_for_search
-from app.documents.service import _LISTING_HEADING, fts_query, retrieve
+from app.documents.service import _LISTING_HEADING, fts_query, retrieve, topic_sections
 
 pytestmark = pytest.mark.integration
 
@@ -73,3 +73,58 @@ def test_words_of_the_question_itself_are_not_searched():
 )
 def test_headings_of_lists(heading, listing):
     assert bool(_LISTING_HEADING.match(normalize_for_search(heading))) is listing
+
+
+def add_document(session, user_id, name, parts):
+    doc = Document(
+        user_id=user_id, title=name, filename=f"{name}.pdf", mime="application/pdf", size_bytes=1,
+        status="ready", sha256=name, storage_path=name,
+    )  # fmt: skip
+    session.add(doc)
+    session.flush()
+    for i, (heading, content) in enumerate(parts):
+        session.add(
+            DocumentChunk(
+                document_id=doc.id, ord=i, kind="text", heading=heading, content=content,
+                fts_text=normalize_for_search(f"{heading} {content}"),
+            )
+        )  # fmt: skip
+    session.commit()
+    return doc
+
+
+REPORT = [
+    ("CONTENTS", "Summary 1, Water 2"),
+    ("Preface", "Berilgan mazmun so‘zi shu yerda."),
+    ("BRIEF SUMMARY", "The economy grows in 2016."),
+    ("EXECUTIVE SUMMARY", "Losses equal 4 percent and 12.5 percent."),
+    ("3.4 Water Supply and Quality", "Water one."),
+    ("3.4 Water Supply and Quality", "Water two."),
+    ("Growing Apples", "Long section text. " * 10),
+    ("Growing Apples", "More."),
+    ("Figure 3.9 Coal", "Caption. " * 30),
+    ("Figure 3.9 Coal", "Caption."),
+]
+
+
+def test_a_question_about_the_whole_is_answered_from_the_summary(session, book):
+    doc = add_document(session, book.user_id, "hisobot", REPORT)
+
+    def found(question, *docs):
+        return [h.heading for h in retrieve(session, list(docs), question, 6, None)]
+
+    assert found("Hujjatning qisqacha mazmunini ber", doc) == ["BRIEF SUMMARY", "EXECUTIVE SUMMARY"]
+    # figures: only the pieces that have some (a year is not one)
+    assert found("Unda qanday muhim raqamlar bor?", doc) == ["EXECUTIVE SUMMARY"]
+    # no summary: the introduction; several documents: each has its turn
+    assert found("Bu hujjat nima haqida?", book) == ["Kirish"]
+    both = found("Hujjatlarning qisqacha mazmunini ber", doc, book)
+    assert sorted(both) == ["BRIEF SUMMARY", "EXECUTIVE SUMMARY", "Kirish"]
+    # neither: the beginning
+    plain = add_document(session, book.user_id, "oddiy", [("1-bob", "Birinchi."), ("2-bob", "Ikkinchi.")])
+    assert found("Bu hujjat nima haqida?", plain) == ["1-bob", "2-bob"]
+
+
+def test_topic_sections_are_real_sections(session, book):
+    doc = add_document(session, book.user_id, "hisobot", REPORT)
+    assert topic_sections(session, doc) == ["Water Supply and Quality", "Growing Apples"]

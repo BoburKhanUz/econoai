@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { AnswerWarnings } from "@/components/AnswerWarnings";
 import { PageState, useRequireUser } from "@/components/AppShell";
-import { DocSources } from "@/components/DocSources";
-import { CitedText, type CitedTextLabels } from "@/components/research/CitedText";
-import { Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
+import { AnswerActions } from "@/components/chat/AnswerActions";
+import { DocumentsAnswer } from "@/components/chat/SourcedAnswer";
+import { ModelBadge } from "@/components/ui/ai";
 import {
   IconAlert,
   IconChat,
+  IconCheck,
   IconChevronDown,
+  IconChevronRight,
   IconClose,
   IconDocument,
   IconLock,
@@ -26,16 +27,12 @@ import { RetryError } from "@/components/ui/RetryError";
 import { ToolPage } from "@/components/ui/ToolPage";
 import { uz } from "@/i18n/uz";
 import { api, ApiError, type DocumentInfo } from "@/lib/api";
-import { askCheck, streamAsk, type AskCheck, type AskEvent, type AskSource } from "@/lib/askStream";
+import { askCheck, streamAsk, type AskEvent } from "@/lib/askStream";
 import { chatHref, MAX_DOCS, QUEUED_LONG_MS } from "@/lib/attachments";
 import { failureFromError, failureFromEvent, type StreamFailure } from "@/lib/streamFailure";
+import type { UIMessage } from "@/lib/turnView";
 
 const t = uz.documents;
-const citeLabels: CitedTextLabels = {
-  invalidMarker: t.invalidMarker,
-  unverifiedNumber: t.unverifiedNumber,
-  citeTitle: t.citeTitle,
-};
 const POLL_MS = 3000;
 
 function formatSize(bytes: number): string {
@@ -48,98 +45,226 @@ const nameOf = (d: DocumentInfo) => (d.filename.startsWith(d.title) ? d.filename
 type Answer = {
   id: number;
   question: string;
-  /** Scope the question was asked in (null = all ready documents): «Qayta urinish» resends exactly this. */
+  /** Scope the question was asked in (null = all ready documents): «Qayta yozish» resends exactly this. */
   documentIds: string[] | null;
-  text: string;
-  sources: AskSource[];
-  cited: number[];
-  done: boolean;
-  uncited: boolean;
-  /** Server-side check of the finished answer (invented [n] markers, numbers not in the excerpts); null until done. */
-  check: AskCheck | null;
+  /** The answer in the form the chat shows it in; nothing of it is stored on the server. */
+  m: UIMessage;
   localOnly: boolean;
-  retrieval: string | null;
-  notes: string[];
-  provider: string | null;
-  locality: "local" | "cloud" | null;
   error: StreamFailure | null;
 };
 
 let answerSeq = 0;
 
+function blankAnswer(id: number, question: string, documentIds: string[] | null): Answer {
+  return {
+    id,
+    question,
+    documentIds,
+    m: {
+      id: -id,
+      role: "assistant",
+      content: "",
+      status: "complete",
+      provider: null,
+      model: null,
+      locality: null,
+      route_reason: null,
+      error_code: null,
+      privacy_flags: [],
+      latency_ms: null,
+      created_at: "",
+      tool: "documents",
+      tool_data: null,
+      streaming: true,
+    },
+    localOnly: false,
+    error: null,
+  };
+}
+
+function applyAskEvent(a: Answer, e: AskEvent): Answer {
+  const data = a.m.tool_data?.kind === "documents" ? a.m.tool_data : null;
+  switch (e.type) {
+    case "meta":
+      return {
+        ...a,
+        localOnly: !!e.local_only,
+        m: {
+          ...a.m,
+          tool_data: {
+            kind: "documents",
+            documents: [],
+            sources: e.sources,
+            retrieval: e.retrieval,
+            notes: e.notes,
+            check: null,
+            no_sources: e.sources.length === 0,
+          },
+        },
+      };
+    case "start":
+      return { ...a, m: { ...a.m, provider: e.provider, model: e.model, locality: e.locality } };
+    case "delta":
+      return { ...a, m: { ...a.m, content: a.m.content + e.text } };
+    case "done":
+      return {
+        ...a,
+        m: {
+          ...a.m,
+          streaming: false,
+          latency_ms: e.latency_ms,
+          tool_data: data && {
+            ...data,
+            check: askCheck(e),
+          },
+        },
+      };
+    case "error":
+      return withFailure(a, failureFromEvent(e.message, !!a.m.content));
+  }
+}
+
+const withFailure = (a: Answer, error: StreamFailure): Answer => ({
+  ...a,
+  error,
+  m: { ...a.m, streaming: false, status: a.m.content ? "partial" : "error" },
+});
+
 function AnswerView({
   a,
-  scanned,
+  docs,
   onRetry,
   retryDisabled,
 }: {
   a: Answer;
-  /** documents behind this answer that were read with OCR */
-  scanned: DocumentInfo[];
+  /** the user's documents, to name the ones asked about and to say which of them were read with OCR */
+  docs: DocumentInfo[];
   onRetry: () => void;
   retryDisabled: boolean;
 }) {
-  // Source anchors are per answer, so [n] in an older answer does not jump to a newer answer's list.
+  // Source anchors are per answer, so a page number in an older answer does not open a newer answer's source.
   const prefix = `a${a.id}-src-`;
-  const check = a.done ? a.check : null;
+  const { m } = a;
+  const used = new Set(m.tool_data?.kind === "documents" ? m.tool_data.sources.map((s) => s.document_id) : []);
+  const askedDocs = docs.filter((d) => a.documentIds?.includes(d.id));
   // The chat gets the documents this answer was asked about, or the ones it was found in.
-  const chatDocs = (a.documentIds ?? [...new Set(a.sources.map((s) => s.document_id))]).slice(0, MAX_DOCS);
-  const model = [a.provider, a.retrieval === "fulltext" && t.fulltextOnly, ...a.notes].filter(Boolean).join(" · ");
+  const chatDocs = (a.documentIds ?? [...used]).slice(0, MAX_DOCS);
   return (
-    <article className="doc-answer" data-testid="answer" aria-busy={!a.done}>
-      <p className="asked" id={`a${a.id}-q`}>
-        {a.question}
-      </p>
-      <div className="msg-body">
-        {a.text ? (
-          <CitedText
-            text={a.text}
-            nSources={a.sources.length}
-            prefix={prefix}
-            unverified={check?.unverified ?? []}
-            labels={citeLabels}
-          />
-        ) : (
-          !a.done && !a.error && <StreamingDots label={t.thinking} />
-        )}
-        {a.text && !a.done && <Caret />}
+    <article className="doc-answer" data-testid="answer" aria-busy={!!m.streaming}>
+      <div className="doc-asked" id={`a${a.id}-q`}>
+        {askedDocs.map((d) => (
+          <p key={d.id} className="doc-asked-file">
+            <IconDocument size={16} />
+            <span className="item-title">{nameOf(d)}</span>
+            {!!d.pages && <small>{t.pages(d.pages)}</small>}
+          </p>
+        ))}
+        <p className="asked">{a.question}</p>
       </div>
+      <DocumentsAnswer m={m} prefix={prefix} route={false} />
       {a.error && <RetryError failure={a.error} onRetry={onRetry} disabled={retryDisabled} testId="answer-error" />}
-      {a.done && a.sources.length > 0 && <AnswerWarnings uncited={a.uncited} check={check} />}
-      {scanned.map((d) => (
-        <p key={d.id} className="doc-note" role="note">
-          {nameOf(d)}: {t.ocrCheck}
-        </p>
-      ))}
+      {docs
+        .filter((d) => !!d.ocr_pages && used.has(d.id))
+        .map((d) => (
+          <p key={d.id} className="doc-note" role="note">
+            {nameOf(d)}: {t.ocrCheck}
+          </p>
+        ))}
       {a.localOnly && (
         <p className="doc-private" role="note">
           <IconLock size={15} />
           {t.localOnly}
         </p>
       )}
-      <DocSources sources={a.sources} cited={a.cited} prefix={prefix} open />
-      <div className="doc-answer-foot">
-        {a.done && chatDocs.length > 0 && (
-          <Link
-            href={chatHref(
-              "",
-              null,
-              chatDocs.map((id) => ({ id })),
-            )}
-            className="ghost"
-          >
-            <IconChat size={16} />
-            {t.continueInChat}
-          </Link>
-        )}
-        {(a.locality || model) && (
-          <p className="doc-model">
-            {a.locality && <ModelBadge locality={a.locality} />}
-            {model && <span>{model}</span>}
-          </p>
-        )}
-      </div>
+      {!m.streaming && (
+        <div className="doc-answer-foot">
+          <AnswerActions m={m} conversationId={null} onRewrite={a.error || retryDisabled ? undefined : onRetry} />
+          {chatDocs.length > 0 && (
+            <Link
+              href={chatHref(
+                "",
+                null,
+                chatDocs.map((id) => ({ id })),
+              )}
+              className="ghost"
+            >
+              <IconChat size={16} />
+              {t.continueInChat}
+            </Link>
+          )}
+          {m.provider && (
+            <p className="doc-model">
+              {m.locality && <ModelBadge locality={m.locality} />}
+              <span>
+                {m.provider} · {m.model}
+              </span>
+            </p>
+          )}
+        </div>
+      )}
     </article>
+  );
+}
+
+/** The chosen documents are ready: what they are and questions to begin with. A click sends the question. */
+function ReadyToAsk({ docs, disabled, onAsk }: { docs: DocumentInfo[]; disabled: boolean; onAsk: (q: string) => void }) {
+  const only = docs.length === 1 ? docs[0].id : null;
+  const [section, setSection] = useState<{ id: string; name: string } | null>(null);
+  useEffect(() => {
+    if (!only) return;
+    let ignore = false;
+    api
+      .documentSections(only)
+      .then((names) => !ignore && names[0] && setSection({ id: only, name: names[0] }))
+      .catch(() => {}); // the other questions are enough
+    return () => {
+      ignore = true;
+    };
+  }, [only]);
+  const questions = [...t.starters(docs.length), ...(section && section.id === only ? [t.aboutSection(section.name)] : [])];
+  return (
+    <div className="doc-ready" data-testid="doc-ready">
+      <ul className="doc-ready-files">
+        {docs.map((d) => (
+          <li key={d.id}>
+            <span className="doc-ready-icon">
+              <IconDocument size={22} />
+            </span>
+            <span className="doc-ready-name">
+              <strong className="item-title">{nameOf(d)}</strong>
+              <small>
+                {[
+                  d.pages ? t.pages(d.pages) : formatSize(d.size_bytes),
+                  !!d.ocr_pages && t.ocrPages(d.ocr_pages, d.pages),
+                  d.confidential && t.confidentialBadge,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            </span>
+            <span className="doc-ready-state">
+              <IconCheck size={16} />
+              {t.statuses.ready}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <section aria-labelledby="starters">
+        <h2 id="starters" className="list-title">
+          {t.startersTitle}
+        </h2>
+        <ul className="doc-starters">
+          {questions.map((q) => (
+            <li key={q}>
+              <button type="button" onClick={() => onAsk(q)} disabled={disabled} data-testid="doc-starter">
+                <span>{q}</span>
+                <IconChevronRight size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 
@@ -310,8 +435,8 @@ export function DocumentsApp() {
     for (const file of files) {
       try {
         const added = await api.uploadDocument(file, confidentialUpload);
-        // Added under an answer, where the list is not on the page: it belongs to the next question.
-        if (started) setChosen((l) => [...l, added.id]);
+        // A file just added is what the next question is about.
+        setChosen((l) => [...l, added.id]);
       } catch (e) {
         const reason = e instanceof ApiError ? e.message : uz.chat.loadError;
         problems.push(files.length > 1 ? `${file.name}: ${reason}` : reason);
@@ -358,6 +483,10 @@ export function DocumentsApp() {
     const q = question.trim();
     if (q.length < 2 || asking) return;
     setQuestion("");
+    askNow(q);
+  }
+
+  function askNow(q: string) {
     void runAsk(q, chosenDocs.length ? chosenDocs.map((d) => d.id) : null, null);
   }
 
@@ -367,47 +496,19 @@ export function DocumentsApp() {
     abortRef.current = controller;
     setAsking(true);
     const id = replaceId ?? ++answerSeq;
-    const blank: Answer = {
-      id,
-      question: q,
-      documentIds,
-      text: "",
-      sources: [],
-      cited: [],
-      done: false,
-      uncited: false,
-      check: null,
-      localOnly: false,
-      retrieval: null,
-      notes: [],
-      provider: null,
-      locality: null,
-      error: null,
-    };
+    const blank = blankAnswer(id, q, documentIds);
     setAnswers((prev) => (replaceId === null ? [...prev, blank] : prev.map((a) => (a.id === id ? blank : a))));
     const patch = (f: (a: Answer) => Answer) => setAnswers((prev) => prev.map((a) => (a.id === id ? f(a) : a)));
     try {
-      await streamAsk(
-        q,
-        documentIds,
-        (e: AskEvent) => {
-          if (e.type === "meta")
-            patch((a) => ({ ...a, sources: e.sources, localOnly: !!e.local_only, retrieval: e.retrieval, notes: e.notes }));
-          else if (e.type === "start") patch((a) => ({ ...a, provider: `${e.provider} · ${e.model}`, locality: e.locality }));
-          else if (e.type === "delta") patch((a) => ({ ...a, text: a.text + e.text }));
-          else if (e.type === "done")
-            patch((a) => ({ ...a, done: true, cited: e.cited, uncited: !!e.uncited, check: askCheck(e) }));
-          else if (e.type === "error") patch((a) => ({ ...a, done: true, error: failureFromEvent(e.message, !!a.text) }));
-        },
-        controller.signal,
-      );
+      await streamAsk(q, documentIds, (e: AskEvent) => patch((a) => applyAskEvent(a, e)), controller.signal);
     } catch (e) {
       const aborted = controller.signal.aborted;
-      patch((a) => ({
-        ...a,
-        done: true,
-        error: failureFromError(e, { aborted, partial: !!a.text, stopped: uz.chat.stopped, fallback: uz.chat.loadError }),
-      }));
+      patch((a) =>
+        withFailure(
+          a,
+          failureFromError(e, { aborted, partial: !!a.m.content, stopped: uz.chat.stopped, fallback: uz.chat.loadError }),
+        ),
+      );
     } finally {
       setAsking(false);
       abortRef.current = null;
@@ -476,10 +577,10 @@ export function DocumentsApp() {
   const scopeText = (
     <>
       <IconDocument size={16} />
-      {chosenDocs.length ? t.chosen(chosenDocs.length) : t.allReady}
+      {chosenDocs.length ? t.otherDocs : t.allReady}
     </>
   );
-  const scope = started ? (
+  const scope = picked.length > 0 && !started ? null : started ? (
     <Menu
       className="bar-menu"
       testId="ask-scope"
@@ -501,12 +602,6 @@ export function DocumentsApp() {
         ))}
       </ul>
     </Menu>
-  ) : chosenDocs.length > 0 ? (
-    <button type="button" className="ghost doc-scope" onClick={() => setChosen([])} title={t.clearChosen} data-testid="ask-scope">
-      {scopeText}
-      <IconClose size={13} />
-      <span className="sr-only">{t.clearChosen}</span>
-    </button>
   ) : (
     <span className="doc-scope" data-testid="ask-scope">
       {scopeText}
@@ -524,7 +619,7 @@ export function DocumentsApp() {
         value={question}
         onChange={setQuestion}
         onSubmit={ask}
-        placeholder={started ? t.askNext : t.askPlaceholder}
+        placeholder={started ? (picked.length === 1 ? t.askNextChosen : t.askNext) : picked.length ? t.askChosen : t.askPlaceholder}
         label={t.askTitle}
         busy={asking}
         onStop={() => abortRef.current?.abort()}
@@ -534,7 +629,7 @@ export function DocumentsApp() {
         fieldRef={askRef}
         testId="ask-input"
         sendTestId="ask-submit"
-        above={started && <ChosenDocs docs={picked} onRemove={toggle} />}
+        above={<ChosenDocs docs={picked} onRemove={toggle} />}
         tools={
           <>
             {addMenu}
@@ -581,7 +676,7 @@ export function DocumentsApp() {
         <AnswerView
           key={a.id}
           a={a}
-          scanned={docs.filter((d) => !!d.ocr_pages && a.sources.some((s) => s.document_id === d.id))}
+          docs={docs}
           onRetry={() => void runAsk(a.question, a.documentIds, a.id)}
           retryDisabled={asking}
         />
@@ -595,9 +690,11 @@ export function DocumentsApp() {
     setAnswers([]);
   }
 
+  const readyToAsk = !started && chosenDocs.length > 0 && !waiting;
   return (
-    <ToolPage title={t.title} started={started} bottom composer={composer} result={result} onRestart={restart}>
-      <div className="doc-upload">
+    <ToolPage title={readyToAsk ? t.titleReady(chosenDocs.length) : t.title} started={started} bottom composer={composer} result={result} onRestart={restart}>
+      {readyToAsk && <ReadyToAsk docs={chosenDocs} disabled={asking} onAsk={askNow} />}
+      <div className="doc-upload" hidden={readyToAsk}>
         <div
           className="drop-zone"
           data-over={dragging}

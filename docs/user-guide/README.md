@@ -138,8 +138,8 @@ berish mumkin:
   oladi: ish ostidagi **To‘liq matndan … parcha** tugmasi ularni beti va PDF havolasi bilan ko‘rsatadi. Sayt
   yuklashga ruxsat bermasa yoki PDF skaner bo‘lsa, faqat annotatsiya ishlatiladi. Mahalliy ishlar OpenAlex dagi
   o‘zbek ishlari va ZiyoNET dan olinadi.
-- **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javob ostida parchalar
-  bo‘lim va sahifasi bilan ko‘rinadi.
+- **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javobda bet raqami
+  turadi («48-bet»); uni bosing — hujjatning o‘sha joyi yonida ochiladi.
 - **Rasmiy ma’lumot** — «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?», «Investitsiya YaIMga qanday
   ta’sir qiladi?». Fayl kerak emas: dastur World Bank, SIAT yoki XVF (IMF) dan yillik ko‘rsatkichni oladi, hisoblaydi, AI
   sharhlaydi. Qaysi ko‘rsatkich olingani havolasi bilan ko‘rinadi — savolingizga mosligini tekshiring. Topilmasa,
@@ -195,13 +195,17 @@ berish mumkin:
    emas, mazmunidan aniqlanadi. Eski Word formati (.doc) qabul qilinmaydi — uni Word da .docx yoki PDF qilib
    saqlang. Fayl worker da Docling orqali tahlil qilinadi; bu bir necha daqiqa olishi mumkin. Holat «tayyor»
    bo‘lishini kuting.
-2. Ro‘yxatdan bitta yoki bir nechta hujjatni belgilang (belgilanmasa, hammasidan qidiriladi), savolni yozib yuboring. Javobda [1], [2]
-   belgilari bor. Har bir belgi hujjat nomi, bo‘limi va sahifasini ko‘rsatadi. Word faylida sahifa
-   tushunchasi yo‘q (sahifalar Word ochganda hisoblanadi), shuning uchun DOCX parchalarida faqat bo‘lim
-   ko‘rsatiladi.
+2. Hozir yuklangan hujjat o‘zi tanlanadi; boshqasini ro‘yxatdan belgilang (hech biri belgilanmasa, hammasidan
+   qidiriladi). Tayyor savollardan birini bosing yoki o‘zingiznikini yozing. Javobda gap qaysi betdan olingani turadi
+   («48-bet»). **Bet raqamini bosing** — o‘ng tomonda hujjatning o‘sha joyi asl matni bilan ochiladi, javobga mos gap
+   bo‘yaladi. Aniq gap topilmasa (masalan, o‘zbekcha javobda raqam yo‘q, kitob inglizcha), hech narsa bo‘yalmaydi —
+   matnni o‘zingiz o‘qib tekshirasiz. Word faylida sahifa tushunchasi yo‘q (sahifalar Word ochganda hisoblanadi),
+   shuning uchun DOCX javobida bet o‘rnida manba raqami va bo‘lim ko‘rsatiladi. «Qisqacha mazmuni» so‘ralsa, javob
+   hujjatning o‘z xulosa bo‘limlaridan yoziladi (ADR-036).
 3. Maxfiy hujjat uchun yuklashdan oldin **Maxfiy** ni yoqing yoki keyin qatordagi «…» menyusidan belgilang. Bunday hujjat
    faqat lokal modelda tahlil qilinadi.
-4. Bu sahifadagi savol-javoblar saqlanmaydi. Saqlanishi kerak bo‘lsa, **Suhbatda davom etish** ni bosing.
+4. Bu sahifadagi savol-javoblar saqlanmaydi. Saqlanishi yoki Word faylga tushishi kerak bo‘lsa,
+   **Suhbatda davom etish** ni bosing.
 5. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
    ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N beti skanerdan o‘qildi» yozuvi chiqadi.
    Batafsil: [ocr.md](ocr.md).

@@ -70,6 +70,18 @@ async function openSources(answer: Locator, total: number) {
   } else await cards.first().click();
 }
 
+/** The passages of a two-line document: a card opens the whole text beside the answer, Escape closes it. */
+async function expectPassages(page: Page, answer: Locator, total: number) {
+  await expect(answer.getByTestId("source-card")).toHaveCount(total);
+  await answer.getByTestId("source-card").first().click();
+  const passage = page.getByTestId("passage");
+  await expect(passage.getByTestId("passage-text")).toContainText("Hausman");
+  await expect(passage.getByText(uz.documents.passage.short)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(passage).toHaveCount(0);
+  await expect(answer.getByTestId("source-card").first()).toBeFocused();
+}
+
 // The tool is forced: the tiny CI model is not expected to route well. Structure only, the text is never judged.
 test("chat: «Ilmiy qidiruv» — qadamlar, topilgan ishlar havolasi bilan, tarixda saqlanadi", async ({ page }) => {
   test.setTimeout(8 * 60_000);
@@ -208,9 +220,7 @@ test("chat: hujjat biriktirib savol — tayyor bo‘lishi kutiladi, javob parcha
   await expect(answer.getByTestId("step-find")).toHaveAttribute("data-state", "done");
   const data = (await storedAnswer(page)).tool_data as DocumentsToolData;
   expect(data.sources.length, "the question repeats the document's words").toBeGreaterThan(0);
-  await openSources(answer, data.sources.length);
-  await expect(answer.getByTestId("source")).toHaveCount(data.sources.length);
-  await expect(answer.getByTestId("source").first()).toContainText("Hausman");
+  await expectPassages(page, answer, data.sources.length);
   if (EXPECT_LLM) {
     await expect(answer.getByTestId("step-answer")).toHaveAttribute("data-state", "done");
     await expectCheckShown(answer);
@@ -222,8 +232,7 @@ test("chat: hujjat biriktirib savol — tayyor bo‘lishi kutiladi, javob parcha
   }
 
   await reopenLatest(page);
-  await openSources(page.getByTestId("documents-answer"), data.sources.length);
-  await expect(page.getByTestId("documents-answer").getByTestId("source")).toHaveCount(data.sources.length);
+  await expectPassages(page, page.getByTestId("documents-answer"), data.sources.length);
   await expect(page.getByTestId("attachment-doc")).toHaveAttribute("data-status", "ready");
   await page.getByTestId("attachment-doc-remove").click();
   await expect(page.getByTestId("tool-mode")).toBeVisible();

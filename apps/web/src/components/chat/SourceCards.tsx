@@ -6,6 +6,8 @@ export interface SourceCard {
   n: number;
   title: string;
   sub: string;
+  /** the place in the document, above the title */
+  place?: string;
 }
 
 /** Cards on a row; with more sources than that the last card opens the full list. */
@@ -17,12 +19,15 @@ export function SourceCards({
   cited,
   label,
   onOpen,
+  onMore = onOpen,
 }: {
   cards: SourceCard[];
   cited: number[];
   label: string;
   /** the source to show in the full list */
   onOpen: (n: number) => void;
+  /** the last card of a longer list; it opens the list, too, when a card itself opens something else */
+  onMore?: (n: number) => void;
 }) {
   const first = [...cards.filter((c) => cited.includes(c.n)), ...cards.filter((c) => !cited.includes(c.n))];
   const more = cards.length > ROW ? cards.length - ROW + 1 : 0;
@@ -35,12 +40,13 @@ export function SourceCards({
             <button
               type="button"
               className="source-card"
-              onClick={() => onOpen(c.n)}
+              onClick={() => (last ? onMore : onOpen)(c.n)}
               title={c.title}
               data-testid={last ? "sources-more" : "source-card"}
             >
+              {c.place && <span className="source-card-place">{c.place}</span>}
               <span className="source-card-title">{c.title}</span>
-              <span className="source-card-sub">{last ? f.more(more) : [c.n, c.sub].filter(Boolean).join(" · ")}</span>
+              <span className="source-card-sub">{last ? f.more(more) : [!c.place && c.n, c.sub].filter(Boolean).join(" · ")}</span>
             </button>
           </li>
         );

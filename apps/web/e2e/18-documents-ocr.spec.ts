@@ -70,7 +70,7 @@ test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish;
 
   if (EXPECT_LLM) {
     await doc.getByRole("checkbox").check();
-    await expect(page.getByTestId("ask-scope")).toContainText(t.chosen(1));
+    await expect(page.getByTestId("doc-chosen").getByRole("listitem")).toHaveText(FILENAME);
     await page.getByTestId("ask-input").fill("Qaysi viloyatda investitsiyalar oshgani aytilgan?");
     await page.getByTestId("ask-submit").click();
     const answer = page.getByTestId("answer");
@@ -80,10 +80,19 @@ test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish;
     await expect(answer.locator(".msg-body")).not.toBeEmpty();
 
     // The excerpts are the OCR text of the scan (Tesseract output, not the model's): the rendered words are there.
-    const sources = answer.getByTestId("source");
-    await expect(sources.first()).toBeVisible();
-    await expect(sources.filter({ hasText: "Samarqand" }).first()).toBeVisible();
-    await expect(sources.first()).toContainText(parsed.title);
+    // One scanned page is one or two passages; a card opens the whole passage beside the answer.
+    const cards = answer.getByTestId("source-card");
+    await expect(cards.first()).toContainText(parsed.title);
+    const passage = page.getByTestId("passage");
+    const texts: string[] = [];
+    for (let i = 0; i < (await cards.count()); i++) {
+      await cards.nth(i).click();
+      await expect(passage).toContainText(parsed.title);
+      texts.push(await passage.getByTestId("passage-text").innerText());
+      await page.keyboard.press("Escape");
+      await expect(passage).toHaveCount(0);
+    }
+    expect(texts.some((x) => x.includes("Samarqand")), "the scanned words are in a passage").toBe(true);
 
     // The warning about OCR text stays with the answer, where the list of documents is no longer on the page.
     await expect(answer.getByText(t.ocrCheck)).toBeVisible();
@@ -93,13 +102,12 @@ test("skanerlangan PDF: OCR orqali o‘qiladi, «OCR» belgisi va ogohlantirish;
     // show the server's «no citation» warning instead.
     const cites = answer.getByTestId("cite");
     const check = answer.getByTestId("answer-check");
-    await expect(check).toBeVisible();
     if (EXPECT_CITATIONS) {
       expect(await cites.count(), "the answer cites an OCR excerpt with [n]").toBeGreaterThan(0);
     } else if ((await cites.count()) === 0) {
       await expect(check).toContainText(t.uncited);
     }
-    const nSources = await sources.count();
+    const nSources = parsed.chunks!;
     for (const href of await cites.evaluateAll((els) => els.map((e) => e.getAttribute("href") ?? ""))) {
       const n = Number(href.match(/(\d+)$/)?.[1]);
       expect(n >= 1 && n <= nSources, `citation ${href} points to one of the ${nSources} excerpts`).toBe(true);

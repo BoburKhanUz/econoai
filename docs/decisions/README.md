@@ -40,3 +40,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [033](ADR-033-published-documents-and-comparison.md) | Nashr qilingan ishdagi aloqa ma’lumoti hujjatni maxfiy qilmaydi; chat XVF ma’lumotini oladi va davlatlarni solishtiradi; qiymat savoliga dastur o‘zi javob beradi; so‘rov kutayotganda baza ulanishini band qilmaydi | Qabul qilingan |
 | [034](ADR-034-chat-shell.md) | Suhbat asosidagi yagona interfeys: bitta yon panel, «Vositalar», bir xil vosita sahifalari, yig‘iladigan qadamlar | Qabul qilingan |
 | [035](ADR-035-supply-and-demand.md) | Talab va taklif masalasini dastur o‘zi aniq hisoblaydi, model chaqirilmaydi; formula bo‘lmasa so‘raydi | Qabul qilingan |
+| [036](ADR-036-document-answers.md) | Hujjat javobida bet raqami va hujjatning asl matni; gap faqat aniq mos kelsa bo‘yaladi; umumiy savol xulosa bo‘limlaridan javob oladi | Qabul qilingan |

@@ -108,11 +108,13 @@ Hozirgi yo‘l: Word hisobotni yuklab olib, NotebookLM ga qo‘lda qo‘shish.
 
 OAI-PMH ochiqligi — texnik holat; har birining litsenziyasi yig‘ishdan oldin o‘qiladi.
 
-## Hujjat bo‘yicha savol-javob ko‘rinishi (namoyishdan keyin)
+## Hujjat bo‘yicha savol-javob ko‘rinishi (qilindi)
 
-Foydalanuvchi eskizni 2026-12-29 da ko‘rdi va ishni namoyishdan keyinga qoldirdi. Hali qilinmagan:
+Foydalanuvchi eskizni 2026-12-29 da ko‘rdi va ishni kutmasdan boshlashni so‘radi. Qilingan (ADR-036):
 
 - hujjat tayyor bo‘lgach, bosib yuboriladigan savol namunalari;
 - javob ichida `[1]` o‘rniga bet raqami («48-bet»);
-- bet raqami bosilganda o‘ng tomonda hujjatning o‘sha bo‘lagi asl matni bilan. Hozir manbada faqat qisqa parcha
-  saqlanadi, to‘liq bo‘lak uchun alohida so‘rov kerak. Aniq gap ishonchli topilmasa, bo‘yalmaydi.
+- bet raqami bosilganda o‘ng tomonda hujjatning o‘sha bo‘lagi asl matni bilan. Aniq gap ishonchli topilmasa, bo‘yalmaydi;
+- «qisqacha mazmun» va «muhim raqamlar» savollari kitobning o‘z xulosa bo‘limlaridan javob oladi.
+
+Farqi: «Hujjatlar» sahifasidagi savol-javob saqlanmaydi, shuning uchun Word hisobot suhbatda («Suhbatda davom etish»).

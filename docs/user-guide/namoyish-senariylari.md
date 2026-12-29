@@ -52,8 +52,9 @@ python3 scripts/demo_scenarios.py --expect-llm --deep
 
    Ikkalasi «tayyor» bo‘lishini kuting.
 5. Savollar bering:
-   - «Almashinuv tenglamasi M·V = P·Y nimani ifodalaydi?» — javob 1-hujjatga [n] iqtibos bilan.
-   - «Hausman testi nima uchun ishlatiladi?» — javob 2-hujjatga, bo‘lim va sahifa bilan.
+   - «Almashinuv tenglamasi M·V = P·Y nimani ifodalaydi?» — javobda 1-hujjatning beti turadi. Bet raqamini
+     bosing: hujjatning o‘z matni o‘ngda ochiladi.
+   - «Hausman testi nima uchun ishlatiladi?» — javobda 2-hujjatning beti turadi.
 
 **Ko‘rsatiladigan nuqta:** har bir javob manbaga bog‘langan; manbasiz da’vo ko‘rsatilmaydi.
 
