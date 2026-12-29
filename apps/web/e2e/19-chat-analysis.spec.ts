@@ -84,7 +84,7 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
     await expect(answer.getByTestId("step-plan")).toBeVisible();
     const run = answer.getByTestId("run");
     await expect(run).toBeVisible();
-    await expect(run.getByText(uz.ai.computed).first()).toBeVisible();
+    await expect(run.getByRole("region", { name: uz.ai.computed }).first()).toBeVisible();
     // No re-interpret or delete inside the chat.
     await expect(run.getByTestId("interpret")).toHaveCount(0);
 
@@ -141,7 +141,7 @@ test("chat: vosita aniq berilganda tahlil hisoblanadi, saqlanadi va suhbatda och
   await expect(answer.getByTestId("step-plan")).toHaveAttribute("data-state", "done");
   await expect(answer.getByTestId("step-compute")).toHaveAttribute("data-state", "done");
   const run = answer.getByTestId("run");
-  await expect(run.getByText(uz.ai.computed).first()).toBeVisible();
+  await expect(run.getByRole("region", { name: uz.ai.computed }).first()).toBeVisible();
   await expect(run).toContainText("ln_Investitsiya");
   if (EXPECT_LLM) await expect(answer.getByTestId("step-interpret")).toHaveAttribute("data-state", "done");
 
@@ -221,7 +221,7 @@ test("chat: noaniq savolda AI variant so‘raydi, variant bosilganda hisoblaydi"
   await expect(options).toHaveCount(0); // answered: no buttons any more
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 7 * 60_000 });
   const run = page.getByTestId("msg-assistant").nth(1).getByTestId("run");
-  await expect(run.getByText(uz.ai.computed).first()).toBeVisible();
+  await expect(run.getByRole("region", { name: uz.ai.computed }).first()).toBeVisible();
 
   await deleteConversation(page);
 });
