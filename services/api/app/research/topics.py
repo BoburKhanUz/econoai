@@ -46,7 +46,7 @@ RECENT_YEARS = 3
 PER_LIST = 6
 QUERY_ATTEMPTS = 2
 
-SYSTEM = """Siz iqtisodiyot fakulteti tadqiqotchisiga (o‘qituvchi, doktorant, magistrant) ilmiy mavzu
+SYSTEM = """Siz iqtisodiyot kafedrasi tadqiqotchisiga (o‘qituvchi, doktorant, magistrant) ilmiy mavzu
 tanlashda yordam berasiz. Javob o‘zbek tilida (lotin yozuvida).
 Sizga OpenAlex bazasidan olingan nashrlar soni dinamikasi va raqamlangan manbalar beriladi.
 Qoidalar:

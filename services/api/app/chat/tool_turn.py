@@ -52,7 +52,7 @@ from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
 from app.connectors.fulltext import FullText, FullTextReader, Passage, coverage, passages
 from app.connectors.service import MergedWork, run_search
-from app.connectors.types import SearchQuery, SourceName, Work
+from app.connectors.types import AuthorName, SearchQuery, SourceName, Work
 from app.connectors.uzbek import to_latin
 from app.core.config import get_settings
 from app.datasets.service import DatasetError
@@ -68,11 +68,15 @@ from app.llm.relay import pings_while, relay
 from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
 from app.llm.runtime import LLMRuntime
 from app.llm.types import ChatChunk, LLMError, Message
+from app.search import authors
 from app.search import query_builder as qb
 
 log = logging.getLogger("econoai.chat")
 ToolName = Literal["chat", "search", "documents", "data"]
 SEARCH_LIMIT = 25  # works asked from each source; with 10 the well-known ones were often not among them
+LIST_REMEMBERED = 3  # answers
+AUTHOR_LIMIT = 50  # works asked from each source by the name of an author: most are of namesakes
+SOURCE_NAMES = {"openalex": "OpenAlex", "crossref": "Crossref", "doaj": "DOAJ"}  # those with an author field
 MAX_WORKS = 20  # works kept in the answer
 LOCAL_WORKS = 4  # places kept for relevant works of Uzbekistan
 LOCAL_SOURCES = {"openalex_uz", "ziyonet"}
@@ -227,7 +231,8 @@ def prepare(
             hidden_titles=[d.title for d in hidden],
             history=history,
             previous_dataset=previous.title if previous else None,
-            previous_market=_previous_market(db, conv.id, msg.id),
+            previous_market=_previous_data(db, conv.id, msg.id, "market"),
+            previous_search=_previous_data(db, conv.id, msg.id, "search"),
             answers_clarification=_answers_clarification(db, conv.id, content, prior, previous, before),
         ),
         messages=[Message("system", prompts.SYSTEM_PROMPT), *history, Message("user", content)],
@@ -261,9 +266,10 @@ def _previous_dataset(db: Session, conversation_id: uuid.UUID, before: int | Non
     return db.get(Dataset, run.dataset_id) if run else None
 
 
-def _previous_market(db: Session, conversation_id: uuid.UUID, before: int) -> dict[str, Any] | None:
-    """The stored market answer when it is the last answer of the conversation."""
-    last = db.scalars(
+def _previous_data(db: Session, conversation_id: uuid.UUID, before: int, tool: str) -> dict[str, Any] | None:
+    """The stored data of the last answer of the conversation when `tool` gave it. A plain answer in between
+    does not count after a search: two questions in a row may be about the same list."""
+    answers = db.scalars(
         select(ChatMessage)
         .where(
             ChatMessage.conversation_id == conversation_id,
@@ -271,9 +277,10 @@ def _previous_market(db: Session, conversation_id: uuid.UUID, before: int) -> di
             ChatMessage.id < before,
         )
         .order_by(ChatMessage.id.desc())
-        .limit(1)
-    ).first()
-    return last.tool_data if last is not None and last.tool == "market" else None
+        .limit(LIST_REMEMBERED if tool == "search" else 1)
+    ).all()
+    last = next((a for a in answers if a.tool), None)
+    return last.tool_data if last is not None and last.tool == tool else None
 
 
 def _answers_clarification(
@@ -546,14 +553,85 @@ def _work_line(row: dict[str, Any]) -> str:
     return line
 
 
+def author_query(author: AuthorName) -> SearchQuery:
+    return SearchQuery(
+        text=author.full,
+        limit=AUTHOR_LIMIT,
+        author_surnames=(authors.spellings(author.surname, 10) + authors.cyrillic(author.surname))[:12],
+        author_firsts=(authors.spellings(author.first, 3) + authors.cyrillic(author.first))
+        if author.first
+        else [],
+    )
+
+
+async def _author_works(
+    turn: ToolTurn, connectors: dict[SourceName, HttpConnector], author: AuthorName
+) -> AsyncIterator[str]:
+    """Works of one person (ADR-038). The program reads the lists of authors and writes the answer. Leaves
+    `turn.data` empty when the words may be a subject and there is no such author."""
+    settings = get_settings()
+    asked = {n: c for n, c in connectors.items() if c.searches_authors}
+    task = asyncio.ensure_future(
+        run_search(
+            author_query(author),
+            asked,
+            session_factory=get_sessionmaker(),
+            ttl_hours=settings.search_cache_ttl_hours,
+            overall_timeout=settings.search_timeout_seconds + 5,
+        )
+    )
+    try:
+        async for ping in pings_while(task):
+            yield ping
+        result = task.result()
+    finally:
+        task.cancel()
+    found = authors.works_of(author, result.works)
+    if not found.works and not author.sure:
+        return
+    working = [s for s in result.sources if s.status == "ok"]
+    if not found.works and turn.keep_old:  # an empty search is no reason to lose the works found before
+        turn.data = {}
+        yield _fail(turn, "nothing_found", NO_WORKS if working else SOURCES_DOWN)
+        return
+    works = [{"n": n, **m.model_dump(mode="json")} for n, m in enumerate(found.works[:MAX_WORKS], 1)]
+    for row in works:
+        if len(row["work"].get("abstract") or "") > ABSTRACT_STORED:
+            row["work"]["abstract"] = row["work"]["abstract"][:ABSTRACT_STORED].rstrip() + "…"
+    turn.data = {
+        "kind": "search",
+        "query": {"search_text": author.full, "years_from": None},
+        "author": author.full,
+        "works": works,
+        "summarized": 0,
+        "read": 0,
+        "sources": [
+            {"source": s.source, "status": s.status, "detail": s.detail, "stale": s.stale}
+            for s in result.sources
+        ],
+        "check": None,
+    }
+    yield sse_event("tool_data", {"data": turn.data})
+    down = ", ".join(SOURCE_NAMES.get(s.source, s.source) for s in result.sources if s.status != "ok")
+    names = ", ".join(SOURCE_NAMES.get(s.source, s.source) for s in working)
+    turn.text.append(authors.answer(author, found, len(works), names, down) if working else SOURCES_DOWN)
+    yield sse_event("delta", {"text": turn.text[-1]})
+
+
 async def _search(
     turn: ToolTurn,
     runtime: LLMRuntime,
     connectors: dict[SourceName, HttpConnector],
     concepts: qb.ConceptSet | None,
     reader: FullTextReader | None,
+    author: AuthorName | None = None,
 ) -> AsyncIterator[str]:
     settings = get_settings()
+    if author is not None:
+        async for event in _author_works(turn, connectors, author):
+            yield event
+        if turn.data is not None:
+            return
 
     async def find() -> tuple[SearchQuery, qb.ConceptSet | None, Any]:
         known = concepts or await _concepts(turn, runtime)
@@ -802,7 +880,7 @@ async def stream(
         elif route.market is not None:
             steps = _market(turn, route.market)
         elif route.tool == "search":
-            steps = _search(turn, runtime, connectors, route.concepts, reader)
+            steps = _search(turn, runtime, connectors, route.concepts, reader, route.author)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)
         elif route.tool == "data":

@@ -218,6 +218,8 @@ export type ChatWork = FoundWork & { n: number; fulltext?: WorkFullText };
 export interface SearchToolData {
   kind: "search";
   query: { search_text: string; years_from: number | null };
+  /** works of this person: the program compared the lists of authors and wrote the answer (ADR-038) */
+  author?: string;
   works: ChatWork[];
   /** only the first `summarized` works (abstracts and passages) were shown to the model */
   summarized: number;

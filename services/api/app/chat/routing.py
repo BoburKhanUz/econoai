@@ -11,16 +11,20 @@ Tools that send text to outside services (academic search) are not offered in a 
 import json
 import logging
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.chat.market import MarketTurn, recognise
+from app.connectors.types import AuthorName
+from app.connectors.uzbek import to_latin
 from app.datasources.auto import TERMS_SCHEMA_PROMPT, parse_terms
 from app.datasources.auto_match import concepts_in
 from app.llm.complete import complete
 from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime
 from app.llm.types import LLMError, Message
+from app.search import authors
 from app.search import query_builder as qb
 
 log = logging.getLogger("econoai.chat")
@@ -51,6 +55,13 @@ _OWN_DOCUMENT = re.compile(
     r"\b(?:hujjat|fayl|pdf)\w*ni\b|"
     r"\byuklagan\w*|\byuklangan\b",
     re.IGNORECASE,
+)
+
+NOTHING_LISTED = "Oldingi qidiruvda hech qanday ish topilmadi, shuning uchun yillarini ham aytib bo‘lmaydi."
+YEARS_QUESTION = 8  # words
+_WHICH_YEARS = re.compile(
+    r"\bnech[ai]nchi\s+yil(?:gacha|lar|dan)\w*"
+    r"|(?=.*\b(?:maqola|ish|manba|ro'yxat|top|chiq|nashr|ular)\w*).*\b(?:nech[ai]nchi|qaysi)\s+yil"
 )
 
 DESCRIPTIONS = {
@@ -88,6 +99,7 @@ class Route:
     terms: dict[str, Any] | None = None  # data: indicators, country, years as the model named them
     answer: str | None = None  # a fixed answer by the program: no model is asked
     reuse_dataset: bool = False  # data: continue with the table of the previous analysis
+    author: AuthorName | None = None  # search: works of this person, not works on a subject (ADR-038)
     market: MarketTurn | None = None  # supply and demand formulas read from the message (ADR-035)
 
 
@@ -103,6 +115,7 @@ class RouteInput:
     history: list[Message] = field(default_factory=list)
     previous_dataset: str | None = None  # title of the table the last analysis in this conversation used
     previous_market: dict[str, Any] | None = None  # stored data of the last answer when it was a market one
+    previous_search: dict[str, Any] | None = None  # stored data of the last answer when it was a search
     answers_clarification: bool = False  # the AI asked back about that table and this is the answer
 
     @property
@@ -138,6 +151,12 @@ def route_messages(r: RouteInput) -> list[Message]:
     if "search" in tools:
         lines.append(
             '"search" bo‘lsa, "concepts" ga qidiriladigan 1–4 tushunchani inglizcha sinonimi bilan yozing.'
+        )
+    if r.previous_search:
+        n = len(r.previous_search.get("works") or [])
+        lines.append(
+            f"Oldingi javobda {n} ta ilmiy ish ro‘yxati berilgan. Shu "
+            'ro‘yxat haqidagi savolga (qaysi biri, kim yozgan, nechta, farqi nima) "chat" ni tanlang.'
         )
     if "data" in tools:
         lines.append(f'"data" bo‘lsa, shu maydonlarni ham qo‘shing. {TERMS_SCHEMA_PROMPT}')
@@ -205,11 +224,14 @@ def rule_route(r: RouteInput) -> Route | None:
         solved, note = recognise(r.question, r.previous_market)
         if solved:
             return Route("market", "rule", market=solved)
+    person = authors.find_author(r.question) if r.forced in (None, "search") else None
     if r.forced or note:
-        return Route(r.forced or "chat", "user" if r.forced else "rule", note=note)
-    if _SEARCH_RULE.search(r.question):
+        return Route(r.forced or "chat", "user" if r.forced else "rule", note=note, author=person)
+    if r.previous_search and (years := _years_of_found(r.question, r.previous_search)):
+        return Route("chat", "rule", answer=years)
+    if person or _SEARCH_RULE.search(r.question):
         if r.external_allowed:
-            return Route("search", "rule")
+            return Route("search", "rule", author=person)
         return Route("chat", "rule", note=SEARCH_OFF_NOTE)
     if r.hidden_titles and not r.document_titles and _OWN_DOCUMENT.search(r.question):
         return Route("chat", "rule", answer=hidden_note(r.hidden_titles))
@@ -218,6 +240,32 @@ def rule_route(r: RouteInput) -> Route | None:
     if r.offered() == ["chat"]:
         return Route("chat", "rule")
     return None
+
+
+def _years_of_found(question: str, data: dict[str, Any]) -> str | None:
+    """«Nechanchi yilgacha chiqyabdi?» after a search is about the list that was just shown. The model sent it
+    to a new search, which brought works on «one year after a stroke» (2026-12-29)."""
+    text = to_latin(question)
+    if len(text.split()) > YEARS_QUESTION or not _WHICH_YEARS.search(text) or concepts_in(question):
+        return None
+    works = data.get("works") or []
+    if not works:
+        return NOTHING_LISTED
+    years = Counter(y for w in works if (y := w["work"].get("year")))
+    if not years:
+        return None
+    lines = [f"- {y}-yil: {n} ta" for y, n in sorted(years.items(), reverse=True)]
+    unknown = len(works) - years.total()
+    if unknown:
+        lines.append(f"- yili ko‘rsatilmagan: {unknown} ta")
+    since = (data.get("query") or {}).get("years_from")
+    limit = f"Qidiruv {since}-yildan boshlab qilingan." if since else "Qidiruvda yil chegarasi yo‘q edi."
+    return (
+        f"Yuqorida ko‘rsatilgan {len(works)} ta ish: {authors.years_text(list(years))}.\n\n"
+        + "\n".join(lines)
+        + f"\n\n{limit} Boshqa davr kerak bo‘lsa, savolda yozing: "
+        "masalan, «2020-yildan keyingi maqolalarni top»."
+    )
 
 
 def _asks_to_compute(r: RouteInput) -> bool:

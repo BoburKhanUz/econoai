@@ -170,6 +170,7 @@ function readStep(m: UIMessage, read: number | null): AiStep {
 
 function searchSteps(m: UIMessage, data: SearchToolData | null): AiStep[] {
   const found = !!data && lookedUp(m, data.works.length + data.sources.length);
+  if (data?.author) return [routeStep(m), searchLookup(m, data, found)];
   const read = data?.works.length ? data.read : undefined;
   const ready = found && read !== null;
   return [

@@ -123,7 +123,7 @@ export function SearchAnswer({ m, prefix, saved }: { m: UIMessage; prefix: strin
   const works = data?.works ?? [];
   const check = data?.check ?? null;
   // «The AI read none of these» is a warning, so it does not wait in the list; how many it read does.
-  const unread = !m.streaming && data?.summarized === 0;
+  const unread = !m.streaming && data?.summarized === 0 && !data.author;
 
   return (
     <div className="tool-answer" data-testid="search-answer">
@@ -132,7 +132,7 @@ export function SearchAnswer({ m, prefix, saved }: { m: UIMessage; prefix: strin
       {check && works.length > 0 && <AnswerWarnings uncited={check.uncited} check={askCheckOf(check)} texts={f} />}
       {data && works.length > 0 && (
         <section aria-label={f.works} className="answer-sources">
-          {(list.open || unread) && data.read !== null && (
+          {(list.open || unread) && data.read !== null && !data.author && (
             <p className="answer-note" data-testid="summarized-note">
               {data.summarized > 0 ? f.summarized(data.summarized, works.length, data.read ?? 0) : f.summarizedNone}
             </p>

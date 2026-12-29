@@ -16,10 +16,17 @@ _SYNTAX = re.compile(r'[+\-=&|><!(){}\[\]^"~*?:\\/]')  # Elasticsearch query syn
 class DoajConnector(HttpConnector):
     source = "doaj"
     base_url = "https://doaj.org"
+    searches_authors = True
     min_interval_seconds = 0.5  # documented: 2 requests per second
 
     def build_request(self, q: SearchQuery) -> tuple[str, dict[str, Any]]:
         words = " ".join(_SYNTAX.sub(" ", q.text).split())
+        if q.author_surnames:
+            words = " AND ".join(
+                f"bibjson.author.name:({' OR '.join(' '.join(_SYNTAX.sub(' ', n).split()) for n in names)})"
+                for names in (q.author_surnames, q.author_firsts)
+                if names
+            )
         query = f"({words})" if q.year_from or q.year_to else words
         if q.year_from or q.year_to:
             query += f" AND bibjson.year:[{q.year_from or 1900} TO {q.year_to or 2100}]"

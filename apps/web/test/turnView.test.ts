@@ -153,6 +153,11 @@ test("a stored answer shows the same steps as the live one", () => {
   assert.deepEqual(states(stored), states(live));
 });
 
+test("works of a person: the program chose them, so there is no reading or checking step", () => {
+  const m = run(asked(), route("search"), { type: "tool_data", data: search({ author: "Dilnoza Nazarboyeva", summarized: 0, read: 0 }) });
+  assert.deepEqual(answerSteps(m).map((x) => x.id), ["route", "search"]);
+});
+
 test("search: no works found vs no database answered", () => {
   const down = { source: "arxiv", status: "unavailable", detail: null, stale: false } as const;
   const ended = (d: SearchToolData) => answerSteps(run(asked(), route("search"), { type: "tool_data", data: d }, done("…", null)));

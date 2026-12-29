@@ -1,6 +1,6 @@
 # EconoAI — foydalanuvchi qo‘llanmasi
 
-EconoAI iqtisodiyot fakulteti o‘qituvchilari, tadqiqotchilar, doktorant, magistrant va talabalar uchun
+EconoAI iqtisodiyot kafedrasi o‘qituvchilari, tadqiqotchilar, doktorant, magistrant va talabalar uchun
 platforma. Unda ikki yo‘nalish bor:
 
 - **A. Ilmiy tadqiqot:** mavzu tanlash, adabiyot qidirish, PDF tahlili, adabiyotlar sharhi, metodologiya va
@@ -132,6 +132,9 @@ berish mumkin:
 - Qo‘lda vosita va ustun tanlash kerak bo‘lsa — **Ma’lumot tahlili** sahifasi (4-bo‘lim).
 
 **AI vositani o‘zi tanlaydi (ADR-028).** Fayl biriktirilmagan savolda AI kerakli yo‘lni tanlaydi:
+- **Muallif bo‘yicha qidiruv** — «Familiya Ism maqolalarini top». Dastur OpenAlex, Crossref va DOAJ dan shu odamning
+  ishlarini topadi; topilmasa, shuni va shu familiyali boshqa mualliflarni aytadi. Keyin «qaysi yillarda chiqqan?» deb
+  so‘rash mumkin.
 - **Ilmiy qidiruv** — «Pul o‘tkazmalari haqida olimlar nima deydi?», «… bo‘yicha maqolalarni top». Ilmiy bazalardan
   topilgan ishlar raqamlangan ro‘yxat bo‘lib chiqadi, AI ular asosida qisqa xulosa yozadi. Xulosadagi [1], [2] — ro‘yxatdagi
   ish raqami. AI annotatsiyalarni o‘qiydi, 3 tagacha ishning esa ochiq PDF ini ham yuklab, savolga mos parchalarini
