@@ -238,3 +238,25 @@ export const IconRefresh = (p: IconProps) => (
     <path d="M19.5 11.500a7.5 7.5 0 1 0-2 5.600M19.5 5.500v6h-6" />
   </Svg>
 );
+export const IconCalendar = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="5.5" width="16" height="14" rx="2" />
+    <path d="M4 10h16M8.500 3.500v4M15.500 3.500v4" />
+  </Svg>
+);
+export const IconDatabase = (p: IconProps) => (
+  <Svg {...p}>
+    <ellipse cx="12" cy="6" rx="7" ry="2.8" />
+    <path d="M5 6v12c0 1.500 3 2.800 7 2.800s7-1.300 7-2.800V6M5 12c0 1.500 3 2.800 7 2.800s7-1.300 7-2.800" />
+  </Svg>
+);
+export const IconBookmark = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M7 4h10v16l-5-4-5 4z" />
+  </Svg>
+);
+export const IconTrash = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7" />
+  </Svg>
+);
