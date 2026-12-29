@@ -18,6 +18,7 @@ export function PromptBox({
   busy = false,
   onStop,
   blocked = false,
+  optional = false,
   above,
   tools,
   maxLength = 2000,
@@ -37,6 +38,8 @@ export function PromptBox({
   onStop?: () => void;
   /** something else has to be done first (e.g. a file is still being read) */
   blocked?: boolean;
+  /** may be sent empty: the text only adds to what is chosen in `tools` */
+  optional?: boolean;
   /** attached files */
   above?: ReactNode;
   /** buttons left of the send button */
@@ -47,7 +50,7 @@ export function PromptBox({
   testId?: string;
   sendTestId?: string;
 }) {
-  const ready = !busy && !blocked && value.trim() !== "";
+  const ready = !busy && !blocked && (optional || value.trim() !== "");
   return (
     <form
       className="prompt-box"

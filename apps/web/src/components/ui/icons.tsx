@@ -238,3 +238,9 @@ export const IconRefresh = (p: IconProps) => (
     <path d="M19.5 11.500a7.5 7.5 0 1 0-2 5.600M19.5 5.500v6h-6" />
   </Svg>
 );
+export const IconCalendar = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="5.5" width="16" height="14" rx="2" />
+    <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </Svg>
+);
