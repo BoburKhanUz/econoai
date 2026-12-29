@@ -34,7 +34,7 @@ tadqiqotni o‘chiradi.
 | Fayl | Nima tekshiriladi | LLM |
 |---|---|---|
 | `01-auth` | kirish formasi, noto‘g‘ri parol (o‘zbekcha xato), chiqish va sessiya bekor qilinishi; kirmagan foydalanuvchi har bir himoyalangan sahifadan `/login?next=...` ga («avval kiring»), kirgach o‘sha sahifa (`/research#chuqur` — hash bilan) ochiladi; tashqi `next` e’tiborsiz (FE-5) | yo‘q |
-| `02-navigation` | yon panel va «Vositalar»: har bir sahifa xatosiz ochiladi; kirgan foydalanuvchi bosh sahifadan suhbatga o‘tadi; suhbatlar manzilda turadi, ro‘yxatdan ochiladi va nomi bo‘yicha topiladi; 390px da gorizontal siljish yo‘q; 360px da maydon tugmalari ichida qoladi; mobil menyu | yo‘q |
+| `02-navigation` | yon panel va «Vositalar»: har bir sahifa xatosiz ochiladi; kirgan foydalanuvchi bosh sahifadan suhbatga o‘tadi; suhbatlar manzilda turadi, ro‘yxatdan ochiladi va nomi bo‘yicha topiladi; 390px da gorizontal siljish yo‘q; 360px da maydon tugmalari ichida qoladi; suhbat tugmalari yuqori panelda, maydon shrifti 16px dan kichik emas; noto‘g‘ri manzil o‘zbekcha; mobil menyu | yo‘q |
 | `03-analysis` | `demo/data/hududlar_panel_2010_2025.xlsx` yuklash, panel model (FE/RE/Hausman), «Hisoblangan natija» | yo‘q |
 | `03b-var-irf` | respublika qatorlari (16 yil): IRF qo‘lda (1-farqlar, Cholesky tartibi, grafik, qisqacha jadval, yig‘ilgan qadamlar jadvali 95% ustunlari bilan), VAR (lag tanlash, koeffitsientlar, barqarorlik), Johansen — 16 kuzatuvda o‘zbekcha rad etish | yo‘q |
 | `04-methodology` | usullar katalogi: 8 ta usul, har biri DOI havolasi bilan; metodologiya oqimi (SSE): jarayon belgisi, natija kartalari yoki o‘zbekcha xato (faqat tuzilma, sifat emas) | yo‘q / ha |

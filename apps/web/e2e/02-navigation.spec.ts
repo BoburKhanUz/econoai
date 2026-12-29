@@ -128,7 +128,7 @@ test("suhbatlar: manzilda turadi, ro‘yxatdan ochiladi, nomi bo‘yicha topilad
 });
 
 test.describe("telefon ekrani (390px)", () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("asosiy sahifalarda gorizontal siljish yo‘q", async ({ page }) => {
     for (const path of MAIN_PAGES) {
@@ -151,6 +151,34 @@ test.describe("telefon ekrani (390px)", () => {
     const send = (await page.getByTestId("method-run").boundingBox())!;
     expect(send.x + send.width).toBeLessThanOrEqual(box.x + box.width);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("suhbat tugmalari yuqori panelda, maydonlar bosilganda sahifa kattalashmaydi", async ({ page }) => {
+    await page.goto("/chat");
+    const toggle = page.locator(".chat-top label");
+    await expect(toggle).toBeVisible();
+    const bar = (await page.locator(".topbar").boundingBox())!;
+    const box = (await toggle.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(bar.y + bar.height);
+    const brand = (await page.locator(".topbar .brand").boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(brand.x + brand.width);
+    // A checkbox does not take the keyboard, so its size does not matter.
+    for (const path of ["/chat", "/research#mavzu", "/reports", "/account"]) {
+      await page.goto(path);
+      await expect(h1(page)).toBeVisible();
+      const small = await page
+        .locator("input:visible:not([type=checkbox], [type=radio], [type=file]), textarea:visible, select:visible")
+        .evaluateAll((els) => els.filter((e) => parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.outerHTML.slice(0, 80)));
+      expect(small, path).toEqual([]);
+    }
+  });
+
+  test("noto‘g‘ri manzil: o‘zbekcha sahifa va suhbatga qaytish", async ({ page }) => {
+    const response = await page.goto("/bunday-sahifa-yoq");
+    expect(response?.status()).toBe(404);
+    await expect(h1(page)).toHaveText(uz.shell.notFoundTitle);
+    await page.getByRole("link", { name: uz.shell.notFoundBack }).click();
+    await expect(page).toHaveURL(/\/chat$/);
   });
 
   test("menyu tortmasi ochiladi va yopiladi", async ({ page }) => {
