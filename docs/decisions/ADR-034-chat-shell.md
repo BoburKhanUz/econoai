@@ -22,8 +22,8 @@ Yangi ko‘rinish eskizlarda ko‘rsatildi va foydalanuvchi tasdiqladi.
    vositani suhbatda AI tanlaydi (ADR-028).
 4. **Vosita sahifalari bir xil tuzilgan** (`ToolPage`, `PromptBox`): orqaga havola, savol shaklidagi sarlavha, bitta
    yozish maydoni. Savol yuborilgach, savol va natija tepada qoladi, maydon suhbatdagidek ekran pastiga tushadi
-   (foydalanuvchi tanlovi). Istisno — ilmiy qidiruv: natija uzun ro‘yxat, so‘rov tez-tez o‘zgartiriladi, shuning
-   uchun maydon tepada. Natija ramkasiz, kam ishlatiladigan sozlamalar bitta bosish ortida.
+   (foydalanuvchi tanlovi); hujjatlar sahifasida maydon boshidan pastda. Tayyor chuqur tadqiqot hisobotida maydon yo‘q.
+   Natija ramkasiz, kam ishlatiladigan sozlamalar bitta bosish ortida.
 5. **Javobda avval matn.** Qadamlar ish paytida ko‘rinadi, tugagach bitta qatorga yig‘iladi; manbalar kartalarda.
    Raqam yoki manba tekshiruvi muammo topsa, ogohlantirish yig‘ilmaydi va yashirilmaydi (loyiha qoidalari 5, 10, 11).
 6. **Ochiq suhbat manzilda turadi** (`/chat#<id>`): sahifani yangilash, «orqaga» va havola ishlaydi.
