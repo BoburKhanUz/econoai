@@ -954,8 +954,9 @@ export const api = {
 
   /** Builds the report on the server and returns the .docx file with its suggested name. */
   reportDocx: (spec: ReportSpec) => postForFile("/api/reports/docx", spec),
-  /** A whole chat conversation as a .docx report. */
-  conversationDocx: (id: string) => postForFile(`/api/reports/conversations/${id}`, {}),
+  /** A whole chat conversation, or one answer of it with its question, as a .docx report. */
+  conversationDocx: (id: string, messageId?: number) =>
+    postForFile(`/api/reports/conversations/${id}`, messageId === undefined ? {} : { message_id: messageId }),
 };
 
 async function postForFile(url: string, body: unknown): Promise<{ blob: Blob; filename: string }> {

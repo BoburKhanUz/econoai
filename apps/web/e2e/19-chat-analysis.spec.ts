@@ -3,7 +3,8 @@ import path from "node:path";
 
 import { uz } from "../src/i18n/uz";
 import { EXPECT_LLM, EXPECT_PLAN } from "./env";
-import { acceptNextDialog, expect, test } from "./fixtures";
+import { deleteConversation, reopenLatest } from "./chat";
+import { expect, test } from "./fixtures";
 
 const t = uz.chat;
 // Real official statistics (SIAT, CC BY 4.0), one row per year. See demo/README.md.
@@ -26,7 +27,7 @@ test.afterEach(async ({ page }) => {
 test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat tarixida saqlanadi", async ({ page }) => {
   test.setTimeout(8 * 60_000);
   await page.goto("/chat");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.newChat);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(t.emptyTitle);
 
   // Attach: upload from the composer.
   await page.getByTestId("attach-data").click();
@@ -61,7 +62,7 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
   const answer = page.getByTestId("msg-assistant");
   const steps = answer.getByTestId("analysis-answer");
   await expect(steps).toBeVisible();
-  await expect(steps.getByRole("list", { name: t.steps.label }).getByRole("listitem")).toHaveCount(4);
+  await expect(steps.locator("[data-testid^='step-']")).toHaveCount(4);
 
   // Finished: the send button is back.
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 7 * 60_000 });
@@ -75,6 +76,12 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
     await expect(answer.getByTestId("step-compute")).toHaveAttribute("data-state", "done");
     await expect(answer.getByTestId("step-interpret")).toHaveAttribute("data-state", "done");
     await expect(answer.getByTestId("step-check")).toHaveAttribute("data-state", /^(done|error)$/);
+    // Finished steps are one line, which opens the full list.
+    const folded = answer.getByTestId("steps-summary");
+    await expect(folded).toContainText(new RegExp(Object.values(t.steps.computed).join("|"), "i"));
+    await expect(answer.getByTestId("step-plan")).toBeHidden();
+    await folded.click();
+    await expect(answer.getByTestId("step-plan")).toBeVisible();
     const run = answer.getByTestId("run");
     await expect(run).toBeVisible();
     await expect(run.getByText(uz.ai.computed).first()).toBeVisible();
@@ -82,8 +89,7 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
     await expect(run.getByTestId("interpret")).toHaveCount(0);
 
     // Stored: reopen the conversation; the card comes from the saved run, the file stays attached.
-    await page.reload();
-    await page.locator(".conv").first().click();
+    await reopenLatest(page);
     await expect(page.getByTestId("msg-user").getByTestId("msg-dataset")).toBeVisible();
     await expect(page.getByTestId("msg-assistant").getByTestId("run")).toBeVisible();
     await expect(page.getByTestId("attachment")).toBeVisible();
@@ -101,9 +107,7 @@ test("chat: fayl biriktirib savol — AI qadamlari, hisoblangan karta, suhbat ta
   await page.getByTestId("attachment-remove").click();
   await expect(page.getByTestId("attachment")).toHaveCount(0);
 
-  const confirmed = acceptNextDialog(page);
-  await page.getByRole("button", { name: t.delete, exact: true }).click();
-  expect(await confirmed).toBe(t.confirmDelete);
+  await deleteConversation(page);
 });
 
 // The same turn with the tool given (no planning), so every model covers compute → store → card → history.
@@ -130,8 +134,7 @@ test("chat: vosita aniq berilganda tahlil hisoblanadi, saqlanadi va suhbatda och
   const events = await r.text();
   for (const kind of ["turn", "plan", "result", "saved"]) expect(events).toContain(`event: ${kind}\n`);
 
-  await page.reload();
-  await page.locator(".conv").first().click();
+  await reopenLatest(page);
   await expect(page.getByTestId("msg-user")).toContainText(QUESTION);
   await expect(page.getByTestId("msg-user").getByTestId("msg-dataset")).toBeVisible();
   const answer = page.getByTestId("msg-assistant");
@@ -142,31 +145,57 @@ test("chat: vosita aniq berilganda tahlil hisoblanadi, saqlanadi va suhbatda och
   await expect(run).toContainText("ln_Investitsiya");
   if (EXPECT_LLM) await expect(answer.getByTestId("step-interpret")).toHaveAttribute("data-state", "done");
 
-  const confirmed = acceptNextDialog(page);
-  await page.getByRole("button", { name: t.delete, exact: true }).click();
-  expect(await confirmed).toBe(t.confirmDelete);
+  await deleteConversation(page);
+});
+
+test("chat: /chat?d=… faylni biriktiradi, q=… savolni darhol yuboradi; to‘xtatilgan javob savol bilan qoladi", async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  const up = await page.request.post("/api/datasets?filename=respublika_havola_e2e.xlsx&confidential=false", {
+    data: readFileSync(REPUBLIC_XLSX),
+    headers: { "content-type": "application/octet-stream" },
+  });
+  expect(up.status()).toBe(201);
+  datasetId = ((await up.json()) as { id: string }).id;
+  await page.goto(`/chat?d=${datasetId}`);
+  await expect(page.getByTestId("attachment")).toBeVisible();
+  await expect(page.getByTestId("msg-user")).toHaveCount(0);
+
+  await page.goto(`/chat?q=${encodeURIComponent(QUESTION)}&d=${datasetId}`);
+  await expect(page.getByTestId("msg-user")).toContainText(QUESTION);
+  await expect(page.getByTestId("msg-user").getByTestId("msg-dataset")).toBeVisible();
+  await expect(page).toHaveURL(/\/chat#./); // opened again, the page does not ask once more
+  // Without a model the answer may have ended with an error already.
+  const stop = page.getByRole("button", { name: t.stop, exact: true });
+  if (await stop.isVisible()) await stop.click({ timeout: 5_000 }).catch(() => undefined);
+  await expect(page.getByTestId("send")).toBeVisible();
+  await expect(page.getByTestId("msg-user")).toHaveCount(1);
+  await expect(page.getByTestId("msg-assistant")).toHaveCount(1);
+  await deleteConversation(page);
 });
 
 test("bosh sahifa: kirgan foydalanuvchiga yozish maydoni; savol suhbatga o‘tadi", async ({ page }) => {
   test.setTimeout(6 * 60_000);
   await page.goto("/");
-  const box = page.getByTestId("home-ask");
-  await expect(box).toBeVisible();
-  await expect(box.getByTestId("attach-data")).toBeVisible();
-  await expect(page.getByTestId("home-ask-send")).toBeDisabled();
-  await page.getByTestId("home-ask-input").fill("Inflyatsiya nima? Bir gap bilan javob bering.");
+  await page.waitForURL("**/chat");
+  await expect(page.getByTestId("attach-data")).toBeVisible();
+  await expect(page.getByTestId("send")).toBeDisabled();
+  await page.getByTestId("composer").fill("Inflyatsiya nima? Bir gap bilan javob bering.");
   const streamed = page.waitForResponse(
     (r) => r.request().method() === "POST" && /^\/api\/chat\/conversations\/[^/]+\/turn$/.test(new URL(r.url()).pathname),
   );
-  await page.getByTestId("home-ask-send").click();
-  await page.waitForURL("**/chat");
+  await page.getByTestId("send").click();
   expect((await streamed).status()).toBe(200);
+  await expect(page).toHaveURL(/\/chat#./);
   await expect(page.getByTestId("msg-user")).toContainText("Inflyatsiya nima?");
+  // Another page and back: the answer went on being written meanwhile.
+  await page.getByRole("link", { name: uz.shell.tools, exact: true }).click();
+  await page.waitForURL("**/tools");
+  await page.locator(".conv").first().click();
+  await expect(page.getByTestId("msg-user")).toHaveCount(1);
+  await expect(page.getByTestId("msg-assistant")).toHaveCount(1);
   await expect(page.getByTestId("send")).toBeVisible({ timeout: 5 * 60_000 });
-
-  const confirmed = acceptNextDialog(page);
-  await page.getByRole("button", { name: t.delete, exact: true }).click();
-  expect(await confirmed).toBe(t.confirmDelete);
+  if (EXPECT_LLM) await expect(page.getByTestId("msg-assistant").getByTestId("answer-copy")).toBeVisible();
+  await deleteConversation(page);
 });
 
 // ADR-030: a forecast without an indicator is asked back; an option is a button that continues the same table.
@@ -194,7 +223,5 @@ test("chat: noaniq savolda AI variant so‘raydi, variant bosilganda hisoblaydi"
   const run = page.getByTestId("msg-assistant").nth(1).getByTestId("run");
   await expect(run.getByText(uz.ai.computed).first()).toBeVisible();
 
-  const confirmed = acceptNextDialog(page);
-  await page.getByRole("button", { name: t.delete, exact: true }).click();
-  expect(await confirmed).toBe(t.confirmDelete);
+  await deleteConversation(page);
 });

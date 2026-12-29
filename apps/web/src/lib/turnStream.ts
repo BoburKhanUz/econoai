@@ -34,6 +34,8 @@ export interface TurnBody {
   document_ids?: string[];
   /** The user forces a way of answering; absent = automatic. */
   tool?: ChatTool;
+  /** The conversation's last question again: the new answer takes the place of the old one once it is complete. */
+  replace?: boolean;
 }
 
 export const streamChatTurn = (

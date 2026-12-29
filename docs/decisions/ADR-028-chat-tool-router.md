@@ -30,6 +30,10 @@
    suhbat maxfiy bo‘lib qoladi.
 6. **Hodisalar.** `turn`, `route`, `tool_data`, `start`, `delta`, `done` yoki `error`, oxirida doim `saved`.
    Manbalar javob matnidan oldin ko‘rinadi, shuning uchun model yo‘q bo‘lsa ham topilgan ishlar qoladi.
+7. **Qayta yozish** (2026-12-29, `/turn` va `/analyze` da `replace: true`). Faqat oxirgi savolga, o‘sha fayllar bilan;
+   aks holda 409. Savol ikkinchi marta saqlanmaydi, model eski javobni ko‘rmaydi. Yangi javob eskisining o‘rniga
+   **tugagandan keyingina** yoziladi: xato, uzilish, to‘xtatish yoki bo‘sh qidiruvda tugallangan eski javob joyida
+   qoladi (`saved.message_id: null`). Avvalgi hisob (`analysis_runs`) o‘chirilmaydi.
 
 ## O‘lchov (haqiqiy lokal model, 2026-12-27)
 Router 18 ta o‘zbekcha savolda sinaldi: 18/18 to‘g‘ri; 15 tasini model (1.3–10 s), 3 tasini (d) qoida tanladi.
