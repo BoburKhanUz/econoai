@@ -248,6 +248,7 @@ export function SearchApp() {
     setError(problem);
     if (problem) return;
     setBusy(true);
+    window.scrollTo({ top: 0 });
     try {
       setResult(
         await api.search({
@@ -265,7 +266,16 @@ export function SearchApp() {
     }
   }
 
+  function restart() {
+    setResult(null);
+    setBuilt(null);
+    setError(null);
+    setText("");
+    fieldRef.current?.focus();
+  }
+
   async function buildQuery() {
+    window.scrollTo({ top: 0 });
     setBuilding(true);
     setError(null);
     setBuilt(null);
@@ -290,59 +300,99 @@ export function SearchApp() {
 
   if (!user) return <PageState failed={failed} />;
 
-  return (
-    <ToolPage title={t.title} started={!!result}>
-      <div className="search-box">
-        <PromptBox
-          value={text}
-          onChange={setText}
-          onSubmit={() => void runSearch()}
-          placeholder={t.placeholder}
-          label={t.fieldLabel}
-          busy={busy}
-          blocked={building || text.trim().length < 2}
-          maxLength={1000}
-          sendLabel={t.submit}
-          fieldRef={fieldRef}
-          testId="search-input"
-          sendTestId="search-submit"
-          tools={
-            <>
-              <YearMenu
-                from={yearFrom}
-                to={yearTo}
-                onChange={(from, to) => {
-                  setYearFrom(from);
-                  setYearTo(to);
-                }}
-              />
-              <SourcesMenu
-                sources={sources}
-                off={off}
-                onToggle={(s) => setOff((l) => (l.includes(s) ? l.filter((x) => x !== s) : [...l, s]))}
-                limit={limit}
-                onLimit={setLimit}
-              />
-              {text.trim().length >= 3 && (
-                <button
-                  type="button"
-                  className="ghost bar-ai"
-                  aria-label={t.builderSubmit}
-                  title={t.builderHint}
-                  disabled={building || busy}
-                  onClick={() => void buildQuery()}
-                  data-testid="builder-submit"
-                >
-                  <IconSparkle size={16} />
-                  <span>{t.builderSubmit}</span>
-                </button>
-              )}
-            </>
-          }
-        />
-      </div>
+  // The words stay in the field: a search is usually repeated with other years or one word changed.
+  const composer = (
+    <div className="search-box">
+      <PromptBox
+        value={text}
+        onChange={setText}
+        onSubmit={() => void runSearch()}
+        placeholder={t.placeholder}
+        label={t.fieldLabel}
+        busy={busy}
+        blocked={building || text.trim().length < 2}
+        maxLength={1000}
+        sendLabel={t.submit}
+        fieldRef={fieldRef}
+        testId="search-input"
+        sendTestId="search-submit"
+        tools={
+          <>
+            <YearMenu
+              from={yearFrom}
+              to={yearTo}
+              onChange={(from, to) => {
+                setYearFrom(from);
+                setYearTo(to);
+              }}
+            />
+            <SourcesMenu
+              sources={sources}
+              off={off}
+              onToggle={(s) => setOff((l) => (l.includes(s) ? l.filter((x) => x !== s) : [...l, s]))}
+              limit={limit}
+              onLimit={setLimit}
+            />
+            {text.trim().length >= 3 && (
+              <button
+                type="button"
+                className="ghost bar-ai"
+                aria-label={t.builderSubmit}
+                title={t.builderHint}
+                disabled={building || busy}
+                onClick={() => void buildQuery()}
+                data-testid="builder-submit"
+              >
+                <IconSparkle size={16} />
+                <span>{t.builderSubmit}</span>
+              </button>
+            )}
+          </>
+        }
+      />
+    </div>
+  );
+  const status = (
+    <>
+      {building && <StreamingDots label={t.builderWorking} />}
+      {busy && <StreamingDots label={t.searching} />}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {built && <BuiltBlock key={built.search_text} built={built} used={builtUsed} onUse={() => searchBuilt(built)} />}
+    </>
+  );
 
-      {!result && !built && !building && !busy && (
+  return (
+    <ToolPage
+      title={t.title}
+      started={!!result}
+      composer={composer}
+      onRestart={restart}
+      result={
+        <>
+          {status}
+          {result && (
+            <section className="search-results" aria-live="polite" aria-busy={busy}>
+              <ResultLine result={result} />
+              <div className="works">
+                {result.works.map((w) => (
+                  <WorkCard
+                    key={`${w.work.provenance.source}:${w.work.source_id}`}
+                    work={w.work}
+                    sources={w.sources}
+                    {...saved.cardProps(w.work)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      }
+    >
+      {!built && !building && !busy && (
         <ul className="chips" data-testid="search-examples">
           {t.examples.map((ex) => (
             <li key={ex}>
@@ -360,31 +410,7 @@ export function SearchApp() {
           ))}
         </ul>
       )}
-
-      {building && <StreamingDots label={t.builderWorking} />}
-      {busy && <StreamingDots label={t.searching} />}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {built && <BuiltBlock key={built.search_text} built={built} used={builtUsed} onUse={() => searchBuilt(built)} />}
-
-      {result && (
-        <section className="search-results" aria-live="polite" aria-busy={busy}>
-          <ResultLine result={result} />
-          <div className="works">
-            {result.works.map((w) => (
-              <WorkCard
-                key={`${w.work.provenance.source}:${w.work.source_id}`}
-                work={w.work}
-                sources={w.sources}
-                {...saved.cardProps(w.work)}
-              />
-            ))}
-          </div>
-        </section>
-      )}
+      {status}
     </ToolPage>
   );
 }
