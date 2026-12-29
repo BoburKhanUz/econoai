@@ -142,6 +142,17 @@ test.describe("telefon ekrani (390px)", () => {
     }
   });
 
+  test("tor telefon (360px), fayl hali yo‘q: metodologiya maydonining tugmalari ichida qoladi", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.route("**/api/datasets", (route) => route.fulfill({ json: [] }));
+    await page.goto("/research#metodologiya");
+    await expect(page.getByTestId("method-catalog-open")).toBeVisible();
+    const box = (await page.locator(".prompt-box").boundingBox())!;
+    const send = (await page.getByTestId("method-run").boundingBox())!;
+    expect(send.x + send.width).toBeLessThanOrEqual(box.x + box.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
   test("menyu tortmasi ochiladi va yopiladi", async ({ page }) => {
     await page.goto("/analysis");
     const nav = page.getByRole("navigation", { name: s.navLabel });

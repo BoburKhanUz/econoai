@@ -5,6 +5,7 @@
 .prompt-box {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   width: 100%;
   padding: 14px 12px 10px 14px;
@@ -35,6 +36,15 @@
   display: flex;
   align-items: center;
   gap: 4px;
+}
+/* In a wide font on a phone the labels get shorter, the send button stays inside the field */
+.prompt-bar > .ghost {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.prompt-bar > .ghost > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 button.prompt-icon,
 button.prompt-send {
