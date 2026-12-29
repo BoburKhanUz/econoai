@@ -129,6 +129,16 @@ def test_country_is_not_a_term_for_local_sources():
 
 def test_added_sources_have_their_own_settings():
     on = enabled_sources(Settings(_env_file=None, search_sources="openalex"))
-    assert on == ["openalex", "openalex_uz", "doaj", "openaire", "hal", "worldbank_okr", "ziyonet"]
-    s = Settings(_env_file=None, search_sources="openalex", search_extra_sources="", search_local_sources="")
+    assert on == [
+        "openalex",
+        "openalex_uz",
+        "doaj",
+        "openaire",
+        "hal",
+        "worldbank_okr",
+        "ziyonet",
+        "uz_journals",
+    ]
+    off = {"search_extra_sources": "", "search_local_sources": "", "search_journals": False}
+    s = Settings(_env_file=None, search_sources="openalex", **off)
     assert enabled_sources(s) == ["openalex"]

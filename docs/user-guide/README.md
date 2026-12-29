@@ -96,6 +96,9 @@ bloklashni olib tashlashi mumkin).
   o‘zgarmaydi). Ro‘yxatni ko‘rib, zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
   ishga tushirilsa, endi hech narsa topilmagan to‘plamlardan belgi olib tashlanadi. Foydalanuvchi o‘zi qo‘ygan
   «maxfiy» belgisiga tegilmaydi (ADR-018, ADR-033, ADR-037).
+- `docker compose exec api python -m app.cli harvest-journals` — O‘zbekiston iqtisodiyot jurnallari maqolalari
+  ro‘yxatini yig‘adi (ADR-039). Buyruq berilmaguncha qidiruvda bu jurnallar bo‘lmaydi. Birinchi marta bir necha
+  daqiqa oladi, internet kerak; keyin faqat yangilari so‘raladi — oyda bir marta takrorlash yetarli;
 - `docker compose exec api python -m app.cli cleanup-orphan-files` — bazada hech bir hujjat yoki to‘plam
   ko‘rsatmaydigan fayllarni (masalan, eski versiyada o‘chirilgan foydalanuvchilardan qolganlar) ro‘yxatini
   chiqaradi; hech narsa o‘chirilmaydi. Zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan
@@ -132,15 +135,15 @@ berish mumkin:
 - Qo‘lda vosita va ustun tanlash kerak bo‘lsa — **Ma’lumot tahlili** sahifasi (4-bo‘lim).
 
 **AI vositani o‘zi tanlaydi (ADR-028).** Fayl biriktirilmagan savolda AI kerakli yo‘lni tanlaydi:
-- **Muallif bo‘yicha qidiruv** — «Familiya Ism maqolalarini top». Dastur OpenAlex, Crossref va DOAJ dan shu odamning
-  ishlarini topadi; topilmasa, shuni va shu familiyali boshqa mualliflarni aytadi. Keyin «qaysi yillarda chiqqan?» deb
+- **Muallif bo‘yicha qidiruv** — «Familiya Ism maqolalarini top». Dastur OpenAlex, Crossref, DOAJ va O‘zbekiston
+  iqtisodiyot jurnallaridan shu odamning ishlarini topadi; topilmasa, shuni va shu familiyali boshqa mualliflarni aytadi. Keyin «qaysi yillarda chiqqan?» deb
   so‘rash mumkin.
 - **Ilmiy qidiruv** — «Pul o‘tkazmalari haqida olimlar nima deydi?», «… bo‘yicha maqolalarni top». Ilmiy bazalardan
   topilgan ishlar raqamlangan ro‘yxat bo‘lib chiqadi, AI ular asosida qisqa xulosa yozadi. Xulosadagi [1], [2] — ro‘yxatdagi
   ish raqami. AI annotatsiyalarni o‘qiydi, 3 tagacha ishning esa ochiq PDF ini ham yuklab, savolga mos parchalarini
   oladi: ish ostidagi **To‘liq matndan … parcha** tugmasi ularni beti va PDF havolasi bilan ko‘rsatadi. Sayt
   yuklashga ruxsat bermasa yoki PDF skaner bo‘lsa, faqat annotatsiya ishlatiladi. Mahalliy ishlar OpenAlex dagi
-  o‘zbek ishlari va ZiyoNET dan olinadi.
+  o‘zbek ishlari, ZiyoNET va O‘zbekiston iqtisodiyot jurnallaridan olinadi.
 - **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javobda bet raqami
   turadi («48-bet»); uni bosing — hujjatning o‘sha joyi yonida ochiladi.
 - **Rasmiy ma’lumot** — «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?», «Investitsiya YaIMga qanday
@@ -178,7 +181,9 @@ berish mumkin:
 ## 2. Ilmiy qidiruv (`Ilmiy qidiruv`)
 
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,
-  DOAJ, OpenAIRE, HAL, World Bank OKR, arXiv, Semantic Scholar (kalit bilan) va ZiyoNET dan olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
+  DOAJ, OpenAIRE, HAL, World Bank OKR, arXiv, Semantic Scholar (kalit bilan), ZiyoNET va
+  «O‘zbekiston jurnallari»dan («Yashil iqtisodiyot va taraqqiyot», TDIU ning «Iqtisodiyot va innovatsion
+  texnologiyalar»i) olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
 - **Yil** va **bazalar** maydonning o‘zida tanlanadi: davrni qisqartirish, faqat ba’zi bazalarda qidirish va har bazadan
   nechta natija olishni o‘zgartirish mumkin.
 - **AI so‘rovi:** savolni o‘zbek tilida yozib, shu tugmani bosing. AI asosiy tushunchalarni ajratadi, qidiruv

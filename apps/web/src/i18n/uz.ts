@@ -653,6 +653,7 @@ export const uz = {
       hal: "HAL",
       worldbank_okr: "World Bank OKR",
       ziyonet: "ZiyoNET",
+      uz_journals: "O‘zbekiston jurnallari",
       semantic_scholar: "Semantic Scholar",
       arxiv: "arXiv",
       scopus: "Scopus",

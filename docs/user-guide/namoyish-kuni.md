@@ -69,6 +69,8 @@ Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
    bo‘lsa, keyingi skriptlarga `--base http://localhost:<WEB_PORT>` bering.
 3. `python3 scripts/smoke_test.py --expect-llm` — butun stek. Bu Docling modellarini ham yuklab oladi
    (birinchi PDF tahlili internet talab qiladi; keyingilari oflayn ishlaydi).
+   Shu bosqichda, internet bor paytda: `docker compose exec api python -m app.cli harvest-journals` (10–15 daqiqa) —
+   O‘zbekiston iqtisodiyot jurnallari bazaga yig‘iladi, keyin ularda qidiruv internetsiz ham ishlaydi.
 4. `python3 scripts/warm_cache.py` — quyidagi so‘rovlar keshga yoziladi. Har bir qatorda `OK` bo‘lishi kerak.
    Mavzu trendi so‘rovi joriy yilni o‘z ichiga oladi, shuning uchun keshni namoyish yilida (2027-yil
    yanvarida) to‘ldiring — 2026-yilda yozilgan kesh 2027-yilda boshqa so‘rov hisoblanadi.

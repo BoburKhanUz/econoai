@@ -15,6 +15,9 @@
         (files under uploads/ and datasets/ that no document or dataset row points to, e.g. left by
          delete-user before ADR-024; without --apply nothing is deleted. Make a backup first. If the
          database references no file at all, --apply also needs --allow-empty-db.)
+    python -m app.cli harvest-journals [--journal ged|iit] [--full]
+        (descriptions of articles of the open economic journals of Uzbekistan, for the search; the first run
+         takes several minutes, the next ones ask only for what changed. See ADR-039.)
 
 Without --password-stdin the password is asked interactively (not echoed).
 """
@@ -68,7 +71,13 @@ def main(argv: list[str] | None = None) -> int:
         default=24.0,
         help="shundan yangi fayllarga tegilmaydi (yuklanayotgan bo‘lishi mumkin); sukut 24",
     )
+    hj = sub.add_parser("harvest-journals", help="ochiq iqtisodiyot jurnallari ro‘yxatini yig‘ish (ADR-039)")
+    hj.add_argument("--journal", action="append", default=[], help="faqat shu jurnal (ged, iit)")
+    hj.add_argument("--full", action="store_true", help="faqat yangilarini emas, hammasini qaytadan")
     args = parser.parse_args(argv)
+
+    if args.cmd == "harvest-journals":
+        return _harvest_journals(args.journal, args.full)
 
     if args.cmd == "cleanup-orphan-files":
         return _cleanup_orphan_files(args.apply, args.min_age_hours, args.allow_empty_db)
@@ -261,6 +270,49 @@ def _cleanup_orphan_files(apply: bool, min_age_hours: float, allow_empty_db: boo
     for location, error in failed:
         print(f"o‘chirib bo‘lmadi  {location}  [{error}]", file=sys.stderr)
     print(f"O‘chirildi: {deleted} ta fayl; o‘chirib bo‘lmadi: {len(failed)}.")
+    return 1 if failed else 0
+
+
+def _harvest_journals(keys: list[str], full: bool) -> int:
+    import httpx
+
+    from app.core.config import get_settings
+    from app.journals.oai import JOURNALS, HarvestError, registered_dois
+    from app.journals.service import Harvested, harvest
+
+    unknown = [k for k in keys if k not in JOURNALS]
+    if unknown:
+        print(f"Bunday jurnal yo‘q: {', '.join(unknown)}. Bor: {', '.join(JOURNALS)}", file=sys.stderr)
+        return 2
+    failed = 0
+    dois: dict[str, set[str]] = {}
+    headers = {"User-Agent": get_settings().search_user_agent}
+    with httpx.Client(headers=headers, timeout=90, follow_redirects=True) as client:
+        for key in keys or list(JOURNALS):
+            journal = JOURNALS[key]
+            print(f"{journal.name}: yig‘ilmoqda...", flush=True)
+
+            prefix = journal.doi_prefix
+            if prefix and prefix not in dois:
+                try:
+                    dois[prefix] = registered_dois(prefix, client)
+                except HarvestError as e:
+                    dois[prefix] = set()
+                    print(f"  {e}: DOI o‘rniga maqola sahifasining havolasi saqlanadi.", file=sys.stderr)
+
+            def progress(h: Harvested) -> None:
+                print(f"  {h.saved + h.removed} / {h.total or '?'}", flush=True)
+
+            try:
+                known = dois.get(prefix, set())
+                h = harvest(
+                    journal, get_sessionmaker(), client, registered=known, full=full, progress=progress
+                )
+            except HarvestError as e:
+                failed += 1
+                print(f"  To‘xtadi: {e}. Yig‘ilgani saqlandi; buyruqni qayta bering.", file=sys.stderr)
+                continue
+            print(f"  Tayyor: {h.saved} ta maqola saqlandi, {h.removed} tasi olib tashlandi.")
     return 1 if failed else 0
 
 

@@ -229,7 +229,8 @@ async def test_merge_dedupes_by_doi_and_interleaves_sources():
 def test_registry_respects_settings(monkeypatch):
     from app.core.config import Settings
 
-    s = Settings(search_sources="openalex, arxiv ,bogus", search_extra_sources="", search_local_sources="")
+    off = {"search_extra_sources": "", "search_local_sources": "", "search_journals": False}
+    s = Settings(search_sources="openalex, arxiv ,bogus", **off)
     assert enabled_sources(s) == ["openalex", "arxiv"]
     assert set(build_connectors(s)) == {"openalex", "arxiv"}
 

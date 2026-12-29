@@ -80,7 +80,7 @@ async def search_source(
     conn: HttpConnector, q: SearchQuery, session_factory: Callable[[], Session] | None, ttl_hours: float
 ) -> tuple[SearchPage, bool]:
     key: str | None = None
-    if session_factory is not None and conn.configured():
+    if session_factory is not None and conn.cacheable and conn.configured():
         path, params = conn.build_request(q)
         key = cache_key(conn.source, path, params)
         cached = await asyncio.to_thread(_read, session_factory, key)
@@ -101,7 +101,7 @@ async def stale_page(
     conn: HttpConnector, q: SearchQuery, session_factory: Callable[[], Session] | None, reason: str
 ) -> SearchPage | None:
     """Stale-if-error: the last real response for this exact request, even past its TTL."""
-    if session_factory is None or not conn.configured():
+    if session_factory is None or not conn.cacheable or not conn.configured():
         return None
     path, params = conn.build_request(q)
     page = await asyncio.to_thread(_read, session_factory, cache_key(conn.source, path, params), True)
