@@ -141,6 +141,29 @@ def test_search_answer_keeps_works_provenance_and_check(env):
     assert f"[1] {data['works'][0]['work']['title']}" in history
 
 
+def test_works_of_a_person_are_chosen_and_told_by_the_program(env):
+    """ADR-038. The recorded answer holds works of other people: none of them may be shown."""
+    urls = []
+    m = Model(answer="Model javobi")
+    c = client(m, urls=urls)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Nazarboyeva dilnoza shuni maoqlalarini top")
+    assert kinds(ev) == ["turn", "route", "tool_data", "done", "saved"] and m.provider.calls == []
+    data = dict(ev)["tool_data"]["data"]
+    assert data["author"] == "Dilnoza Nazarboyeva" and data["works"] == []
+    assert "raw_author_name.search" in urls[0] and "topilmadi" in dict(ev)["done"]["text"]
+
+    # Somebody the recorded answer does have, and then a question about the years of the list.
+    _, ev = turn(c, conv, "Dimitar Eftimoski maqolalarini top")
+    data = dict(ev)["tool_data"]["data"]
+    assert data["works"] and all("Eftimoski" in str(w["work"]["authors"]) for w in data["works"])
+    _, ev = turn(c, conv, "nechinchi yilgachasi chiqyabdi")
+    assert dict(ev)["route"]["tool"] == "chat" and "yil chegarasi" in dict(ev)["done"]["text"]
+    _, ev = turn(c, conv, "nechinchi yilgachalarni topyabdi bu")  # asked again: the list is still the same
+    assert "yil chegarasi" in dict(ev)["done"]["text"]
+    assert m.provider.calls == [] and len(urls) == 2
+
+
 def test_a_database_that_is_not_connected_is_said_plainly(env):
     """The answer names it itself: the works come from open databases, not from Scopus."""
     m = Model(route=SEARCH)

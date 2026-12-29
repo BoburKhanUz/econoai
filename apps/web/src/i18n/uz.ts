@@ -347,7 +347,7 @@ export const uz = {
     password: "Parol",
     fullName: "Ism va familiya",
     inviteCode: "Taklif kodi",
-    inviteHint: "Taklif kodini fakultet administratoridan oling.",
+    inviteHint: "Taklif kodini kafedra administratoridan oling.",
     passwordHint: "Kamida 8 belgi.",
     submitLogin: "Kirish",
     submitRegister: "Ro‘yxatdan o‘tish",

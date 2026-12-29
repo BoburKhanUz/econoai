@@ -19,6 +19,7 @@ class CrossrefConnector(HttpConnector):
     source = "crossref"
     base_url = "https://api.crossref.org"
     min_interval_seconds = 1.0
+    searches_authors = True
 
     def __init__(self, *, mailto: str = "", **kw):
         super().__init__(**kw)
@@ -35,6 +36,9 @@ class CrossrefConnector(HttpConnector):
         if q.year_to:
             filters.append(f"until-pub-date:{q.year_to}")
         params: dict[str, Any] = {"query.bibliographic": q.text, "rows": q.limit, "select": SELECT}
+        if q.author_surnames:  # any of the words: the program keeps the works of the person
+            del params["query.bibliographic"]
+            params["query.author"] = " ".join([*q.author_firsts, *q.author_surnames])
         if filters:
             params["filter"] = ",".join(filters)
         return "/works", params

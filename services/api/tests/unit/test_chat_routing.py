@@ -166,3 +166,50 @@ def test_a_read_work_is_always_among_the_summarized_ones():
     assert [w["work"]["source_id"] for w in number_works(works)] == [str(i) for i in range(1, 11)]
     every = {str(i): {"n": 1} for i in range(1, 11)}
     assert len(number_works(works, every)) == 10
+
+
+# --- after a search (ADR-038) ---------------------------------------------------------------------
+
+LIST = {
+    "query": {"search_text": "x", "years_from": None},
+    "works": [{"work": {"year": y}} for y in (2026, 2024, 2024, None)],
+}
+
+
+@pytest.mark.parametrize(
+    "q",
+    [
+        "nechinchi yilgachasi chiqyabdi",
+        "nechinchi yilgachalarni topyabdi bu",
+        "bu maqolalar qaysi yillarda chiqqan?",
+    ],
+)
+def test_the_years_of_the_found_works_are_counted_by_the_program(q):
+    r = rule_route(inp(q, previous_search=LIST))
+    assert r and (r.tool, r.by) == ("chat", "rule")
+    assert "4 ta ish: 2024–2026-yillar" in r.answer and "- 2024-yil: 2 ta" in r.answer
+    assert "yili ko‘rsatilmagan: 1 ta" in r.answer and "yil chegarasi yo‘q" in r.answer
+    assert rule_route(inp(q)) is None  # without a list before it the question is an ordinary one
+
+
+def test_an_empty_list_has_no_years():
+    r = rule_route(inp("nechinchi yilgachasi chiqyabdi", previous_search={"works": []}))
+    assert r.tool == "chat" and "hech qanday ish topilmadi" in r.answer
+
+
+def test_other_questions_after_a_search_go_to_the_router():
+    assert rule_route(inp("JSST qaysi yilda tuzilgan?", previous_search=LIST)) is None
+    assert rule_route(inp("Qaysi yilda inflyatsiya eng yuqori bo‘lgan?", previous_search=LIST)) is None
+    assert (
+        "ro‘yxat haqidagi savolga"
+        in route_messages(inp("Birinchisini kim yozgan?", previous_search=LIST))[0].content
+    )
+    assert rule_route(inp("2020-yildan keyingi maqolalarni top", previous_search=LIST)).tool == "search"
+
+
+def test_a_name_goes_to_the_author_search():
+    r = rule_route(inp("Nazarboyeva dilnoza shuni maoqlalarini top"))
+    assert (r.tool, r.by, r.author.full) == ("search", "rule", "Dilnoza Nazarboyeva")
+    assert rule_route(inp("Nazarboyeva Dilnoza", forced="search")).author.full == "Dilnoza Nazarboyeva"
+    r = rule_route(inp("Nazarboyeva Dilnoza maqolalarini top", local_only=True))
+    assert r.tool == "chat" and r.note == SEARCH_OFF_NOTE

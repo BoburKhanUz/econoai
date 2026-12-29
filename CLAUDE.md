@@ -4,7 +4,7 @@ Bu fayl Claude Code (va boshqa AI yordamchilar) uchun EconoAI repozitoriysida is
 Manba: asosiy loyiha topshirig‘i (2026-12-19) va `docs/audit/2026-12-19-repository-audit.md`.
 
 ## Loyiha
-EconoAI — Economic Intelligence & Research Platform. Iqtisodiyot fakulteti o‘qituvchilari, tadqiqotchilar,
+EconoAI — Economic Intelligence & Research Platform. Iqtisodiyot kafedrasi o‘qituvchilari, tadqiqotchilar,
 doktorant/magistrant va talabalar uchun (dastlab 10–30 foydalanuvchi). MVP namoyishi: **2027-01-03**.
 Tamoyil: «Ko‘rsatilmaydi! Bajariladi.»
 

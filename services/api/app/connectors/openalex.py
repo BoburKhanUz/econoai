@@ -13,6 +13,7 @@ from app.connectors.text import clean_text
 from app.connectors.types import Author, Provenance, SearchPage, SearchQuery, Work, normalize_doi
 from app.connectors.uzbek import plain
 
+MAX_NAMES = 50  # OpenAlex allows 100 values joined with «|»
 SELECT = (
     "id,doi,display_name,publication_year,authorships,primary_location,"
     "abstract_inverted_index,cited_by_count,open_access,best_oa_location,type"
@@ -22,6 +23,7 @@ SELECT = (
 class OpenAlexConnector(HttpConnector):
     source = "openalex"
     base_url = "https://api.openalex.org"
+    searches_authors = True
 
     def __init__(self, *, api_key: SecretStr | None = None, **kw):
         super().__init__(**kw)
@@ -37,6 +39,10 @@ class OpenAlexConnector(HttpConnector):
         if q.year_to:
             filters.append(f"publication_year:<{q.year_to + 1}")
         params: dict[str, Any] = {"search": q.text, "per_page": q.limit, "select": SELECT}
+        if q.author_surnames:
+            del params["search"]
+            names = [f"{f} {s}".strip() for s in q.author_surnames for f in q.author_firsts or [""]]
+            filters.append(f"raw_author_name.search:{'|'.join(names[:MAX_NAMES])}")
         if filters:
             params["filter"] = ",".join(filters)
         return "/works", params
@@ -84,6 +90,7 @@ class OpenAlexUzConnector(OpenAlexConnector):
     of the country's institutions. The general search ranks them far below foreign ones."""
 
     source = "openalex_uz"
+    searches_authors = False  # the general connector finds the same works
     TERMS = 3  # OpenAlex wants all the words: more terms find nothing
 
     def build_request(self, q: SearchQuery) -> tuple[str, dict[str, Any]]:

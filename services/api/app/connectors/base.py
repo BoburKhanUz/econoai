@@ -44,6 +44,7 @@ class HttpConnector:
 
     source: SourceName
     base_url: str
+    searches_authors: bool = False  # `build_request` understands `author_surnames`
     min_interval_seconds: float = 0.0  # polite pacing per process (Crossref: 1 req/s, arXiv: 3 s)
 
     def __init__(

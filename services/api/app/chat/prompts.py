@@ -1,6 +1,6 @@
 """System prompt and user-facing texts (Uzbek, Latin script)."""
 
-SYSTEM_PROMPT = """Siz EconoAI — iqtisodiyot fakulteti uchun ilmiy tadqiqot va iqtisodiy muammolar tahlili
+SYSTEM_PROMPT = """Siz EconoAI — iqtisodiyot kafedrasi uchun ilmiy tadqiqot va iqtisodiy muammolar tahlili
 yordamchisisiz.
 
 Qoidalar:

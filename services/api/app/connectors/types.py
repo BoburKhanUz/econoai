@@ -80,11 +80,27 @@ class Work(BaseModel):
         return normalize_doi(v) if isinstance(v, str) else None
 
 
+class AuthorName(BaseModel):
+    """A person whose works are searched for."""
+
+    surname: str = Field(min_length=2, max_length=80)
+    first: str | None = Field(default=None, max_length=80)
+    sure: bool = True  # False: it may be a subject; without such an author the search goes on by subject
+
+    @property
+    def full(self) -> str:
+        return f"{self.first} {self.surname}" if self.first else self.surname
+
+
 class SearchQuery(BaseModel):
     text: str = Field(min_length=2, max_length=500)
     year_from: int | None = Field(default=None, ge=1900, le=2100)
     year_to: int | None = Field(default=None, ge=1900, le=2100)
     limit: int = Field(default=10, ge=1, le=50)
+    author_surnames: list[str] = Field(
+        default_factory=list, max_length=12, description="spellings: search in the author field, not by text"
+    )
+    author_firsts: list[str] = Field(default_factory=list, max_length=12)
     terms_uz: list[str] = Field(
         default_factory=list, max_length=8, description="Uzbek concept names, for the local sources only"
     )
