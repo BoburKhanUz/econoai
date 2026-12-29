@@ -549,9 +549,17 @@ button.sources-fold {
   stroke-width: 4px;
   stroke-linejoin: round;
 }
+/* beside «Narx (P)», above the plot: over it, it would hide the names of the curves */
 .plot-tip.market-tip {
-  top: 0;
+  top: -24px;
   right: 0;
   left: auto;
+  display: flex;
+  flex-flow: row wrap;
+  gap: 0 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   transform: none;
 }
