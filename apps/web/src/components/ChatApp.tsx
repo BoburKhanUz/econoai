@@ -135,7 +135,6 @@ function Chat() {
 
   useEffect(() => {
     let ignore = false;
-    void fromHomeRef.current();
     api
       .llmStatus()
       .then((x) => !ignore && setLlm(x))
@@ -195,6 +194,8 @@ function Chat() {
   useEffect(() => {
     fromHomeRef.current = fromHome;
   });
+  // After the effect above: effects run in this order, and before it the ref is still empty.
+  useEffect(() => void fromHomeRef.current(), []);
 
   // The list has the newest state (title, confidentiality); an old conversation may be missing from it.
   const current = conversations.find((c) => c.id === active?.id) ?? active;
