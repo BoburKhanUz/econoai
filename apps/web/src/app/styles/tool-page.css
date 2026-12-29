@@ -339,6 +339,10 @@ button.tile[aria-expanded="true"] {
 .tool-page[data-docked="true"][data-started="false"] {
   grid-template-rows: auto auto 1fr auto;
 }
+/* a list to choose from follows, and the text field is not here: no need to push the title to the middle */
+.tool-page[data-docked="true"][data-started="false"] .tool-head {
+  padding-top: 8px;
+}
 .tool-page[data-docked="true"][data-started="true"] .tool-head {
   position: absolute;
   width: 1px;

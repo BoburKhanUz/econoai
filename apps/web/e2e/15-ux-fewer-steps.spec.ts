@@ -418,7 +418,7 @@ test("chuqur tadqiqot: tayyor hisobot o‘qiladi, [n] manbaga olib boradi va sah
 
 test("bosh sahifa: ichki bosqich qatori yo‘q; LLM paneli va .env maslahatlari faqat administratorga", async ({ page, browser, baseURL }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "EconoAI" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: uz.home.title })).toBeVisible();
   await expect(page.getByText("5-bosqich")).toHaveCount(0);
   // An ordinary user sees no LLM panel at all (it lives in the admin panel now).
   await expect(page.locator('[data-testid^="llm-"]')).toHaveCount(0);
