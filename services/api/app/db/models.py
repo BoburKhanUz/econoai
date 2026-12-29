@@ -195,6 +195,8 @@ class Document(Base):
     confidential_reason: Mapped[str | None] = mapped_column(String(32))  # user | sensitive_data
     privacy_flags: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     embedding_model: Mapped[str | None] = mapped_column(String(200))
+    # The faculty library (ADR-037): an admin opened this document of theirs to every user.
+    shared: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     job_id: Mapped[int | None] = mapped_column(BigInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     parsed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -202,6 +204,7 @@ class Document(Base):
     __table_args__ = (
         CheckConstraint(f"status IN {DOCUMENT_STATUSES}", name="documents_status_check"),
         Index("ix_documents_user_created", "user_id", "created_at"),
+        Index("ix_documents_shared", "created_at", postgresql_where=text("shared")),
     )
 
 
@@ -340,11 +343,20 @@ class ResearchRun(Base):
     )
 
 
-AUDIT_ACTIONS = ("user_created", "role_changed", "deactivated", "activated", "password_reset")
+AUDIT_ACTIONS = (
+    "user_created",
+    "role_changed",
+    "deactivated",
+    "activated",
+    "password_reset",
+    "document_shared",
+    "document_unshared",
+)
 
 
 class AdminAuditEntry(Base):
-    """What an admin did to an account (admin panel «Harakatlar tarixi»). Never holds a password.
+    """What an admin did to an account or to the shared library (admin panel «Harakatlar tarixi»). Never holds
+    a password.
 
     Emails are copied so an entry stays readable after the account it names is deleted (the ids then go
     NULL)."""

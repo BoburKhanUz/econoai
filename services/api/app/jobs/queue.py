@@ -155,3 +155,26 @@ def heartbeat(session: Session, worker_id: str) -> None:
         {"w": worker_id},
     )
     session.commit()
+
+
+def jobs_ahead(session: Session, job_ids: list[int], fresh_seconds: int) -> dict[int, int]:
+    """How many jobs each waiting job has before it, while a worker is busy with one. Empty when no worker is
+    working (none has touched a running job in the last `fresh_seconds`): then the wait has another cause."""
+    if not job_ids:
+        return {}
+    rows = session.execute(
+        text("""
+            WITH busy AS (
+                SELECT count(*) AS n FROM jobs
+                WHERE status = 'running' AND locked_at > now() - make_interval(secs => :s)
+            )
+            SELECT j.id, busy.n + (
+                SELECT count(*) FROM jobs q
+                WHERE q.status = 'queued' AND (q.run_after, q.id) < (j.run_after, j.id)
+            ) AS ahead
+            FROM jobs j, busy
+            WHERE j.id = ANY(:ids) AND j.status = 'queued' AND busy.n > 0
+        """),
+        {"ids": job_ids, "s": fresh_seconds},
+    )
+    return {r.id: r.ahead for r in rows}

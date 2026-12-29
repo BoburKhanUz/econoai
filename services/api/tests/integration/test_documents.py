@@ -13,6 +13,7 @@ from app.db.models import Document
 from app.documents import service
 from app.documents.chunker import Block, normalize_for_search
 from app.documents.parser import ParsedDocument
+from app.jobs import queue
 from app.main import create_app
 from tests.docx_sample import sample_docx
 
@@ -292,6 +293,12 @@ def test_patch_and_delete(env):
 def test_documents_migration_downgrade_and_upgrade(migrated_db, alembic_cfg):
     from alembic import command
 
+    command.downgrade(alembic_cfg, "0014")  # 0015: documents.shared (ADR-037)
+    with migrated_db.connect() as conn:
+        cols = conn.execute(
+            text("SELECT column_name FROM information_schema.columns WHERE table_name = 'documents'")
+        ).scalars()
+        assert "shared" not in set(cols)
     command.downgrade(alembic_cfg, "0010")  # 0011: documents.ocr_pages (ADR-020)
     with migrated_db.connect() as conn:
         cols = conn.execute(
@@ -605,3 +612,91 @@ def test_cli_delete_user_removes_uploaded_files(env):
     env["db"].expire_all()
     assert cli_main(["delete-user", "--email", "d1@uni.uz"]) == 0
     assert not path.exists()
+
+
+def test_a_waiting_document_says_how_many_are_before_it(env):
+    c = login("d1@uni.uz")
+    first, second = upload(c).json(), upload(c).json()
+    assert first["ahead"] is None and second["ahead"] is None  # no worker is working yet
+    queue.claim(env["db"], "w1")
+    env["db"].commit()
+    assert c.get(f"/api/documents/{second['id']}").json()["ahead"] == 1
+    assert {d["id"]: d["ahead"] for d in c.get("/api/documents").json()}[second["id"]] == 1
+
+
+# --- the shared library (ADR-037) ---------------------------------------------------------------
+
+
+@pytest.fixture
+def library(env):
+    """d1 is an admin with one ready book; d2 is an ordinary user."""
+    env["a"].role = "admin"
+    env["db"].commit()
+    admin, user = login("d1@uni.uz"), login("d2@uni.uz")
+    book = upload(admin, title="Kitob").json()["id"]
+    service.process_document(env["db"], uuid.UUID(book), parse=fake_parse(BLOCKS), embedder=FakeEmbedder())
+    return {"admin": admin, "user": user, "book": book, **env}
+
+
+def share(c, doc_id, value=True):
+    return c.patch(f"/api/documents/{doc_id}", json={"shared": value})
+
+
+def test_a_document_is_private_until_an_admin_shares_it(library):
+    admin, user, book = library["admin"], library["user"], library["book"]
+    assert user.get("/api/documents").json() == []
+    assert user.get(f"/api/documents/{book}").status_code == 404
+    r = share(admin, book)
+    assert r.status_code == 200 and r.json()["shared"] is True and r.json()["own"] is True
+    [seen] = user.get("/api/documents").json()
+    assert seen["id"] == book and seen["own"] is False and seen["shared"] is True
+    assert user.get(f"/api/documents/{book}/sections").status_code == 200
+    chunk = library["db"].execute(text("SELECT id FROM document_chunks ORDER BY id LIMIT 1")).scalar()
+    assert user.get(f"/api/documents/{book}/chunks/{chunk}").status_code == 200
+    # reading is all a reader may do
+    assert user.delete(f"/api/documents/{book}").status_code == 404
+    assert user.patch(f"/api/documents/{book}", json={"title": "Boshqa"}).status_code == 404
+    assert share(user, book, False).status_code == 404
+    # and it can be closed again
+    assert share(admin, book, False).json()["shared"] is False
+    assert user.get("/api/documents").json() == []
+    assert user.get(f"/api/documents/{book}/chunks/{chunk}").status_code == 404
+
+
+def test_only_an_admin_shares_and_never_a_confidential_document(library):
+    admin, user, book = library["admin"], library["user"], library["book"]
+    own = upload(user).json()["id"]
+    assert share(user, own).status_code == 403
+    assert share(admin, own).status_code == 404  # an admin does not open other people's documents
+    assert share(admin, upload(admin, confidential=True).json()["id"]).status_code == 409
+    share(admin, book)
+    closed = admin.patch(f"/api/documents/{book}", json={"confidential": True}).json()
+    assert closed["confidential"] is True and closed["shared"] is False
+    assert user.get("/api/documents").status_code == 200 and book not in {
+        d["id"] for d in user.get("/api/documents").json()
+    }
+
+
+def test_a_confidential_row_is_not_readable_even_when_shared_is_set(library):
+    library["db"].execute(text("UPDATE documents SET shared = true, confidential = true"))
+    library["db"].commit()
+    assert library["user"].get("/api/documents").json() == []
+
+
+def test_a_shared_file_appears_when_it_is_read_and_own_documents_come_first(library):
+    admin, user, book = library["admin"], library["user"], library["book"]
+    share(admin, book)
+    share(admin, upload(admin, title="O‘qilmagan").json()["id"])
+    own = upload(user, title="Meniki").json()["id"]
+    share(admin, book)
+    assert [d["id"] for d in user.get("/api/documents").json()] == [own, book]
+
+
+def test_sharing_is_written_to_the_audit_log(library):
+    admin, book = library["admin"], library["book"]
+    share(admin, book)
+    share(admin, book)  # nothing changes: no second entry
+    share(admin, book, False)
+    log = [(e["action"], e["detail"]) for e in admin.get("/api/admin/audit").json()]
+    assert log[:2] == [("document_unshared", {"title": "Kitob"}), ("document_shared", {"title": "Kitob"})]
+    assert [a for a, _ in log].count("document_shared") == 1
