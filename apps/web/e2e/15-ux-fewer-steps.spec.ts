@@ -417,8 +417,17 @@ test("chuqur tadqiqot: tayyor hisobot o‘qiladi, [n] manbaga olib boradi va sah
 });
 
 test("bosh sahifa: ichki bosqich qatori yo‘q; LLM paneli va .env maslahatlari faqat administratorga", async ({ page, browser, baseURL }) => {
+  // A visitor gets the landing page; somebody with a session goes straight to the chat.
+  const guest = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  const landing = await guest.newPage();
+  await landing.goto("/");
+  await expect(landing.getByRole("heading", { level: 1, name: uz.home.title })).toBeVisible();
+  await expect(landing.getByText("5-bosqich")).toHaveCount(0);
+  await expect(landing.locator('[data-testid^="llm-"]')).toHaveCount(0);
+  await guest.close();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: uz.home.title })).toBeVisible();
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(page.getByRole("heading", { level: 1, name: uz.chat.emptyTitle })).toBeVisible();
   await expect(page.getByText("5-bosqich")).toHaveCount(0);
   // An ordinary user sees no LLM panel at all (it lives in the admin panel now).
   await expect(page.locator('[data-testid^="llm-"]')).toHaveCount(0);

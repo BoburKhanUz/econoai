@@ -320,13 +320,18 @@ export function RunCard({
       {run.question && !inChat && <p className="asked">{run.question}</p>}
 
       <section className="run-computed" aria-label={uz.ai.computed}>
-        <p className="run-line">
-          <IconCheck size={16} />
-          <span className="run-title">{name}</span>
-          <span className="computed-title">{uz.ai.computed}</span>
-          {r && r.n_obs !== null && <span>{t.obs(r.n_obs)}</span>}
-          {r && r.dropped_rows > 0 && <span>{t.dropped(r.dropped_rows)}</span>}
-        </p>
+        {/* in the chat the folded steps above say what was computed; only rows left out are worth a line here */}
+        {!inChat ? (
+          <p className="run-line">
+            <IconCheck size={16} />
+            <span className="run-title">{name}</span>
+            <span className="computed-title">{uz.ai.computed}</span>
+            {r && r.n_obs !== null && <span>{t.obs(r.n_obs)}</span>}
+            {r && r.dropped_rows > 0 && <span>{t.dropped(r.dropped_rows)}</span>}
+          </p>
+        ) : (
+          r && r.dropped_rows > 0 && <p className="run-line">{t.dropped(r.dropped_rows)}</p>
+        )}
         {plan}
         {panels && <SeriesChart panels={panels} />}
         {serverChart && <ServerChart run={run} onFail={() => setChartFailed(true)} />}
@@ -465,7 +470,7 @@ export function RunCard({
             ))}
           {panels && meanings.length > 0 && <Meanings columns={meanings} labels={labels} />}
           <ul className="notes">
-            <li>{[t.origin[run.origin], paramsSummary(run.params)].filter(Boolean).join(" · ")}</li>
+            <li>{[t.origin[run.origin], inChat && r.n_obs !== null && t.obs(r.n_obs), paramsSummary(run.params)].filter(Boolean).join(" · ")}</li>
             {method.map((n) => (
               <li key={n}>{n}</li>
             ))}
