@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { uz } from "@/i18n/uz";
 import { api, ApiError } from "@/lib/api";
 import { MAX_PASSWORD, MIN_PASSWORD, newPasswordProblem } from "@/lib/passwordForm";
@@ -49,7 +49,6 @@ export function AccountApp() {
 
   return (
     <>
-      <AppNav user={user} />
       <main className="container narrow">
         <header className="page-header">
           <p className="eyebrow">{t.eyebrow}</p>

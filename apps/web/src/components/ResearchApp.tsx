@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from "react";
 
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { DeepResearchTab } from "@/components/research/DeepResearchTab";
 import { MethodologyTab, type MethodologySeed } from "@/components/research/MethodologyTab";
 import { RecommendationsTab } from "@/components/research/RecommendationsTab";
@@ -91,10 +91,8 @@ export function ResearchApp() {
 
   return (
     <>
-      <AppNav user={user} />
       <main className="container wide">
         <header className="page-header">
-          <p className="eyebrow">{uz.shell.moduleBoth}</p>
           <h1>{t.title}</h1>
           <p className="muted">{t.intro}</p>
         </header>

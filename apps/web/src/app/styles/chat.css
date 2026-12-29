@@ -1,0 +1,133 @@
+/* The chat ----------------------------------------------------------------- */
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.chat-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px 20px;
+}
+.chat-top .badge {
+  margin-right: auto;
+}
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.messages-inner,
+.chat-dock {
+  width: 100%;
+  max-width: 808px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+.messages-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  padding-block: 4px 36px;
+}
+.messages-inner > .notice {
+  margin: 0;
+}
+.msg-user .msg-inner {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.msg-user .msg-body {
+  max-width: min(100%, 620px);
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--bubble);
+  font-size: var(--fs-md);
+}
+.msg-assistant .msg-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.msg-assistant .msg-body {
+  font-size: var(--fs-md);
+  line-height: 1.7;
+}
+.msg-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-dock {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.chat-dock > p {
+  margin: 0;
+}
+.chat-dock > .chat-disclaimer {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+/* a new conversation: everything in the middle of the page */
+.chat[data-empty="true"] .chat-dock {
+  gap: 18px;
+  margin-block: auto;
+  padding-bottom: 14vh;
+}
+.chat-title {
+  margin: 0 0 10px;
+  font-size: 2rem;
+  font-weight: 600;
+  text-align: center;
+  text-wrap: balance;
+}
+.attach-panel {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: -8px;
+  z-index: 20;
+  display: grid;
+  gap: 10px;
+  width: min(380px, calc(100vw - 48px));
+  max-height: min(520px, 56dvh);
+  padding: 14px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+/* the field is in the middle: more room below it */
+.chat[data-empty="true"] .attach-panel {
+  top: calc(100% + 12px);
+  bottom: auto;
+  max-height: min(520px, 40dvh);
+}
+@media (max-width: 960px) {
+  .chat {
+    height: calc(100dvh - var(--topbar-h));
+  }
+  .chat-top {
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+}
+@media (max-width: 640px) {
+  .messages-inner,
+  .chat-dock {
+    padding-inline: 14px;
+  }
+  .chat-title {
+    font-size: 1.625rem;
+  }
+}

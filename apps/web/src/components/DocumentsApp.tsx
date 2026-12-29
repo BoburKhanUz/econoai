@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AnswerWarnings } from "@/components/AnswerWarnings";
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { DocSources } from "@/components/DocSources";
 import { CitedText, type CitedTextLabels } from "@/components/research/CitedText";
 import { AiMark, Caret, ModelBadge, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
@@ -215,7 +215,6 @@ export function DocumentsApp() {
 
   return (
     <>
-      <AppNav user={user} />
       <main className="container wide">
         <header className="page-header">
           <p className="eyebrow">

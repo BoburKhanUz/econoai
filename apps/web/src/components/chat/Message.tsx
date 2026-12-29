@@ -1,6 +1,6 @@
 import { AnalysisAnswer } from "@/components/chat/AnalysisAnswer";
 import { DocumentsAnswer, SearchAnswer } from "@/components/chat/SourcedAnswer";
-import { AiMark, Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
+import { Caret, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import { IconAlert, IconChart, IconDocument } from "@/components/ui/icons";
 import type { SavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
@@ -117,9 +117,8 @@ function Answer({ m, saved, onOption }: Props) {
 export function Message({ m, saved, onOption }: Props) {
   return (
     <article className={`msg msg-${m.role}`} data-testid={`msg-${m.role}`}>
-      {m.role === "assistant" && <AiMark size="md" />}
       <div className="msg-inner">
-        <div className="msg-who">{m.role === "user" ? t.you : t.assistant}</div>
+        <div className="sr-only">{m.role === "user" ? t.you : t.assistant}</div>
         {m.role === "user" ? <Question m={m} /> : <Answer m={m} saved={saved} onOption={onOption} />}
       </div>
     </article>

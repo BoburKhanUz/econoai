@@ -6,7 +6,7 @@ import { SiatImport, UploadDataset, WorldBankImport } from "@/components/analysi
 import { ImfImport } from "@/components/analysis/ImfImport";
 import { formatValue, RunCard, type LiveInterpretation } from "@/components/analysis/RunCard";
 import { ToolForm } from "@/components/analysis/ToolForm";
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { AiMark, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
 import { InputAids } from "@/components/ui/ExampleChips";
 import { IconLock, IconSparkle } from "@/components/ui/icons";
@@ -553,7 +553,6 @@ export function AnalysisApp() {
 
   return (
     <>
-      <AppNav user={user} />
       <main className="container wide">
         <header className="page-header">
           <p className="eyebrow">

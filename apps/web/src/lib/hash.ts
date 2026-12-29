@@ -10,9 +10,10 @@ export const getHash = (): string => window.location.hash;
 
 export const getServerHash = (): string => "";
 
+/** "" removes the hash. */
 export function setHash(hash: string): void {
-  const next = hash.startsWith("#") ? hash : `#${hash}`;
+  const next = hash === "" || hash.startsWith("#") ? hash : `#${hash}`;
   if (window.location.hash === next) return;
-  window.history.replaceState(null, "", next);
+  window.history.replaceState(null, "", next || window.location.pathname + window.location.search);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }

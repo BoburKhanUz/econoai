@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import { AuditTab } from "@/components/admin/AuditTab";
 import { JobsTab } from "@/components/admin/JobsTab";
 import { OverviewTab } from "@/components/admin/OverviewTab";
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { LlmStatusPanel } from "@/components/LlmStatusPanel";
 import { StatusPanel } from "@/components/StatusPanel";
 import { WorkerCheck } from "@/components/WorkerCheck";
@@ -71,7 +71,7 @@ export function AdminApp() {
   // Ordinary users never see this page: they are sent to the home page (the API refuses them anyway).
   const denied = forbidden || (user !== null && user.role !== "admin");
   useEffect(() => {
-    if (denied) router.replace("/");
+    if (denied) router.replace("/chat");
   }, [denied, router]);
 
   useEffect(() => {
@@ -192,7 +192,6 @@ export function AdminApp() {
 
   return (
     <>
-      <AppNav user={user} />
       <main className="container wide">
         <header className="page-header">
           <p className="eyebrow">{t.eyebrow}</p>

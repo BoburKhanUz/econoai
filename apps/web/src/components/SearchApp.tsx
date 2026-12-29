@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { AiMark, ModelBadge, StreamingDots } from "@/components/ui/ai";
 import { IconSearch, IconSparkle } from "@/components/ui/icons";
 import { useSavedWorks } from "@/components/useSavedWorks";
@@ -79,7 +79,6 @@ export function SearchApp() {
 
   return (
     <>
-      <AppNav user={user} />
       <main className="container wide">
         <header className="page-header">
           <p className="eyebrow">

@@ -58,6 +58,8 @@ export function AttachData({
   confidential,
   disabled,
   composerRef,
+  open,
+  onOpenChange: setOpen,
 }: {
   attachments: Attachments;
   /** the conversation is (or will be) local-only: an upload here is confidential too */
@@ -65,9 +67,10 @@ export function AttachData({
   disabled?: boolean;
   /** gets the focus once a file is attached */
   composerRef: RefObject<HTMLTextAreaElement | null>;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   const { docs, attachDataset, attachDoc, detachDoc } = attachments;
-  const [open, setOpen] = useState(false);
   const [datasets, setDatasets] = useState<DatasetInfo[] | null>(null);
   const [ready, setReady] = useState<DocumentInfo[] | null>(null);
   const [uploading, setUploading] = useState<"dataset" | "document" | null>(null);
@@ -130,7 +133,7 @@ export function AttachData({
       <button
         ref={buttonRef}
         type="button"
-        className="secondary small-button attach-button"
+        className="prompt-icon"
         aria-expanded={open}
         aria-controls="attach-panel"
         onClick={() => {
@@ -138,10 +141,11 @@ export function AttachData({
           setOpen(!open);
         }}
         disabled={disabled}
+        aria-label={t.attach}
+        title={t.attach}
         data-testid="attach-data"
       >
-        <IconPlus size={14} />
-        {t.attach}
+        <IconPlus size={20} />
       </button>
       {open && (
         <div

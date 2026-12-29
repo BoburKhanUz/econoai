@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { AppNav, PageState, useRequireUser } from "@/components/AppNav";
+import { PageState, useRequireUser } from "@/components/AppShell";
 import { CheckSummary } from "@/components/CheckSummary";
 import { Highlighted } from "@/components/analysis/RunCard";
 import { AiMark, Caret, ModelLine, PrivacyNotice, StreamingDots } from "@/components/ui/ai";
@@ -283,7 +283,6 @@ export function ReportsApp() {
 
   return (
     <>
-      <AppNav user={user} />
       <main className="container wide">
         <header className="page-header">
           <p className="eyebrow">

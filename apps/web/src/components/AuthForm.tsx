@@ -19,7 +19,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [registrationOpen, setRegistrationOpen] = useState<boolean | null>(null);
-  // /login?next=/analysis: a protected page opened without a session (useRequireUser in AppNav.tsx);
+  // /login?next=/analysis: a protected page opened without a session (AppShell.tsx);
   // &expired=1: the session ended while the page was open (src/lib/api.ts). Both come back after logging in.
   const nextParam = useSyncExternalStore(noSubscribe, readNext, () => null);
   const expiredParam = useSyncExternalStore(noSubscribe, readExpired, () => false);
