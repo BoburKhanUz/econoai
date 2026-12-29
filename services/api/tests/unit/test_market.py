@@ -194,6 +194,8 @@ def test_follow_up_questions_use_the_same_market():
         "Qtalab = 100 - 4P, Qtaklif = 10 + 5P",
         "Qd = 100 - 4Р, Qs = 10 + 5Р",  # Cyrillic Р
         "Pd = 25 - 0,25Q, Ps = 0,2Q - 2",
+        "Talab: 100 - 4P\nTaklif: 10 + 5P",
+        "Talab 100-4p, taklif 10+5p. Muvozanat?",
         "1) Qd = 100 - 4P\n2) Qs = 10 + 5P\nQd = Qs",
     ],
 )
@@ -249,6 +251,33 @@ def test_markets_without_an_equilibrium_are_explained():
 def test_unreadable_formulas_go_to_the_model_with_a_warning():
     turn, note = market.recognise("Talab Qd = 100 - 4P + 2Y, taklif Qs = 10 + 5P. Muvozanatni toping")
     assert turn is None and "Qd = 100 - 4P + 2Y" in note and "tekshirmaydi" in note
+
+
+def test_one_buyers_formula_is_not_taken_for_the_market():
+    for text in (
+        "100 ta bir xil iste’molchi bor, har birining talabi qd = 10 - P. Taklif Qs = 100P. Muvozanat?",
+        "Ikki xaridor: Qd1 = 50 - P, Qd2 = 30 - 2P, taklif Qs = 4P. Muvozanat?",
+    ):
+        assert market.recognise(text) == (None, market.MANY_NOTE)
+    turn, note = market.recognise(
+        "Qd = 100 - 4P, Qs = 10 + 5P. Keyin talab Qd = 120 - 4P bo‘ldi. Yangi muvozanat?"
+    )
+    assert turn is None and "ikki xil formula" in note
+
+
+@pytest.mark.parametrize(
+    ("task", "missed"),
+    [
+        ("P muvozanatdan 20% yuqori belgilansa?", ["matndagi 20% soniga oid topshiriq"]),
+        ("Import 3 so‘mdan kiradi", ["tashqi savdo"]),
+        ("Talab 20 birlikka oshsa-chi?", ["talab yoki taklifning o‘zgarishi (siljishi)"]),
+        ("find it if the price floor is 15", ["matndagi 15 soniga oid topshiriq"]),
+        ("1. Muvozanatni toping\n2) 3-topshiriq: 1 dona narxi qancha?", []),
+        ("narx 15 bo‘lsa va 8 so‘m narxda nima bo‘ladi?", []),
+    ],
+)
+def test_a_task_that_was_not_understood_is_never_passed_over(task, missed):
+    assert market.read(f"Qd = 100 - 4P, Qs = 10 + 5P\n{task}").missed == missed
 
 
 @pytest.mark.parametrize(

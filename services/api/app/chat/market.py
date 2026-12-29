@@ -56,9 +56,30 @@ _TAX = re.compile(
 )
 _ELASTICITY = re.compile(r"elastik", re.IGNORECASE)
 
+_WHO = rf"(?:iste{AP}molchi|xaridor|firma|korxona|sotuvchi|ishlab\s+chiqaruvchi|fermer|uy\s+xo{AP}jali)"
+# One buyer's or one firm's formula: the market's is a sum, which this module does not build.
+_EACH = re.compile(
+    rf"\bhar\s+bir(?:i(?:ning)?)?\s+(?:{_WHO}|talab|taklif)|\bbir\s+xil\s+{_WHO}|(?:\d|\bikki|\buch|\bto{AP}rt)\s*(?:ta\s+)?{_WHO}|"
+    rf"\b[Qq]_?\{{?(?:[ds]_?)?\d\}}?\s*=|\b[Qq]_?\{{?[ds]_?\d",
+    re.IGNORECASE,
+)
+# «Talab: 100 - 4P» without «Qd =»
+_BARE = re.compile(
+    r"\b(?P<word>talab|taklif)(?:\s+(?:funksiyasi|formulasi|tenglamasi))?\s*[:=—–-]?\s*"
+    r"(?=[-+(\d][\d\s.,*·/^()+−–-]*[PpРр](?![A-Za-zА-Яа-я]))",
+    re.IGNORECASE,
+)
+# Numbers that carry no task: list markers, question numbers, years, «1 dona».
+_IDLE_NUMBER = re.compile(
+    r"^\s*\d+\s*[.)]|\b\d+\s*-\s*(?:topshiriq|savol|masala|qism|variant|band|mashq|yil)\w*|\b\d+\s*(?:ta\s+)?(?:savol|topshiriq|formula|"
+    r"dona|bal)\w*|№\s*\d+",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 # Parts of such problems this module does not compute: named in the answer, never passed over in silence.
 _NOT_COMPUTED = [
     (re.compile(r"kvota", re.IGNORECASE), "kvota"),
+    (re.compile(r"\bimport|\beksport|\bboj\b|\btarif|jahon\s+narx", re.IGNORECASE), "tashqi savdo"),
     (
         re.compile(
             rf"(?:iste{AP}molchi|ishlab\s+chiqaruvchi|sotuvchi|xaridor)\w*\s+(?:ortiqcha|yutu|rentas)\w*",
@@ -108,9 +129,18 @@ ASK_ONE = (
     "formulasi ham kerak.\n\n"
     "Uni shu ko‘rinishda yozib yuboring: {example} (sonlar namuna)."
 )
+_UNCHECKED = "shuning uchun hisobni AI o‘zi bajaradi va dastur uni tekshirmaydi."
 UNREADABLE_NOTE = (
-    "Formulani dastur o‘qiy olmadi («{text}»), shuning uchun hisobni AI o‘zi bajaradi va dastur uni "
-    "tekshirmaydi. Aniq hisob uchun formulalarni «Qd = 100 - 4P» ko‘rinishida yozing."
+    f"Formulani dastur o‘qiy olmadi («{{text}}»), {_UNCHECKED} "
+    "Aniq hisob uchun formulalarni «Qd = 100 - 4P» ko‘rinishida yozing."
+)
+TWO_NOTE = (
+    f"Xabarda bitta chiziq uchun ikki xil formula bor («{{text}}»), {_UNCHECKED} "
+    "Aniq hisob uchun har safar bitta talab va bitta taklif formulasini yozing."
+)
+MANY_NOTE = (
+    f"Formula butun bozorniki emas, alohida xaridor yoki sotuvchilarniki, {_UNCHECKED} "
+    "Aniq hisob uchun butun bozorning talab va taklif formulalarini yozing."
 )
 
 
@@ -127,7 +157,7 @@ class Read:
     levies: list[tuple[Fraction, bool]] = field(default_factory=list)  # amount per unit, is it a subsidy
     elasticity: bool = False
     missed: list[str] = field(default_factory=list)
-    unreadable: str | None = None
+    unreadable: str | None = None  # why the program leaves the arithmetic to the model
 
     @property
     def complete(self) -> bool:
@@ -178,6 +208,7 @@ def _role(m: re.Match[str], before: str) -> str | None:
 
 def read(message: str) -> Read:
     text = _join_thousands(clean(message))
+    text = _BARE.sub(lambda m: f"{m['word']}: {'Qd' if m['word'].lower() == 'talab' else 'Qs'} = ", text)
     out = Read(elasticity=bool(_ELASTICITY.search(text)))
     found = list(_LHS.finditer(text))
     spans: list[tuple[int, int]] = []
@@ -200,7 +231,7 @@ def read(message: str) -> Read:
             f = read_formula(body, variable)
         except FormulaError:
             if role:
-                out.unreadable = out.unreadable or shown
+                out.unreadable = out.unreadable or UNREADABLE_NOTE.format(text=shown)
             continue
         spans.append((m.start(), end))
         if variable == "Q" and f.constant:  # «P = 15»: a given price
@@ -213,15 +244,17 @@ def read(message: str) -> Read:
             try:
                 direct = inverse_linear(f)
             except FormulaError:
-                out.unreadable = out.unreadable or shown
+                out.unreadable = out.unreadable or UNREADABLE_NOTE.format(text=shown)
                 continue
             out.inverse[role] = f
             f = direct
         if getattr(out, role) is not None and getattr(out, role) != f:
-            out.unreadable = out.unreadable or shown  # two different formulas for one curve
+            out.unreadable = out.unreadable or TWO_NOTE.format(text=shown)
             continue
         setattr(out, role, f)
     words = _without(text, spans)
+    if (out.demand or out.supply) and _EACH.search(text):
+        out.unreadable = MANY_NOTE
     _read_tasks(words, out)
     return out
 
@@ -245,23 +278,31 @@ def _read_tasks(words: str, out: Read) -> None:
         if levy[0] > 0 and levy not in out.levies:
             out.levies.append(levy)
     levied = _TAX.sub(" . ", words)
-    unread = False
+    unread, used = False, []
     for m in _PRICE.finditer(levied):
         end, gap = m["end"], m["gap"]
         fixed = _PRICE_END.match(end) or re.search(r"[-=]\s*$", gap)
         if fixed and not _CHANGE.search(gap + end[:20]):
             for n in re.findall(_ANY_NUMBER, m["n"]):
                 _add(out.prices, _fraction(n))
+            used.append(m.span("n"))
         else:
             unread = True
     for m in _PRICE_AFTER.finditer(levied):
         _add(out.prices, _fraction(m["n"]))
+        used.append(m.span("n"))
         unread = False
     if unread and not out.prices:
         out.missed.append("narx haqidagi topshiriq")
     if re.search(r"soliq|aksiz|subsidiya|dotatsiya", words, re.IGNORECASE) and not out.levies:
         out.missed.append("soliq yoki subsidiya")
     out.missed += [label for rx, label in _NOT_COMPUTED if rx.search(words) and label not in out.missed]
+    if not out.missed:  # a number nobody used belongs to a task that was not understood
+        for a, b in used:
+            levied = levied[:a] + " " * (b - a) + levied[b:]
+        left = re.search(rf"{_ANY_NUMBER}\s*(?:%|foiz)?", _IDLE_NUMBER.sub(" ", levied))
+        if left:
+            out.missed.append(f"matndagi {left[0].strip()} soniga oid topshiriq")
     del out.prices[MAX_PRICES:]
 
 
@@ -306,7 +347,7 @@ def recognise(message: str, previous: dict[str, Any] | None = None) -> tuple[Mar
         return MarketTurn(r), None
     talks = bool(_DEMAND_WORD.search(message) and _SUPPLY_WORD.search(message))
     if r.unreadable and (talks or r.demand or r.supply):
-        return None, UNREADABLE_NOTE.format(text=r.unreadable)
+        return None, r.unreadable
     if (r.demand or r.supply) and talks and _ASKS.search(message):
         have, miss, example = (
             ("talab", "taklif", "Qs = 10 + 5P") if r.demand else ("taklif", "talab", "Qd = 100 - 4P")
