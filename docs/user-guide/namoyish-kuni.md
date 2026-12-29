@@ -100,12 +100,12 @@ Brauzerda oflayn holatdagi IMF/World Bank ogohlantirishi ko‘rilmagan.
 
 | Sahifa | Maydon | Matn |
 |---|---|---|
-| Ilmiy qidiruv | Qidiruv maydoni; «Har manbadan» = 10, «Yildan»/«Yilgacha» bo‘sh | `money supply inflation` |
+| Ilmiy qidiruv | Qidiruv maydoni; «Istalgan yil», bazalar menyusida «Har bazadan» = 10 | `money supply inflation` |
 | Ilmiy qidiruv | Qidiruv maydoni (shu sozlamalar bilan) | `regional investment economic growth Uzbekistan` |
-| Tadqiqot yordamchisi → Mavzu | Tadqiqot yo‘nalishi | `O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish` |
-| Tadqiqot yordamchisi → Mavzu | Inglizcha kalit so‘zlar (ixtiyoriy) | `regional investment economic growth Uzbekistan` |
-| Ma’lumot tahlili → IMF ko‘rsatkichlari | Mamlakatlar = `UZB`; qidiruv | `NGDP_RPCH`, `PCPIPCH` (yillar bo‘sh, prognoz belgilanmagan) |
-| Ma’lumot tahlili → World Bank | Sukut qiymatlar: inflyatsiya (`FP.CPI.TOTL.ZG`), `UZB`, 2000–2024 | — (formani o‘zgartirmang) |
+| Vositalar → Mavzu tanlash | Yozish maydoni | `O‘zbekiston hududlarida investitsiyalar va iqtisodiy o‘sish` |
+| Vositalar → Mavzu tanlash | «Kalit so‘zlar» (ixtiyoriy) | `regional investment economic growth Uzbekistan` |
+| Ma’lumot tahlili → IMF | Mamlakatlar = `UZB`; qidiruv | `NGDP_RPCH`, `PCPIPCH` (yillar bo‘sh, prognoz belgilanmagan) |
+| Ma’lumot tahlili → Jahon banki | Sukut qiymatlar: inflyatsiya (`FP.CPI.TOTL.ZG`), `UZB`, 2000–2024 | — (formani o‘zgartirmang) |
 | Suhbat | Yangi suhbat, fayl biriktirilmagan | `O‘zbekistonda investitsiya YaIMga qanday ta’sir qiladi?` |
 | Suhbat | O‘sha suhbat davomida | `Endi YaIMni keyingi 3 yilga prognoz qil` |
 | Suhbat | O‘sha suhbat davomida | `Investitsiya va iqtisodiy o‘sish bog‘liqligi bo‘yicha ilmiy maqolalarni top` |
@@ -117,8 +117,8 @@ savollar oflayn holatda ham qayta bajariladi (2026-12-27 da stekda tekshirildi: 
 `docs/audit/logs/2026-12-27-demo6-fulltext/`); yangi savolga ma’lumot topilmaydi. Noutbukda Wi‑Fi o‘chirib hali
 **sinalmagan**.
 
-«So‘rov generatori (AI)» lokal model bilan oflayn ham ishlaydi, lekin u har safar biroz boshqa inglizcha
-ibora yaratishi mumkin. Oflayn bo‘lsangiz, generator natijasini ko‘rsatgandan so‘ng qidiruv maydoniga
+«AI so‘rovi» tugmasi lokal model bilan oflayn ham ishlaydi, lekin u har safar biroz boshqa inglizcha
+ibora yaratishi mumkin. Oflayn bo‘lsangiz, uning natijasini ko‘rsatgandan so‘ng qidiruv maydoniga
 yuqoridagi qat’iy matnni yozing.
 
 arXiv tez-tez so‘rovlarni cheklaydi (`limit tugadi`); shunda u keshlanmaydi va oflayn rejimda «javob bermadi»
@@ -141,11 +141,11 @@ Boshqa so‘rovlarni ham oldindan keshlash: `python3 scripts/warm_cache.py --ext
 
 Internetni (Wi‑Fi) o‘chiring va namoyish akkaunti bilan brauzerda tekshiring:
 
-- [ ] Ilmiy qidiruv: ikkala qat’iy so‘rov natija beradi («keshdan» belgisi bilan).
-- [ ] Tadqiqot yordamchisi → Mavzu: trend va ishlar chiqadi.
+- [ ] Ilmiy qidiruv: ikkala qat’iy so‘rov natija beradi («N ta ish topildi» qatori ochilganda «keshdan» yozuvi bilan).
+- [ ] Mavzu tanlash: trend va ishlar chiqadi.
 - [ ] Ma’lumot tahlili → SIAT: 1299 va 1326 import qilinadi.
 - [ ] Ma’lumot tahlili → IMF: `UZB`, `NGDP_RPCH` va `PCPIPCH` → import; to‘plam manbasida IMF va olingan sana.
-- [ ] Ma’lumot tahlili → World Bank: sukut so‘rov (`FP.CPI.TOTL.ZG`, `UZB`, 2000–2024) → import, hisobotda «keshdan».
+- [ ] Ma’lumot tahlili → Jahon banki: sukut so‘rov (`FP.CPI.TOTL.ZG`, `UZB`, 2000–2024) → import, hisobotda «keshdan».
 - [ ] Suhbat: 6-senariyning 1- va 2-savoli hisob, grafik va sharh beradi; «Word hisobot» yuklanadi.
 - [ ] PDF yuklash va savol (oflayn Docling).
 - [ ] Wi‑Fi ni yoqing va `python3 scripts/warm_cache.py` ni qayta ishga tushiring (hamma qator `OK`).
