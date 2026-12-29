@@ -19,11 +19,11 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 ## 1. Kirish
 
 1. Brauzerda platforma manzilini oching. Lokal o‘rnatishda bu <http://localhost:3000>.
-2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi — **Boshqaruv → Foydalanuvchilar** sahifasida
+2. **Kirish** tugmasini bosing. Hisobni administrator yaratadi — **Boshqaruv paneli → Foydalanuvchilar** bo‘limida
    yoki terminaldan (`docker compose exec api python -m app.cli create-user --email ...`).
    Yoki ochiq bo‘lsa, **Ro‘yxatdan o‘tish** orqali o‘zingiz yarating.
-   Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Parolni o‘zgartirish»).
-3. **Boshqaruv paneli** (`/admin`, chap menyudagi «Boshqaruv» guruhi) faqat administratorga ko‘rinadi. Uning
+   Administrator bergan vaqtinchalik parol bilan kirgach, uni darhol o‘zgartiring (pastda «Profil»).
+3. **Boshqaruv paneli** (`/admin`, chap menyu pastidagi ismingizni bosing) faqat administratorga ko‘rinadi. Uning
    beshta bo‘limi bor:
    - **Umumiy ko‘rinish** — foydalanuvchilar soni, hozir tizimda va 7 kunda kirganlar, savollar, tahlillar,
      hujjatlar, ma’lumot fayllari, chuqur tadqiqotlar va xatolar soni; so‘nggi 14 kunlik faollik grafigi
@@ -46,9 +46,9 @@ dastur tomonidan tekshiriladi. Tasdiqlanmagani sariq rang bilan belgilanadi.
 - **A. Ilmiy tadqiqot AI:** Tadqiqot yordamchisi, Ilmiy qidiruv, Hujjatlar (PDF, DOCX), Kutubxona va hisobotlar;
 - **B. Iqtisodiy tahlil AI:** Ma’lumot tahlili, Metodologiya va gipoteza, Dalilga asoslangan tavsiyalar.
 
-**Administrator (foydalanuvchilarni boshqarish).** Administrator rolidagi foydalanuvchi menyuda qo‘shimcha
-**Boshqaruv → Foydalanuvchilar** bandini ko‘radi (`/admin`). Jadvalda har bir foydalanuvchining roli, holati,
-faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
+**Administrator (foydalanuvchilarni boshqarish).** Administrator rolidagi foydalanuvchi ismini bosganda ochiladigan
+menyuda **Boshqaruv paneli** ni ko‘radi (`/admin`), undagi **Foydalanuvchilar** bo‘limini oching. Jadvalda har bir foydalanuvchining roli, holati,
+faol seanslari soni va oxirgi kirish vaqti bor. Amallar qatordagi «…» tugmasida:
 - **Faolsizlantirish** — foydalanuvchi tizimdan darhol chiqariladi va qayta kira olmaydi; ma’lumotlari
   (suhbatlar, hujjatlar, tahlillar) o‘chirilmaydi. **Faollashtirish** kirishni qaytaradi;
 - **Administrator qilish / Oddiy foydalanuvchi qilish** — rolni almashtiradi;
@@ -56,7 +56,7 @@ faol seanslari soni va oxirgi kirish vaqti bor. Amallar:
   ishlamay qoladi, foydalanuvchining barcha seanslari darhol tugaydi va bloklash (ko‘p noto‘g‘ri urinishdan
   keyingi 15 daqiqa) olib tashlanadi.
 
-**Foydalanuvchi qo‘shish** (jadval ustidagi forma): email, ism-familiya va rol (Foydalanuvchi yoki
+**Foydalanuvchi qo‘shish** (jadval ustidagi tugma formani ochadi): email, ism-familiya va rol (Foydalanuvchi yoki
 Administrator). Parol maydoni ixtiyoriy: bo‘sh qoldirilsa, dastur vaqtinchalik parol yaratadi (masalan
 `Ab3d-Ef4g-Hj5k-Mn6p` ko‘rinishida; o‘xshash belgilar — 0/O, 1/l/I — ishlatilmaydi). Bir xil email bilan
 ikkinchi foydalanuvchi yaratilmaydi («allaqachon mavjud» xabari).
@@ -65,7 +65,7 @@ ikkinchi foydalanuvchi yaratilmaydi («allaqachon mavjud» xabari).
 tugmasi uni buferga ko‘chiradi. Sahifa yangilansa yoki blok yopilsa, parolni qayta ko‘rib bo‘lmaydi: server
 uni ochiq holda saqlamaydi va jurnalga yozmaydi (faqat argon2id xeshi saqlanadi). Kerak bo‘lsa, parolni qayta
 tiklang. Parolni foydalanuvchiga xavfsiz yo‘l bilan bering va birinchi kirishdan so‘ng uni o‘zgartirishni
-so‘rang. O‘z qatoringizda tiklash tugmasi yo‘q — o‘z parolingizni «Parolni o‘zgartirish» sahifasida
+so‘rang. O‘z qatoringizda amallar yo‘q — o‘z parolingizni «Profil» sahifasida
 o‘zgartirasiz (API orqali o‘z parolini tiklagan administratorning faqat joriy seansi ochiq qoladi).
 
 Administrator o‘zini faolsizlantira yoki oddiy foydalanuvchiga aylantira olmaydi (oxirgi administrator
@@ -76,8 +76,9 @@ chiqadi; server ham har bir so‘rovda rolni tekshiradi (HTTP 403). Terminaldan 
 - `docker compose exec api python -m app.cli set-password --email ...` — yangi parol (bloklash olib
   tashlanadi, barcha seanslar tugaydi).
 
-**Parolni o‘zgartirish (har bir foydalanuvchi).** Chap menyuning pastidagi ismingiz ostida
-**Parolni o‘zgartirish** havolasi bor (`/account`). Joriy parolni va yangi parolni (kamida 8 belgi, ikki
+**Profil (har bir foydalanuvchi).** Chap menyuning pastidagi ismingizni bosing va **Profil** ni tanlang
+(`/account`). Bu yerda ismingizni o‘zgartirasiz (email va rol faqat ko‘rsatiladi) va parolni almashtirasiz.
+Hozirgi parolni va yangi parolni (kamida 8 belgi, ikki
 marta) kiriting. Yangi parol joriysidan farq qilishi kerak. O‘zgartirilgach, shu brauzerdagi seans ochiq
 qoladi, boshqa qurilmalardagi seanslaringiz tugaydi. Joriy parol noto‘g‘ri kiritilsa, «Joriy parol
 noto‘g‘ri» xabari chiqadi; bunday urinishlar kirish formasidagi noto‘g‘ri urinishlar bilan birga sanaladi —
@@ -411,23 +412,25 @@ Qiymatlar SIAT faylidagidek qoladi.
 
 ## 5. Kutubxona, sharh va hisobot (`Kutubxona va hisobotlar`)
 
-- **Manbalar kutubxonasi:**
+- **Kutubxona** (chapda, telefonda yuqorida):
   - qidiruvda saqlangan manbalar shu yerda;
   - **DOI bo‘yicha qo‘shish** orqali manbani to‘g‘ridan-to‘g‘ri qo‘shish mumkin;
-  - **Uslub** maydonida APA 7 yoki GOST R 7.0.100-2018 tanlanadi;
+  - iqtibos uslubi — **APA** (APA 7) yoki **GOST** (GOST R 7.0.100-2018) — o‘ngdagi tugmalar bilan tanlanadi;
+  - ish ustiga kelganda chiqadigan belgilar bilan iqtibosdan nusxa olinadi yoki ish o‘chiriladi;
   - «Crossref javob bermadi» belgisi to‘liq ma’lumot olinmaganini va qidiruv natijasidagi ma’lumot
     ishlatilganini bildiradi.
 - **AI adabiyotlar sharhi:**
-  - 2–20 ta manba tanlang va **Sharh yozish** tugmasini bosing;
+  - 2–20 ta ishni belgilang, ro‘yxat ostidagi **N ta ish bo‘yicha adabiyotlar sharhi yozish** ni, so‘ng
+    **Sharh yozish** ni bosing;
   - AI faqat shu manbalarning sarlavha va annotatsiyalaridan foydalanadi;
   - dastur quyidagilarni tekshiradi: ro‘yxatda yo‘q [n] belgisi, manbasiz uzun xatboshi, annotatsiyada yo‘q
     raqam va birorta ham iqtibos yo‘qligi;
   - sharh **Hisobotga qo‘shish** tugmasi bilan hisobotga o‘tadi.
-- **DOCX hisobot:**
-  - sarlavha va muallifni yozing;
-  - bo‘limlarni tartib bilan qo‘shing: **Matn bo‘limi**, **Tahlil natijasini qo‘shish** (jadval, grafik va
-    AI sharhi bilan) va sharh;
-  - so‘ng **DOCX yuklab olish** tugmasini bosing.
+- **Word hisobot** (o‘ngda, telefonda pastda):
+  - sarlavhani yozing (muallif — **Muallif va qo‘shimchalar** ichida);
+  - **Bo‘lim qo‘shish** orqali matn yoki tahlil natijasini (jadval, grafik va AI sharhi bilan) qo‘shing;
+  - bo‘limni bossangiz, u ochiladi: sarlavhasi, matni va tartibi o‘zgartiriladi yoki o‘chiriladi;
+  - so‘ng **Word yuklab olish** tugmasini bosing.
 
   Hujjatda quyidagilar bo‘ladi:
   - titul sahifa;

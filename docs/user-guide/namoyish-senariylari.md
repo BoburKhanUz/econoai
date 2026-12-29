@@ -120,16 +120,16 @@ uning raqamlari tekshiriladi.
 
 ## 3-senariy. Hisobot
 
-1. **Kutubxona va hisobotlar** → **Manbalar kutubxonasi**: 1-senariyda saqlangan maqolalar shu yerda. **Uslub** ni
-   o‘zgartiring (APA 7 ↔ GOST) va formatlash o‘zgarishini ko‘rsating.
-2. (Ixtiyoriy) 2–4 ta manbani tanlab, **AI adabiyotlar sharhi** → **Sharh yozish**. Iqtiboslar tekshiruvi
+1. **Kutubxona va hisobotlar**: 1-senariyda saqlangan maqolalar shu yerda. Iqtibos uslubini
+   o‘zgartiring (**APA** ↔ **GOST**) va formatlash o‘zgarishini ko‘rsating.
+2. (Ixtiyoriy) 2–4 ta ishni belgilab, **N ta ish bo‘yicha adabiyotlar sharhi yozish** → **Sharh yozish**. Iqtiboslar tekshiruvi
    chiqadi. Sharhni **Hisobotga qo‘shish** tugmasi bilan hisobotga o‘tkazing.
    - CPU dagi kuchliroq modelda bu 10–15 daqiqa olishi mumkin; uni oldindan tayyorlab qo‘ying.
-3. **DOCX hisobot** blokini to‘ldiring:
+3. **Word hisobot** ni to‘ldiring:
    - sarlavha: «Hududlarda investitsiyalar va iqtisodiy o‘sish»;
-   - **Matn bo‘limi**: kirish;
-   - **Tahlil natijasini qo‘shish**: panel regressiya va prognoz.
-4. **DOCX yuklab olish** tugmasini bosing va faylni Word yoki LibreOffice da oching. Unda quyidagilar bor:
+   - **Bo‘lim qo‘shish** → **Matn yozish**: kirish;
+   - **Bo‘lim qo‘shish** → tahlil natijasi: panel regressiya va prognoz.
+4. **Word yuklab olish** tugmasini bosing va faylni Word yoki LibreOffice da oching. Unda quyidagilar bor:
    - titul sahifa;
    - raqamlangan jadvallar (koeffitsiyentlar, Hausman, prognoz);
    - prognoz grafigi;
