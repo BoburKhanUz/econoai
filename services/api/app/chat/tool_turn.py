@@ -19,12 +19,13 @@ assistant's events (plan, result, start, delta, rewrite, done | error) after too
 
 import asyncio
 import logging
+import math
 import re
 import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 from sqlalchemy import or_, select
@@ -61,8 +62,10 @@ from app.search import query_builder as qb
 
 log = logging.getLogger("econoai.chat")
 ToolName = Literal["chat", "search", "documents", "data"]
-SEARCH_LIMIT = 10  # works asked from each source
+SEARCH_LIMIT = 25  # works asked from each source; with 10 the well-known ones were often not among them
 MAX_WORKS = 20  # works kept in the answer
+LOCAL_WORKS = 4  # places kept for relevant works of Uzbekistan
+LOCAL_SOURCES = {"openalex_uz", "ziyonet"}
 SUMMARY_WORKS = 6  # works whose abstracts the model reads
 ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
 ABSTRACT_WITH_TEXT = 500  # next to passages of the full text
@@ -392,15 +395,45 @@ def concept_names(q: SearchQuery, concepts: qb.ConceptSet | None) -> list[list[s
     return [[c.name, *c.synonyms_en] for c in qb.subjects(concepts)]
 
 
-def rank_works(works: list[MergedWork], names: list[list[str]]) -> list[MergedWork]:
+def rank_works(works: list[MergedWork], names: list[list[str]], year: int | None = None) -> list[MergedWork]:
     """The databases rank differently and some hardly at all, so the program orders the works by how many
-    concepts of the question the title and the abstract mention. Equal works keep the databases' order."""
+    concepts of the question the title and the abstract mention, then by citations a year: a tenfold count is
+    worth a fifth of a concept, so a famous work on something else stays below. Works without a count (World
+    Bank, ZiyoNET, HAL) are taken as cited twice a year. Equal works keep the databases' order."""
+    now = year or date.today().year
 
     def score(m: MergedWork) -> float:
         title = to_latin(m.work.title)
-        return coverage(title, names) + coverage(f"{title} {to_latin(m.work.abstract or '')}", names)
+        said = coverage(title, names) + coverage(f"{title} {to_latin(m.work.abstract or '')}", names)
+        count = m.most_cited_by
+        yearly = 2.0 if count is None else count / max(1, now + 1 - (m.work.year or 2000))
+        return round(said, 1) + 0.2 * math.log10(1 + yearly)
 
-    return sorted(works, key=lambda m: -round(score(m), 1))
+    return sorted(works, key=lambda m: -score(m))
+
+
+def relevant_works(works: list[MergedWork], names: list[list[str]]) -> list[MergedWork]:
+    """Without the works that share only the country with the question («Walnut Populations in Asia» for
+    e-commerce in Uzbekistan) or only a part of its subject. All of them when the names fit nothing."""
+    subjects = [n for n in names if not qb.is_place(n)] or names
+
+    def fits(m: MergedWork) -> bool:
+        return coverage(to_latin(f"{m.work.title} {m.work.abstract or ''}"), subjects) >= 1
+
+    return [m for m in works if fits(m)] or works
+
+
+def shown_works(ranked: list[MergedWork]) -> list[MergedWork]:
+    """The first MAX_WORKS; the best local ones take the last places when citations left them out."""
+
+    def local(m: MergedWork) -> bool:
+        return not LOCAL_SOURCES.isdisjoint(m.sources)
+
+    top, rest = ranked[:MAX_WORKS], ranked[MAX_WORKS:]
+    late = [m for m in rest if local(m)][: max(0, LOCAL_WORKS - sum(map(local, top)))]
+    for _ in late:
+        top.remove(next(t for t in reversed(top) if not local(t)))
+    return top + late
 
 
 async def read_works(
@@ -488,12 +521,12 @@ async def _search(
 ) -> AsyncIterator[str]:
     settings = get_settings()
 
-    async def find() -> tuple[SearchQuery, list[list[str]], Any]:
+    async def find() -> tuple[SearchQuery, qb.ConceptSet | None, Any]:
         known = concepts or await _concepts(turn, runtime)
         q = search_query(turn.question, known)
         return (
             q,
-            concept_names(q, known),
+            known,
             await run_search(
                 q,
                 connectors,
@@ -507,10 +540,12 @@ async def _search(
     try:
         async for ping in pings_while(task):
             yield ping
-        query, names, result = task.result()
+        query, known, result = task.result()
     finally:
         task.cancel()
-    found = rank_works(result.works, names)
+    names = concept_names(query, known)
+    # Without concepts there are only the Uzbek words of the question, which say nothing about foreign works.
+    found = shown_works(rank_works(relevant_works(result.works, names) if known else result.works, names))
     works = number_works(found)
     turn.data = {
         "kind": "search",

@@ -1,68 +1,129 @@
+import type { Page } from "@playwright/test";
+
 import { uz } from "../src/i18n/uz";
 import { expect, test } from "./fixtures";
 
 const s = uz.shell;
+const heads = uz.research.heads;
 
-/** Sidebar item: link text, URL after the click, page heading (h1) and, for /research, the tab that must open. */
-type Item = { label: string; path: RegExp; h1: string; tab?: string };
+/** Tool on «Vositalar»: name, URL after the click and the page heading (h1). */
+type Item = { name: string; path: RegExp; h1: string };
 
-/** Sidebar groups and items in order. */
-const GROUPS: { title: string; items: Item[] }[] = [
-  {
-    title: s.general,
-    items: [
-      { label: s.home, path: /\/$/, h1: uz.appName },
-      { label: s.chat, path: /\/chat$/, h1: uz.chat.newChat },
-    ],
-  },
+const TOOLS: { title: string; items: Item[] }[] = [
   {
     title: s.moduleA,
     items: [
-      { label: s.researchAssistant, path: /\/research#mavzu$/, h1: uz.research.title, tab: uz.research.tabs.topics },
-      { label: s.search, path: /\/search$/, h1: uz.search.title },
-      { label: s.documents, path: /\/documents$/, h1: uz.documents.title },
-      { label: s.reports, path: /\/reports$/, h1: uz.reports.title },
+      { name: s.topics, path: /\/research#mavzu$/, h1: heads.topics },
+      { name: s.search, path: /\/search$/, h1: uz.search.title },
+      { name: s.documents, path: /\/documents$/, h1: uz.documents.title },
+      { name: s.deepResearch, path: /\/research#chuqur$/, h1: heads.deep },
     ],
   },
   {
     title: s.moduleB,
     items: [
-      { label: s.analysis, path: /\/analysis$/, h1: uz.analysis.title },
-      { label: s.hypotheses, path: /\/research#metodologiya$/, h1: uz.research.title, tab: uz.research.tabs.methodology },
-      { label: s.recommendations, path: /\/research#tavsiyalar$/, h1: uz.research.title, tab: uz.research.tabs.recommendations },
+      { name: s.analysis, path: /\/analysis$/, h1: uz.analysis.title },
+      { name: s.hypotheses, path: /\/research#metodologiya$/, h1: heads.methodology },
+      { name: s.recommendations, path: /\/research#tavsiyalar$/, h1: heads.recommendations },
     ],
   },
 ];
 
-const MAIN_PAGES = ["/", "/chat", "/research", "/search", "/documents", "/reports", "/analysis"];
+const MAIN_PAGES = [
+  "/chat",
+  "/tools",
+  "/search",
+  "/documents",
+  "/analysis",
+  "/research#mavzu",
+  "/research#metodologiya",
+  "/research#tavsiyalar",
+  "/research#chuqur",
+  "/reports",
+  "/account",
+];
 
-test("yon panel: uchta guruh va har bir sahifa xatosiz ochiladi", async ({ page }) => {
+const h1 = (page: Page) => page.getByRole("heading", { level: 1 });
+
+test("kirgan foydalanuvchi: bosh sahifa o‘rniga suhbat ochiladi", async ({ page }) => {
   await page.goto("/");
-  const nav = page.getByRole("navigation", { name: s.navLabel });
-  // Group titles: "Umumiy", then the module letter + name ("A" Ilmiy tadqiqot AI, "B" Iqtisodiy tahlil AI).
-  const titles = nav.getByRole("heading", { level: 2 });
-  await expect(titles).toHaveCount(3);
-  await expect(titles).toContainText([s.general, s.moduleA, s.moduleB]);
-  await expect(titles.nth(1).locator(".module-letter")).toHaveText("A");
-  await expect(titles.nth(2).locator(".module-letter")).toHaveText("B");
+  await expect(page).toHaveURL(/\/chat$/);
+  await expect(h1(page)).toHaveText(uz.chat.emptyTitle);
+});
 
-  for (const group of GROUPS) {
-    const list = nav.getByRole("list", { name: group.title });
-    await expect(list.getByRole("link")).toHaveText(group.items.map((i) => i.label));
+test("yon panel va «Vositalar»: har bir sahifa xatosiz ochiladi", async ({ page }) => {
+  await page.goto("/chat");
+  const nav = page.getByRole("navigation", { name: s.navLabel });
+  await expect(nav.getByRole("link")).toHaveText([uz.chat.newChat, s.reports, s.tools]);
+  await expect(nav.getByRole("link", { name: uz.chat.newChat })).toHaveAttribute("aria-current", "page");
+
+  await nav.getByRole("link", { name: s.reports }).click();
+  await expect(page).toHaveURL(/\/reports$/);
+  await expect(h1(page)).toHaveText(uz.reports.title);
+  await expect(nav.getByRole("link", { name: s.reports })).toHaveAttribute("aria-current", "page");
+
+  const tools = nav.getByRole("link", { name: s.tools });
+  await tools.click();
+  await expect(h1(page)).toHaveText(s.tools);
+  await expect(tools).toHaveAttribute("aria-current", "page");
+  for (const group of TOOLS) {
+    const list = page.getByRole("list", { name: uz.home.toolsLabel(group.title) });
+    await expect(list.getByRole("link").locator("strong")).toHaveText(group.items.map((i) => i.name));
     for (const item of group.items) {
-      await test.step(item.label, async () => {
-        const link = list.getByRole("link", { name: item.label, exact: true });
-        await link.click();
+      await test.step(item.name, async () => {
+        await list.getByRole("link", { name: item.name }).click();
         await expect(page).toHaveURL(item.path);
-        await expect(page.getByRole("heading", { level: 1 })).toHaveText(item.h1);
-        await expect(link).toHaveAttribute("aria-current", "page");
-        if (item.tab) {
-          await expect(page.getByRole("tab", { name: item.tab, exact: true })).toHaveAttribute("aria-selected", "true");
-        }
+        await expect(h1(page)).toHaveText(item.h1);
+        // the tool belongs to «Vositalar»: it stays marked, and the page leads back to it
+        await expect(tools).toHaveAttribute("aria-current", "true");
         // Lets the page finish its /api calls, so a 5xx or a page error is caught by the guard fixture.
         await page.waitForLoadState("networkidle");
+        await page.getByRole("main").getByRole("link", { name: s.tools, exact: true }).click();
+        await expect(h1(page)).toHaveText(s.tools);
       });
     }
+  }
+});
+
+test("suhbatlar: manzilda turadi, ro‘yxatdan ochiladi, nomi bo‘yicha topiladi", async ({ page }) => {
+  const created: string[] = [];
+  const titles: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const res = await page.request.post("/api/chat/conversations", { data: { local_only: true } });
+    expect(res.status()).toBe(201);
+    created.push(((await res.json()) as { id: string }).id);
+    titles.push(`E2E O‘zbek suhbati ${created[i].slice(0, 8)}`);
+    expect((await page.request.patch(`/api/chat/conversations/${created[i]}`, { data: { title: titles[i] } })).status()).toBe(200);
+  }
+  try {
+    await page.goto("/chat");
+    const chats = page.getByRole("region", { name: uz.chat.conversations });
+    await chats.getByRole("link", { name: titles[0] }).click();
+    await expect(page).toHaveURL(new RegExp(`/chat#${created[0]}$`));
+    await expect(h1(page)).toHaveText(titles[0]);
+    await expect(chats.getByRole("link", { name: titles[0] })).toHaveAttribute("aria-current", "page");
+
+    // The address is enough to open it again; from another page the list opens it too.
+    await page.reload();
+    await expect(h1(page)).toHaveText(titles[0]);
+    await page.goto("/tools");
+    await chats.getByRole("link", { name: titles[1] }).click();
+    await expect(page).toHaveURL(new RegExp(`/chat#${created[1]}$`));
+    await expect(h1(page)).toHaveText(titles[1]);
+    await page.goBack();
+    await expect(h1(page)).toHaveText(s.tools);
+
+    // Search in the titles: another kind of apostrophe finds the same.
+    await page.getByTestId("conv-search-toggle").click();
+    await page.getByTestId("conv-search").fill(`o'zbek ${created[0].slice(0, 8)}`);
+    await expect(chats.getByRole("link")).toHaveCount(1);
+    await expect(chats.getByRole("link")).toHaveAccessibleName(new RegExp(created[0].slice(0, 8)));
+    await page.getByTestId("conv-search").fill("bunday-suhbat-yoq");
+    await expect(chats).toContainText(s.findChatNone);
+    await page.getByTestId("conv-search").press("Escape");
+    await expect(chats.getByRole("link", { name: titles[1] })).toBeVisible();
+  } finally {
+    for (const id of created) await page.request.delete(`/api/chat/conversations/${id}`);
   }
 });
 
@@ -73,7 +134,7 @@ test.describe("telefon ekrani (390px)", () => {
     for (const path of MAIN_PAGES) {
       await test.step(path, async () => {
         await page.goto(path);
-        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(h1(page)).toBeVisible();
         await page.waitForLoadState("networkidle");
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${path}: page is wider than the 390px viewport`).toBeLessThanOrEqual(0);
@@ -84,41 +145,16 @@ test.describe("telefon ekrani (390px)", () => {
   test("menyu tortmasi ochiladi va yopiladi", async ({ page }) => {
     await page.goto("/analysis");
     const nav = page.getByRole("navigation", { name: s.navLabel });
-    await page.getByRole("button", { name: s.menu }).click();
-    await expect(nav.getByRole("link", { name: s.search, exact: true })).toBeInViewport();
+    const menu = page.getByRole("button", { name: s.menu });
+    await menu.click();
+    await expect(nav.getByRole("link", { name: s.tools })).toBeInViewport();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("button", { name: s.menu })).toHaveAttribute("aria-expanded", "false");
-    await page.getByRole("button", { name: s.menu }).click();
-    await nav.getByRole("link", { name: s.search, exact: true }).click();
-    await expect(page).toHaveURL(/\/search$/);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(uz.search.title);
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await nav.getByRole("link", { name: s.tools }).click();
+    await expect(page).toHaveURL(/\/tools$/);
+    await expect(h1(page)).toHaveText(s.tools);
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
   });
-
-  test("tadqiqot tablari: yonga surish belgisi va ochiq tab ko‘rinadi", async ({ page }) => {
-    await page.goto("/research#mavzu");
-    const scroller = page.getByTestId("tabs-scroller");
-    const more = (side: "start" | "end") => scroller.locator(`.tabs-more-${side}`);
-    // At 390px the four tabs do not fit: only the end side hides tabs, so only its arrow shows.
-    await expect(scroller).toHaveAttribute("data-more-end", "true");
-    await expect(scroller).not.toHaveAttribute("data-more-start");
-    await expect(more("end")).toHaveCSS("opacity", "1");
-    await expect(more("start")).toHaveCSS("opacity", "0");
-    // A link to the last tab scrolls it into view; then the start side hides tabs instead.
-    await page.goto("/research#chuqur");
-    const deep = page.getByRole("tab", { name: uz.research.tabs.deep, exact: true });
-    await expect(deep).toHaveAttribute("aria-selected", "true");
-    await expect(deep).toBeInViewport({ ratio: 1 });
-    await expect(scroller).toHaveAttribute("data-more-start", "true");
-    await expect(scroller).not.toHaveAttribute("data-more-end");
-    // The arrows are decoration only (the tablist itself is what screen readers and the keyboard use).
-    await expect(more("start")).toHaveAttribute("aria-hidden", "true");
-  });
-});
-
-test("tadqiqot tablari: keng ekranda surish belgisi yo‘q", async ({ page }) => {
-  await page.goto("/research");
-  const scroller = page.getByTestId("tabs-scroller");
-  await expect(page.getByRole("tab", { name: uz.research.tabs.deep, exact: true })).toBeVisible();
-  await expect(scroller).not.toHaveAttribute("data-more-end");
-  await expect(scroller).not.toHaveAttribute("data-more-start");
 });

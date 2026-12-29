@@ -106,6 +106,7 @@ export const uz = {
     findChatPlaceholder: "Suhbat nomidan so‘z yozing",
     findChatNone: "Bunday nomli suhbat topilmadi.",
     periods: { today: "Bugun", yesterday: "Kecha", week: "Oxirgi 7 kun", older: "Avvalroq" },
+    restart: "Boshidan",
     userMenu: "Foydalanuvchi menyusi",
     admin: "Boshqaruv paneli",
   },
