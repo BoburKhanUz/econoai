@@ -29,7 +29,8 @@ xato qilishi mumkin va buni foydalanuvchi sezmaydi (10-qoida).
 ## Oqibat
 - Tayyor turlardagi xarajat oralig‘i rasmiy me’yor emas, o‘quv uchun tanlangan; darsdan oldin o‘qituvchi ko‘rib chiqadi.
 - AI yozgan masalada dastur arifmetika va birliklarni tekshiradi, **formula mavzuga to‘g‘ri kelishini tekshirmaydi**.
-  Haqiqiy lokal modelda «aylanma mablag‘lar» bo‘yicha 2 masaladan birida oxirgi formula iqtisodiy jihatdan xato
-  chiqdi (2026-12-30). Javob boshida buni ochiq aytamiz; ko‘p so‘raladigan mavzu tayyor turlarga qo‘shiladi.
+  Haqiqiy lokal model bilan o‘lchov (2026-12-30, «aylanma mablag‘lar» va «foyda solig‘i», jami 4 masala): arifmetika
+  hammasida to‘g‘ri, formula esa faqat bittasida mavzuga to‘liq mos (masalan, soliq foydadan emas, daromaddan
+  olingan). Shuning uchun ogohlantirish javob boshida turadi, ko‘p so‘raladigan mavzu esa tayyor turlarga qo‘shiladi.
 - Rasmiy ko‘rsatkichlar 2024-yil uchun kodda turadi, yangilanishi qo‘lda.
 - Yangi tur qo‘shish: `practice_bank.py` ga bitta funksiya va test.
