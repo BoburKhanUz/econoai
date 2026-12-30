@@ -35,6 +35,12 @@ test("talab va taklif masalasi: dastur yechadi, grafik chiqadi, davomi ham hisob
   // The stored answer looks the same.
   await reopenLatest(page);
   await expect(page.getByTestId("market-chart")).toHaveCount(2);
+  // Only the messages scroll; a long conversation must not stretch the page itself.
+  const height = await page.evaluate(() => {
+    const list = document.querySelector(".messages")!;
+    return { longer: list.scrollHeight > list.clientHeight, extra: document.documentElement.scrollHeight - innerHeight };
+  });
+  expect(height).toEqual({ longer: true, extra: 0 });
   await deleteConversation(page);
 });
 

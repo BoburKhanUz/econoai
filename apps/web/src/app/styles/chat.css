@@ -16,6 +16,8 @@
   margin-right: auto;
 }
 .messages {
+  /* .sr-only texts are absolute: without this they leave the scroll area and stretch the whole page. */
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -164,6 +166,7 @@
 }
 /* both kinds at once: a long list of one does not push the other out of sight */
 [data-group="all"] .attach-list {
+  position: relative;
   max-height: 156px;
   overflow-y: auto;
 }

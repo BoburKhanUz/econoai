@@ -74,6 +74,7 @@ button.nav-link:hover:not(:disabled) {
   border-radius: var(--r);
 }
 .conv-lists {
+  position: relative;
   flex: 1;
   min-height: 0;
   margin: 8px -10px 0;

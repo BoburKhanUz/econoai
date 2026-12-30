@@ -119,6 +119,7 @@ button.item-open:hover:not(:disabled) {
   opacity: 0.6;
 }
 .siat-results {
+  position: relative;
   list-style: none;
   max-height: 340px;
   margin: 0;

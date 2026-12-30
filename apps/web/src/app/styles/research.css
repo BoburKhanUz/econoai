@@ -51,6 +51,7 @@
   margin: 0;
 }
 .rs-works-list {
+  position: relative;
   list-style: none;
   max-height: min(240px, 34dvh);
   margin: 0;
