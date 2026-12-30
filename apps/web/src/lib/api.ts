@@ -192,7 +192,7 @@ export interface TitledRef {
 }
 
 /** Ways the chat can answer a question; the user may force one (`tool` in the `/turn` request). */
-export type ChatTool = "chat" | "search" | "documents" | "data" | "market";
+export type ChatTool = "chat" | "search" | "documents" | "data" | "market" | "practice";
 
 /** Deterministic check of a finished answer with [n] markers. */
 export interface AnswerCheck {
@@ -277,6 +277,15 @@ export interface MarketToolData {
   curves?: { demand: [number, number][]; supply: [number, number][] } | null;
 }
 
+/** Practice problems for a class (ADR-041): every solution is computed by the program. */
+export interface PracticeToolData {
+  kind: "practice";
+  /** who wrote the situations and formulas */
+  by: "program" | "ai";
+  asked: number;
+  problems: { title: string }[];
+}
+
 /** The analysis assistant asked back instead of computing: a question and ready answers. */
 export interface ClarifyData {
   kind: "clarify";
@@ -286,7 +295,7 @@ export interface ClarifyData {
   dataset_id?: string;
 }
 
-export type ToolData = SearchToolData | DocumentsToolData | DataToolData | MarketToolData | ClarifyData;
+export type ToolData = SearchToolData | DocumentsToolData | DataToolData | MarketToolData | PracticeToolData | ClarifyData;
 
 export type SourceName =
   | "openalex"

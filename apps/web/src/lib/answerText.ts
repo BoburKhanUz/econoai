@@ -3,11 +3,19 @@
 import { uz } from "@/i18n/uz";
 import type { SearchToolData, Work } from "@/lib/api";
 import { plainMath } from "@/lib/plainMath";
+import { answerBlocks } from "@/lib/answerBlocks";
 import { checkOf, type UIMessage } from "@/lib/turnView";
 
-/** Light Markdown the models write (headings, bold, * lists) as plain text. */
+/** Tables with tabs between the cells: they become tables again in a spreadsheet, columns in a letter. */
+const tabbed = (text: string) =>
+  answerBlocks(text)
+    .map((b) => (b.kind === "text" ? b.text : [b.header, ...b.rows].map((r) => r.join("\t")).join("\n")))
+    .join("\n\n");
+
+/** Light Markdown (headings, bold, * lists, tables, links) as plain text. */
 const plain = (text: string) =>
-  plainMath(text)
+  plainMath(tabbed(text))
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1 ($2)")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*([^*\n]+?)\*\*/g, "$1")
     .replace(/^(\s*)\*\s+/gm, "$1- ")

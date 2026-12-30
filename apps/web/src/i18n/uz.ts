@@ -496,6 +496,7 @@ export const uz = {
         documents: "hujjatdan javob",
         data: "rasmiy statistika",
         market: "talab va taklif masalasi",
+        practice: "o‘quv masalalari",
       },
       routeBy: {
         attachment: (name: string) => `Biriktirilgan fayl bo‘yicha: ${name}`,
@@ -551,6 +552,12 @@ export const uz = {
       computeStopped: "Hisoblanmadi",
       marketDone: "Dastur masalani formulalar bo‘yicha aniq yechdi, AI hisoblamadi",
       marketBrief: "Talab va taklif masalasini dastur yechdi",
+      practice: "Masalalar tuzilmoqda va tekshirilmoqda",
+      practiceDone: (n: number) => `Dastur ${n} ta masala tuzdi va yechdi, AI hisoblamadi`,
+      practiceByAi: (n: number) => `AI ${n} ta masala yozdi, dastur birliklarni tekshirdi va yechdi`,
+      practiceBrief: (n: number) => `${n} ta masala tuzildi, yechimini dastur hisobladi`,
+      practiceNone: "Tekshiruvdan o‘tgan masala chiqmadi",
+      practiceStopped: "Masala tuzish to‘xtadi",
       computed: {
         describe: "ko‘rsatkichlar hisoblandi",
         dynamics: "dinamika hisoblandi",

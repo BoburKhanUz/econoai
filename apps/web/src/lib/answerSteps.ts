@@ -230,6 +230,12 @@ export function answerSteps(m: UIMessage): AiStep[] {
       if (data?.kind !== "market" || data.status === "ask") return [];
       return [routeStep(m), { id: "compute", state: "done", text: s.marketDone, brief: s.marketBrief }];
     }
+    case "practice": {
+      if (data?.kind !== "practice") return [routeStep(m), { id: "compute", state: m.streaming ? "active" : "error", text: m.streaming ? s.practice : s.practiceStopped }];
+      const n = data.problems.length;
+      const text = n === 0 ? s.practiceNone : data.by === "program" ? s.practiceDone(n) : s.practiceByAi(n);
+      return [routeStep(m), { id: "compute", state: "done", text, brief: n === 0 ? s.practiceNone : s.practiceBrief(n) }];
+    }
     default:
       return [];
   }
