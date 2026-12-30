@@ -82,7 +82,7 @@ function Inline({ text }: { text: string }) {
 
 /** Links of the program to an indicator it used. A link a model wrote may be invented, so it stays text. */
 function Linked({ text }: { text: string }) {
-  return text.split(/\[([^\]\n]+\]\(https:\/\/siat\.stat\.uz\/data\/\d+\/)\)/).map((part, i) => {
+  return text.split(/\[([^\]\n]+\]\((?:https:\/\/siat\.stat\.uz\/data\/\d+\/|https:\/\/lex\.uz\/docs\/-\d+))\)/).map((part, i) => {
     if (i % 2 === 0) return part;
     const [label, href] = part.split("](");
     return (

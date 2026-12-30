@@ -1,9 +1,10 @@
 """Ready problem types on the economics of agriculture: cost price, profitability, break-even; and on the
-elasticity of demand (ADR-041).
+elasticity of demand, profit tax and working capital (ADR-041).
 
 A type fixes the situation and the formulas; the given values are drawn anew each time from ranges close to
 farms in Uzbekistan. They are conditional teaching figures and are always labelled so. The yields are chosen
-near the official republic averages in `OFFICIAL`, which are shown with their source.
+near the official republic averages in `OFFICIAL`, which are shown with their source. The tax problems follow
+the articles of the Tax Code in `LAWS`: when the law changes, both the rate and the texts have to be updated.
 """
 
 import random
@@ -45,6 +46,18 @@ class Official:
         )
 
 
+@dataclass(frozen=True)
+class Law:
+    """The rule a problem rests on, read in the official text."""
+
+    text: str
+    page: str
+
+    def line(self) -> str:
+        return f"{self.text} Manba: [{self.page}]({TAX_CODE}), {RETRIEVED} holati."
+
+
+TAX_CODE = "https://lex.uz/docs/-4674902"
 # Published totals for 2024, all categories of farms, the Republic (read from SIAT on this date).
 RETRIEVED = "2026-12-30"
 _ALL = "2024-yilda respublika bo‘yicha o‘rtacha"
@@ -568,6 +581,308 @@ def good_harvest(r: random.Random) -> Problem:
     )
 
 
+RATE = Given("stavka", "Foyda solig‘i stavkasi", F(15), "%")
+
+
+def profit_tax(r: random.Random) -> Problem:
+    sales = _pick(r, 4000, 5000, 6000, 8000)
+    return Problem(
+        title="Foyda solig‘i va sof foyda",
+        situation=(
+            "Trikotaj korxonasi yil yakuni bo‘yicha foyda solig‘ini hisoblamoqda. Tushum qo‘shilgan qiymat "
+            "solig‘isiz berilgan. Barcha xarajatlar hujjat bilan tasdiqlangan va chegiriladi."
+        ),
+        given=[
+            Given("tushum", "Mahsulot sotishdan tushum", sales, MLN),
+            Given("boshqa", "Boshqa daromadlar", _pick(r, 60, 80, 120), MLN),
+            Given("tannarx", "Sotilgan mahsulot tannarxi", sales * _pick(r, "0.65", "0.7"), MLN),
+            Given("davr", "Davr xarajatlari", sales * _pick(r, "0.12", "0.15"), MLN),
+            RATE,
+        ],
+        steps=[
+            Step("daromad", "Jami daromad", "tushum + boshqa", MLN, True),
+            Step("xarajat", "Chegiriladigan xarajatlar", "tannarx + davr", MLN, True),
+            Step("baza", "Soliq bazasi (soliqqa tortiladigan foyda)", "daromad - xarajat", MLN, True),
+            Step("soliq", "Foyda solig‘i", "baza * stavka / 100", MLN, True),
+            Step("sof", "Sof foyda", "baza - soliq", MLN, True),
+            Step("ulush", "Sof foydaning tushumga nisbati", "sof / tushum * 100", "%", True),
+        ],
+        conclusion=lambda v: (
+            f"Soliq tushumdan emas, foydadan olinadi. Tushumning har 100 so‘midan {show(v['ulush'])} "
+            "so‘m sof "
+            "foyda qoladi."
+        ),
+        source="foyda_soligi",
+    )
+
+
+def tax_non_deductible(r: random.Random) -> Problem:
+    return Problem(
+        title="Chegirilmaydigan xarajatlar foyda solig‘ini qanday oshiradi",
+        situation=(
+            "Mebel korxonasi buxgalteriya hisobida soliqqacha foydani aniqladi. Xarajatlar ichida soliq "
+            "bazasini "
+            "aniqlashda chegirilmaydiganlari bor: me’yordan ortiq tovar yo‘qotishlari va tadbirkorlikka "
+            "bog‘liq bo‘lmagan dam olish tadbiri. Soliq hisobida ular foydaga qayta qo‘shiladi."
+        ),
+        given=[
+            Given("foyda", "Buxgalteriya bo‘yicha soliqqacha foyda", _pick(r, 600, 800, 1000, 1200), MLN),
+            Given("yoqotish", "Me’yordan ortiq yo‘qotishlar", _pick(r, 20, 30, 40), MLN),
+            Given("tadbir", "Dam olish tadbiri xarajati", _pick(r, 40, 60, 80), MLN),
+            RATE,
+        ],
+        steps=[
+            Step("qosh", "Chegirilmaydigan xarajatlar", "yoqotish + tadbir", MLN, True),
+            Step("baza", "Soliq bazasi", "foyda + qosh", MLN, True),
+            Step("soliq", "Foyda solig‘i", "baza * stavka / 100", MLN, True),
+            Step("sof", "Sof foyda", "foyda - soliq", MLN, True),
+            Step("yuk", "Haqiqiy soliq yuki", "soliq / foyda * 100", "%", True),
+        ],
+        conclusion=lambda v: (
+            f"Stavka {show(v['stavka'])}% bo‘lsa ham, buxgalteriya foydasiga nisbatan haqiqiy soliq yuki "
+            f"{show(v['yuk'])}%: chegirilmaydigan xarajatlar soliqni kamaytirmaydi."
+        ),
+        source="chegirilmaydigan",
+    )
+
+
+def tax_loss_carried(r: random.Random) -> Problem:
+    sales = _pick(r, 3000, 4000, 5000)
+    return Problem(
+        title="O‘tgan yil zararini hisobga olish",
+        situation=(
+            "Qandolatchilik korxonasi o‘tgan yilni zarar bilan yakunlagan, joriy yilda esa foyda oldi. "
+            "Korxona "
+            "soliq bazasini o‘tgan yil zararining butun summasiga kamaytiradi."
+        ),
+        given=[
+            Given("tushum", "Joriy yil daromadi", sales, MLN),
+            Given("xarajat", "Joriy yil chegiriladigan xarajatlari", sales * _pick(r, "0.8", "0.84"), MLN),
+            Given("zarar", "O‘tgan yil zarari", _pick(r, 120, 180, 240), MLN),
+            RATE,
+        ],
+        steps=[
+            Step("foyda", "Joriy yil foydasi", "tushum - xarajat", MLN, True),
+            Step("baza", "Zarar hisobga olingandagi soliq bazasi", "foyda - zarar", MLN, True),
+            Step("soliq", "Foyda solig‘i", "baza * stavka / 100", MLN, True),
+            Step("siz", "Zarar hisobga olinmasa, soliq", "foyda * stavka / 100", MLN),
+            Step("tejam", "Tejalgan soliq", "siz - soliq", MLN, True),
+        ],
+        conclusion=lambda v: (
+            f"Zararni kelgusiga o‘tkazish soliqni {show(v['tejam'])} mln so‘mga kamaytiradi: bu zararning "
+            f"{show(v['stavka'])} foizi."
+        ),
+        source="zarar",
+    )
+
+
+def tax_shield(r: random.Random) -> Problem:
+    return Problem(
+        title="Qo‘shimcha xarajatning soliqqa ta’siri",
+        situation=(
+            "Qadoqlash korxonasi yil oxirida xodimlarni ishlab chiqarish bo‘yicha o‘qitmoqchi. Bu "
+            "xarajat hujjat "
+            "bilan tasdiqlanadi va soliq bazasidan chegiriladi. Boshqa daromad va xarajat yo‘q. Rahbar "
+            "o‘qitish korxonaga haqiqatda qanchaga "
+            "tushishini bilmoqchi."
+        ),
+        given=[
+            Given("daromad", "Yillik daromad", _pick(r, 5000, 6000), MLN),
+            Given("xarajat", "Chegiriladigan xarajatlar, o‘qitishsiz", _pick(r, 4000, 4200), MLN),
+            Given("oqitish", "O‘qitish xarajati", _pick(r, 80, 100, 160), MLN),
+            RATE,
+        ],
+        steps=[
+            Step("foyda", "O‘qitishgacha soliqqa tortiladigan foyda", "daromad - xarajat", MLN, True),
+            Step("s0", "Foyda solig‘i, o‘qitishsiz", "foyda * stavka / 100", MLN, True),
+            Step("s1", "Foyda solig‘i, o‘qitish bilan", "(foyda - oqitish) * stavka / 100", MLN, True),
+            Step("tejam", "Soliqning kamayishi", "s0 - s1", MLN, True),
+            Step("haqiqiy", "O‘qitishning haqiqiy qiymati", "oqitish - tejam", MLN, True),
+        ],
+        conclusion=lambda v: (
+            f"Xarajatning {show(v['tejam'])} mln so‘mi soliqdan qaytadi, sof foyda esa "
+            f"{show(v['haqiqiy'])} mln so‘mga kamayadi. Soliq kamaygani uchun xarajat bepul bo‘lib qolmaydi."
+        ),
+        source="foyda_soligi",
+    )
+
+
+def tax_target_profit(r: random.Random) -> Problem:
+    return Problem(
+        title="Ko‘zlangan sof foyda uchun zarur tushum",
+        situation=(
+            "Poyabzal korxonasi kelgusi yilga ko‘zlangan sof foydani belgiladi. Doimiy xarajatlar va "
+            "o‘zgaruvchan xarajatlarning tushumdagi ulushi ma’lum. Boshqa daromad yo‘q, hamma xarajat "
+            "chegiriladi."
+        ),
+        given=[
+            Given("sof", "Ko‘zlangan sof foyda", _pick(r, 340, 510, 680, 850), MLN),
+            Given("doimiy", "Doimiy xarajatlar", _pick(r, 400, 600, 800), MLN),
+            Given("ulush", "O‘zgaruvchan xarajatlarning tushumdagi ulushi", _pick(r, 50, 60), "%"),
+            RATE,
+        ],
+        steps=[
+            Step("foyda", "Zarur soliqqacha foyda", "sof / (1 - stavka / 100)", MLN, True),
+            Step("soliq", "Foyda solig‘i", "foyda - sof", MLN, True),
+            Step("marja", "Marjinal daromad ulushi", "100 - ulush", "%", True),
+            Step("tushum", "Zarur tushum", "(doimiy + foyda) / marja * 100", MLN, True),
+        ],
+        conclusion=lambda v: (
+            f"Korxona {show(v['tushum'])} mln so‘mlik mahsulot sotishi kerak. Ko‘p uchraydigan xato: "
+            "soliqni sof "
+            f"foydaning {show(v['stavka'])} foizi deb olish. Soliq soliqqacha foydadan hisoblanadi."
+        ),
+        source="foyda_soligi",
+    )
+
+
+def capital_turnover(r: random.Random) -> Problem:
+    start = _pick(r, 900, 1100, 1400)
+    end = start + _pick(r, 100, 200)
+    return Problem(
+        title="Aylanma mablag‘larning aylanish ko‘rsatkichlari",
+        situation=(
+            "Konserva korxonasi aylanma mablag‘lardan foydalanish samaradorligini baholamoqda. O‘rtacha "
+            "qoldiq "
+            "yil boshi va oxiridagi qoldiqlarning o‘rtacha arifmetigi."
+        ),
+        given=[
+            Given("tushum", "Yillik sof tushum", (start + end) / 2 * _pick(r, 4, 5, 6), MLN),
+            Given("bosh", "Aylanma mablag‘lar, yil boshida", start, MLN),
+            Given("oxir", "Aylanma mablag‘lar, yil oxirida", end, MLN),
+            Given("davr", "Hisob davri", F(360), "kun"),
+        ],
+        steps=[
+            Step("ortacha", "Aylanma mablag‘larning o‘rtacha qoldig‘i", "(bosh + oxir) / 2", MLN, True),
+            Step("k", "Aylanish koeffitsienti", "tushum / ortacha", "marta", True),
+            Step("kun", "Bir aylanish davomiyligi", "davr / k", "kun", True),
+            Step("yuk", "Yuklanish (band qilish) koeffitsienti", "ortacha / tushum", "", True),
+        ],
+        conclusion=lambda v: (
+            f"Aylanma mablag‘lar yilda {show(v['k'])} marta aylanadi, bir aylanish {show(v['kun'])} kun. "
+            f"1 so‘m tushum uchun {show(v['yuk'])} so‘m aylanma mablag‘ band bo‘ladi."
+        ),
+    )
+
+
+def capital_released(r: random.Random) -> Problem:
+    avg = _pick(r, 1000, 1200, 1500)
+    k0, k1 = r.choice([(4, 5), (5, 6), (6, 8), (5, 4), (6, 5)])
+    s0 = avg * k0
+    s1 = s0 * _pick(r, "1.1", "1.2")
+    return Problem(
+        title="Aylanish tezligi o‘zgarganda bo‘shagan yoki qo‘shimcha jalb qilingan mablag‘",
+        situation=(
+            "Mebel korxonasi ikki yilning aylanma mablag‘laridan foydalanishini solishtirmoqda. Yil 360 "
+            "kun deb "
+            "olinadi."
+        ),
+        given=[
+            Given("s0", "Sof tushum, o‘tgan yil", s0, MLN),
+            Given("s1", "Sof tushum, joriy yil", s1, MLN),
+            Given("a0", "O‘rtacha aylanma mablag‘lar, o‘tgan yil", avg, MLN),
+            Given("a1", "O‘rtacha aylanma mablag‘lar, joriy yil", s1 / k1, MLN),
+        ],
+        steps=[
+            Step("d0", "Bir aylanish davomiyligi, o‘tgan yil", "360 * a0 / s0", "kun", True),
+            Step("d1", "Bir aylanish davomiyligi, joriy yil", "360 * a1 / s1", "kun", True),
+            Step("dd", "Davomiylikning o‘zgarishi", "d1 - d0", "kun", True),
+            Step("kunlik", "Joriy yildagi bir kunlik tushum", "s1 / 360", "mln so‘m/kun"),
+            Step("e", "Aylanma mablag‘ga ehtiyojning o‘zgarishi", "dd * kunlik", MLN, True),
+        ],
+        conclusion=lambda v: (
+            f"Aylanish {show(-v['dd'])} kunga tezlashgani uchun {show(-v['e'])} mln so‘m nisbiy "
+            "bo‘shagan: o‘tgan "
+            "yilgi tezlikda shu tushumga shuncha ko‘p mablag‘ kerak bo‘lardi."
+            if v["dd"] < 0
+            else f"Aylanish {show(v['dd'])} kunga sekinlashgani uchun korxona qo‘shimcha {show(v['e'])} "
+            "mln so‘m "
+            "aylanma mablag‘ jalb qilgan."
+        ),
+    )
+
+
+def stock_norm(r: random.Random) -> Problem:
+    return Problem(
+        title="Xomashyo zaxirasi normativi",
+        situation=(
+            "Non zavodi un zaxirasi uchun aylanma mablag‘ normativini belgilamoqda. Yetkazib berishlar "
+            "orasidagi "
+            "joriy zaxira o‘rtacha intervalning yarmiga teng olinadi. Chorak 90 kun."
+        ),
+        given=[
+            Given("sarf", "Chorakdagi un sarfi", _pick(r, 1800, 2250, 2700), MLN),
+            Given("oraliq", "Yetkazib berishlar oralig‘i", _pick(r, 10, 14, 20), "kun"),
+            Given("ehtiyot", "Ehtiyot zaxira", _pick(r, 3, 5), "kun"),
+            Given("tayyor", "Qabul qilish va tayyorlash zaxirasi", _pick(r, 1, 2), "kun"),
+            Given("qisqa", "Normani qisqartirish rejasi", _pick(r, 1, 2), "kun"),
+        ],
+        steps=[
+            Step("kunlik", "Bir kunlik sarf", "sarf / 90", "mln so‘m/kun", True),
+            Step("joriy", "Joriy zaxira", "oraliq / 2", "kun", True),
+            Step("norma", "Zaxira normasi", "joriy + ehtiyot + tayyor", "kun", True),
+            Step("normativ", "Aylanma mablag‘ normativi", "kunlik * norma", MLN, True),
+            Step("tejam", "Norma qisqarganda bo‘shaydigan mablag‘", "kunlik * qisqa", MLN, True),
+        ],
+        conclusion=lambda v: (
+            f"Un zaxirasida doimiy ravishda {show(v['normativ'])} mln so‘m band bo‘ladi. Norma "
+            f"{show(v['qisqa'])} kunga qisqarsa, {show(v['tejam'])} mln so‘m bo‘shaydi."
+        ),
+    )
+
+
+def cash_cycle(r: random.Random) -> Problem:
+    sales = _pick(r, 10800, 12600, 14400)
+    cost = sales * _pick(r, "0.75", "0.8")
+    return Problem(
+        title="Moliyaviy sikl: pul qancha kun band bo‘ladi",
+        situation=(
+            "Ulgurji savdo korxonasi mahsulotni nasiyaga oladi va nasiyaga sotadi. Zaxira va "
+            "kreditorlik qarzi "
+            "tannarxga, debitorlik qarzi tushumga nisbatan hisoblanadi. Yil 360 kun deb olinadi."
+        ),
+        given=[
+            Given("tushum", "Yillik tushum", sales, MLN),
+            Given("tannarx", "Sotilgan mahsulot tannarxi", cost, MLN),
+            Given("zaxira", "O‘rtacha tovar zaxirasi", _pick(r, 800, 1000, 1200), MLN),
+            Given("debitor", "O‘rtacha debitorlik qarzi", _pick(r, 900, 1200), MLN),
+            Given("kreditor", "O‘rtacha kreditorlik qarzi", _pick(r, 500, 600, 750), MLN),
+        ],
+        steps=[
+            Step("dz", "Zaxiraning aylanish davri", "zaxira / tannarx * 360", "kun", True),
+            Step("dd", "Debitorlik qarzining aylanish davri", "debitor / tushum * 360", "kun", True),
+            Step("dk", "Kreditorlik qarzining aylanish davri", "kreditor / tannarx * 360", "kun", True),
+            Step("operatsion", "Operatsion sikl", "dz + dd", "kun", True),
+            Step("moliyaviy", "Moliyaviy sikl", "operatsion - dk", "kun", True),
+        ],
+        conclusion=lambda v: (
+            f"Mahsulotga to‘langan pul o‘rtacha {show(v['moliyaviy'])} kunda qaytadi. Zaxirani va mijozlar "
+            "qarzini tezroq aylantirish yoki yetkazib beruvchidan uzoqroq muddat olish bu siklni "
+            "qisqartiradi."
+        ),
+    )
+
+
+LAWS = {
+    "foyda_soligi": Law(
+        "Foyda solig‘ining umumiy stavkasi 15%. Banklar, mobil aloqa kompaniyalari, bozor va savdo "
+        "komplekslarida 20%, belgilangan mezonlarga javob beradigan qishloq xo‘jaligi tovar ishlab "
+        "chiqaruvchilariga o‘z mahsulotini sotishdan olgan foydasi bo‘yicha 0%.",
+        "Soliq kodeksi, 337-modda",
+    ),
+    "chegirilmaydigan": Law(
+        "Stavka 15% (337-modda). Me’yordan ortiq yo‘qotishlar va tadbirkorlikka bog‘liq bo‘lmagan tadbirlar "
+        "xarajati soliq bazasidan chegirilmaydi.",
+        "Soliq kodeksi, 317-modda",
+    ),
+    "zarar": Law(
+        "Stavka 15% (337-modda). Soliq to‘lovchi joriy davr foydasini oldingi davrlar zararining butun "
+        "summasiga yoki bir qismiga, yil yakuni bo‘yicha kamaytirishga haqli.",
+        "Soliq kodeksi, 333-modda",
+    ),
+}
+
+
 TOPICS: dict[str, tuple[str, dict[str, Maker]]] = {
     "tannarx": (
         "Mahsulot tannarxi",
@@ -599,6 +914,25 @@ TOPICS: dict[str, tuple[str, dict[str, Maker]]] = {
             "income_elasticity": income_elasticity,
             "good_harvest": good_harvest,
             "cross_elasticity": cross_elasticity,
+        },
+    ),
+    "foyda_soligi": (
+        "Foyda solig‘i",
+        {
+            "profit_tax": profit_tax,
+            "tax_non_deductible": tax_non_deductible,
+            "tax_loss_carried": tax_loss_carried,
+            "tax_target_profit": tax_target_profit,
+            "tax_shield": tax_shield,
+        },
+    ),
+    "aylanma": (
+        "Aylanma mablag‘lar",
+        {
+            "capital_turnover": capital_turnover,
+            "capital_released": capital_released,
+            "stock_norm": stock_norm,
+            "cash_cycle": cash_cycle,
         },
     ),
 }

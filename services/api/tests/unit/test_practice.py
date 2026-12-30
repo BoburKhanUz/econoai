@@ -119,6 +119,49 @@ def test_checks_inside_the_problems_hold():
         assert p["nuqta"] * p["narx"] == p["doimiy"] + p["nuqta"] * p["ozgaruvchan"]
 
 
+def test_profit_tax_is_taken_from_the_profit():
+    for seed in range(60):
+        t = pr.solve(bank.profit_tax(draw(seed))).values
+        profit = t["tushum"] + t["boshqa"] - t["tannarx"] - t["davr"]
+        assert t["soliq"] == profit * F(15, 100) and t["sof"] == profit * F(85, 100)
+        n = pr.solve(bank.tax_non_deductible(draw(seed))).values
+        assert n["soliq"] == (n["foyda"] + n["yoqotish"] + n["tadbir"]) * F(15, 100)
+        assert n["sof"] == n["foyda"] - n["soliq"] and n["yuk"] > 15
+        c = pr.solve(bank.tax_loss_carried(draw(seed))).values
+        assert c["tejam"] == c["zarar"] * F(15, 100) and c["baza"] > 0
+        g = pr.solve(bank.tax_target_profit(draw(seed))).values
+        check = (g["tushum"] * (1 - g["ulush"] / 100) - g["doimiy"]) * F(85, 100)
+        assert check == g["sof"]  # the found revenue does bring the wanted net profit
+        h = pr.solve(bank.tax_shield(draw(seed))).values
+        assert h["haqiqiy"] == h["oqitish"] * F(85, 100)
+
+
+def test_working_capital_checked_another_way():
+    for seed in range(60):
+        k = pr.solve(bank.capital_turnover(draw(seed))).values
+        assert k["k"] * k["kun"] == 360 and k["k"] * k["yuk"] == 1
+        e = pr.solve(bank.capital_released(draw(seed))).values
+        assert e["e"] == e["a1"] - e["a0"] * e["s1"] / e["s0"]  # against the old speed at the new revenue
+        s = pr.solve(bank.stock_norm(draw(seed))).values
+        assert s["normativ"] == s["sarf"] / 90 * (s["oraliq"] / 2 + s["ehtiyot"] + s["tayyor"])
+        c = pr.solve(bank.cash_cycle(draw(seed))).values
+        assert 0 < c["moliyaviy"] < c["operatsion"]
+
+
+def test_a_second_topic_is_not_dropped_silently():
+    t = recognise("Foyda solig‘i va aylanma mablag‘lar mavzusida 4 ta masala tuz")
+    assert t.topic == "foyda_soligi" and "«Aylanma mablag‘lar» bo‘yicha alohida so‘rang" in practice.heading(
+        t, 4
+    )
+    assert "alohida" not in practice.heading(recognise("Aylanma mablag‘lar mavzusida 2 ta masala tuz"), 2)
+
+
+def test_tax_problems_name_the_article_of_the_law():
+    text = practice.solutions([pr.solve(p) for p in bank.make("foyda_soligi", 5, draw(2))])
+    assert text.count("https://lex.uz/docs/-4674902") == 3
+    assert all(f"{n}-modda" in text for n in (317, 333, 337)) and "rasmiy ko‘rsatkichlar" not in text
+
+
 def test_official_averages_come_from_the_published_totals():
     values = {k: round(float(o.value()), 1) for k, o in bank.OFFICIAL.items()}
     assert values == {"bugdoy": 53.2, "paxta": 30.0, "kartoshka": 331.1, "sut": 2461.6}
@@ -145,7 +188,12 @@ def test_new_types_come_before_used_ones():
         ("Taklif elastikligi mavzusida 2 ta masala tuz", 2, None),
         ("Маҳсулот таннархи мавзусида 3 та масала туз", 3, "tannarx"),
         ("Seminar uchun zararsizlik nuqtasiga beshta mashq tayyorlab ber", 5, "zararsizlik"),
-        ("Foyda solig‘i mavzusida talabalar uchun masalalar tayyorla", 3, None),
+        ("Foyda solig‘i mavzusida talabalar uchun masalalar tayyorla", 3, "foyda_soligi"),
+        ("foydadan olinadigan soliq bo‘yicha 2 ta masala tuz", 2, "foyda_soligi"),
+        ("Tijorat banklarining foyda solig‘i bo‘yicha 2 ta masala tuz", 2, None),  # another rate
+        ("Aylanma mablag‘lar mavzusida sanoat korxonasi uchun 4 ta masala kerak", 4, "aylanma"),
+        ("Aylanma kapital bo‘yicha 2 ta masala tuz", 2, "aylanma"),
+        ("Aylanmadan olinadigan soliq bo‘yicha 2 ta masala tuz", 2, None),
         ("Zavodda mahsulot tannarxi bo‘yicha 3 ta masala ber", 3, None),  # not a farm
         ("elastiklik mavzusida 40ta mashq kerak", 6, "elastiklik"),
     ],
