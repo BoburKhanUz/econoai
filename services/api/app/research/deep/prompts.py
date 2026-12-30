@@ -37,7 +37,8 @@ _RULES = """Qoidalar:
 7. Izoh (¹, ², *) va «Xulosa:», «Natija:» kabi yorliqlar yozmang; matn faqat oddiy xatboshilardan iborat.
 8. O‘lchov birligi va atamani manbadagidek yozing: «subscribers» — abonentlar, «users» — foydalanuvchilar;
    «Central Asia» — Markaziy Osiyo. Inkorni yo‘qotmang: «insufficient», «inadequate» — yetarli emas,
-   «lack of» — yo‘qligi yoki yetishmasligi.
+   «lack of» — yo‘qligi yoki yetishmasligi. «Digital literacy» — raqamli savodxonlik,
+   «cybersecurity» — kiberxavfsizlik.
 9. Manbada aniq omil, chora yoki mexanizm aytilgan bo‘lsa, o‘shani nomma-nom keltiring; «salohiyatni
    oshirish kerak» kabi umumiy gap yozmang.
 10. Manba savolga javob bermasa, undan foydalanmang. Manbalarda javob bo‘lmasa,
@@ -60,9 +61,9 @@ Shuning uchun bu gapni alohida xatboshi qilmang — uni dolzarblik haqidagi iqti
 qo‘shing. Bu gap da’vo emas, hisobot rejasi: unga manba raqami qo‘ymang.
 Noto‘g‘ri (iqtibossiz alohida xatboshi): «… dolzarb masala [3].
 
-Ushbu hisobot investitsiyalarning o‘sishga, tarmoqlarga va hududlarga ta’sirini ko‘rib chiqadi.»
-To‘g‘ri (bitta xatboshi): «… dolzarb masala [3]. Ushbu hisobot investitsiyalarning o‘sishga, tarmoqlarga
-va hududlarga ta’sirini ko‘rib chiqadi.»
+Ushbu hisobot avval …, so‘ng … ko‘rib chiqadi.»
+To‘g‘ri (bitta xatboshi): «… dolzarb masala [3]. Ushbu hisobot avval …, so‘ng … ko‘rib chiqadi.»
+«…» o‘rniga shu hisobotning o‘z mavzulari yoziladi.
 {_RULES}"""
 
 CONCLUSION_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining xulosa qismini

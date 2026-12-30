@@ -607,3 +607,14 @@ def test_part_that_would_lose_every_citation_is_kept_and_flagged():
     for p in (p for p in result["parts"] if p["kind"] == "section"):
         assert p["text"] == UNCITED and p["removed_paragraphs"] == [] and not p["check"]["ok"]
     assert not any("olib tashlandi" in w for w in result["warnings"])
+
+
+def test_the_example_of_the_introduction_has_no_topic_to_copy():
+    """The real model copied «investitsiyalarning o‘sishga … ta’sirini» into a report on e-commerce."""
+    assert "investitsiya" not in P.INTRO_SYSTEM
+
+
+def test_a_latex_footnote_mark_is_removed_but_a_power_stays():
+    assert clean_text("Yondashuv zarur [10]. $^{1}$") == "Yondashuv zarur [10]."
+    assert clean_text("Model sifati R$^2$ = 0,95 [1].") == "Model sifati R$^2$ = 0,95 [1]."
+    assert clean_text("Model sifati $R^{2}$ = 0,95 [1].") == "Model sifati $R^{2}$ = 0,95 [1]."

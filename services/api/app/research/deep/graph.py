@@ -223,6 +223,8 @@ _ITALIC = re.compile(r"(?<![*\w])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\w])")  #
 # "¹ Matn [4]." — a footnote line with no anchor in the text: kept as a plain sentence. Line start only, so
 # "km²" or "10⁻²⁴" inside a sentence are untouched.
 _FOOTNOTE_MARK = re.compile(r"^([ \t]*)[\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+[ \t]+(?=\S)", re.MULTILINE)
+# "… [10]. $^{1}$" — the same as LaTeX, hanging on nothing ("R$^2$" and "$R^{2}$" have a letter before it)
+_FOOTNOTE_LATEX = re.compile(r"(?<!\w)[ \t]*\$\s*\^\s*\{?\d{1,2}\}?\s*\$")
 # "**Xulosa:** Matn" — an inline label at a paragraph start (bold, with a colon); dropped when it repeats the
 # part's heading, which the program adds itself.
 _LEAD_LABEL = re.compile(r"^([ \t]*)\*\*([^*\n]{1,60}?)\s*(?::\s*\*\*|\*\*\s*:)[ \t]*", re.MULTILINE)
@@ -252,7 +254,7 @@ def clean_text(text: str, heading: str = "") -> str:
     t = _ESCAPED.sub(r"\1", text.strip())
     t = _ITALIC.sub(r"\1", t)
     t = _STAR_BULLET.sub(r"\1- ", _STAR_NUMBER.sub(r"\1", t))
-    t = _FOOTNOTE_MARK.sub(r"\1", t)
+    t = _FOOTNOTE_LATEX.sub("", _FOOTNOTE_MARK.sub(r"\1", t))
     if heading:
         t = _LEAD_LABEL.sub(lambda m: m.group(1) if _norm(m.group(2)) == _norm(heading) else m.group(0), t)
     m = re.fullmatch(r"```[a-zA-Z]*\s*(.*?)\s*```", t, re.DOTALL)

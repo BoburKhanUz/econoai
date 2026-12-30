@@ -125,6 +125,8 @@ def test_the_place_comes_first_and_experience_elsewhere_keeps_a_place():
     assert ev.place_label(andijan, ev.regions_in(QUESTION)) == "Andijon viloyati"
     assert ev.place_label(here[0], ev.regions_in(QUESTION)) == "O‘zbekiston"
     assert ev.place_label(abroad, ev.regions_in(QUESTION)) is None
+    other = work("Elektron tijorat salohiyati", "Qashqadaryo viloyati misolida.")  # the country is not named
+    assert ev.place_label(other, ev.regions_in(QUESTION)) == "O‘zbekiston, Qashqadaryo viloyati"
 
 
 def test_works_already_used_give_way():

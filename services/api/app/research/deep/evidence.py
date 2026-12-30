@@ -162,7 +162,12 @@ def place_label(w: Work, regions: list[Region]) -> str | None:
     """What the title and the abstract say about the place: a region that was asked about, or the country."""
     found = {r.code for r in regions_in(text_of(w))}
     named = [r.name for r in regions if r.code in found]
-    return ", ".join(named) or ("O‘zbekiston" if about_uzbekistan(text_of(w)) else None)
+    if named:
+        return ", ".join(named)
+    others = [r.name for r in regions_in(text_of(w))]
+    if len(others) == 1:  # one region studied: its result is not the country's
+        return f"O‘zbekiston, {others[0]}"
+    return "O‘zbekiston" if others or about_uzbekistan(text_of(w)) else None
 
 
 # --- choice -----------------------------------------------------------------------------------------------
