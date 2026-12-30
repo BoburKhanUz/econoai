@@ -45,3 +45,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [038](ADR-038-author-search.md) | Muallif bo‘yicha qidiruv: ismni dastur taniydi, mualliflar ro‘yxatini solishtiradi va javobni o‘zi yozadi; topilgan ro‘yxatdagi yillarni ham dastur aytadi | Qabul qilingan |
 | [039](ADR-039-uzbek-journals.md) | O‘zbekiston iqtisodiyot jurnallari: maqolalar ro‘yxati OAI-PMH orqali o‘z bazamizga yig‘iladi va o‘sha yerda qidiriladi | Qabul qilingan |
 | [040](ADR-040-deep-research-evidence.md) | Chuqur tadqiqot: faqat mavzuni tilga olgan ishlar manba bo‘ladi; hudud so‘ralsa, SIAT ko‘rsatkichlarini dastur jadval qiladi; hudud haqida manba kam bo‘lsa, boshida aytiladi | Qabul qilingan |
+| [041](ADR-041-practice-problems.md) | Amaliy mashg‘ulot masalalari: hisob va birliklarni dastur tekshiradi va yechadi; tannarx, rentabellik, zararsizlik — AI ishtirokisiz; raqamlar shartli deb yoziladi | Qabul qilingan |
