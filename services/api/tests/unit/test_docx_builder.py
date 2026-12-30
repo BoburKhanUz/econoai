@@ -17,7 +17,7 @@ from app.references.model import Reference
 from app.references.styles import format_reference
 from app.reports import labels as L
 from app.reports.docx_builder import build_docx, format_value, uz_date
-from app.reports.spec import ReportData, RunBlock, TextBlock
+from app.reports.spec import ReportData, ResearchBlock, RunBlock, TextBlock
 
 
 @pytest.mark.parametrize(
@@ -234,3 +234,37 @@ def test_upload_without_provenance_still_renders_as_before():
     text = "\n".join(p.text for p in Document(io.BytesIO(build_docx(data))).paragraphs)
     assert "Foydalanuvchi yuklagan fayl: qator.csv." in text
     assert "SIAT" not in text and "O‘zgartirishlar" not in text
+
+
+def test_official_figures_of_a_region_are_a_table_with_licence_and_links():
+    """Invented numbers: only the shape of `regional_figures` is checked."""
+    data = sample_report()
+    data.blocks = [
+        ResearchBlock(
+            heading="Chuqur tadqiqot",
+            parts=[],
+            ok=True,
+            statistics={
+                "publisher": "Namuna qo‘mita",
+                "license": "CC BY 4.0",
+                "license_url": "https://example.org/license",
+                "regions": ["Namuna viloyati"],
+                "retrieved_at": "2026-12-30T00:00:00Z",
+                "table": {
+                    "header": ["Ko‘rsatkich", "Yil", "Namuna viloyati", "O‘zbekiston"],
+                    "rows": [
+                        {"url": "https://example.org/1", "cells": ["Ulush, foizda", "2025", "30", "40"]}
+                    ],
+                },
+                "notes": ["Namuna izoh"],
+            },
+        )
+    ]
+    doc = Document(io.BytesIO(build_docx(data)))
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert L.FIGURES_HEADING in text and "Namuna izoh" in text
+    assert "Namuna qo‘mita, SIAT (CC BY 4.0, https://example.org/license), olingan sana: 2026-12-30" in text
+    assert "https://example.org/1" in text
+    assert "mosligi tekshirilmagan" in text  # the check is not called more than it is
+    cells = [[c.text for c in row.cells] for t in doc.tables for row in t.rows]
+    assert ["Ulush, foizda", "2025", "30", "40"] in cells

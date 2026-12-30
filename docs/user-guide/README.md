@@ -612,12 +612,19 @@ AI tavsiyalari — qaror emas, natija va manbalardan kelib chiqqan taklif. Regre
 Chuqur tadqiqot bitta savol bo‘yicha manbalarga asoslangan qisqa sharh tayyorlaydi:
 1. Savolni yozasiz (10–1000 belgi), masalan: «O‘zbekiston hududlarida investitsiyalar iqtisodiy o‘sishga qanday
    ta’sir qiladi?» Yuborilgach, sahifani yopsangiz ham ish davom etadi.
-2. AI savolni 2–4 ta kichik savolga bo‘ladi va har biri uchun inglizcha qidiruv so‘rovini tuzadi.
-3. Dastur har bir kichik savol bo‘yicha ilmiy bazalarda qidiradi. Faqat annotatsiyasi bor ishlar olinadi
-   (har bir savolga 5 tagacha), takrorlar olib tashlanadi, manbalar [1..n] raqamlanadi.
+2. AI savolning asosiy mavzusini ajratadi, uni 2–4 ta kichik savolga bo‘ladi va har biri uchun inglizcha qidiruv
+   so‘rovini tuzadi.
+3. Dastur mavzuning o‘zi va har bir kichik savol bo‘yicha ilmiy bazalarda qidiradi. Faqat annotatsiyasi bor va
+   mavzuni tilga olgan ishlar olinadi (har bir savolga 5 tagacha), so‘ralgan hudud va O‘zbekiston haqidagilari
+   birinchi turadi, takrorlar olib tashlanadi, manbalar [1..n] raqamlanadi. Mos ish bo‘lmasa, bo‘lim yozilmaydi.
 4. AI har bir kichik savolga bo‘lim, so‘ng kirish va xulosa yozadi — faqat berilgan manbalar asosida.
 5. Dastur har bir qismni tekshiradi (iqtiboslar, manbasiz xatboshi, raqamlar). Tekshiruvdan o‘tmagan qismlar
    kamchiliklar ro‘yxati bilan AI ga qaytariladi va **2 martagacha** qayta yoziladi.
+
+Savolda viloyat aytilsa (masalan, «Andijon viloyati misolida»), hisobot boshida **rasmiy ko‘rsatkichlar jadvali**
+chiqadi: SIAT (stat.uz) dagi oxirgi yil, 5 yil oldingi qiymat, 14 hudud ichidagi o‘rni yoki respublikadagi ulushi.
+Jadvalni AI emas, dastur tuzadi. Viloyat haqida ilmiy maqola topilmasa yoki kam bo‘lsa, bu ham boshida yoziladi.
+Tekshiruv havola va raqam manbada borligini ko‘radi. Gap manbadagi fikrga mosligini asl maqoladan o‘zingiz tekshiring.
 
 Tadqiqot fon rejimida bajariladi: lokal modelda (GPU siz, CPU da) **bir necha daqiqadan ko‘proq** davom etadi.
 Bajarilish bosqichi (reja, qidiruv, yozish, tekshiruv, qayta yozish) va manbalar soni yo‘l-yo‘lakay ko‘rinadi.

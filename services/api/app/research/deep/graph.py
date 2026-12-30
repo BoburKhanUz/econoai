@@ -3,8 +3,10 @@
 plan → search → write → synthesize → check ⇄ revise (≤ MAX_REVISIONS rounds) → assemble
 
 - plan: the LLM splits the question into 2–4 sub-questions (JSON, validated, one repair request);
-- search: per sub-question academic search; only works with abstracts; deduplicated across sub-questions
-  by DOI or title+year; global numbering [1..n]; at most `per_sub` works per sub-question;
+- search: academic search for the subject itself and per sub-question; only works with abstracts that mention
+  the subject (`evidence.fits`, ADR-040), the closest to the sub-question and the place first; deduplicated
+  across sub-questions by DOI or title+year; global numbering [1..n]; at most `per_sub` works per
+  sub-question. For a region of Uzbekistan the program also reads official figures (SIAT);
 - write: one section per sub-question, citing only that sub-question's sources;
 - synthesize: introduction and conclusion from the section drafts (they must cite too);
 - check: `check_review` per part (markers, uncited paragraphs, numbers against the sources' abstracts,
@@ -44,6 +46,7 @@ from app.references.review import (
     is_citation_only,
     preview,
 )
+from app.research.deep import evidence as ev
 from app.research.deep import prompts as P
 from app.research.deep.checks import check_part, context_texts, to_sources
 from app.research.streaming import read_timeout_of, timeout_message
@@ -52,6 +55,8 @@ from app.search import query_builder as qb
 log = logging.getLogger(__name__)
 
 SearchFn = Callable[[str], Awaitable[list[Work]]]
+CoreSearchFn = Callable[[str, list[str]], Awaitable[list[Work]]]  # (English query, Uzbek names)
+FiguresFn = Callable[[str, str, list[ev.Region]], Awaitable[dict[str, Any] | None]]
 ProgressFn = Callable[[dict[str, Any]], None]
 
 NODES = ("plan", "search", "write", "synthesize", "check", "revise", "assemble")
@@ -74,6 +79,8 @@ class Deps:
     runtime: LLMRuntime
     search: SearchFn
     limits: Limits = field(default_factory=Limits)
+    core: CoreSearchFn | None = None  # the subject itself, in the sources of Uzbekistan too
+    figures: FiguresFn | None = None  # official figures of the regions named in the question
     tick: Callable[[], None] = lambda: None  # called after every LLM call / search (worker heartbeat)
 
 
@@ -88,6 +95,8 @@ class DeepResearchError(Exception):
 
 class DeepState(TypedDict, total=False):
     question: str
+    subject: list[str]  # names of the subject, the Uzbek one first
+    statistics: dict[str, Any] | None  # official figures of the region (`evidence.regional_figures`)
     sub_questions: list[dict[str, str]]  # {question, search_text}
     sources: list[dict[str, Any]]  # {n, work (Work JSON), sub_questions: [index]}
     searches: list[dict[str, Any]]  # per sub-question: found, with_abstract, new, used [n]
@@ -112,6 +121,12 @@ class SubQuestion(BaseModel):
     def _question(cls, v: str) -> str:
         return " ".join(v.split())
 
+    @field_validator("search_text", mode="before")
+    @classmethod
+    def _one(cls, v: Any) -> Any:
+        """The real model also returned several queries in a list (2026-12-30): the first is used."""
+        return next((x for x in v if isinstance(x, str) and x.strip()), "") if isinstance(v, list) else v
+
     @field_validator("search_text")
     @classmethod
     def _search_text(cls, v: str) -> str:
@@ -122,10 +137,24 @@ class SubQuestion(BaseModel):
 
 
 class Plan(BaseModel):
+    subject: str = ""
+    subject_en: list[str] = Field(default_factory=list)
     sub_questions: list[SubQuestion] = Field(min_length=1)
 
+    @field_validator("subject", mode="before")
+    @classmethod
+    def _subject(cls, v: Any) -> str:
+        return qb.clean_term(v) if isinstance(v, str) else ""
 
-def parse_plan(raw: str, limits: Limits) -> list[SubQuestion]:
+    @field_validator("subject_en", mode="before")
+    @classmethod
+    def _names(cls, v: Any) -> list[str]:
+        """A missing or misshapen subject must not throw a good plan away."""
+        items = [v] if isinstance(v, str) else v if isinstance(v, list) else []
+        return [t for t in (qb.clean_term(x) for x in items if isinstance(x, str)) if t][:4]
+
+
+def parse_plan(raw: str, limits: Limits) -> Plan:
     """Bare JSON or JSON in ```json fences / surrounding text. Raises ValueError with an Uzbek reason."""
     text = raw.strip()
     fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
@@ -151,7 +180,7 @@ def parse_plan(raw: str, limits: Limits) -> list[SubQuestion]:
             out.append(sq)
     if len(out) < limits.min_sub:
         raise ValueError(f"kamida {limits.min_sub} ta turli kichik savol kerak")
-    return out[: limits.max_sub]
+    return plan.model_copy(update={"sub_questions": out[: limits.max_sub]})
 
 
 # ---------------------------------------------------------------- helpers
@@ -163,6 +192,17 @@ def work_keys(w: Work) -> list[str]:
     if w.doi:
         keys.insert(0, f"doi:{w.doi}")
     return keys
+
+
+def unique_works(works: list[Work]) -> list[Work]:
+    seen: set[str] = set()
+    out = []
+    for w in works:
+        keys = work_keys(w)
+        if seen.isdisjoint(keys):
+            out.append(w)
+        seen.update(keys)
+    return out
 
 
 def problem_count(check: dict[str, Any]) -> int:
@@ -373,7 +413,8 @@ def build_graph(deps: Deps):
         if part["kind"] == "section":
             allowed = set(part["allowed"])
             given = [s for s in sources if s.n in allowed]
-            return P.section_messages(state["question"], part["heading"], given)
+            places = {s["n"]: s["place"] for s in state["sources"] if s.get("place")}
+            return P.section_messages(state["question"], part["heading"], given, places)
         sections = [(p["heading"], p["text"]) for p in state["parts"] if p["kind"] == "section"]
         return P.synthesis_messages(part["kind"], state["question"], sections, sources)
 
@@ -382,50 +423,103 @@ def build_graph(deps: Deps):
         first = await llm(messages, limits.plan_tokens)
         used = _add_llm(state, first)
         try:
-            subs = parse_plan(first.text, limits)
+            made = parse_plan(first.text, limits)
         except ValueError as e:
             log.info("deep_research: plan repair (%s)", e)
             second = await llm([*messages, *P.plan_repair(first.text, str(e))], limits.plan_tokens)
             used = _add_llm({"llm": used}, second)
             try:
-                subs = parse_plan(second.text, limits)
+                made = parse_plan(second.text, limits)
             except ValueError as e2:
                 raise DeepResearchError(
                     "plan_failed",
                     "Model savolni kichik savollarga bo‘la olmadi. "
                     "Savolni aniqroq yozib qayta urinib ko‘ring.",
                 ) from e2
-        return {"sub_questions": [sq.model_dump() for sq in subs], "llm": used}
+        # The Uzbek name first: `subject[0]` is also what the local sources and the figures are asked for.
+        names = [made.subject, *made.subject_en] if made.subject else []
+        return {
+            "sub_questions": [sq.model_dump() for sq in made.sub_questions],
+            "subject": names,
+            "llm": used,
+        }
 
     async def search(state: DeepState) -> DeepState:
+        question = state["question"]
+        warnings = list(state.get("warnings", []))
+        subject = state.get("subject", [])
+        english, wrong = ev.known_subject(subject[0], subject[1:]) if subject else ([], None)
+        names_en = ev.subject_names(english)
+        names = ev.subject_names([*subject[:1], *english])
+        regions = ev.regions_in(question)
+        national = bool(regions) or ev.about_uzbekistan(question)
+        filtering = ev.usable(names)
+        if not filtering:
+            warnings.append(P.NOT_FILTERED)
+
+        def keep(works: list[Work]) -> list[Work]:
+            readable = [w for w in works if (w.abstract or "").strip()]
+            return [w for w in readable if ev.fits(w, names)] if filtering else readable
+
+        common: list[Work] = []
+        if deps.core is not None and filtering:
+            for text in ev.core_queries(names_en, regions, national):
+                common += keep(await deps.core(text, names[:1]))
+                deps.tick()
+
         sources: list[dict[str, Any]] = []
         index: dict[str, int] = {}
         searches: list[dict[str, Any]] = []
-        warnings = list(state.get("warnings", []))
+
+        def number_of(w: Work) -> int | None:
+            return next((index[k] for k in work_keys(w) if k in index), None)
+
+        def times_used(w: Work) -> int:
+            n = number_of(w)
+            return len(sources[n - 1]["sub_questions"]) if n else 0
+
         for i, sq in enumerate(state["sub_questions"]):
-            works = await deps.search(sq["search_text"])
+            text = ev.with_subject(sq["search_text"], names_en, wrong) if filtering else sq["search_text"]
+            works = await deps.search(text)
             deps.tick()
-            with_abstract = [w for w in works if (w.abstract or "").strip()]
+            candidates = unique_works([*keep(works), *common])
+            if filtering:
+                candidates = ev.choose(
+                    candidates,
+                    names=names,
+                    search_text=text,
+                    regions=regions,
+                    national=national,
+                    used=times_used,
+                    limit=limits.per_sub,
+                )
             used: list[int] = []
             new = 0
-            for w in with_abstract:
-                if len(used) >= limits.per_sub:
-                    break
-                keys = work_keys(w)
-                n = next((index[k] for k in keys if k in index), None)
+            for w in candidates[: limits.per_sub]:
+                n = number_of(w)
                 if n is None:
                     n = len(sources) + 1
-                    sources.append({"n": n, "work": w.model_dump(mode="json"), "sub_questions": [i]})
+                    item = {"n": n, "work": w.model_dump(mode="json"), "sub_questions": [i]}
+                    if place := ev.place_label(w, regions):
+                        item["place"] = place
+                    sources.append(item)
                     new += 1
                 elif n in used:
                     continue
                 else:
                     sources[n - 1]["sub_questions"].append(i)
-                for k in keys:
+                for k in work_keys(w):
                     index.setdefault(k, n)
                 used.append(n)
             searches.append(
-                {"found": len(works), "with_abstract": len(with_abstract), "new": new, "used": used}
+                {
+                    "search_text": text,
+                    "found": len(works),
+                    "with_abstract": sum(1 for w in works if (w.abstract or "").strip()),
+                    "relevant": len(keep(works)) if filtering else None,
+                    "new": new,
+                    "used": sorted(used),
+                }
             )
             if not used:
                 warnings.append(
@@ -434,10 +528,17 @@ def build_graph(deps: Deps):
         if not sources:
             raise DeepResearchError(
                 "no_sources",
-                "Ilmiy bazalarda annotatsiyasi bor manba topilmadi yoki qidiruv manbalari javob bermadi. "
-                "Savolni boshqacha yozib ko‘ring.",
+                "Ilmiy bazalarda savol mavzusiga mos, annotatsiyasi bor manba topilmadi yoki qidiruv "
+                "manbalari javob bermadi. Savolni boshqacha yozib ko‘ring.",
             )
-        return {"sources": sources, "searches": searches, "warnings": warnings}
+        statistics = None
+        if regions and deps.figures is not None:
+            statistics = await deps.figures(question, names[0] if names else "", regions)
+            deps.tick()
+        if regions:
+            # First, because it decides how the whole report is to be read.
+            warnings = [*P.region_notes(regions, sources, statistics is not None), *warnings]
+        return {"sources": sources, "searches": searches, "warnings": warnings, "statistics": statistics}
 
     async def write(state: DeepState) -> DeepState:
         parts: list[dict[str, Any]] = []
@@ -562,6 +663,7 @@ def assemble_result(state: DeepState) -> dict[str, Any]:
         "sub_questions": state["sub_questions"],
         "parts": parts,
         "sources": state["sources"],
+        "statistics": state.get("statistics"),
         "text": "\n\n".join(f"## {p['heading']}\n\n{p['text']}" for p in parts),
         "check": {
             "ok": not failed,

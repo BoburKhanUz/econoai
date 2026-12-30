@@ -4,15 +4,24 @@ from typing import Any
 
 from app.llm.types import Message
 from app.references.review import Source, source_line
+from app.research.deep.evidence import MAX_REGIONS, Region
 
-PLAN_FORMAT = '{"sub_questions": [{"question": "...", "search_text": "..."}]}'
+PLAN_FORMAT = (
+    '{"subject": "...", "subject_en": ["..."], "sub_questions": [{"question": "...", "search_text": "..."}]}'
+)
 
 PLAN_SYSTEM = """Siz iqtisodiyot bo‘yicha ilmiy tadqiqot rejasini tuzasiz.
-Foydalanuvchi savolini 2–4 ta aniq kichik savolga bo‘ling: har biriga ilmiy maqolalar orqali alohida javob
+Avval savolning asosiy mavzusini ajrating:
+- subject — asosiy mavzu, 1–3 so‘z: hudud nomisiz va «rivojlantirish», «samaradorlik», «chora-tadbir»,
+  «ta’sir» kabi umumiy so‘zlarsiz (masalan «inson kapitali», «soliq yuki»);
+- subject_en — aynan shu mavzuning 2–3 ta inglizcha nomi; undan kengroq mavzu yozmang va development,
+  promotion, impact kabi so‘zlarni qo‘shmang.
+So‘ng savolni 2–4 ta aniq kichik savolga bo‘ling: har biriga ilmiy maqolalar orqali alohida javob
 topish mumkin bo‘lsin va ular birgalikda asosiy savolni qamrab olsin.
 Har bir kichik savol uchun:
 - question — kichik savolning o‘zi, o‘zbek tilida (lotin yozuvida);
-- search_text — ilmiy bazalarda (OpenAlex, Crossref) qidirish uchun 2–6 ta inglizcha kalit so‘z.
+- search_text — ilmiy bazalarda (OpenAlex, Crossref) qidirish uchun 2–6 ta inglizcha kalit so‘z, bitta
+  satrda.
 Faqat JSON qaytaring, boshqa matn yozmang."""
 
 _RULES = """Qoidalar:
@@ -25,11 +34,17 @@ _RULES = """Qoidalar:
    Raqamlarni o‘zingiz hisoblamang (farq, nisbat, o‘rtacha).
 5. Manbalar bir-biriga zid bo‘lsa, buni ochiq ayting.
 6. Sarlavha va adabiyotlar ro‘yxatini yozmang — ularni dastur o‘zi qo‘shadi.
-7. Izoh (¹, ², *) va «Xulosa:», «Natija:» kabi yorliqlar yozmang; matn faqat oddiy xatboshilardan iborat."""
+7. Izoh (¹, ², *) va «Xulosa:», «Natija:» kabi yorliqlar yozmang; matn faqat oddiy xatboshilardan iborat.
+8. O‘lchov birligi va atamani manbadagidek yozing: «subscribers» — abonentlar, «users» — foydalanuvchilar.
+9. Manbada aniq omil, chora yoki mexanizm aytilgan bo‘lsa, o‘shani nomma-nom keltiring; «salohiyatni
+   oshirish kerak» kabi umumiy gap yozmang.
+10. Manba savolga javob bermasa, undan foydalanmang. Manbalarda javob bo‘lmasa,
+    buni bir gapda ochiq ayting."""
 
 SECTION_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining bitta bo‘limini
 o‘zbek tilida (lotin yozuvida) yozasiz. Bo‘lim bitta kichik savolga manbalar asosida javob beradi:
-2–3 xatboshi.
+2–3 xatboshi. Manba yonida u qaysi hudud haqida ekani yozilgan bo‘lishi mumkin; boshqa mamlakat yoki hudud
+natijasini savoldagi hududniki deb ko‘rsatmang, qayerdan olinganini ayting.
 {_RULES}"""
 
 INTRO_SYSTEM = f"""Siz iqtisodiyot bo‘yicha ilmiy tadqiqot hisobotining kirish qismini
@@ -73,8 +88,38 @@ def plan_repair(previous: str, reason: str) -> list[Message]:
     ]
 
 
-def section_messages(question: str, sub_question: str, sources: list[Source]) -> list[Message]:
-    lines = "\n\n".join(source_line(s) for s in sources)
+NOT_FILTERED = (
+    "Savolning asosiy mavzusi aniqlanmadi, shuning uchun manbalarning mavzuga mosligi tekshirilmadi: "
+    "ularni o‘zingiz ko‘rib chiqing."
+)
+FEW = 2  # so few works on the region are named to the reader
+
+
+def region_notes(regions: list[Region], sources: list[dict[str, Any]], with_figures: bool) -> list[str]:
+    """What the reader must know first: how much of the evidence is about the region that was asked about."""
+    out = []
+    for r in regions[:MAX_REGIONS]:
+        about = [s["n"] for s in sources if r.name in (s.get("place") or "")]
+        if not about:
+            out.append(
+                f"{r.name} bo‘yicha alohida ilmiy manba topilmadi: xulosalar boshqa hududlar, respublika "
+                "yoki boshqa mamlakatlar haqidagi ishlarga tayanadi."
+            )
+        elif len(about) <= FEW:
+            numbers = ", ".join(f"[{n}]" for n in about)
+            out.append(f"{r.name} haqida faqat {len(about)} ta ilmiy manba topildi: {numbers}.")
+    if not with_figures:
+        out.append("Hududning rasmiy statistikasi (SIAT, stat.uz) olinmadi: jadval qo‘shilmadi.")
+    return out
+
+
+def section_messages(
+    question: str, sub_question: str, sources: list[Source], places: dict[int, str] | None = None
+) -> list[Message]:
+    places = places or {}
+    lines = "\n\n".join(
+        source_line(s) + (f"\nHudud: {places[s.n]}" if s.n in places else "") for s in sources
+    )
     numbers = ", ".join(str(s.n) for s in sources)
     user = (
         f"Asosiy savol: {question}\n"
