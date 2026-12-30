@@ -456,6 +456,7 @@ ANSWER_LABELS = {
     "documents": "AI javobi: foydalanuvchi hujjatlari asosida",
     "data": "AI sharhi: hisoblangan natija o‘chirilgan, faqat matn saqlangan",
     "market": "Dastur hisobi: talab va taklif formulalari savoldan olingan, AI ishlatilmagan",
+    "practice": "O‘quv masalalari: raqamlar shartli, yechimlarni dastur hisoblagan",
     "chat": "AI javobi: manbasiz, raqam va faktlar tekshirilmagan",
 }
 ANSWER_EXCERPTS = "Hujjat parchalari:"

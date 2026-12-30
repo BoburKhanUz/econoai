@@ -1,10 +1,13 @@
 """Chat turns with tools (ADR-028) on real PostgreSQL. Connectors use recorded responses; Docling and
 the model are test fakes; no network."""
 
+import json
+
 import httpx
 import pytest
 from sqlalchemy import text
 
+from app.chat.practice import EXAMPLE
 from app.connectors.openalex import OpenAlexConnector
 from app.core.config import Settings
 from app.db.models import Document
@@ -365,6 +368,47 @@ def test_supply_and_demand_is_solved_without_a_model(env):
     assert m.provider.calls == []
     r = c.post(f"/api/reports/conversations/{conv}", json={})
     assert r.status_code == 200 and len(r.content) > 5000
+
+
+TANNARX = "Amaliy mashg‘ulot uchun «Mahsulot tannarxi» mavzusida 3 ta misol kerak"
+
+
+def test_practice_problems_are_made_without_a_model(env):
+    m = Model()
+    c = client(m)
+    conv = conversation(c, local_only=True)
+    status, ev = turn(c, conv, TANNARX)
+    assert status == 200 and kinds(ev) == ["turn", "route", "tool_data", "done", "saved"]
+    assert dict(ev)["route"] == {"tool": "practice", "by": "rule", "note": None}
+    turn(c, conv, "yana 3 ta")
+    _, first, _, second = stored(c, conv)
+    assert first["tool"] == "practice" and first["provider"] is None and first["status"] == "complete"
+    assert first["tool_data"]["by"] == "program" and len(first["tool_data"]["problems"]) == 3
+    titles = {p["title"] for x in (first, second) for p in x["tool_data"]["problems"]}
+    assert len(titles) == 6 and "shartli" in first["content"] and "### 3-masala yechimi" in first["content"]
+    assert m.provider.calls == []
+    r = c.post(f"/api/reports/conversations/{conv}", json={})
+    assert r.status_code == 200 and len(r.content) > 5000
+
+
+def test_practice_problems_on_another_topic_are_written_by_the_model_and_checked(env):
+    good = json.dumps(EXAMPLE, ensure_ascii=False)
+    m = Model(answer=good)
+    replies = iter(["Mana masala", good, *["{}"] * 3])  # the first is written again, the second never passes
+    m.respond_problem = lambda: next(replies)
+    m.provider.respond = lambda messages: m.respond_problem()
+    c = client(m)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Mehnat unumdorligi mavzusida 2 ta masala tuz")
+    assert kinds(ev) == ["turn", "route", "tool_data", "done", "saved"]
+    answer = stored(c, conv)[1]
+    assert answer["status"] == "complete" and answer["provider"] == "ollama"
+    data = answer["tool_data"]
+    assert data["by"] == "ai" and data["asked"] == 2 and len(data["problems"]) == 1
+    assert data["problems"][0]["results"][-1]["value"] == 25
+    assert "≈" not in answer["content"] and "**25%**" in answer["content"]
+    assert "2 ta so‘ralgan edi, 1 tasi tuzildi" in answer["content"]
+    assert len(m.provider.calls) == 5
 
 
 def test_an_answer_written_again_takes_the_place_of_the_old_one(env):
