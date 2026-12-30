@@ -45,8 +45,13 @@ _TOPIC_WORDS = {
     "rentabellik": re.compile(r"\brentabel"),
     # the elasticity of demand; that of supply alone is written by the model
     "elastiklik": re.compile(r"^(?!(?!.*\btalab).*\btaklif).*\b(?:elastik|egiluvchan)"),
+    "foyda_soligi": re.compile(r"\bfoyda(?:dan)?\s+(?:olinadigan\s+)?soli[gq]"),
+    "aylanma": re.compile(r"\b(?:aylanma|oborot)\s+(?:mablag|kapital|aktiv|fond)"),
 }
-# The problems of the bank are about farms and food markets.
+# These two are about an enterprise of any sector but a bank: its tax rate and its capital are different.
+_ANY_SECTOR = {"foyda_soligi", "aylanma"}
+_BANK = re.compile(r"\bbank")
+# The other problems of the bank are about farms and food markets.
 _FARM = re.compile(r"qishloq\s+xo'jali|\bfermer|\bdehqon|\bagro|\bpaxta|\bbug'doy|\bchorva|\bsut\b|\bekin")
 _OTHER_SECTOR = re.compile(
     r"\bsanoat|\bto'qimachi|\btikuv|\bzavod|\bfabrika|\bqurilish|\bbank|\btransport|\bsavdo|\bturizm|"
@@ -65,6 +70,7 @@ class PracticeTurn:
     count: int = DEFAULT_COUNT
     topic: str | None = None  # of the bank; None: the model writes the problems
     used: list[str] = field(default_factory=list)  # kinds and titles already given in this conversation
+    left: list[str] = field(default_factory=list)  # other topics of the bank in the same message
 
 
 def _latin(text: str) -> str:
@@ -94,10 +100,13 @@ def recognise(question: str, previous: dict[str, Any] | None = None) -> Practice
         re.search(r"\b(?:masala|mashq|topshiriq)", text) and _COUNT.search(text)
     ):
         return None
-    topic = next((k for k, rx in _TOPIC_WORDS.items() if rx.search(text)), None)
-    if topic and _OTHER_SECTOR.search(text) and not _FARM.search(text):
+    topics = [k for k, rx in _TOPIC_WORDS.items() if rx.search(text)]
+    topic = topics[0] if topics else None
+    if topic in _ANY_SECTOR:
+        topic = None if _BANK.search(text) else topic
+    elif topic and _OTHER_SECTOR.search(text) and not _FARM.search(text):
         topic = None
-    return PracticeTurn(question=question, count=_count(text), topic=topic)
+    return PracticeTurn(question, _count(text), topic, left=topics[1:] if topic else [])
 
 
 # --- written by the model ------------------------------------------------------------------------
@@ -328,16 +337,22 @@ def heading(turn: PracticeTurn, count: int) -> str:
     """The first lines of the answer."""
     if turn.topic:
         name = bank.TOPICS[turn.topic][0]
-        return f"«{name}» mavzusida {count} ta masala. {BANK_NOTE}\n\n"
+        left = ", ".join(f"«{bank.TOPICS[k][0]}»" for k in turn.left)
+        note = f"Bir javobda bitta mavzu beriladi: {left} bo‘yicha alohida so‘rang.\n\n" if left else ""
+        return f"«{name}» mavzusida {count} ta masala. {BANK_NOTE}\n\n{note}"
     return f"{MODEL_NOTE}\n\n"
 
 
 def solutions(solved: list[pr.Solved]) -> str:
     parts = ["## Yechimlar", HANDOUT_NOTE, *(pr.solution(s, i) for i, s in enumerate(solved, 1))]
     sources = list(dict.fromkeys(s.problem.source for s in solved if s.problem.source))
-    if sources:
-        lines = "\n".join(f"- {bank.OFFICIAL[k].line()}" for k in sources)
-        parts.append(f"**Solishtirish uchun rasmiy ko‘rsatkichlar**\n\n{lines}")
+    for name, known in (
+        ("Solishtirish uchun rasmiy ko‘rsatkichlar", bank.OFFICIAL),
+        ("Huquqiy asos", bank.LAWS),
+    ):
+        lines = "\n".join(f"- {known[k].line()}" for k in sources if k in known)
+        if lines:
+            parts.append(f"**{name}**\n\n{lines}")
     return "\n\n".join(parts)
 
 
@@ -351,7 +366,7 @@ def missing(asked: int, made: int) -> str:
     return (
         "Bu mavzuda AI tekshiruvdan o‘tadigan masala tuza olmadi, shuning uchun xato masala "
         "ko‘rsatilmadi. Mavzuni "
-        "aniqroq yozing, masalan: «Foyda solig‘i mavzusida 2 ta masala tuz»."
+        "aniqroq yozing, masalan: «Mehnat unumdorligi mavzusida 2 ta masala tuz»."
     )
 
 

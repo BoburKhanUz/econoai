@@ -164,8 +164,9 @@ berish mumkin:
   ettirish mumkin. Formulalar nusxalashda tushib qolgan bo‘lsa, dastur ularni so‘raydi. Kvota, iste’molchi yutug‘i va
   foizli soliq hisoblanmaydi: javobda shunday deb yoziladi.
 - **Amaliy mashg‘ulot masalalari (ADR-041)** — «Mahsulot tannarxi mavzusida 3 ta masala kerak». Tannarx, rentabellik,
-  zararsizlik nuqtasi va talab elastikligi bo‘yicha masalani dastur AI ishtirokisiz darhol tuzadi: berilganlar jadvali, savollar, oxirida
-  qadam-baqadam yechim. «yana 3 ta» boshqalarini beradi (bir javobda 6 tagacha). Boshqa mavzularda shartni AI yozadi,
+  zararsizlik nuqtasi, talab elastikligi, foyda solig‘i va aylanma mablag‘lar bo‘yicha masalani dastur AI
+  ishtirokisiz darhol tuzadi: berilganlar jadvali, savollar, oxirida qadam-baqadam yechim. Foyda solig‘ida Soliq
+  kodeksi moddasiga havola turadi. «yana 3 ta» boshqalarini beradi (bir javobda 6 tagacha). Boshqa mavzularda shartni AI yozadi,
   dastur hisob va birliklarni tekshiradi; formula mavzuga mosligini darsdan oldin ko‘rib chiqing. Raqamlar o‘quv uchun
   shartli, xo‘jalik hisoboti emas.
 - **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.

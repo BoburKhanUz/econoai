@@ -21,5 +21,15 @@ test("amaliy mashg‘ulot uchun masalalar: shartlar jadvalda, yechimlar oxirida,
 
   await reopenLatest(page);
   await expect(page.getByRole("table")).toHaveCount(5);
+
+  // a tax problem names the article of the law it rests on
+  await page.getByTestId("composer").fill("Foyda solig‘i mavzusida 2 ta masala tuz");
+  await page.getByTestId("send").click();
+  const tax = page.getByTestId("msg-assistant").nth(2);
+  await expect(tax.getByRole("table")).toHaveCount(2);
+  await expect(tax.getByRole("link", { name: "Soliq kodeksi, 337-modda" })).toHaveAttribute(
+    "href",
+    "https://lex.uz/docs/-4674902",
+  );
   await deleteConversation(page);
 });
