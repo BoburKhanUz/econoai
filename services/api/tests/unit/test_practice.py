@@ -208,7 +208,7 @@ def test_the_example_in_the_prompt_passes_its_own_check():
         ("Mana masala: ...", "JSON"),
         (changed(given=EXAMPLE["given"][:1]), "given"),
         (changed(steps=EXAMPLE["steps"][1:]), "berilmagan belgi"),
-        (changed(steps=EXAMPLE["steps"][:1]), "ishlatilmagan"),
+        (changed(steps=EXAMPLE["steps"][:1]), "2–10 ta"),
         (changed(situation="Sexda 300 ishchi bor."), "300"),
         (changed(given=[{**EXAMPLE["given"][0], "value": "ko‘p"}, *EXAMPLE["given"][1:]]), "son emas"),
         (changed(given=[{**EXAMPLE["given"][0], "value": 0}, *EXAMPLE["given"][1:]]), "musbat"),
@@ -240,6 +240,12 @@ def test_a_ratio_is_not_money():
     steps = [{**EXAMPLE["steps"][0], "formula": "q0 / q1"}, *EXAMPLE["steps"][1:]]
     with pytest.raises(pr.ProblemError, match="birliksiz"):
         read(changed(steps=[{**steps[0], "unit": "mln so‘m"}, *steps[1:]]))
+
+
+def test_a_given_value_nobody_needs_is_dropped():
+    extra = {"key": "kun", "name": "Ish kunlari", "value": 22, "unit": "kun"}
+    solved = read(changed(given=[*EXAMPLE["given"], extra]))
+    assert [g.key for g in solved.problem.given] == [g["key"] for g in EXAMPLE["given"]]
 
 
 def test_an_apostrophe_in_a_symbol_is_dropped_everywhere():

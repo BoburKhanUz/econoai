@@ -280,12 +280,16 @@ def read(raw: str, before: list[pr.Solved] | None = None) -> pr.Solved:
     given = [pr.Given(x["key"], _text(x, "name"), _value(x), _unit(x)) for x in _rows(data, "given", 2, 12)]
     steps = [
         pr.Step(x["key"], _text(x, "name"), _text(x, "formula", 300), _unit(x), x.get("asked") is True)
-        for x in _rows(data, "steps", 1, 10)
+        for x in _rows(data, "steps", 2, 10)
     ]
     problem = pr.Problem(_text(data, "title"), _text(data, "situation", 900), given, steps)
     solved = pr.solve(problem)
-    if left := pr.unused(problem):
-        raise pr.ProblemError(f"«{left[0].name}» berilgan, lekin yechimda ishlatilmagan")
+    if left := pr.unused(problem):  # a value nobody needs only confuses the reader
+        given = [g for g in given if g not in left]
+        if len(given) < 2:
+            raise pr.ProblemError(f"«{left[0].name}» berilgan, lekin yechimda ishlatilmagan")
+        problem.given = given
+        solved = pr.solve(problem)
     if repeated := _repeats(solved, before or []):
         raise pr.ProblemError(repeated)
     known = {g.value for g in given}
@@ -306,8 +310,9 @@ BANK_NOTE = (
     "bosqich natijasi yaxlitlanmagan holda ishlatiladi."
 )
 MODEL_NOTE = (
-    "Raqamlar o‘quv uchun **shartli**. Vaziyat va formulalarni AI yozgan, arifmetika va birliklarni dastur "
-    "tekshirgan. Formulalar mavzuga mosligini darsdan oldin ko‘rib chiqing."
+    "Vaziyat va formulalarni AI yozgan. Dastur faqat arifmetika va birliklarni tekshirgan, **formula mavzuga "
+    "to‘g‘ri kelishini tekshirmagan**: AI bunda xato qilishi mumkin, darsdan oldin ko‘rib chiqing. Raqamlar "
+    "o‘quv uchun shartli."
 )
 
 
