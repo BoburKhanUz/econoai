@@ -20,7 +20,8 @@ MAX_POWER = 60
 MAX_FORMULA = 300
 # A result below zero makes sense only for these: a loss, a change, a difference.
 _MAY_BE_NEGATIVE = re.compile(
-    r"foyda|zarar|farq|o[‘’'`ʻ]?zgar|ta[’'‘`ʼ]?sir|rentabel|o[‘’'`ʻ]?sish|qoldiq|saldo", re.I
+    r"foyda|zarar|farq|o[‘’'`ʻ]?zgar|ta[’'‘`ʼ]?sir|rentabel|o[‘’'`ʻ]?sish|qoldiq|saldo|elastik|egiluvchan",
+    re.I,
 )
 
 
@@ -62,6 +63,14 @@ class Unit:
 
     def same(self, o: "Unit") -> bool:
         return self.scaled or o.scaled or self.powers == o.powers
+
+    def text(self) -> str:
+        """«mln so'm/t»; empty when there is no unit."""
+
+        def side(sign: int) -> str:
+            return "·".join(k if n * sign == 1 else f"{k}^{n * sign}" for k, n in self.powers if n * sign > 0)
+
+        return f"{side(1) or '1'}/{side(-1)}" if side(-1) else side(1)
 
 
 def read_unit(text: str) -> Unit:
@@ -268,6 +277,14 @@ class ProblemError(ValueError):
     """What is wrong with the problem, in Uzbek: also told to the model that wrote it."""
 
 
+_LABEL = re.compile(r"\s*(?:marta|barobar|aylanish|koeffitsi[ey]+nt)\s*", re.I)
+
+
+def _shares(unit: Unit, units: dict[str, Unit]) -> bool:
+    known = {k for u in units.values() for k, _ in u.powers}
+    return any(k in known for k, _ in unit.powers)
+
+
 def solve(p: Problem) -> Solved:
     values: dict[str, Fraction] = {}
     units: dict[str, Unit] = {}
@@ -276,7 +293,7 @@ def solve(p: Problem) -> Solved:
     for g in p.given:
         if g.key in values:
             raise ProblemError(f"«{g.key}» belgisi ikki marta berilgan")
-        if g.value <= 0:
+        if g.value == 0 or (g.value < 0 and not _MAY_BE_NEGATIVE.search(g.name)):
             raise ProblemError(f"«{g.name}» musbat son bo‘lishi kerak")
         values[g.key], units[g.key], names[g.key] = g.value, read_unit(g.unit), g.name
     for s in p.steps:
@@ -301,8 +318,15 @@ def solve(p: Problem) -> Solved:
                 f"«{s.name}» formulasida turli birlikdagi qiymatlar qo‘shilgan yoki ayrilgan: {s.formula}"
             ) from e
         unit = read_unit(s.unit)
+        if not derived.powers and not derived.scaled and unit.powers and not _shares(unit, units):
+            # A ratio with a word of its own («bar», «aylanish»): a label, not a wrong unit of the problem.
+            unit = Unit()
+            s.unit = s.unit if _LABEL.fullmatch(s.unit) else ""
         if not derived.same(unit):
-            raise ProblemError(f"«{s.name}» formulasi natijasi «{s.unit}» birligiga mos emas: {s.formula}")
+            raise ProblemError(
+                f"«{s.name}» formulasi natijasi «{s.unit}» birligiga mos emas: {s.formula}. "
+                f"Formuladan chiqadigan birlik: {derived.text() or 'birliksiz, bo‘sh qoldiring'}"
+            )
         if value < 0 and not _MAY_BE_NEGATIVE.search(s.name):
             raise ProblemError(f"«{s.name}» manfiy chiqdi, berilgan qiymatlarni o‘zgartiring")
         values[s.key], units[s.key], names[s.key], nodes[s.key] = value, unit, s.name, node

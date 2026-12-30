@@ -43,8 +43,10 @@ _TOPIC_WORDS = {
     "tannarx": re.compile(r"\btannarx"),
     "zararsizlik": re.compile(r"\bzararsizlik|\bbreak[- ]?even"),
     "rentabellik": re.compile(r"\brentabel"),
+    # the elasticity of demand; that of supply alone is written by the model
+    "elastiklik": re.compile(r"^(?!(?!.*\btalab).*\btaklif).*\b(?:elastik|egiluvchan)"),
 }
-# The problems of the bank are about farms.
+# The problems of the bank are about farms and food markets.
 _FARM = re.compile(r"qishloq\s+xo'jali|\bfermer|\bdehqon|\bagro|\bpaxta|\bbug'doy|\bchorva|\bsut\b|\bekin")
 _OTHER_SECTOR = re.compile(
     r"\bsanoat|\bto'qimachi|\btikuv|\bzavod|\bfabrika|\bqurilish|\bbank|\btransport|\bsavdo|\bturizm|"
@@ -116,7 +118,8 @@ Qoidalar:
 1. Masala aynan so‘ralgan mavzuda bo‘lsin, formulalar darslikdagi ta’rifga mos bo‘lsin.
 2. Har bir "given" formulalarda ishlatilsin.
 3. Birliklar mos bo‘lsin: pul birligi hamma joyda bir xil (masalan, hammasi mln so‘m), qo‘shiladigan qiymatlar
-   bir xil birlikda. Foizni ulushga aylantirish uchun 100 ga bo‘ling.
+   bir xil birlikda. Birligi yo‘q qiymatda (koeffitsient, elastiklik) "unit" bo‘sh: "".
+   Foizni ulushga aylantirish uchun 100 ga bo‘ling.
 4. Qiymatlar hayotga yaqin va musbat bo‘lsin.
 5. O‘zbek tilida, lotin yozuvida, sodda va xatosiz yozing."""
 
@@ -193,6 +196,7 @@ def messages(
     return out
 
 
+_APOSTROPHE = re.compile(r"[‘’'`ʻʼ]")
 _KEY = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _YEAR = re.compile(r"\b(?:19|20)\d\d(?=\s*-?\s*yil)")
@@ -205,9 +209,15 @@ def _text(d: dict[str, Any], key: str, limit: int = 160) -> str:
     return " ".join(v.replace("|", "/").split())[:limit]
 
 
+# What the model writes for "no unit" (an elasticity, a coefficient)
+_NO_UNIT = re.compile(r"\W*(?:birlik|o.?lchov)?\s*(?:siz|yo.?q|none|null)?\W*", re.IGNORECASE)
+
+
 def _unit(d: dict[str, Any]) -> str:
     v = d.get("unit")
-    return " ".join(v.replace("|", "/").split())[:40] if isinstance(v, str) else ""
+    if not isinstance(v, str) or (_NO_UNIT.fullmatch(v) and "%" not in v):
+        return ""
+    return " ".join(v.replace("|", "/").split())[:40]
 
 
 def _rows(data: dict[str, Any], key: str, low: int, high: int) -> list[dict[str, Any]]:
@@ -218,6 +228,14 @@ def _rows(data: dict[str, Any], key: str, low: int, high: int) -> list[dict[str,
         or not low <= len(rows) <= high
     ):
         raise pr.ProblemError(f"«{key}» {low}–{high} ta yozuvdan iborat bo‘lsin")
+    # «o‘sish» as a symbol: the apostrophe goes in the symbol and in the formulas alike
+    rows = [
+        {
+            k: _APOSTROPHE.sub("", v) if k in ("key", "formula") and isinstance(v, str) else v
+            for k, v in x.items()
+        }
+        for x in rows
+    ]
     for x in rows:
         if not isinstance(x.get("key"), str) or not _KEY.match(x["key"]):
             raise pr.ProblemError(f"«{key}» da belgi (key) lotin harflari bilan yozilsin: {x.get('key')!r}")

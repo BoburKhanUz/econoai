@@ -1,4 +1,5 @@
-"""Ready problem types on the economics of agriculture: cost price, profitability, break-even (ADR-041).
+"""Ready problem types on the economics of agriculture: cost price, profitability, break-even; and on the
+elasticity of demand (ADR-041).
 
 A type fixes the situation and the formulas; the given values are drawn anew each time from ranges close to
 farms in Uzbekistan. They are conditional teaching figures and are always labelled so. The yields are chosen
@@ -429,6 +430,144 @@ def greenhouse_target_profit(r: random.Random) -> Problem:
 
 
 Maker = Callable[[random.Random], Problem]
+
+
+def _arc(a: str, b: str) -> str:
+    """Change in percent of the middle of the two values: the same in both directions."""
+    return f"({b} - {a}) / (({a} + {b}) / 2) * 100"
+
+
+def price_elasticity(r: random.Random) -> Problem:
+    name, p0 = r.choice([("tovuq go‘shti", 40000), ("olma", 12000), ("guruch", 18000), ("pomidor", 8000)])
+    q0, rise = _pick(r, 100, 150, 200), _pick(r, 10, 20)
+    fall = rise * _pick(r, "0.4", "0.6", "1.5", "1.8")
+    return Problem(
+        title=f"Talabning narx bo‘yicha elastikligi: {name}",
+        situation=(
+            f"Dehqon bozorida {name} narxi oshgach, oylik sotuv kamaydi. Boshqa sharoit o‘zgarmadi. Foizli "
+            "o‘zgarishlar o‘rta nuqta usulida, ya’ni ikki qiymatning o‘rtachasiga nisbatan topiladi."
+        ),
+        given=[
+            Given("p0", "Narx, oldin", F(p0), "so‘m/kg"),
+            Given("p1", "Narx, keyin", p0 * (1 + rise / 100), "so‘m/kg"),
+            Given("q0", "Oylik sotuv, oldin", q0, "t"),
+            Given("q1", "Oylik sotuv, keyin", q0 * (1 - fall / 100), "t"),
+        ],
+        steps=[
+            Step("dq", "Talab miqdorining o‘zgarishi", _arc("q0", "q1"), "%", True),
+            Step("dp", "Narxning o‘zgarishi", _arc("p0", "p1"), "%", True),
+            Step("e", "Talabning narx bo‘yicha elastikligi", "dq / dp", "", True),
+            Step("t0", "Tushum, oldin", "p0 * q0 / 1000", MLN),
+            Step("t1", "Tushum, keyin", "p1 * q1 / 1000", MLN),
+            Step("dt", "Tushumning o‘zgarishi", "t1 - t0", MLN, True),
+        ],
+        conclusion=lambda v: (
+            f"Elastiklik moduli {show(abs(v['e']))}: talab "
+            + (
+                "elastik. Narx oshganda tushum kamaygan, sotuvchiga narxni oshirish foyda bermaydi."
+                if abs(v["e"]) > 1
+                else "noelastik. Xaridorlar narxga kam sezgir, narx oshganda tushum ham oshgan."
+                if abs(v["e"]) < 1
+                else "birlik elastiklikka ega, tushum o‘zgarmagan."
+            )
+        ),
+    )
+
+
+def income_elasticity(r: random.Random) -> Problem:
+    i0 = _pick(r, 6, 8, 10)
+    q0, q1 = r.choice([(5, 7), (4, 6), (10, 11), (8, 9)])
+    name = "mol go‘shti" if q0 < 8 else "sabzavot"
+    return Problem(
+        title=f"Talabning daromad bo‘yicha elastikligi: {name}",
+        situation=(
+            f"Oila daromadi oshgach, oylik {name} iste’moli ham o‘zgardi. Narxlar o‘zgarmadi. Foizli "
+            "o‘zgarishlar o‘rta nuqta usulida topiladi."
+        ),
+        given=[
+            Given("i0", "Oila daromadi, oldin", i0, "mln so‘m/oy"),
+            Given("i1", "Oila daromadi, keyin", i0 * _pick(r, "1.2", "1.25"), "mln so‘m/oy"),
+            Given("q0", "Iste’mol, oldin", F(q0), "kg/oy"),
+            Given("q1", "Iste’mol, keyin", F(q1), "kg/oy"),
+        ],
+        steps=[
+            Step("dq", "Iste’molning o‘zgarishi", _arc("q0", "q1"), "%", True),
+            Step("di", "Daromadning o‘zgarishi", _arc("i0", "i1"), "%", True),
+            Step("e", "Talabning daromad bo‘yicha elastikligi", "dq / di", "", True),
+        ],
+        conclusion=lambda v: (
+            f"Koeffitsient {show(v['e'])}, musbat: bu normal tovar. "
+            + (
+                "U birdan katta: iste’mol daromaddan tezroq o‘sadi."
+                if v["e"] > 1
+                else "U birdan kichik: iste’mol daromaddan sekinroq o‘sadi, bu zarur tovarlarga xos."
+            )
+        ),
+    )
+
+
+def cross_elasticity(r: random.Random) -> Problem:
+    substitute = r.random() < 0.5
+    first, second = ("Mol go‘shti", "tovuq go‘shti") if substitute else ("Choy", "shakar")
+    p0 = _pick(r, 90000, 100000) if substitute else _pick(r, 50000, 60000)
+    q0 = _pick(r, 40, 50, 80)
+    q1 = q0 * (_pick(r, "1.05", "1.08") if substitute else _pick(r, "0.94", "0.96"))
+    return Problem(
+        title=f"Kesishgan elastiklik: {first.lower()} va {second}",
+        situation=(
+            f"{first} narxi oshdi, {second} narxi o‘zgarmadi. Do‘konlar tarmog‘ida {second} sotuvi qanday "
+            "o‘zgargani kuzatildi. Foizli o‘zgarishlar o‘rta nuqta usulida topiladi."
+        ),
+        given=[
+            Given("p0", f"{first} narxi, oldin", p0, "so‘m/kg"),
+            Given("p1", f"{first} narxi, keyin", p0 * _pick(r, "1.1", "1.2"), "so‘m/kg"),
+            Given("q0", f"Oylik {second} sotuvi, oldin", q0, "t"),
+            Given("q1", f"Oylik {second} sotuvi, keyin", q1, "t"),
+        ],
+        steps=[
+            Step("dq", f"{second.capitalize()} sotuvining o‘zgarishi", _arc("q0", "q1"), "%", True),
+            Step("dp", f"{first} narxining o‘zgarishi", _arc("p0", "p1"), "%", True),
+            Step("e", "Kesishgan elastiklik", "dq / dp", "", True),
+        ],
+        conclusion=lambda v: (
+            f"Koeffitsient {show(v['e'])}, "
+            + (
+                "musbat: tovarlar bir-birining o‘rnini bosadi."
+                if v["e"] > 0
+                else "manfiy: tovarlar bir-birini to‘ldiradi."
+            )
+        ),
+    )
+
+
+def good_harvest(r: random.Random) -> Problem:
+    name, p0 = r.choice([("kartoshka", 5000), ("piyoz", 3000), ("sabzi", 4000)])
+    return Problem(
+        title=f"Mo‘l hosil va narx: {name}",
+        situation=(
+            f"Hosil mo‘l bo‘lib, bozorga chiqadigan {name} hajmi oshdi. Hammasi sotilishi uchun narx qancha "
+            "pasayishi kerakligini toping. Hisobda nuqtaviy elastiklik ishlatiladi."
+        ),
+        given=[
+            Given("q0", "Oylik sotuv, oldin", _pick(r, 200, 300, 400), "t"),
+            Given("dq", "Sotuv hajmining oshishi", _pick(r, 4, 6, 8), "%"),
+            Given("p0", "Narx, oldin", F(p0), "so‘m/kg"),
+            Given("e", "Talabning narx bo‘yicha elastikligi", _pick(r, "-0.4", "-0.5", "-0.8"), ""),
+        ],
+        steps=[
+            Step("dp", "Narxning zarur o‘zgarishi", "dq / e", "%", True),
+            Step("p1", "Yangi narx", "p0 * (1 + dp / 100)", "so‘m/kg", True),
+            Step("t0", "Tushum, oldin", "p0 * q0 / 1000", MLN),
+            Step("t1", "Tushum, keyin", "p1 * q0 * (1 + dq / 100) / 1000", MLN),
+            Step("dt", "Tushumning o‘zgarishi", "t1 - t0", MLN, True),
+        ],
+        conclusion=lambda v: (
+            f"Talab noelastik bo‘lgani uchun narx hajmdan ko‘proq o‘zgaradi: hajm {show(v['dq'])}% oshganda "
+            f"narx {show(-v['dp'])}% pasayadi va dehqonlar tushumi {show(-v['dt'])} mln so‘mga kamayadi."
+        ),
+    )
+
+
 TOPICS: dict[str, tuple[str, dict[str, Maker]]] = {
     "tannarx": (
         "Mahsulot tannarxi",
@@ -452,6 +591,15 @@ TOPICS: dict[str, tuple[str, dict[str, Maker]]] = {
     "zararsizlik": (
         "Zararsizlik nuqtasi",
         {"potato_break_even": potato_break_even, "greenhouse_target_profit": greenhouse_target_profit},
+    ),
+    "elastiklik": (
+        "Talab elastikligi",
+        {
+            "price_elasticity": price_elasticity,
+            "income_elasticity": income_elasticity,
+            "good_harvest": good_harvest,
+            "cross_elasticity": cross_elasticity,
+        },
     ),
 }
 

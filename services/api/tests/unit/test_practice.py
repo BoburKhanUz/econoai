@@ -141,11 +141,13 @@ def test_new_types_come_before_used_ones():
     [
         (USER_QUESTION, 3, "tannarx"),
         ("Rentabellik bo‘yicha 2 ta masala tuz", 2, "rentabellik"),
+        ("Talab elastikligi mavzusida amaliy mashg‘ulot uchun 2 ta masala kerak", 2, "elastiklik"),
+        ("Taklif elastikligi mavzusida 2 ta masala tuz", 2, None),
         ("Маҳсулот таннархи мавзусида 3 та масала туз", 3, "tannarx"),
         ("Seminar uchun zararsizlik nuqtasiga beshta mashq tayyorlab ber", 5, "zararsizlik"),
         ("Foyda solig‘i mavzusida talabalar uchun masalalar tayyorla", 3, None),
         ("Zavodda mahsulot tannarxi bo‘yicha 3 ta masala ber", 3, None),  # not a farm
-        ("elastiklik mavzusida 40ta mashq kerak", 6, None),
+        ("elastiklik mavzusida 40ta mashq kerak", 6, "elastiklik"),
     ],
 )
 def test_asks_for_problems(question, count, topic):
@@ -216,6 +218,59 @@ def test_the_example_in_the_prompt_passes_its_own_check():
 def test_a_wrong_problem_is_refused_with_the_reason(raw, why):
     with pytest.raises(pr.ProblemError, match=why):
         read(raw)
+
+
+@pytest.mark.parametrize("word", ["siz", "Birliksiz", "o‘lchovsiz", "yo‘q", "-", "", None])
+def test_words_for_no_unit_are_no_unit(word):
+    steps = [{**s, "unit": word} if s["key"] == "osish" else s for s in EXAMPLE["steps"]]
+    steps[2]["formula"] = "w1 / w0"
+    solved = read(changed(steps=steps))
+    assert solved.problem.steps[2].unit == ""
+
+
+@pytest.mark.parametrize(("word", "shown"), [("bar", ""), ("aylanish", "aylanish"), ("barobar", "barobar")])
+def test_a_ratio_with_a_word_of_its_own(word, shown):
+    steps = [
+        {**s, "unit": word, "formula": "w1 / w0"} if s["key"] == "osish" else s for s in EXAMPLE["steps"]
+    ]
+    assert read(changed(steps=steps)).problem.steps[2].unit == shown
+
+
+def test_a_ratio_is_not_money():
+    steps = [{**EXAMPLE["steps"][0], "formula": "q0 / q1"}, *EXAMPLE["steps"][1:]]
+    with pytest.raises(pr.ProblemError, match="birliksiz"):
+        read(changed(steps=[{**steps[0], "unit": "mln so‘m"}, *steps[1:]]))
+
+
+def test_an_apostrophe_in_a_symbol_is_dropped_everywhere():
+    raw = json.loads(changed())
+    raw["given"][0]["key"], raw["steps"][0]["formula"] = "mo‘l", "mo'l / n0"
+    assert read(json.dumps(raw)).values["w0"] == F(12)
+
+
+def test_a_wrong_unit_is_refused_with_the_right_one():
+    steps = [{**EXAMPLE["steps"][0], "unit": "kishi"}, *EXAMPLE["steps"][1:]]
+    with pytest.raises(pr.ProblemError, match="chiqadigan birlik: mln so‘m/kishi"):
+        read(changed(steps=steps))
+
+
+def test_elasticity_by_hand():
+    # 40 000 -> 44 000 so‘m, 60 -> 45 t: -15/52.5 and 4000/42000; the revenue falls because |E| > 1
+    p = bank.price_elasticity(random.Random(1))  # noqa: S311
+    values = {"p0": 40000, "p1": 44000, "q0": 60, "q1": 45}
+    p.given = [pr.Given(g.key, g.name, F(values[g.key]), g.unit) for g in p.given]
+    s = pr.solve(p)
+    assert s.values["e"] == F(-15 * 2 * 42000, 105 * 4000) == -3
+    assert s.values["dt"] == 44 * 45 - 40 * 60
+    assert "elastik. Narx oshganda tushum kamaygan" in pr.solution(s, 1)
+
+
+def test_the_revenue_always_agrees_with_the_elasticity():
+    for seed in range(200):
+        v = pr.solve(bank.price_elasticity(random.Random(seed))).values  # noqa: S311
+        assert (abs(v["e"]) > 1) == (v["dt"] < 0)
+        v = pr.solve(bank.good_harvest(random.Random(seed))).values  # noqa: S311
+        assert v["dt"] < 0 and v["dp"] < 0
 
 
 def test_the_same_problem_with_another_title_is_refused():
