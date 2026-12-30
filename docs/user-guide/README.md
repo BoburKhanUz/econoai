@@ -135,6 +135,8 @@ berish mumkin:
 - Qo‘lda vosita va ustun tanlash kerak bo‘lsa — **Ma’lumot tahlili** sahifasi (4-bo‘lim).
 
 **AI vositani o‘zi tanlaydi (ADR-028).** Fayl biriktirilmagan savolda AI kerakli yo‘lni tanlaydi:
+- **Salomlashish** — «Salom», «Sen kimsan?», «Nima qila olasan?» savollariga dastur o‘zi darhol javob beradi va
+  savol namunalarini ko‘rsatadi.
 - **Muallif bo‘yicha qidiruv** — «Familiya Ism maqolalarini top». Dastur OpenAlex, Crossref, DOAJ va O‘zbekiston
   iqtisodiyot jurnallaridan shu odamning ishlarini topadi; topilmasa, shuni va shu familiyali boshqa mualliflarni aytadi. Keyin «qaysi yillarda chiqqan?» deb
   so‘rash mumkin.

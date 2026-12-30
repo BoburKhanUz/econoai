@@ -11,7 +11,19 @@ Qoidalar:
 4. Faqat ikki yo‘nalishda yordam bering: (A) ilmiy tadqiqot — mavzu, metodologiya, adabiyot sharhi,
    gipoteza, ekonometrika; (B) iqtisodiy muammolar tahlili — makro/mikro ko‘rsatkichlar, hududlar, tarmoqlar,
    modellar, ssenariylar. Boshqa mavzularda muloyimlik bilan rad eting.
-5. Javobni aniq va tuzilgan holda bering."""
+5. Javobni aniq va tuzilgan holda bering.
+6. O‘zingiz haqingizda birinchi shaxsda yozing: «Men … yordamchisiman»."""
+
+# Said by the program: the small model copied «yordamchisisiz» from its own instructions (2026-12-30).
+ABOUT_ME = (
+    "{hello}Men EconoAI — iqtisodiyot kafedrasi uchun ilmiy tadqiqot va iqtisodiy muammolar tahlili "
+    "yordamchisiman.\n\n"
+    "Masalan, shunday so‘rashingiz mumkin:\n"
+    "- «Elektron tijorat bo‘yicha maqolalarni top» — ilmiy bazalardan qidiraman;\n"
+    "- «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?» — rasmiy statistikadan hisoblayman;\n"
+    "- «Hujjatimda nima yozilgan?» — yuklagan hujjatingizdan javob beraman.\n\n"
+    "Savolingizni yozing."
+)
 
 ERROR_KIND_UZ = {
     "unreachable": "ulanib bo‘lmadi",
