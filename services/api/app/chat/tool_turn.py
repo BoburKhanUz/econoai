@@ -92,7 +92,8 @@ ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
 ABSTRACT_WITH_TEXT = 500  # next to passages of the full text
 READ_CANDIDATES = 8  # first works among which open PDFs are looked for
 
-SEARCH_PROMPT = """Siz ilmiy qidiruv natijalarini tushuntirasiz. Sizga foydalanuvchi savoli va topilgan
+SEARCH_PROMPT = (
+    """Siz ilmiy qidiruv natijalarini tushuntirasiz. Sizga foydalanuvchi savoli va topilgan
 ishlarning raqamlangan ro‘yxati beriladi: sarlavha, annotatsiya, ba’zilarida to‘liq matndan parchalar.
 
 Qoidalar:
@@ -106,6 +107,8 @@ Qoidalar:
 5. O‘zbek tilida (lotin yozuvida), sodda va qisqa yozing. «Atamalar» ro‘yxati berilsa, atamalarni aynan
    shunday tarjima qiling. Manbalar ro‘yxatini yozmang: uni dastur
    ko‘rsatadi."""
+    + prompts.STYLE
+)
 
 NO_WORKS = (
     "Ilmiy bazalarda bu so‘rov bo‘yicha ish topilmadi. "

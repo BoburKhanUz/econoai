@@ -44,6 +44,16 @@ def _power(m: re.Match) -> str:
     return digits.translate(_SUPERSCRIPT) if re.fullmatch(r"[0-9+-]+", digits) else f"^({s})"
 
 
+_O_G = re.compile(r"(?<=[oOgG])['`ʼʻ’](?=[^\W\d_])")
+_TUTUQ = re.compile(r"(?<=[^\W\d_])['`ʼ](?=[^\W\d_])")
+
+
+def uzbek_letters(text: str) -> str:
+    """o', g' -> o‘, g‘ and ta'sir -> ta’sir: the model types a straight apostrophe for the letters of the
+    alphabet. The same rule as apps/web/src/lib/uzbekLetters.ts; numbers and codes are not touched."""
+    return _TUTUQ.sub("’", _O_G.sub("‘", text))
+
+
 def plain_math(text: str) -> str:
     if not re.search(r"[\\$]|\^\{", text):
         return text

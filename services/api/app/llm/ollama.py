@@ -13,8 +13,9 @@ class OllamaProvider(HttpProvider):
     name = "ollama"
     locality = "local"
 
-    def __init__(self, *, think: bool | None = False, **kw: Any):
+    def __init__(self, *, think: bool | None = False, temperature: float | None = None, **kw: Any):
         super().__init__(**kw)
+        self.temperature = temperature  # used when the request names none; None = model default
         self.think = think  # None = model default; thinking text is never shown to the user
 
     async def stream_chat(
@@ -25,8 +26,9 @@ class OllamaProvider(HttpProvider):
             # Without num_ctx Ollama silently truncates long prompts to its small default context.
             "num_ctx": self.max_context_tokens,
         }
-        if params.temperature is not None:
-            options["temperature"] = params.temperature
+        temperature = self.temperature if params.temperature is None else params.temperature
+        if temperature is not None:
+            options["temperature"] = temperature
         body: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],

@@ -36,6 +36,7 @@ export type AskEvent =
       type: "done";
       cited: number[];
       uncited?: boolean;
+      not_found?: boolean;
       no_sources: boolean;
       latency_ms: number;
       /** Markers pointing to excerpts that were not given ("[7]" with 5 sources); absent when nothing was retrieved. */
@@ -75,6 +76,7 @@ export function askCheck(e: Extract<AskEvent, { type: "done" }>): AnswerCheck | 
   return {
     cited: e.cited,
     uncited: !!e.uncited,
+    not_found: !!e.not_found,
     invalid_markers: e.invalid_markers ?? [],
     numbers: e.numbers ?? { checked: 0, verified: [], unverified: [] },
   };

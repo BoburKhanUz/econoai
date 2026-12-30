@@ -9,6 +9,7 @@ the retrieved chunks or the question (rule 10, `numbers.check_numbers`) — othe
 
 import asyncio
 import logging
+import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -22,6 +23,7 @@ from app.analysis.numbers import check_numbers
 from app.chat import prompts as chat_prompts
 from app.chat.sse import SSE_PING, sse_event
 from app.db.models import Document, DocumentChunk
+from app.documents.chunker import normalize_for_search
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder
 from app.documents.service import DocumentError, Retrieved, readable_by, retrieve
 from app.llm.privacy import detect_sensitive
@@ -33,17 +35,24 @@ from app.references.review import MARKER, expand_marker
 log = logging.getLogger(__name__)
 KEEPALIVE_SECONDS = 15.0
 EXCERPT_CHARS = 300
+NOT_FOUND_CHARS = 300
 _END = object()
 
-SYSTEM_PROMPT = """Siz EconoAI hujjat tahlili yordamchisisiz. Foydalanuvchi yuklagan hujjatlardan olingan
+SYSTEM_PROMPT = (
+    """Siz EconoAI hujjat tahlili yordamchisisiz. Foydalanuvchi yuklagan hujjatlardan olingan
 raqamlangan parchalar ([1], [2], ...) asosida savolga javob berasiz.
 
 Qoidalar:
 1. Faqat berilgan parchalardagi ma’lumotdan foydalaning. Umumiy bilimingizdan fakt qo‘shmang.
 2. Har bir da’vo yoki raqamdan keyin manba raqamini kvadrat qavsda yozing, masalan: «... o‘sdi [2].»
 3. Raqamlarni parchadagidek aynan keltiring; o‘zingiz hisoblamang va o‘ylab topmang.
-4. Parchalarda javob bo‘lmasa, «Yuklangan hujjatlarda bu savolga javob topilmadi» deb ayting.
+4. Parchalarda so‘ralgan narsa bo‘lmasa-yu, unga yaqin ma’lumot bo‘lsa (masalan, boshqa tadqiqot usullari),
+   avval so‘ralgan narsa topilmaganini bir gapda ayting, keyin parchalarda bor yaqin ma’lumotni manba raqami
+   bilan yozing. Yaqin ma’lumot ham bo‘lmasa, faqat «Yuklangan hujjatlarda bu savolga javob topilmadi» deb
+   yozing.
 5. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin yozuvida) qisqa va aniq javob bering."""
+    + chat_prompts.STYLE
+)
 
 NO_DOCS = "Savol berish uchun avval hujjat (PDF yoki DOCX) yuklang va tahlil tugashini kuting."
 NO_MATCH = "Yuklangan hujjatlarda bu savolga mos parcha topilmadi. Savolni boshqa so‘zlar bilan bering."
@@ -91,6 +100,23 @@ def cited_numbers(answer: str, n_sources: int) -> list[int]:
     )
 
 
+# «Yuklangan hujjatlarda bu savolga javob topilmadi.» and the ways a model rewords it.
+_REFUSAL = re.compile(
+    r"\b(?:topilmadi|topilmagan|topa olmadim|keltirilmagan|berilmagan|mavjud emas|yoq|aytilmagan|"
+    r"korsatilmagan)\b"
+)
+_SENTENCE = re.compile(r"[.!?]+(?:\s+|$)|\n+")
+
+
+def is_not_found(answer: str) -> bool:
+    """Whether the answer only says that the documents do not hold what was asked: it claims nothing, so there
+    is nothing to cite. A sentence that says anything else makes it an ordinary answer again."""
+    sentences = [s for s in _SENTENCE.split(answer) if s.strip()]
+    if not sentences or len(answer) > NOT_FOUND_CHARS or MARKER.search(answer):
+        return False
+    return all(_REFUSAL.search(normalize_for_search(s)) for s in sentences)
+
+
 def answer_check(answer: str, n_sources: int, contexts: list[str]) -> dict[str, Any]:
     """Deterministic check of a finished answer: cited sources, markers to sources that were not given
     (invented citations) and numbers that occur in none of the retrieved chunks nor the question."""
@@ -100,10 +126,12 @@ def answer_check(answer: str, n_sources: int, contexts: list[str]) -> dict[str, 
         if any(not 1 <= n <= n_sources for n in expand_marker(m.group(1)))
     ]
     cited = cited_numbers(answer, n_sources)
+    not_found = is_not_found(answer)
     numbers = check_numbers(MARKER.sub(" ", answer), [], contexts)
     return {
         "cited": cited,
-        "uncited": not cited,
+        "uncited": not cited and not not_found,
+        "not_found": not_found,
         "invalid_markers": list(dict.fromkeys(invalid)),
         "numbers": numbers.as_dict(),
     }

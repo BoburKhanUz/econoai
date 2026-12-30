@@ -14,7 +14,7 @@ from docx.shared import Cm, Pt, RGBColor
 
 from app.analysis.types import Table
 from app.reports import labels as L
-from app.reports.plain_math import plain_math
+from app.reports.plain_math import plain_math, uzbek_letters
 from app.reports.spec import AnswerBlock, ReportData, ResearchBlock, ReviewBlock, RunBlock, TextBlock
 
 WARN = RGBColor(0xB0, 0x2A, 0x2A)
@@ -180,7 +180,7 @@ class _Builder:
 
     def ai_text(self, text: str, highlight: list[str] | None = None) -> None:
         """Text written by the model: LaTeX markup becomes plain text, as on the screen."""
-        self.body_text(plain_math(text), highlight=[plain_math(t) for t in highlight or []])
+        self.body_text(uzbek_letters(plain_math(text)), highlight=[plain_math(t) for t in highlight or []])
 
     def body_text(self, text: str, highlight: list[str] | None = None) -> None:
         """Plain text with light Markdown (paragraphs, '-'/'*' bullets, numbered lines, '#' headings,
@@ -490,7 +490,7 @@ class _Builder:
             warnings = self.check_warnings({**check, "no_citations": check.get("uncited")})
             for w in warnings:
                 self.para(w, bold=True, color=WARN)
-            if not warnings:
+            if not warnings and not check.get("not_found"):
                 self.para(L.ANSWER_OK, color=MUTED, size=10)
         self.para(L.AI_DISCLAIMER, italic=True, color=MUTED, size=10)
 

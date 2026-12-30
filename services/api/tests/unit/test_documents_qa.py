@@ -1,6 +1,8 @@
 import uuid
 
-from app.documents.qa import answer_check, build_messages, cited_numbers, page_label, source_out
+import pytest
+
+from app.documents.qa import answer_check, build_messages, cited_numbers, is_not_found, page_label, source_out
 from app.documents.service import Retrieved
 
 
@@ -56,3 +58,22 @@ def test_answer_check_flags_invented_markers_and_numbers():
     assert bad["invalid_markers"] == ["[3]"] and bad["numbers"]["unverified"] == ["7,2"]
     none = answer_check("Javob [9].", 2, contexts)
     assert none["cited"] == [] and none["uncited"] is True and none["invalid_markers"] == ["[9]"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "honest"),
+    [
+        ("Yuklangan hujjatlarda bu savolga javob topilmadi.", True),
+        ("Yuklangan hujjatlarda ekonometrik usullar haqida ma’lumot mavjud emas.\n", True),
+        ("Bu haqda ma’lumot yo‘q. Javob topilmadi!", True),
+        ("Javob topilmadi. Odatda bunday ishlarda regressiya qo‘llanadi.", False),  # a claim of its own
+        ("Ekonometrik usul topilmadi [1].", False),
+        ("Regressiya usuli qo‘llangan.", False),
+        ("", False),
+    ],
+)
+def test_an_honest_not_found_needs_no_source(answer, honest):
+    """Real case (2026-12-30): «javob topilmadi» came with a warning that it cites no source."""
+    check = answer_check(answer, 6, [])
+    assert is_not_found(answer) is check["not_found"] is honest
+    assert check["uncited"] is (not honest and not check["cited"])

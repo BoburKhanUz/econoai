@@ -76,6 +76,7 @@ def build_providers(
             model=settings.llm_ollama_model,
             max_context_tokens=settings.llm_ollama_max_context,
             think={"off": False, "on": True, "model_default": None}[settings.llm_ollama_think],
+            temperature=settings.llm_ollama_temperature,
             timeouts=timeouts,
             transport=transport,
         )

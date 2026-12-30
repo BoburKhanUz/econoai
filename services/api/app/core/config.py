@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     # visible answer can come back empty (Spike 5). "off" is safe for every model; "on" fails on models
     # without thinking support.
     llm_ollama_think: ThinkMode = "off"
+    # The model was chosen with 0.2 (ADR-010); its own default of 1 makes a small model misspell Uzbek words.
+    llm_ollama_temperature: float = Field(default=0.2, ge=0, le=2)
 
     # --- LLM: cloud (sent nowhere unless LLM_CLOUD_ENABLED=true) ---
     llm_cloud_enabled: bool = False
@@ -68,7 +70,7 @@ class Settings(BaseSettings):
 
     # --- LLM: routing and generation ---
     llm_routing: RoutingMode = "local_first"
-    llm_temperature: float | None = Field(default=None, description="empty = provider default")
+    llm_temperature: float | None = Field(default=None, description="empty = default of each provider")
     llm_max_output_tokens: int = 2048
     llm_connect_timeout_seconds: float = 5.0
     # Longest gap between two pieces of a reply that is already streaming (a stalled stream).

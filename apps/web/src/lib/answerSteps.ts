@@ -111,6 +111,7 @@ function textSteps(m: UIMessage, found: boolean, check: AnswerCheck | null, text
   const failed = !m.streaming && m.status !== "complete";
   const write: StepState = !found ? "waiting" : failed ? "error" : text.none ? "waiting" : m.streaming ? "active" : "done";
   const problems = check ? checkProblems(check) : 0;
+  const empty = !!check?.not_found && !problems;
   return [
     {
       id: "answer",
@@ -124,13 +125,15 @@ function textSteps(m: UIMessage, found: boolean, check: AnswerCheck | null, text
       text: check
         ? problems
           ? s.textCheckProblems(problems)
-          : s.textCheckDone
+          : empty
+            ? s.textCheckNone
+            : s.textCheckDone
         : m.streaming
           ? s.textCheck
           : failed
             ? s.textCheckSkipped
             : s.textCheckNone,
-      brief: check ? (problems ? s.problemBrief : s.textCheckBrief) : undefined,
+      brief: check ? (problems ? s.problemBrief : empty ? undefined : s.textCheckBrief) : undefined,
     },
   ];
 }
@@ -187,16 +190,17 @@ function searchSteps(m: UIMessage, data: SearchToolData | null): AiStep[] {
 function documentSteps(m: UIMessage, data: DocumentsToolData | null): AiStep[] {
   const found = !!data && (data.no_sources || lookedUp(m, data.sources.length));
   const none = !!data && (data.no_sources || data.sources.length === 0);
+  const notFound = !!data?.check?.not_found;
   const [state, text]: [StepState, string] =
     found && data
-      ? ["done", none ? s.findNone : s.findDone(data.sources.length)]
+      ? ["done", none ? s.findNone : notFound ? s.findNear(data.sources.length) : s.findDone(data.sources.length)]
       : m.streaming
         ? ["active", s.find]
         : ["error", s.findStopped];
   return [
     routeStep(m),
     { id: "find", state, text, brief: text },
-    ...textSteps(m, found, data?.check ?? null, { done: s.answerDone, none: found && none ? s.answerNone : null }),
+    ...textSteps(m, found, data?.check ?? null, { done: notFound ? s.answerNotFound : s.answerDone, none: found && none ? s.answerNone : null }),
   ];
 }
 

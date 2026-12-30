@@ -38,6 +38,8 @@ _SUMMARY = re.compile(
     r"^\W*(?:[0-9ivx]+[.)]?\s+)?(?:(?:executive|brief)\s+)?(?:summary|abstract|annotatsiya|annotation|rezyume|"
     r"qisqacha\s+(?:mazmuni?|bayoni?)|аннотация|резюме|краткое\s+содержание|реферат)\W*$"
 )
+# An article often has no heading over its abstract: the text itself begins with the word.
+_SUMMARY_TEXT = re.compile(r"^\W*(?:annotatsiya|abstract|annotation|аннотация|резюме)\b")
 _ENDS = re.compile(
     r"^\W*(?:(?:[0-9ivx]+[.)]?|chapter\s+\w+|\w+\s+bob)\s+)?(?:introduction|conclusions?|kirish|xulosa(?:lar)?"
     r"(?:\s+va\s+(?:tavsiya|taklif)lar)?|введение|заключение|выводы)\W*$"
@@ -58,10 +60,12 @@ class _Piece:
     id: int
     heading: str
     numbers: int
+    abstract: bool = False  # begins with «Annotatsiya: …»
 
 
 def _of_document(pieces: list[_Piece], k: int, numbers: bool) -> list[int]:
-    pool = [p for p in pieces if _SUMMARY.match(p.heading)] or [p for p in pieces if _ENDS.match(p.heading)]
+    pool = [p for p in pieces if _SUMMARY.match(p.heading) or p.abstract]
+    pool = pool or [p for p in pieces if _ENDS.match(p.heading)]
     pool = pool or pieces[: 2 * k]
     if numbers:
         rich = sorted((p for p in pool if p.numbers), key=lambda p: -p.numbers)[:k]
@@ -83,6 +87,7 @@ def overview_chunks(
     for cid, doc_id, heading, content in rows:
         if cid not in skip:
             found = {n for n in _NUMBER.findall(content) if not _YEAR.fullmatch(n)}
-            by_document[doc_id].append(_Piece(cid, normalize_for_search(heading), len(found)))
+            abstract = bool(_SUMMARY_TEXT.match(normalize_for_search(content[:60])))
+            by_document[doc_id].append(_Piece(cid, normalize_for_search(heading), len(found), abstract))
     turns = zip_longest(*(_of_document(p, k, numbers) for p in by_document.values()))
     return [cid for turn in turns for cid in turn if cid is not None][:k]

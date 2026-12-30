@@ -174,6 +174,17 @@ test("the check step counts the kinds of warnings", () => {
   assert.deepEqual([check.state, check.text], ["error", s.textCheckProblems(3)]);
 });
 
+test("documents: an honest «not found» is not a problem of the answer", () => {
+  const check: AnswerCheck = { cited: [], uncited: false, not_found: true, invalid_markers: [], numbers: { checked: 0, verified: [], unverified: [] } };
+  const m = run(asked(), route("documents"), { type: "tool_data", data: documents() }, start, done("Topilmadi.", check));
+  const n = documents().sources.length;
+  assert.deepEqual(answerSteps(m).slice(1).map((x) => [x.state, x.text]), [
+    ["done", s.findNear(n)],
+    ["done", s.answerNotFound],
+    ["done", s.textCheckNone],
+  ]);
+});
+
 test("documents: nothing relevant in them", () => {
   const m = run(asked(), route("documents"), { type: "tool_data", data: documents({ sources: [], no_sources: true }) }, done("Topilmadi.", null));
   assert.deepEqual(answerSteps(m).slice(1).map((x) => x.text), [s.findNone, s.answerNone, s.textCheckNone]);
