@@ -35,7 +35,8 @@ _RULES = """Qoidalar:
 5. Manbalar bir-biriga zid bo‘lsa, buni ochiq ayting.
 6. Sarlavha va adabiyotlar ro‘yxatini yozmang — ularni dastur o‘zi qo‘shadi.
 7. Izoh (¹, ², *) va «Xulosa:», «Natija:» kabi yorliqlar yozmang; matn faqat oddiy xatboshilardan iborat.
-8. O‘lchov birligi va atamani manbadagidek yozing: «subscribers» — abonentlar, «users» — foydalanuvchilar.
+8. O‘lchov birligi va atamani manbadagidek yozing: «subscribers» — abonentlar, «users» — foydalanuvchilar;
+   «Central Asia» — Markaziy Osiyo.
 9. Manbada aniq omil, chora yoki mexanizm aytilgan bo‘lsa, o‘shani nomma-nom keltiring; «salohiyatni
    oshirish kerak» kabi umumiy gap yozmang.
 10. Manba savolga javob bermasa, undan foydalanmang. Manbalarda javob bo‘lmasa,
@@ -113,12 +114,18 @@ def region_notes(regions: list[Region], sources: list[dict[str, Any]], with_figu
     return out
 
 
+# Seen with the real model (2026-12-30): a result on Iraq was written as if it were about the region asked.
+OTHER_PLACE = (
+    "boshqa mamlakat yoki aytilmagan — natijasini keltirsangiz, qaysi mamlakat haqida ekanini yozing"
+)
+
+
 def section_messages(
     question: str, sub_question: str, sources: list[Source], places: dict[int, str] | None = None
 ) -> list[Message]:
     places = places or {}
     lines = "\n\n".join(
-        source_line(s) + (f"\nHudud: {places[s.n]}" if s.n in places else "") for s in sources
+        source_line(s) + (f"\nHudud: {places.get(s.n, OTHER_PLACE)}" if places else "") for s in sources
     )
     numbers = ", ".join(str(s.n) for s in sources)
     user = (

@@ -185,6 +185,19 @@ def test_rank_for_a_rate_and_share_for_a_volume():
     assert "«Savdo hajmi»" in notes[0] and "faqat respublika" in notes[0]
 
 
+def test_a_unit_already_in_the_name_is_not_repeated():
+    andijan = ev.regions_in(QUESTION)
+    years = {"2025": {"1700": 40.0, "1703": 30.0}}
+    rows = [
+        ev.figure_row(
+            indicator(1, "Abonentlar, 100 ta aholiga nisbatan", "100 ta aholiga nisbatan", years), andijan
+        ),
+        ev.figure_row(indicator(2, "Savdo hajmi", "mlrd. so`m", years), andijan),
+    ]
+    names = [r["cells"][0] for r in ev.figures_table(rows, ["Andijon viloyati"])["rows"]]
+    assert names == ["Abonentlar, 100 ta aholiga nisbatan", "Savdo hajmi, mlrd. so‘m"]
+
+
 def test_the_indicators_follow_the_subject():
     ids = ev.indicators_for(QUESTION, "elektron biznes")
     assert ids[:2] == [2833, 1269] and ids[-1] == 660 and len(ids) == ev.MAX_INDICATORS
@@ -248,7 +261,7 @@ def test_works_beside_the_subject_never_reach_the_report():
     # the reader and the writer are told what the evidence is about
     assert "Andijon viloyati bo‘yicha alohida ilmiy manba topilmadi" in result["warnings"][0]
     section = next(c for c in llm.calls if c[0].content == P.SECTION_SYSTEM)[1].content
-    assert "Hudud: O‘zbekiston" in section
+    assert "Hudud: O‘zbekiston" in section and f"Hudud: {P.OTHER_PLACE}" in section
 
 
 def test_nothing_on_the_subject_is_an_error_not_a_filled_report():

@@ -717,12 +717,16 @@ button.rs-run-open:hover {
 }
 /* Official figures of the region: names wrap, numbers stay readable on a phone (the table scrolls) */
 .rs-figures th[scope="row"] {
-  min-width: 12rem;
+  min-width: 9rem;
+  white-space: normal;
   font-weight: 400;
   text-align: left;
 }
+.rs-figures tr:last-child th {
+  border-bottom: 0;
+}
 .rs-figures td {
-  min-width: 9rem;
+  min-width: 7.5rem;
 }
 .rs-figures td:nth-child(2) {
   min-width: 0;

@@ -335,7 +335,9 @@ def figures_table(rows: list[dict[str, Any]], regions: list[str]) -> dict[str, A
             earlier = f"; {row['before_year']}-yilda {uz_number(before)}" if before is not None else ""
             return uz_number(value) + (f" ({extra})" if extra else "") + earlier
 
-        cells = [f"{r['name']}, {r['unit']}" if r["unit"] else r["name"], r["year"]]
+        unit = r["unit"].replace("`", "‘")
+        named = to_latin(unit) in to_latin(r["name"])  # «…, 100 ta aholiga nisbatan» says it already
+        cells = [r["name"] if named else f"{r['name']}, {unit}", r["year"]]
         for x in r["regions"]:
             extra = ""
             if x["rank"] is not None:
