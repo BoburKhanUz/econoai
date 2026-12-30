@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 from app.analysis.charts import render_chart
 from app.analysis.tools import run_tool
@@ -17,7 +18,7 @@ from app.references.model import Reference
 from app.references.styles import format_reference
 from app.reports import labels as L
 from app.reports.docx_builder import build_docx, format_value, uz_date
-from app.reports.spec import ReportData, ResearchBlock, RunBlock, TextBlock
+from app.reports.spec import AnswerBlock, ReportData, ResearchBlock, RunBlock, TextBlock
 
 
 @pytest.mark.parametrize(
@@ -268,3 +269,24 @@ def test_official_figures_of_a_region_are_a_table_with_licence_and_links():
     assert "mosligi tekshirilmagan" in text  # the check is not called more than it is
     cells = [[c.text for c in row.cells] for t in doc.tables for row in t.rows]
     assert ["Ulush, foizda", "2025", "30", "40"] in cells
+
+
+def test_an_answer_with_a_table_numbered_steps_and_a_link():
+    text = (
+        "### 1-masala\n\nShart.\n\n| Ko‘rsatkich | Qiymat |\n|---|---:|\n| **Maydon** | 40 |\n"
+        "| Hosil | 212 |\n"
+        "\n1. **Hosil** = 40 × 53 / 10 = **212 t**\n2. Ikkinchi\n\n- [1458](https://siat.stat.uz/data/1458/)"
+    )
+    block = AnswerBlock(heading="Savol", text=text, label=L.ANSWER_LABELS["practice"])
+    doc = Document(io.BytesIO(build_docx(ReportData("T", "", "apa", date(2026, 12, 30), [block]))))
+    assert [[c.text for c in r.cells] for r in doc.tables[0].rows] == [
+        ["Ko‘rsatkich", "Qiymat"],
+        ["Maydon", "40"],
+        ["Hosil", "212"],
+    ]
+    aligned = [c.paragraphs[0].alignment for c in doc.tables[0].rows[1].cells]
+    assert aligned == [None, WD_ALIGN_PARAGRAPH.RIGHT]
+    lines = [p.text for p in doc.paragraphs]
+    assert "1. Hosil = 40 × 53 / 10 = 212 t" in lines and "2. Ikkinchi" in lines
+    assert "1458 (https://siat.stat.uz/data/1458/)" in lines
+    assert not any("|" in x for x in lines)
