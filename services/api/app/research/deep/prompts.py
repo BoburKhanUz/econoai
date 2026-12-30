@@ -36,7 +36,8 @@ _RULES = """Qoidalar:
 6. Sarlavha va adabiyotlar ro‘yxatini yozmang — ularni dastur o‘zi qo‘shadi.
 7. Izoh (¹, ², *) va «Xulosa:», «Natija:» kabi yorliqlar yozmang; matn faqat oddiy xatboshilardan iborat.
 8. O‘lchov birligi va atamani manbadagidek yozing: «subscribers» — abonentlar, «users» — foydalanuvchilar;
-   «Central Asia» — Markaziy Osiyo.
+   «Central Asia» — Markaziy Osiyo. Inkorni yo‘qotmang: «insufficient», «inadequate» — yetarli emas,
+   «lack of» — yo‘qligi yoki yetishmasligi.
 9. Manbada aniq omil, chora yoki mexanizm aytilgan bo‘lsa, o‘shani nomma-nom keltiring; «salohiyatni
    oshirish kerak» kabi umumiy gap yozmang.
 10. Manba savolga javob bermasa, undan foydalanmang. Manbalarda javob bo‘lmasa,
