@@ -51,7 +51,7 @@ def get_owned(db: Session, user_id: int, conversation_id: uuid.UUID) -> Conversa
 def conversation_out(c: Conversation) -> dict[str, Any]:
     return {
         "id": str(c.id),
-        "title": c.title,
+        "title": plain_title(c.title),
         "local_only": c.local_only,
         "local_only_reason": c.local_only_reason,
         "created_at": c.created_at,
@@ -235,8 +235,19 @@ def store_answer(
     return old.id
 
 
+# Markdown of a pasted question: «### **Masala: …**». «L**0.5» is a power and stays.
+_TITLE_MARKS = re.compile(r"^\s*#\s+|(?<!\S)#{2,6}\s+|(?<!\w)\*\*|\*\*(?!\w)")
+
+
+def plain_title(text: str | None) -> str | None:
+    """Also for titles stored before the marks were removed."""
+    if not text:
+        return text
+    return re.sub(r"\s+", " ", _TITLE_MARKS.sub("", text)).strip() or text
+
+
 def make_title(text: str) -> str:
-    t = re.sub(r"\s+", " ", text).strip()
+    t = plain_title(text.strip()) or ""
     return t if len(t) <= 60 else t[:59].rstrip() + "…"
 
 
