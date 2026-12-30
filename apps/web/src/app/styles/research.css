@@ -715,6 +715,25 @@ button.rs-run-open:hover {
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+/* Official figures of the region: names wrap, numbers stay readable on a phone (the table scrolls) */
+.rs-figures th[scope="row"] {
+  min-width: 12rem;
+  font-weight: 400;
+  text-align: left;
+}
+.rs-figures td {
+  min-width: 9rem;
+}
+.rs-figures td:nth-child(2) {
+  min-width: 0;
+}
+.rs-figures-notes {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
 .rs-deep-report {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);

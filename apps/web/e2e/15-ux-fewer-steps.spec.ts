@@ -385,6 +385,18 @@ test("chuqur tadqiqot: tayyor hisobot o‘qiladi, [n] manbaga olib boradi va sah
       },
       searches: [],
       warnings: ["Namuna ogohlantirish"],
+      statistics: {
+        publisher: "Namuna qo‘mita",
+        license: "CC BY 4.0",
+        license_url: "https://example.org/license",
+        regions: ["Namuna viloyati"],
+        retrieved_at: "2026-01-01T00:00:00Z",
+        table: {
+          header: ["Ko‘rsatkich", "Yil", "Namuna viloyati", "O‘zbekiston"],
+          rows: [{ url: "https://example.org/1", cells: ["Namuna ko‘rsatkich, foizda", "2025", "30 (14 hudud ichida 2-o‘rin)", "40"] }],
+        },
+        notes: ["Namuna izoh"],
+      },
       llm: [],
     },
   };
@@ -403,6 +415,12 @@ test("chuqur tadqiqot: tayyor hisobot o‘qiladi, [n] manbaga olib boradi va sah
   await expect(page.getByTestId("deep-check")).toHaveAttribute("data-ok", "false");
   await expect(page.getByText(r.deep.checkNumbers("12,5%"))).toBeVisible();
   await expect(page.getByText("Namuna ogohlantirish")).toBeVisible();
+
+  // Official figures of the region: a table above the text, each indicator linked to its page.
+  const figures = page.getByTestId("deep-figures");
+  await expect(figures.getByRole("link", { name: "Namuna ko‘rsatkich, foizda" })).toHaveAttribute("href", "https://example.org/1");
+  await expect(figures.getByRole("cell", { name: "30 (14 hudud ichida 2-o‘rin)" })).toBeVisible();
+  await expect(figures.getByText("Namuna izoh")).toBeVisible();
 
   // Only three sources are shown as cards: a mark of another one opens the list and goes to it.
   const last = page.getByTestId("deep-source").filter({ hasText: "Namuna manba 5" });

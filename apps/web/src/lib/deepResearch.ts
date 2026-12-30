@@ -44,6 +44,19 @@ export interface DeepSource {
   work: Work;
   /** Indexes into `result.sub_questions`. */
   sub_questions: number[];
+  /** The region asked about, or the country, when the title or the abstract names it. */
+  place?: string;
+}
+
+/** Official figures of the region, read by the program and not by the model (`evidence.regional_figures`). */
+export interface DeepStatistics {
+  publisher: string;
+  license: string;
+  license_url: string;
+  regions: string[];
+  retrieved_at: string;
+  table: { header: string[]; rows: { url: string; cells: string[] }[] };
+  notes: string[];
 }
 
 export interface DeepSearch {
@@ -51,6 +64,8 @@ export interface DeepSearch {
   search_text: string;
   found: number;
   with_abstract: number;
+  /** Works that mention the subject; null or missing when it was not checked. */
+  relevant?: number | null;
   new: number;
   used: number[];
 }
@@ -73,6 +88,7 @@ export interface DeepResult {
   check: DeepCheck;
   searches: DeepSearch[];
   warnings: string[];
+  statistics?: DeepStatistics | null;
   llm: { provider: string; model: string; locality: "local" | "cloud" }[];
 }
 
