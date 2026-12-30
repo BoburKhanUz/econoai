@@ -14,11 +14,13 @@ xato qilishi mumkin va buni foydalanuvchi sezmaydi (10-qoida).
    bajarilmaydi. Hisob kasrlarda, yaxlitlanmasdan bajariladi.
 2. **Birliklar ham hisoblanadi:** turli birliklar qo‘shilsa yoki e’lon qilingan birlik formulaga mos kelmasa, masala
    chiqarilmaydi. Formulada oddiy son (÷ 100, × 10) bo‘lsa, birlik solishtirilmaydi.
-3. **Tayyor turlar** (`practice_bank.py`): tannarx, rentabellik va zararsizlik nuqtasi bo‘yicha 8 ta masala turi.
+3. **Tayyor turlar** (`practice_bank.py`): tannarx, rentabellik, zararsizlik nuqtasi va talab elastikligi bo‘yicha
+   12 ta masala turi.
    Har so‘rovda raqamlar yangidan tanlanadi, AI ishlatilmaydi. «yana 3 ta» avval ishlatilmagan turlarni beradi.
 4. **Boshqa mavzular:** AI bitta masalani JSON da yozadi, dastur yuqoridagi tekshiruvdan o‘tkazadi va yechadi. Xato
    bo‘lsa, sababi bilan qaytariladi (3 martagacha). Oldingi masalaning sonlari yoki yechimi takrorlansa ham qaytariladi.
-   O‘tmagan masala ko‘rsatilmaydi, kam chiqqani javobda aytiladi.
+   O‘tmagan masala ko‘rsatilmaydi, kam chiqqani javobda aytiladi. Manfiy natija faqat ma’nosi bor joyda (foyda,
+   o‘zgarish, elastiklik) qabul qilinadi.
 5. **Raqamlar shartli** deb har javobda yoziladi. Solishtirish uchun SIAT dagi rasmiy o‘rtacha ko‘rsatkich havolasi,
    litsenziyasi va olingan sanasi bilan beriladi (hozir bug‘doy, paxta, kartoshka, sut).
 6. **Javob tartibi:** avval hamma shartlar, keyin yechimlar — o‘qituvchi shartlarni alohida tarqata oladi. Berilganlar
