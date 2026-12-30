@@ -1,5 +1,6 @@
 """A chat turn in which the AI picks the tool (ADR-028): plain chat, academic search, the user's documents or
-official statistics (ADR-029). Supply and demand formulas are solved by the program itself (ADR-035).
+official statistics (ADR-029). Supply and demand formulas are solved by the program itself (ADR-035); the
+solutions of practice problems are computed by it too (ADR-041).
 
 The tools are the existing ones (`connectors.service.run_search`, `documents.qa`); this module routes, streams
 and stores. What an answer cites is stored next to it (`messages.tool_data`), so a reopened conversation shows
@@ -33,8 +34,9 @@ from sqlalchemy.orm import Session
 
 from app.analysis import assistant
 from app.analysis.followup import answered_question
+from app.analysis.practice import ProblemError, Solved, conditions
 from app.analysis.runs import RunError
-from app.chat import market, prompts, routing
+from app.chat import market, practice, prompts, routing
 from app.chat.analysis_turn import clarify_data, parse_event, prior_analyses
 from app.chat.glossary import glossary
 from app.chat.service import (
@@ -237,6 +239,7 @@ def prepare(
             history=history,
             previous_dataset=previous.title if previous else None,
             previous_market=_previous_data(db, conv.id, msg.id, "market"),
+            previous_practice=_previous_data(db, conv.id, msg.id, "practice"),
             previous_search=_previous_data(db, conv.id, msg.id, "search"),
             answers_clarification=_answers_clarification(db, conv.id, content, prior, previous, before),
         ),
@@ -851,6 +854,76 @@ async def _market(turn: ToolTurn, solved: market.MarketTurn) -> AsyncIterator[st
     yield sse_event("delta", {"text": text})
 
 
+async def _practice(turn: ToolTurn, runtime: LLMRuntime, asked: practice.PracticeTurn) -> AsyncIterator[str]:
+    """Problems for a class (ADR-041): made by the program for the topics it knows, otherwise written by the
+    model one by one; every solution is computed. The solutions come after all the conditions."""
+
+    def say(text: str) -> str:
+        turn.text.append(text)
+        return sse_event("delta", {"text": text})
+
+    solved: list[Solved] = []
+    if asked.topic:
+        solved = practice.bank_problems(asked)
+        yield say(practice.heading(asked, len(solved)))
+        yield say("\n\n".join(conditions(s, i) for i, s in enumerate(solved, 1)) + "\n\n")
+    else:
+        for n in range(1, asked.count + 1):
+            writing = asyncio.ensure_future(_write_problem(turn, runtime, asked, n, solved))
+            try:
+                async for ping in pings_while(writing):
+                    yield ping
+                problem = writing.result()
+            except NoProviderAvailable as e:
+                code, message = prompts.no_provider_message(
+                    e.plan.local_only, [(x.provider, x.kind) for x in e.errors]
+                )
+                yield _fail(turn, code, message)
+                break
+            except LLMError as e:
+                yield _fail(turn, "stream_interrupted", prompts.interrupted_message(e.provider, e.kind))
+                break
+            finally:
+                writing.cancel()
+            if problem is None:
+                continue
+            solved.append(problem)
+            if len(solved) == 1:
+                yield say(practice.heading(asked, 1))
+            yield say(conditions(problem, len(solved)) + "\n\n")
+    turn.data = practice.data(asked, solved)
+    yield sse_event("tool_data", {"data": turn.data})
+    if solved:
+        yield say(practice.solutions(solved))
+    if len(solved) < asked.count and turn.error_code is None:
+        yield say(("\n\n" if solved else "") + practice.missing(asked.count, len(solved)))
+
+
+async def _write_problem(
+    turn: ToolTurn, runtime: LLMRuntime, asked: practice.PracticeTurn, n: int, solved: list[Solved]
+) -> Solved | None:
+    titles = [s.problem.title for s in solved] + asked.used
+    wrong: tuple[str, str] | None = None
+    for _ in range(practice.TRIES):
+        answer = await complete(
+            runtime,
+            practice.messages(asked, n, titles, wrong),
+            local_only=turn.local_only,
+            sensitive_detected=turn.sensitive,
+            max_output_tokens=practice.MAX_TOKENS,
+        )
+        turn.provider = {"provider": answer.provider, "model": answer.model, "locality": answer.locality}
+        turn.route_reason = answer.route_reason
+        for key in turn.tokens:
+            turn.tokens[key] = (turn.tokens[key] or 0) + (getattr(answer, key) or 0)
+        try:
+            return practice.read(answer.text, solved)
+        except ProblemError as e:
+            log.info("practice problem %d refused: %s", n, e)
+            wrong = (answer.text[:4000], str(e))
+    return None
+
+
 async def _fixed(turn: ToolTurn, answer: str) -> AsyncIterator[str]:
     turn.text.append(answer)
     yield sse_event("delta", {"text": answer})
@@ -885,6 +958,8 @@ async def stream(
             steps = _fixed(turn, route.answer)
         elif route.market is not None:
             steps = _market(turn, route.market)
+        elif route.exercises is not None:
+            steps = _practice(turn, runtime, route.exercises)
         elif route.tool == "search":
             steps = _search(turn, runtime, connectors, route.concepts, reader, route.author)
         elif route.tool == "documents":

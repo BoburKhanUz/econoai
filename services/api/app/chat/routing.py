@@ -1,7 +1,7 @@
 """Which tool answers a chat message (ADR-028).
 
 Order: what the user attached or chose → supply and demand formulas (solved by the program, ADR-035) → a few
-unambiguous phrases (rules, no model call) → the model.
+unambiguous phrases (rules, no model call; also practice problems for a class, ADR-041) → the model.
 The model only names a tool from the offered list and, for a search, the concepts; it never writes a query,
 a source or a number. Anything it returns that is not valid falls back to plain chat, so a weak model can make
 the answer less helpful but cannot break it.
@@ -15,6 +15,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.chat import practice
 from app.chat.market import MarketTurn, recognise
 from app.chat.prompts import ABOUT_ME
 from app.connectors.types import AuthorName
@@ -114,6 +115,7 @@ class Route:
     reuse_dataset: bool = False  # data: continue with the table of the previous analysis
     author: AuthorName | None = None  # search: works of this person, not works on a subject (ADR-038)
     market: MarketTurn | None = None  # supply and demand formulas read from the message (ADR-035)
+    exercises: practice.PracticeTurn | None = None  # problems for a class (ADR-041)
 
 
 @dataclass
@@ -128,6 +130,7 @@ class RouteInput:
     history: list[Message] = field(default_factory=list)
     previous_dataset: str | None = None  # title of the table the last analysis in this conversation used
     previous_market: dict[str, Any] | None = None  # stored data of the last answer when it was a market one
+    previous_practice: dict[str, Any] | None = None  # stored data of the last answer when it was problems
     previous_search: dict[str, Any] | None = None  # stored data of the last answer when it was a search
     answers_clarification: bool = False  # the AI asked back about that table and this is the answer
 
@@ -239,6 +242,8 @@ def rule_route(r: RouteInput) -> Route | None:
         solved, note = recognise(r.question, r.previous_market)
         if solved:
             return Route("market", "rule", market=solved)
+        if exercises := practice.recognise(r.question, r.previous_practice):
+            return Route("practice", "rule", exercises=exercises)
     person = authors.find_author(r.question) if r.forced in (None, "search") else None
     if r.forced or note:
         return Route(r.forced or "chat", "user" if r.forced else "rule", note=note, author=person)

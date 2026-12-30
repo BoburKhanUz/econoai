@@ -132,7 +132,13 @@ class _Builder:
         p.paragraph_format.keep_with_next = keep_with_next
         return p
 
-    def table(self, header: list[str], rows: list[list[str]], caption: str | None = None) -> None:
+    def table(
+        self,
+        header: list[str],
+        rows: list[list[str]],
+        caption: str | None = None,
+        right: list[bool] | None = None,  # columns of numbers; by default all but the first
+    ) -> None:
         if caption:
             self.tables += 1
             self.caption(L.TABLE_CAPTION.format(n=self.tables, name=caption), keep_with_next=True)
@@ -152,7 +158,7 @@ class _Builder:
                 cells[i].text = ""
                 run = cells[i].paragraphs[0].add_run(text)
                 run.font.size = size
-                if i > 0:
+                if right[i] if right else i > 0:
                     cells[i].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
         self.doc.add_paragraph()
 
@@ -177,21 +183,33 @@ class _Builder:
         self.body_text(plain_math(text), highlight=[plain_math(t) for t in highlight or []])
 
     def body_text(self, text: str, highlight: list[str] | None = None) -> None:
-        """Plain text with light Markdown (paragraphs, '-'/'*' bullets, '#' headings, **bold**)."""
+        """Plain text with light Markdown (paragraphs, '-'/'*' bullets, numbered lines, '#' headings,
+        **bold**, | tables |, [text](url))."""
         pattern = _highlight_pattern(highlight or [])
+        text = _LINK.sub(r"\1 (\2)", text)
         for block in re.split(r"\n\s*\n", text.strip()):
+            if found := _table_rows(block):
+                rows, right = found
+                self.table(rows[0], rows[1:], right=right)
+                continue
             for line in block.split("\n"):
                 line = line.rstrip()
                 if not line.strip():
                     continue
-                m = re.match(r"^\s*(?:[-*•]|\d+[.)])\s+(.*)$", line)
+                m = re.match(r"^\s*[-*•]\s+(.*)$", line)
+                numbered = re.match(r"^\s*\d+[.)]\s+\S", line)
                 h = re.match(r"^\s*#{1,6}\s+(.*)$", line)
                 if m:
                     p = self.doc.add_paragraph(style="List Bullet")
                     content = m.group(1)
                 elif h:
                     p = self.doc.add_paragraph()
+                    p.paragraph_format.keep_with_next = True
                     content = f"**{h.group(1)}**"
+                elif numbered:
+                    p = self.doc.add_paragraph()
+                    p.paragraph_format.left_indent, p.paragraph_format.first_line_indent = Cm(0.9), Cm(-0.6)
+                    content = line.strip()
                 else:
                     p = self.doc.add_paragraph()
                     content = line.strip()
@@ -523,6 +541,22 @@ def _highlight_pattern(tokens: list[str]) -> re.Pattern | None:
         return None
     alt = "|".join(re.escape(t) for t in tokens)
     return re.compile(rf"(?<![\d.,])(?:{alt})(?![\d])")
+
+
+_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^\s)]+)\)")
+_RULE = re.compile(r"\|?(?:\s*:?-{3,}:?\s*\|)+(?:\s*:?-{3,}:?\s*)?")
+
+
+def _table_rows(block: str) -> tuple[list[list[str]], list[bool]] | None:
+    """Header and rows of a Markdown table with its right-aligned columns; None when the block is not one."""
+    lines = [x.strip() for x in block.split("\n")]
+    if len(lines) < 3 or not all(x.startswith("|") for x in lines) or not _RULE.fullmatch(lines[1]):
+        return None
+    rows = [[c.strip().replace("**", "") for c in x.strip("|").split("|")] for x in (lines[0], *lines[2:])]
+    n = len(rows[0])
+    rule = [c.strip() for c in lines[1].strip("|").split("|")]
+    right = [c.endswith(":") and not c.startswith(":") for c in (rule + [""] * n)[:n]]
+    return [(r + [""] * n)[:n] for r in rows], right
 
 
 _ITALIC = re.compile(r"(?<![*\w])\*(?![\s*])([^*\n]+?)(?<![\s*])\*(?![*\w])")

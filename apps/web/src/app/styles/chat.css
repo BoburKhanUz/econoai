@@ -567,3 +567,20 @@ button.sources-fold {
   box-shadow: none;
   transform: none;
 }
+
+/* A table inside an answer */
+.answer-table {
+  margin: 10px 0;
+  white-space: normal;
+}
+.answer-table .data-table {
+  font-size: var(--fs-sm);
+}
+.answer-table .data-table th {
+  font-size: var(--fs-xs);
+}
+.answer-table .data-table td.num {
+  font-family: inherit;
+  font-size: inherit;
+  white-space: nowrap;
+}

@@ -7,6 +7,7 @@ import { Caret, ModelBadge } from "@/components/ui/ai";
 import { IconChart, IconDocument } from "@/components/ui/icons";
 import type { SavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
+import { answerBlocks } from "@/lib/answerBlocks";
 import { answerSteps } from "@/lib/answerSteps";
 import { plainMath } from "@/lib/plainMath";
 import { toolOf, type UIMessage } from "@/lib/turnView";
@@ -36,13 +37,60 @@ function Question({ m }: { m: UIMessage }) {
   );
 }
 
-/** A plain answer. Display only: LaTeX becomes plain text, headings and **bold** are bold; the stored text is unchanged. */
+/** A plain answer. Display only: LaTeX becomes plain text, headings and **bold** are bold, | tables | are tables; the
+ * stored text is unchanged. */
 function AnswerText({ text }: { text: string }) {
+  return answerBlocks(text).map((b, i) =>
+    b.kind === "text" ? (
+      <Inline key={i} text={b.text} />
+    ) : (
+      <div key={i} className="table-wrap answer-table">
+        <table className="data-table">
+          <thead>
+            <tr>
+              {b.header.map((c, j) => (
+                <th key={j} scope="col" className={b.right[j] ? "num" : undefined}>
+                  <Inline text={c} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {b.rows.map((r, k) => (
+              <tr key={k}>
+                {r.map((c, j) => (
+                  <td key={j} className={b.right[j] ? "num" : undefined}>
+                    <Inline text={c} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ),
+  );
+}
+
+function Inline({ text }: { text: string }) {
   const parts = plainMath(text)
     .replace(/^#{1,6}\s+(.+?)\s*#*$/gm, (_, title: string) => `**${title.replaceAll("**", "")}**`)
     .replace(/^(\s*)[*-]\s+/gm, "$1•\u00a0")
     .split(/\*\*([^*\n]+?)\*\*/); // odd indexes are the bold contents
-  return parts.map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+  return parts.map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : <Linked key={i} text={part} />));
+}
+
+/** Links of the program to an indicator it used. A link a model wrote may be invented, so it stays text. */
+function Linked({ text }: { text: string }) {
+  return text.split(/\[([^\]\n]+\]\(https:\/\/siat\.stat\.uz\/data\/\d+\/)\)/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const [label, href] = part.split("](");
+    return (
+      <a key={i} href={href} target="_blank" rel="noreferrer">
+        {label}
+      </a>
+    );
+  });
 }
 
 /** Why the answer is not complete. An analysis says it in its own place. */
@@ -104,6 +152,7 @@ function Answer({ m, saved, onOption }: Pick<Props, "m" | "saved" | "onOption">)
       );
     case "chat":
     case "market":
+    case "practice":
       return (
         <>
           <AiSteps steps={answerSteps(m)} running={!!m.streaming} />

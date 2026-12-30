@@ -57,6 +57,7 @@ tadqiqotni o‘chiradi.
 | `21-chat-data` | suhbatda faylsiz savol (`/turn`, haqiqiy World Bank / SIAT): rasmiy ko‘rsatkichlar topiladi va manbaga havola bilan ko‘rsatiladi. `E2E_EXPECT_PLAN=1` da: savoldagi ikkala ko‘rsatkich yuklanadi, hisob va sharh chiqadi, davom savoli («endi prognoz qil») shu jadvalda bajariladi, tarixdan ochilganda kartalar joyida. Vosita qoida bilan tanlanadi, shuning uchun CI dagi kichik modelda ma’lumot topilmasa xato holati tekshiriladi. `E2E_SIAT_LIVE=0` da o‘tkazib yuboriladi | ha |
 | `22-market` | talab va taklif masalasi (ADR-035): dastur yechadi, grafik (muvozanat, ortiqcha taklif va tanqislik, klaviatura), davom savoli, tarixdan ochilishi; formula bo‘lmasa so‘raydi | yo‘q |
 | `23-library` | umumiy kutubxona (ADR-037): admin hujjatni hammaga ochadi (tasdiq bilan), oddiy foydalanuvchi uni «Umumiy kutubxona» bo‘limida ko‘radi va tanlaydi, lekin o‘zgartira yoki o‘chira olmaydi; o‘chirilsa, hammada yo‘qoladi | yo‘q |
+| `24-practice` | amaliy mashg‘ulot masalalari (ADR-041): shartlar jadvalda, yechimlar oxirida, rasmiy ko‘rsatkich havolasi, «yana 2 ta», tarixdan ochilishi | yo‘q |
 
 \* Navbatdagi ishni worker olishi mumkin; test uni darhol o‘chiradi.
 

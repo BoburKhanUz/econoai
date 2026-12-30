@@ -163,6 +163,11 @@ berish mumkin:
   narxda ortiqcha talab yoki taklif, bir birlikka soliq yoki subsidiya, elastiklik. Keyin «narx 8 bo‘lsa-chi?» deb davom
   ettirish mumkin. Formulalar nusxalashda tushib qolgan bo‘lsa, dastur ularni so‘raydi. Kvota, iste’molchi yutug‘i va
   foizli soliq hisoblanmaydi: javobda shunday deb yoziladi.
+- **Amaliy mashg‘ulot masalalari (ADR-041)** — «Mahsulot tannarxi mavzusida 3 ta masala kerak». Tannarx, rentabellik,
+  zararsizlik nuqtasi va talab elastikligi bo‘yicha masalani dastur AI ishtirokisiz darhol tuzadi: berilganlar jadvali, savollar, oxirida
+  qadam-baqadam yechim. «yana 3 ta» boshqalarini beradi (bir javobda 6 tagacha). Boshqa mavzularda shartni AI yozadi,
+  dastur hisob va birliklarni tekshiradi; formula mavzuga mosligini darsdan oldin ko‘rib chiqing. Raqamlar o‘quv uchun
+  shartli, xo‘jalik hisoboti emas.
 - **Oddiy suhbat** — tushuntirish, maslahat, matn yozish.
 - **Davom savollari.** «Xuddi shuni eksport uchun ham», «endi 5 yilga» — AI oldingi tahlilning vositasi va
   ustunlarini eslab qoladi (raqamlarini emas: har safar qayta hisoblanadi).
