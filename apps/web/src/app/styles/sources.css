@@ -30,6 +30,7 @@
   width: 100px;
 }
 .menu-checks {
+  position: relative;
   list-style: none;
   max-height: min(340px, 45dvh);
   margin: 0;
@@ -399,6 +400,7 @@ button.drop-file:hover:not(:disabled) {
   max-width: 260px;
 }
 .doc-chosen {
+  position: relative;
   list-style: none;
   display: flex;
   flex-wrap: wrap;

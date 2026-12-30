@@ -253,6 +253,7 @@ button.report-section:hover:not(:disabled) {
   margin-right: -8px;
 }
 .review-preview {
+  position: relative;
   max-height: 180px;
   margin: 0;
   overflow-y: auto;
@@ -293,6 +294,7 @@ button.add-section:hover:not(:disabled) {
   font-size: var(--fs-sm);
 }
 .add-panel ul {
+  position: relative;
   list-style: none;
   max-height: 260px;
   margin: 0;
