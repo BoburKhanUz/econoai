@@ -366,6 +366,20 @@ _LISTING_HEADING = re.compile(
     r"(?:список\s+)?(?:использованн\w+\s+)?(?:литератур\w+|источников)(?:\s+и\s+источников)?"
     r")\W*$"
 )
+# A table of contents often carries no such heading on its later pages, but its lines give it away:
+# «Kreditlash metodologiyasi ........ 642». It names every topic of a journal issue, so it matched any
+# question and pushed out the text of the article itself (found on a real article, 2026-12-30).
+_CONTENTS_LINE = re.compile(r"(?:(?:\.\s?){5,}|(?:…\s?){2,})[\s|]*\d{1,4}\b")
+_CHARS_PER_LINE = 400  # a title, its authors and the dots; with less than a line in this much it is a text
+
+
+def is_contents(content: str) -> bool:
+    """Whether a chunk is mostly lines of a table of contents."""
+    lines = len(_CONTENTS_LINE.findall(content))
+    # the padding and rules of a table say nothing about how much text there is
+    return bool(lines) and len(re.sub(r"[\s|-]+", " ", content)) <= lines * _CHARS_PER_LINE
+
+
 _ASKS_LISTING = re.compile(
     r"adabiyot|bibliogr|manbalar royxati|mundarija|\breferences\b|\bcontents\b|литератур|оглавлени|содержани"
 )
@@ -468,6 +482,17 @@ def retrieve(
             select(DocumentChunk.id, DocumentChunk.heading).where(DocumentChunk.document_id.in_(ids))
         )
         listing = {cid for cid, h in headings if _LISTING_HEADING.match(normalize_for_search(h))}
+        dotted = db.execute(
+            select(DocumentChunk.id, DocumentChunk.content).where(
+                DocumentChunk.document_id.in_(ids),
+                or_(
+                    DocumentChunk.content.contains("...."),
+                    DocumentChunk.content.contains(". . . ."),
+                    DocumentChunk.content.contains("……"),
+                ),
+            )
+        )
+        listing |= {cid for cid, content in dotted if is_contents(content)}
     if is_overview_question(question):
         top = [(cid, 0.0) for cid in overview_chunks(db, ids, question, k, listing)]
     else:

@@ -199,6 +199,35 @@ async def test_openai_health_maps_status():
     assert (await p.health()).status == "model_missing"
 
 
+@pytest.mark.parametrize(
+    ("listed", "status"), [("test-model", "ok"), ("other", "model_missing"), (None, "unreachable")]
+)
+async def test_openai_health_reads_the_list_when_there_is_no_page_of_the_model(listed, status):
+    """OpenRouter answers 404 to GET /models/{model} for models it serves."""
+
+    def handler(req: httpx.Request):
+        if not req.url.path.endswith("/models"):
+            return httpx.Response(404)
+        return (
+            httpx.Response(200, json={"data": [{"id": listed}]}) if listed else httpx.Response(200, text="x")
+        )
+
+    assert (await make(OpenAIProvider, handler, api_key="k").health()).status == status
+
+
+async def test_ollama_own_temperature_yields_to_the_one_of_the_request():
+    seen = []
+
+    def handler(req: httpx.Request):
+        seen.append(json.loads(req.content)["options"].get("temperature"))
+        return httpx.Response(200, content=json.dumps({"message": {"content": "a"}, "done": True}).encode())
+
+    p = make(OllamaProvider, handler, temperature=0.2)
+    for t in (None, 0.0, 0.7):
+        _ = [c async for c in p.stream_chat(MSGS, GenerationParams(max_output_tokens=8, temperature=t))]
+    assert seen == [0.2, 0.0, 0.7]
+
+
 # --- Anthropic ------------------------------------------------------------------------------------
 
 

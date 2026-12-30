@@ -24,6 +24,7 @@ import { api, ApiError, type AnalysisRun, type NumberCheck, type ResultTable } f
 import { columnLabels, usedColumns } from "@/lib/columnLabels";
 import { formatNumber, groupDigits } from "@/lib/formatNumber";
 import { plainMath } from "@/lib/plainMath";
+import { uzbekLetters } from "@/lib/uzbekLetters";
 import { addRunToReport, reportHasRun } from "@/lib/reportStore";
 import { splitNotes } from "@/lib/runNotes";
 import { saveFile } from "@/lib/saveFile";
@@ -125,7 +126,7 @@ export function Highlighted({
   title?: (token: string) => string;
 }) {
   // LaTeX the model wrote is shown as plain text; flagged tokens get the same cleanup so they still match.
-  const clean = (s: string) => groupDigits(plainMath(s));
+  const clean = (s: string) => groupDigits(uzbekLetters(plainMath(s)));
   const text = clean(raw);
   if (!unverified.length) return <>{text}</>;
   const escaped = [...new Set(unverified.map(clean))].map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));

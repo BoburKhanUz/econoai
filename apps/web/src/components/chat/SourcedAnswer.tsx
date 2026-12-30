@@ -216,6 +216,11 @@ export function DocumentsAnswer({ m, prefix, route = true }: { m: UIMessage; pre
       {check && sources.length > 0 && <AnswerWarnings uncited={check.uncited} check={askCheckOf(check)} texts={docWarnings} />}
       {sources.length > 0 && (
         <section aria-label={uz.chat.excerpts} className="answer-sources">
+          {check?.not_found && (
+            <p className="answer-note" data-testid="nearest-note">
+              {d.nearest}
+            </p>
+          )}
           {list.open ? (
             <>
               <DocSources

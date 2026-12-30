@@ -198,6 +198,8 @@ export type ChatTool = "chat" | "search" | "documents" | "data" | "market" | "pr
 export interface AnswerCheck {
   cited: number[];
   uncited: boolean;
+  /** the answer only says that the documents do not hold what was asked (absent in older chats) */
+  not_found?: boolean;
   /** markers to sources that were not given (invented citations) */
   invalid_markers: string[];
   numbers: { checked: number; verified: string[]; unverified: string[] };

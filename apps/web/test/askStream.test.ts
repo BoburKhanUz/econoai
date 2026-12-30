@@ -19,6 +19,7 @@ test("askCheck: reads invalid markers and unverified numbers from the done event
   assert.deepEqual(askCheck(e), {
     cited: [1],
     uncited: false,
+    not_found: false,
     invalid_markers: ["[7]", "[2, 9]"],
     numbers: { checked: 3, verified: ["5,2"], unverified: ["12.4", "2019"] },
   });

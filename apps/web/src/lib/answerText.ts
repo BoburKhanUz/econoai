@@ -3,6 +3,7 @@
 import { uz } from "@/i18n/uz";
 import type { SearchToolData, Work } from "@/lib/api";
 import { plainMath } from "@/lib/plainMath";
+import { uzbekLetters } from "@/lib/uzbekLetters";
 import { answerBlocks } from "@/lib/answerBlocks";
 import { checkOf, type UIMessage } from "@/lib/turnView";
 
@@ -14,7 +15,7 @@ const tabbed = (text: string) =>
 
 /** Light Markdown (headings, bold, * lists, tables, links) as plain text. */
 const plain = (text: string) =>
-  plainMath(tabbed(text))
+  uzbekLetters(plainMath(tabbed(text)))
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1 ($2)")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*([^*\n]+?)\*\*/g, "$1")

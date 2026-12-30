@@ -7,7 +7,7 @@ import pytest
 from docx import Document
 
 from app.reports.docx_builder import build_docx
-from app.reports.plain_math import plain_math
+from app.reports.plain_math import plain_math, uzbek_letters
 from app.reports.spec import AnswerBlock, ReportData, TextBlock
 
 
@@ -64,3 +64,13 @@ def test_report_cleans_the_answer_of_the_model_but_not_the_text_of_the_user():
     found = [p for p in doc.paragraphs if "qiymati 0.915" in p.text]
     assert [p.text for p in found] == [text, "r_squared qiymati 0.915, p = 1.18e-16."]
     assert [r.text for r in found[1].runs if r.font.highlight_color] == ["1.18e-16"]
+
+
+def test_uzbek_letters_as_the_orthography_writes_them():
+    assert (
+        uzbek_letters("Qishloq xo'jaligiga ta'sir qiladi, to`g`ri")
+        == "Qishloq xo‘jaligiga ta’sir qiladi, to‘g‘ri"
+    )
+    assert uzbek_letters("O'zbekiston, O’zbekiston, Oʻzbekiston") == "O‘zbekiston, O‘zbekiston, O‘zbekiston"
+    assert uzbek_letters("bo‘lsa, ma’lumot") == "bo‘lsa, ma’lumot"
+    assert uzbek_letters("'narx' ustuni, 5' va x' = 2") == "'narx' ustuni, 5' va x' = 2"

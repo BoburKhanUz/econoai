@@ -6,7 +6,7 @@ import pytest
 from app.auth.service import create_user
 from app.db.models import Document, DocumentChunk
 from app.documents.chunker import normalize_for_search
-from app.documents.service import _LISTING_HEADING, fts_query, retrieve, topic_sections
+from app.documents.service import _LISTING_HEADING, fts_query, is_contents, retrieve, topic_sections
 
 pytestmark = pytest.mark.integration
 
@@ -128,3 +128,45 @@ def test_a_question_about_the_whole_is_answered_from_the_summary(session, book):
 def test_topic_sections_are_real_sections(session, book):
     doc = add_document(session, book.user_id, "hisobot", REPORT)
     assert topic_sections(session, doc) == ["Water Supply and Quality", "Growing Apples"]
+
+
+DOTS = "." * 60
+CONTENTS_PAGE = (
+    f"| Kreditlash metodologiyasining ekonometrik tahlillari{DOTS} | 642 |\n"
+    f"| Karimov A., dotsent | |\n| Soliq usullari{DOTS} | 650 |"
+)
+# A journal issue (real case, 2026-12-30): the later pages of its table of contents carry the running title
+# of the journal as their heading, and the abstract of the article has no heading of its own.
+ISSUE = [
+    ("Tahrir hay’ati", "Karimov A., professor. Usmonov B., dotsent."),
+    ("JURNAL NOMI", CONTENTS_PAGE),
+    ("Muallif, dotsent", "Annotatsiya: Maqolada innovatsion xizmatlar infratuzilmasi yoritilgan."),
+    ("JURNAL NOMI", "Tadqiqot metodologiyasi: taqqoslash va kuzatish usullari qo‘llangan."),
+]
+
+
+def test_a_table_of_contents_without_a_heading_does_not_answer(session, book):
+    doc = add_document(session, book.user_id, "jurnal", ISSUE)
+
+    def found(question):
+        return [h.content[:11] for h in retrieve(session, [doc], question, 6, None)]
+
+    assert found("Qaysi ekonometrik usullar qo‘llangan?") == ["Tadqiqot me"]
+    assert found("Bu maqola nima haqida?") == ["Annotatsiya"]
+    assert "| Kreditlas" in found("Mundarijada ekonometrik tahlil bormi?")
+
+
+@pytest.mark.parametrize(
+    ("content", "contents"),
+    [
+        (CONTENTS_PAGE, True),
+        (CONTENTS_PAGE.replace("|", " " * 900 + "|"), True),  # Docling pads the cells of a table
+        ("Kirish . . . . . . . . . . 5\nXulosa . . . . . . . . . . 40", True),
+        ("1-bob ………… 12", True),
+        ("U shunday dedi... Keyin 2024-yilda narx 5,6 foizga o‘sdi.", False),
+        ("Ism: .......... Sana: ..........", False),  # a form to fill in: no page numbers
+        (f"Kirish{DOTS} 5\n" + "Bu bobda iqtisodiyot haqida so‘z boradi. " * 20, False),  # mostly text
+    ],
+)
+def test_what_a_table_of_contents_looks_like(content, contents):
+    assert is_contents(content) is contents

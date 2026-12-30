@@ -10,6 +10,7 @@ import { uz } from "@/i18n/uz";
 import { answerBlocks } from "@/lib/answerBlocks";
 import { answerSteps } from "@/lib/answerSteps";
 import { plainMath } from "@/lib/plainMath";
+import { uzbekLetters } from "@/lib/uzbekLetters";
 import { toolOf, type UIMessage } from "@/lib/turnView";
 
 const t = uz.chat;
@@ -73,7 +74,7 @@ function AnswerText({ text }: { text: string }) {
 }
 
 function Inline({ text }: { text: string }) {
-  const parts = plainMath(text)
+  const parts = uzbekLetters(plainMath(text))
     .replace(/^#{1,6}\s+(.+?)\s*#*$/gm, (_, title: string) => `**${title.replaceAll("**", "")}**`)
     .replace(/^(\s*)[*-]\s+/gm, "$1•\u00a0")
     .split(/\*\*([^*\n]+?)\*\*/); // odd indexes are the bold contents

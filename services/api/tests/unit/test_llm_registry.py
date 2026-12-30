@@ -50,3 +50,11 @@ def test_ollama_think_setting_maps_to_adapter():
     for mode, expected in (("off", False), ("on", True), ("model_default", None)):
         p = build_providers(settings(llm_ollama_model="m", llm_ollama_think=mode))
         assert p["ollama"].think is expected
+
+
+def test_ollama_writes_with_the_temperature_it_was_chosen_with():
+    assert build_providers(settings(llm_ollama_model="m"))["ollama"].temperature == 0.2
+    assert (
+        build_providers(settings(llm_ollama_model="m", llm_ollama_temperature=0.5))["ollama"].temperature
+        == 0.5
+    )

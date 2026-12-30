@@ -67,6 +67,15 @@ class OpenAIProvider(HttpProvider):
             with self.map_errors():
                 async with self.client() as c:
                     resp = await c.get(f"{self.base_url}/models/{self.model}")
+                    if resp.status_code == 404:
+                        # OpenAI-compatible services (e.g. OpenRouter) may only have the list
+                        listed = await c.get(f"{self.base_url}/models")
+                        if listed.status_code == 200 and any(
+                            m.get("id") == self.model for m in listed.json().get("data", [])
+                        ):
+                            resp = listed
         except LLMError as e:
             return Health("unreachable", e.detail)
+        except ValueError:
+            return Health("unreachable", "models list is not JSON")
         return health_for_status(resp.status_code)
