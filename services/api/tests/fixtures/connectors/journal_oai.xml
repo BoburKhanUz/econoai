@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+	<responseDate>2026-12-29T10:00:00Z</responseDate>
+	<request verb="ListRecords" metadataPrefix="oai_dc">https://journal.example/oai</request>
+	<ListRecords>
+		<record>
+			<header><identifier>oai:ojs:article/7</identifier><datestamp>2026-09-17T16:52:03Z</datestamp></header>
+			<metadata>
+<oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+	<dc:title xml:lang="ru-RU">de</dc:title>
+	<dc:title xml:lang="uz-UZ@cyrillic">Elektron tijoratda soliq rag‘batlarining o‘sishga ta’siri</dc:title>
+	<dc:creator>Nazarboyeva , Dilnoza Karimovna</dc:creator>
+	<dc:creator>O‘ktam Sattorov</dc:creator>
+	<dc:subject xml:lang="uz-UZ@cyrillic">bojxona, eksport</dc:subject>
+	<dc:description xml:lang="ru-RU">dcw</dc:description>
+	<dc:description xml:lang="uz-UZ@cyrillic">Maqolada korxonalarning investitsiya faolligini ta’minlashda soliq rag‘batlari samaradorligini oshirish masalalari ko‘rib chiqilgan.</dc:description>
+	<dc:date>2023-10-30</dc:date>
+	<dc:format>application/pdf</dc:format>
+	<dc:identifier>https://journal.example/index.php/J/article/view/7</dc:identifier>
+	<dc:identifier>10.55555/J/vol1_iss10/a7</dc:identifier>
+	<dc:language>uzb</dc:language>
+	<dc:relation>https://journal.example/index.php/J/article/view/7/9</dc:relation>
+	<dc:rights xml:lang="en-US">https://creativecommons.org/licenses/by/4.0</dc:rights>
+</oai_dc:dc>
+			</metadata>
+		</record>
+		<record>
+			<header><identifier>oai:ojs:article/8</identifier><datestamp>2026-09-18T00:00:00Z</datestamp></header>
+			<metadata>
+<oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+	<dc:title xml:lang="ru-RU">Развитие туризма в регионах Узбекистана</dc:title>
+	<dc:creator>Саидова, Нилуфар</dc:creator>
+	<dc:date>2024-03-02</dc:date>
+	<dc:format>application/pdf</dc:format>
+	<dc:identifier>https://journal.example/index.php/J/article/view/8</dc:identifier>
+	<dc:language>rus</dc:language>
+	<dc:relation>https://journal.example/index.php/J/article/view/8/10</dc:relation>
+	<dc:rights>Copyright (c) 2024</dc:rights>
+</oai_dc:dc>
+			</metadata>
+		</record>
+		<record>
+			<header status="deleted"><identifier>oai:ojs:article/9</identifier><datestamp>2026-12-24T08:07:21Z</datestamp></header>
+		</record>
+		<resumptionToken expirationDate="2026-12-30T10:00:00Z" completeListSize="4" cursor="0">next-page</resumptionToken>
+	</ListRecords>
+</OAI-PMH>

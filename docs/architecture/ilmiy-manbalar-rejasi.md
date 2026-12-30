@@ -20,6 +20,7 @@ Quyidagi yo‘l ko‘proq ish beradi, chunki shu nashriyotlarning maqolalari haq
 | arXiv | Preprint va PDF | 3 soniyada 1 so‘rov |
 | OpenAlex: O‘zbekiston | O‘zbek tilidagi yoki O‘zbekiston muassasalari ishlari | CC0 |
 | ZiyoNET | Dissertatsiya, avtoreferat, monografiya, darslik | Ochiq qidiruv; ziyonet.uz havolasi ko‘rsatiladi |
+| O‘zbekiston iqtisodiyot jurnallari (ikkita) | Maqola, annotatsiya, ochiq PDF | OAI-PMH; CC BY 4.0; ro‘yxat o‘z bazamizga yig‘iladi (ADR-039) |
 
 O‘lchov (5 ta iqtisodiy mavzu, jonli so‘rov, 2026-12-27): yangi manbalar har mavzuda OpenAlex, Crossref va arXiv
 qaytarmagan 38–58 ta ish qo‘shdi (xalqaro 18–40, mahalliy 12–20), deyarli hammasida annotatsiya bor. Bu — topilgan
@@ -96,6 +97,7 @@ Hozirgi yo‘l: Word hisobotni yuklab olib, NotebookLM ga qo‘lda qo‘shish.
 | Baza | Nima | Holat |
 |---|---|---|
 | OpenAlex: O‘zbekiston, ZiyoNET | O‘zbekcha maqolalar; dissertatsiya va darsliklar | Ulangan |
+| «Yashil iqtisodiyot va taraqqiyot», «Iqtisodiyot va innovatsion texnologiyalar» (TDIU) | Iqtisodiyot jurnallari maqolalari | Ulangan: OAI-PMH orqali yig‘iladi (ADR-039) |
 | inlibrary.uz | Ilmiy elektron kutubxona, 133 158 yozuv | OAI-PMH ochiq |
 | in-academy.uz | Innovative Academy jurnallari, 70 641 yozuv | OAI-PMH ochiq |
 | tadqiqot.uz | Jurnallar, 14 715 yozuv | OAI-PMH ochiq |

@@ -76,10 +76,15 @@ ToolName = Literal["chat", "search", "documents", "data"]
 SEARCH_LIMIT = 25  # works asked from each source; with 10 the well-known ones were often not among them
 LIST_REMEMBERED = 3  # answers
 AUTHOR_LIMIT = 50  # works asked from each source by the name of an author: most are of namesakes
-SOURCE_NAMES = {"openalex": "OpenAlex", "crossref": "Crossref", "doaj": "DOAJ"}  # those with an author field
+SOURCE_NAMES = {  # those with an author field
+    "openalex": "OpenAlex",
+    "crossref": "Crossref",
+    "doaj": "DOAJ",
+    "uz_journals": "O‘zbekiston iqtisodiyot jurnallari",
+}
 MAX_WORKS = 20  # works kept in the answer
 LOCAL_WORKS = 4  # places kept for relevant works of Uzbekistan
-LOCAL_SOURCES = {"openalex_uz", "ziyonet"}
+LOCAL_SOURCES = {"openalex_uz", "ziyonet", "uz_journals"}
 SUMMARY_WORKS = 6  # works whose abstracts the model reads
 ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
 ABSTRACT_WITH_TEXT = 500  # next to passages of the full text
@@ -612,7 +617,8 @@ async def _author_works(
         "check": None,
     }
     yield sse_event("tool_data", {"data": turn.data})
-    down = ", ".join(SOURCE_NAMES.get(s.source, s.source) for s in result.sources if s.status != "ok")
+    failed = [s for s in result.sources if s.status not in ("ok", "not_configured")]
+    down = ", ".join(SOURCE_NAMES.get(s.source, s.source) for s in failed)
     names = ", ".join(SOURCE_NAMES.get(s.source, s.source) for s in working)
     turn.text.append(authors.answer(author, found, len(works), names, down) if working else SOURCES_DOWN)
     yield sse_event("delta", {"text": turn.text[-1]})

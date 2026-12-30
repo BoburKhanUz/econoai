@@ -8,6 +8,7 @@ from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Computed,
     DateTime,
     ForeignKey,
     Identity,
@@ -18,7 +19,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -164,6 +165,54 @@ class ConnectorCache(Base):
     payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
     retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class JournalArticle(Base):
+    """Description of an article of an open journal of Uzbekistan, harvested over OAI-PMH (ADR-039)."""
+
+    __tablename__ = "journal_articles"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)  # journal key + the site's own identifier
+    journal: Mapped[str] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(Text)
+    authors: Mapped[list[str]] = mapped_column(JSONB)
+    year: Mapped[int | None] = mapped_column(Integer)
+    doi: Mapped[str | None] = mapped_column(Text)
+    url: Mapped[str | None] = mapped_column(Text)
+    pdf_url: Mapped[str | None] = mapped_column(Text)  # only under a Creative Commons licence
+    license: Mapped[str | None] = mapped_column(String(40))
+    abstract: Mapped[str | None] = mapped_column(Text)
+    # For searching: Latin letters, no apostrophes, titles and abstracts in every language of the record.
+    title_text: Mapped[str] = mapped_column(Text)
+    body_text: Mapped[str] = mapped_column(Text)
+    author_text: Mapped[str] = mapped_column(Text)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    search: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "setweight(to_tsvector('simple', title_text), 'A') || "
+            "setweight(to_tsvector('simple', left(body_text, 200000)), 'C')",
+            persisted=True,
+        ),
+    )
+    author_search: Mapped[Any] = mapped_column(
+        TSVECTOR, Computed("to_tsvector('simple', author_text)", persisted=True)
+    )
+
+    __table_args__ = (
+        Index("ix_journal_articles_search", "search", postgresql_using="gin"),
+        Index("ix_journal_articles_author_search", "author_search", postgresql_using="gin"),
+    )
+
+
+class JournalHarvest(Base):
+    """Up to when a journal was harvested to the end, by the clock of its site."""
+
+    __tablename__ = "journal_harvests"
+
+    journal: Mapped[str] = mapped_column(String(32), primary_key=True)
+    harvested_until: Mapped[str] = mapped_column(String(32))
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 DOCUMENT_STATUSES = ("queued", "parsing", "ready", "failed")

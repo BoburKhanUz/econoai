@@ -92,6 +92,9 @@ class Settings(BaseSettings):
     search_local_sources: str = Field(
         default="openalex_uz,ziyonet", description="sources about Uzbekistan (ADR-032); empty = none"
     )
+    search_journals: bool = Field(
+        default=True, description="harvested journals of Uzbekistan (ADR-039); empty until harvest-journals"
+    )
     search_timeout_seconds: float = 20.0
     # The AI reads the open PDF of the first works it found (ADR-032); 0 = abstracts only.
     fulltext_max_works: int = Field(default=3, ge=0, le=6)

@@ -52,3 +52,11 @@ def has_root(text_latin: str, root: str) -> bool:
     if root.startswith("e-"):  # «e-business», «eBusiness» and «electronic business» are the same thing
         return re.search(rf"(?<![a-z']){_ELECTRONIC}{re.escape(root[2:])}", text_latin) is not None
     return re.search(rf"(?<![a-z']){re.escape(root)}", text_latin) is not None
+
+
+def name_key(token: str) -> str:
+    """The same for every spelling of a name; two different names rarely share it."""
+    s = to_latin(token).replace("'", "")
+    s = s.replace("sh", "ş").replace("ch", "ç").replace("zh", "j").replace("dj", "j").replace("kh", "h")
+    s = s.replace("x", "h").replace("q", "k").replace("w", "v").replace("ye", "e").replace("iy", "i")
+    return re.sub(r"(.)\1", r"\1", s.replace("o", "a"))

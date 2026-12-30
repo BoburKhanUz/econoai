@@ -13,7 +13,7 @@ from itertools import product
 
 from app.connectors.service import MergedWork
 from app.connectors.types import AuthorName
-from app.connectors.uzbek import plain, to_cyrillic, to_latin
+from app.connectors.uzbek import name_key, plain, to_cyrillic, to_latin
 from app.search.query_builder import is_place
 
 _TOKEN = re.compile(r"[^\W\d_](?:[\w'‘’ʻʼ`´-]*[\w'‘’ʻʼ`´])?")
@@ -120,23 +120,15 @@ def cyrillic(name: str) -> list[str]:
     return [_title(w) for w in dict.fromkeys([word, re.sub("(?<=[аоиу])е(?=в)", "е", word)])]
 
 
-def _key(token: str) -> str:
-    """The same for every spelling of a name; two different names rarely share it."""
-    s = to_latin(token).replace("'", "")
-    s = s.replace("sh", "ş").replace("ch", "ç").replace("zh", "j").replace("dj", "j").replace("kh", "h")
-    s = s.replace("x", "h").replace("q", "k").replace("w", "v").replace("ye", "e").replace("iy", "i")
-    return re.sub(r"(.)\1", r"\1", s.replace("o", "a"))
-
-
 def match(person: AuthorName, author: str) -> str | None:
     """«full» — the surname and the first name; «initial» — «D. Karimova»; «surname» — another first name."""
-    keys = [_key(t) for t in re.findall(r"[^\W\d_][\w'‘’ʻʼ`´]*", author)]
-    if _key(person.surname) not in keys:
+    keys = [name_key(t) for t in re.findall(r"[^\W\d_][\w'‘’ʻʼ`´]*", author)]
+    if name_key(person.surname) not in keys:
         return None
     if person.first is None:
         return "full"
-    keys.remove(_key(person.surname))
-    first = _key(person.first)
+    keys.remove(name_key(person.surname))
+    first = name_key(person.first)
     if first in keys:
         return "full"
     return "initial" if keys and keys[0] == first[:1] else "surname"
@@ -162,8 +154,8 @@ def works_of(person: AuthorName, found: Iterable[MergedWork]) -> AuthorWorks:
             initial.append(m)
         else:
             for name in (n for n, k in kinds.items() if k == "surname"):
-                words = sorted(re.findall(r"[^\W\d_][\w'‘’ʻʼ`´]*", name), key=_key)
-                same = names.setdefault(" ".join(map(_key, words)), name)
+                words = sorted(re.findall(r"[^\W\d_][\w'‘’ʻʼ`´]*", name), key=name_key)
+                same = names.setdefault(" ".join(map(name_key, words)), name)
                 others[same] = others.get(same, 0) + 1
     for group in (full, initial):
         group.sort(key=lambda m: -(m.work.year or 0))

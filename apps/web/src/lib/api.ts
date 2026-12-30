@@ -297,6 +297,7 @@ export type SourceName =
   | "hal"
   | "worldbank_okr"
   | "ziyonet"
+  | "uz_journals"
   | "semantic_scholar"
   | "arxiv"
   | "scopus";

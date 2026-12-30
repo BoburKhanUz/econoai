@@ -43,3 +43,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [036](ADR-036-document-answers.md) | Hujjat javobida bet raqami va hujjatning asl matni; gap faqat aniq mos kelsa bo‘yaladi; umumiy savol xulosa bo‘limlaridan javob oladi | Qabul qilingan |
 | [037](ADR-037-shared-library.md) | Umumiy kutubxona: admin o‘z hujjatini hammaga ochadi, maxfiy hujjat ochilmaydi; darslikdagi «maxfiylik» so‘zi uni maxfiy qilmaydi | Qabul qilingan |
 | [038](ADR-038-author-search.md) | Muallif bo‘yicha qidiruv: ismni dastur taniydi, mualliflar ro‘yxatini solishtiradi va javobni o‘zi yozadi; topilgan ro‘yxatdagi yillarni ham dastur aytadi | Qabul qilingan |
+| [039](ADR-039-uzbek-journals.md) | O‘zbekiston iqtisodiyot jurnallari: maqolalar ro‘yxati OAI-PMH orqali o‘z bazamizga yig‘iladi va o‘sha yerda qidiriladi | Qabul qilingan |
