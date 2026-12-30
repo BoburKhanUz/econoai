@@ -26,7 +26,8 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 JOB_TYPE = "deep_research"
 MAX_ACTIVE_PER_USER = 2
-RESULTS_PER_SOURCE = 8
+RESULTS_PER_SOURCE = 12  # most of what a database returns is dropped as beside the subject (ADR-040)
+CORE_RESULTS = 20  # for the subject itself, whose works are what the report rests on
 LIST_LIMIT = 100
 INTERNAL_ERROR = "Chuqur tadqiqotda ichki xatolik yuz berdi. Qayta urinib ko‘ring."
 ORPHANED_ERROR = (
@@ -141,12 +142,13 @@ def connector_search(
     connectors: dict[SourceName, HttpConnector],
     session_factory: Callable[[], Session] | None,
     settings: Settings,
-) -> Callable[[str], Awaitable[list[Work]]]:
+    limit: int = RESULTS_PER_SOURCE,
+) -> Callable[..., Awaitable[list[Work]]]:
     """All enabled connectors through the Postgres cache (`run_search`); works keep their own provenance."""
 
-    async def search(search_text: str) -> list[Work]:
+    async def search(search_text: str, terms_uz: list[str] | None = None) -> list[Work]:
         result = await run_search(
-            SearchQuery(text=search_text, limit=RESULTS_PER_SOURCE),
+            SearchQuery(text=search_text, limit=limit, terms_uz=terms_uz or []),
             connectors,
             session_factory=session_factory,
             ttl_hours=settings.search_cache_ttl_hours,
@@ -198,6 +200,7 @@ def run_job(
 ) -> dict[str, Any]:
     """Execute one run. A failure is recorded on the run (Uzbek message), not re-raised: the job is done."""
     from app.db.session import get_sessionmaker
+    from app.research.deep.evidence import regional_figures
     from app.research.deep.graph import DeepResearchError, Deps, Limits, run_deep_research
 
     settings = get_settings()
@@ -210,20 +213,14 @@ def run_job(
         question = run.question
     try:
         # Inside the try: a configuration error here must fail the run, not leave it "queued" forever.
+        available = connectors if connectors is not None else build_connectors(settings)
+        international = {k: v for k, v in available.items() if k not in (*EXTRA_SOURCES, *LOCAL_SOURCES)}
+        known = {k: v for k, v in available.items() if k not in EXTRA_SOURCES}
         deps = Deps(
             runtime=runtime or build_runtime(settings),
-            search=connector_search(
-                # Its plan and limits were measured with the first four sources (ADR-032).
-                connectors
-                if connectors is not None
-                else {
-                    k: v
-                    for k, v in build_connectors(settings).items()
-                    if k not in (*EXTRA_SOURCES, *LOCAL_SOURCES)
-                },
-                factory,
-                settings,
-            ),
+            search=connector_search(international, factory, settings),
+            core=connector_search(known, factory, settings, CORE_RESULTS),
+            figures=regional_figures,
             limits=limits or Limits(),
             tick=lambda: _heartbeat(factory, run_id),
         )

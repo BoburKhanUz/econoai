@@ -27,6 +27,8 @@ from tests.fakes import FakeProvider
 
 QUESTION = "Pul o‘tkazmalari O‘zbekistonda uy xo‘jaliklari iste’moli va kambag‘allikka qanday ta’sir qiladi?"
 PLAN = {
+    "subject": "pul o‘tkazmalari",
+    "subject_en": ["remittances"],
     "sub_questions": [
         {
             "question": "Pul o‘tkazmalari iste’molga qanday ta’sir qiladi?",
@@ -34,7 +36,7 @@ PLAN = {
         },
         {"question": "Pul o‘tkazmalari kambag‘allikni kamaytiradimi?", "search_text": "remittances poverty"},
         {"question": "Markaziy Osiyoda migratsiya qanday?", "search_text": "migration central asia"},
-    ]
+    ],
 }
 
 
@@ -71,7 +73,7 @@ def default_results() -> dict[str, list[Work]]:
         # the shared work again (same DOI, other title) -> keeps number [2]; W8 new
         "remittances poverty": [work(99, doi="10.1/shared", title="Shared copy"), work(8)],
         # nothing with an abstract -> no section, a warning
-        "migration central asia": [work(9, abstract=None)],
+        "remittances migration central asia": [work(9, abstract=None)],
     }
 
 
@@ -167,7 +169,7 @@ def test_parse_plan_accepts_fences_dedupes_and_truncates():
         )
         + "\n```"
     )
-    subs = parse_plan(raw, Limits())
+    subs = parse_plan(raw, Limits()).sub_questions
     assert [s.search_text for s in subs] == ["remittances consumption", "poverty", "migration", "wages"]
 
 
@@ -196,7 +198,7 @@ def test_happy_path_dedupes_numbers_and_checks():
     script = Script()
     result, llm = run(script, progress=progress.append, calls=calls)
 
-    assert calls == ["remittances consumption", "remittances poverty", "migration central asia"]
+    assert calls == ["remittances consumption", "remittances poverty", "remittances migration central asia"]
     assert [s["question"] for s in result["sub_questions"]] == [q["question"] for q in PLAN["sub_questions"]]
     # global numbering, works without abstracts skipped, cap of 5 per sub-question, DOI dedupe
     ids = [(s["n"], s["work"]["source_id"], s["sub_questions"]) for s in result["sources"]]
@@ -214,6 +216,7 @@ def test_happy_path_dedupes_numbers_and_checks():
         **PLAN["sub_questions"][1],
         "found": 2,
         "with_abstract": 2,
+        "relevant": 2,
         "new": 1,
         "used": [2, 6],
     }
@@ -604,3 +607,14 @@ def test_part_that_would_lose_every_citation_is_kept_and_flagged():
     for p in (p for p in result["parts"] if p["kind"] == "section"):
         assert p["text"] == UNCITED and p["removed_paragraphs"] == [] and not p["check"]["ok"]
     assert not any("olib tashlandi" in w for w in result["warnings"])
+
+
+def test_the_example_of_the_introduction_has_no_topic_to_copy():
+    """The real model copied «investitsiyalarning o‘sishga … ta’sirini» into a report on e-commerce."""
+    assert "investitsiya" not in P.INTRO_SYSTEM
+
+
+def test_a_latex_footnote_mark_is_removed_but_a_power_stays():
+    assert clean_text("Yondashuv zarur [10]. $^{1}$") == "Yondashuv zarur [10]."
+    assert clean_text("Model sifati R$^2$ = 0,95 [1].") == "Model sifati R$^2$ = 0,95 [1]."
+    assert clean_text("Model sifati $R^{2}$ = 0,95 [1].") == "Model sifati $R^{2}$ = 0,95 [1]."

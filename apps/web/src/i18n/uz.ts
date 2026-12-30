@@ -1805,7 +1805,7 @@ export const uz = {
         search: "Ilmiy bazalardan manba qidirilmoqda",
         write: "Bo‘limlar yozilmoqda",
         synthesize: "Kirish va xulosa yozilmoqda",
-        check: "Iqtibos va raqamlar tekshirilmoqda",
+        check: "Havola va raqamlar manbalar bilan solishtirilmoqda",
         assemble: "Hisobot yig‘ilmoqda",
       },
       stagesDone: {
@@ -1813,7 +1813,7 @@ export const uz = {
         search: (n: number) => `${n} ta manba topildi`,
         write: (n: number) => `${n} ta bo‘lim yozildi`,
         synthesize: "Kirish va xulosa yozildi",
-        check: "Iqtibos va raqamlar tekshirildi",
+        check: "Havola va raqamlar manbalar bilan solishtirildi",
         assemble: "Hisobot yig‘ildi",
       },
       revising: "Tekshiruvdan o‘tmagan qismlar qayta yozilmoqda",
@@ -1834,7 +1834,7 @@ export const uz = {
       more: "Boshqa amallar",
       outline: "Mundarija",
       outlineSources: (n: number) => `Manbalar (${n})`,
-      summaryOk: (n: number) => `${n} ta manba, barcha iqtibos va raqamlar tekshirildi`,
+      summaryOk: (n: number) => `${n} ta manba, havola va raqamlar manbalarda bor`,
       summaryProblems: (n: number) => `${n} ta manba, tekshiruvda kamchilik topildi`,
       checkFailTitle: "Ba’zi qismlar tekshiruvdan o‘tmadi — ularni asl manbalardan tekshiring",
       checkFailedParts: (items: string) => `O‘tmagan qismlar: ${items}`,
@@ -1849,12 +1849,20 @@ export const uz = {
       unverifiedNumber: "Bu raqam manbalar annotatsiyalarida yo‘q — ishonmang",
       citeTitle: (n: number) => `${n}-manbaga o‘tish`,
       servedSub: (items: string) => `${items}-kichik savol uchun topilgan`,
-      searchesNote: "Faqat annotatsiyasi bor ishlar olindi, takrorlar birlashtirildi.",
-      searchLine: (found: number, withAbstract: number, fresh: number) =>
-        `${found} ta ish topildi, ${withAbstract} tasida annotatsiya bor, ${fresh} tasi yangi`,
+      searchesNote:
+        "Faqat annotatsiyasi bor va savol mavzusini tilga olgan ishlar olindi, takrorlar birlashtirildi. Mavzuning o‘zi bo‘yicha alohida qidiruv ham qilindi.",
+      searchLine: (found: number, withAbstract: number, relevant: number | null | undefined, fresh: number) =>
+        `${found} ta ish topildi, ${withAbstract} tasida annotatsiya bor, ` +
+        (relevant == null ? "" : `${relevant} tasi mavzuga mos, `) +
+        `${fresh} tasi yangi`,
       searchUsed: (items: string) => `ishlatilgani: ${items}`,
       partsTitle: "Qismlarga berilgan manbalar",
-      aiDisclaimer: "Matnni AI yozgan, xato bo‘lishi mumkin. Tekshiruv iqtibos va raqamlar mosligini ko‘radi, mazmun to‘g‘riligini emas.",
+      figuresTitle: "Hududning rasmiy ko‘rsatkichlari",
+      figuresSource: (publisher: string, license: string, date: string) =>
+        `Manba: ${publisher}, SIAT (${license}), olingan sana: ${date}. Jadvalni AI emas, dastur tuzgan.`,
+      figuresLicense: "Litsenziya matni",
+      aiDisclaimer:
+        "Matnni AI yozgan, xato bo‘lishi mumkin. Dastur havola va raqamlar manbada borligini ko‘radi; gap manbadagi fikrga mosligini asl maqoladan tekshiring.",
     },
   },
   reports: {

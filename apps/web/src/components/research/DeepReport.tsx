@@ -17,12 +17,13 @@ import {
 import { IconAlert, IconDocument } from "@/components/ui/icons";
 import { useSavedWorks } from "@/components/useSavedWorks";
 import { uz } from "@/i18n/uz";
-import type { DeepResult, DeepRun } from "@/lib/deepResearch";
+import type { DeepResult, DeepRun, DeepStatistics } from "@/lib/deepResearch";
 import { focusTarget, scrollIntoViewGently } from "@/lib/scroll";
 
 const t = uz.research.deep;
 const SRC_PREFIX = "deep-src-";
 const SOURCES_ID = "deep-sources-title";
+const FIGURES_ID = "deep-figures-title";
 const partId = (key: string) => `deep-part-${key}`;
 
 /** The heading that is being read: the last one above the upper third of the window. */
@@ -121,7 +122,7 @@ function Making({ run, result }: { run: DeepRun; result: DeepResult }) {
                   <code lang="en">{x.search_text}</code>
                 </span>
                 <span className="rs-making-line">
-                  {t.searchLine(x.found, x.with_abstract, x.new)}
+                  {t.searchLine(x.found, x.with_abstract, x.relevant, x.new)}
                   {x.used.length > 0 && `, ${t.searchUsed(markers(x.used))}`}
                 </span>
               </li>
@@ -159,6 +160,63 @@ function Making({ run, result }: { run: DeepRun; result: DeepResult }) {
   );
 }
 
+/** Official figures of the region: a table made by the program, each indicator linked to its page. */
+function Figures({ data }: { data: DeepStatistics }) {
+  const { header, rows } = data.table;
+  return (
+    <section aria-labelledby={FIGURES_ID} data-testid="deep-figures">
+      <h2 id={FIGURES_ID} tabIndex={-1}>
+        {t.figuresTitle}
+      </h2>
+      <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={FIGURES_ID}>
+        <table className="data-table rs-figures">
+          <thead>
+            <tr>
+              {header.map((h) => (
+                <th key={h} scope="col">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.url}>
+                <th scope="row">
+                  <a href={r.url} target="_blank" rel="noreferrer">
+                    {r.cells[0]}
+                  </a>
+                </th>
+                {r.cells.slice(1).map((c, i) => (
+                  <td key={i}>{c}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="rs-figures-notes">
+        {data.notes.map((n) => (
+          <p key={n}>{n}</p>
+        ))}
+        <p>
+          {t.figuresSource(data.publisher, data.license, data.retrieved_at.slice(0, 10))}{" "}
+          <a href={data.license_url} target="_blank" rel="noreferrer">
+            {t.figuresLicense}
+          </a>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+const figuresText = (d: DeepStatistics) =>
+  [
+    t.figuresTitle,
+    ...[d.table.header, ...d.table.rows.map((r) => r.cells)].map((cells) => cells.join("\t")),
+    t.figuresSource(d.publisher, d.license, d.retrieved_at.slice(0, 10)),
+  ].join("\n");
+
 /** A finished deep research run, read like a document: outline, text with [n], sources. */
 export function DeepReport({ run, result }: { run: DeepRun; result: DeepResult }) {
   const [allSources, setAllSources] = useState(false);
@@ -176,11 +234,13 @@ export function DeepReport({ run, result }: { run: DeepRun; result: DeepResult }
     if (!allSources && isBeyondCards(sources, cited, n)) flushSync(() => setAllSources(true));
     focusTarget(`${SRC_PREFIX}${n}`);
   };
+  const figures = result.statistics?.table.rows.length ? result.statistics : null;
   const outline = [
+    ...(figures ? [{ id: FIGURES_ID, text: t.figuresTitle }] : []),
     ...result.parts.map((p) => ({ id: partId(p.key), text: p.heading })),
     ...(sources.length > 0 ? [{ id: SOURCES_ID, text: t.outlineSources(sources.length) }] : []),
   ];
-  const text = [result.question, ...result.parts.map((p) => `${p.heading}\n${plainText(p.text)}`), sourceLines(sources)].join(
+  const text = [result.question, ...(figures ? [figuresText(figures)] : []), ...result.parts.map((p) => `${p.heading}\n${plainText(p.text)}`), sourceLines(sources)].join(
     "\n\n",
   );
 
@@ -199,6 +259,8 @@ export function DeepReport({ run, result }: { run: DeepRun; result: DeepResult }
             {w}
           </p>
         ))}
+
+        {figures && <Figures data={figures} />}
 
         {result.parts.map((part) => (
           <section key={part.key} aria-labelledby={partId(part.key)} data-testid="deep-part">

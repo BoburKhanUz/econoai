@@ -320,8 +320,8 @@ flowchart LR
 
 | Tugun | Nima qiladi |
 |---|---|
-| `plan` | LLM savolni 2–4 kichik savolga bo‘ladi (JSON: o‘zbekcha savol + inglizcha `search_text`); Pydantic bilan tekshiriladi, xato bo‘lsa bitta tuzatish so‘rovi, yana xato — o‘zbekcha xabar bilan to‘xtaydi |
-| `search` | har bir kichik savol uchun `run_search` (yoqilgan connectorlar, Postgres kesh); faqat annotatsiyasi bor ishlar, DOI yoki sarlavha+yil bo‘yicha takrorsiz, har savolga ≤5 ta, umumiy raqamlash `[1..n]`. Manba topilmagan kichik savol bo‘limsiz qoladi (ogohlantirish) |
+| `plan` | LLM savolni 2–4 kichik savolga bo‘ladi va mavzuni ajratadi (JSON: `subject`, `subject_en`, o‘zbekcha savol + inglizcha `search_text`); Pydantic bilan tekshiriladi, xato bo‘lsa bitta tuzatish so‘rovi, yana xato — o‘zbekcha xabar bilan to‘xtaydi |
+| `search` | har bir kichik savol uchun `run_search` (yoqilgan connectorlar, Postgres kesh); mavzuning o‘zi alohida ham qidiriladi; hudud so‘ralsa, SIAT ko‘rsatkichlari jadvali tuziladi (ADR-040); faqat annotatsiyasi bor va mavzuni tilga olgan ishlar, DOI yoki sarlavha+yil bo‘yicha takrorsiz, har savolga ≤5 ta, umumiy raqamlash `[1..n]`. Manba topilmagan kichik savol bo‘limsiz qoladi (ogohlantirish) |
 | `write` | har bir kichik savol uchun bo‘lim — faqat o‘sha savolga berilgan manbalar raqamlari bilan |
 | `synthesize` | kirish va xulosa (ular ham manbaga ishora qilishi shart) |
 | `check` | har bir qism `check_review` bilan: ro‘yxatda yo‘q `[n]`, manbasiz xatboshi, annotatsiyada yo‘q raqam; qismga berilmagan manbaga ishora ham xato |

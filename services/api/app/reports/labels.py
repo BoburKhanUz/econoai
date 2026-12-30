@@ -434,7 +434,15 @@ REVIEW_DISCLAIMER = "AI sharhi xato bo‘lishi mumkin; da’volarni asl manbalar
 RESEARCH_LABEL = (
     "AI yaratgan chuqur tadqiqot (ilmiy bazalarda topilgan manbalarning sarlavha va annotatsiyalari asosida)"
 )
-RESEARCH_OK = "Barcha qismlar tekshirildi: iqtiboslar manbalarga mos, raqamlar manbalar annotatsiyasida bor."
+RESEARCH_OK = (
+    "Dastur tekshirdi: havolalar ro‘yxatdagi manbalarga tegishli, raqamlar manbalar annotatsiyasida bor. "
+    "Gap manbadagi fikrga mosligi tekshirilmagan."
+)
+FIGURES_HEADING = "Hududning rasmiy ko‘rsatkichlari"
+FIGURES_SOURCE = (
+    "Manba: {publisher}, SIAT ({license}, {license_url}), olingan sana: {date}. "
+    "Jadvalni AI emas, dastur tuzgan. {urls}"
+)
 RESEARCH_NOT_OK = (
     "Diqqat: ba’zi qismlar tekshiruvdan o‘tmadi (quyida ko‘rsatilgan) — ularni asl manbalar bilan tekshiring."
 )

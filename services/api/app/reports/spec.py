@@ -123,6 +123,7 @@ class ResearchBlock:
     ok: bool  # every part passed the check
     warnings: list[str] = field(default_factory=list)  # e.g. sub-questions without sources
     llm: list[dict[str, Any]] = field(default_factory=list)  # models that wrote it: provider, model, locality
+    statistics: dict[str, Any] | None = None  # official figures of the region (ADR-040)
 
 
 @dataclass

@@ -427,12 +427,34 @@ class _Builder:
             self.para(L.RESEARCH_NOT_OK, bold=True, color=WARN)
         for note in b.warnings:
             self.para(note, color=MUTED, size=10)
+        if b.statistics:
+            self.region_figures(b.statistics)
         for part in b.parts:
             self.doc.add_heading(part.heading, level=2)
             self.ai_text(part.text, highlight=part.highlight)
             for w in self.check_warnings(part.check, L.RESEARCH_INVALID):
                 self.para(w, bold=True, color=WARN)
         self.para(L.RESEARCH_DISCLAIMER, italic=True, color=MUTED, size=10)
+
+    def region_figures(self, s: dict[str, Any]) -> None:
+        """Official figures of the region, read by the program (ADR-040), with the CC BY 4.0 attribution."""
+        self.doc.add_heading(L.FIGURES_HEADING, level=2)
+        table = s["table"]
+        self.table(table["header"], [r["cells"] for r in table["rows"]], ", ".join(s["regions"]))
+        for note in s.get("notes") or []:
+            self.para(note, color=MUTED, size=10)
+        urls = ", ".join(r["url"] for r in table["rows"])
+        self.para(
+            L.FIGURES_SOURCE.format(
+                publisher=s["publisher"],
+                license=s["license"],
+                license_url=s["license_url"],
+                date=str(s["retrieved_at"])[:10],
+                urls=urls,
+            ),
+            color=MUTED,
+            size=10,
+        )
 
     def answer_block(self, n: int, b: AnswerBlock) -> None:
         self.doc.add_heading(f"{n}. {b.heading}", level=1)
