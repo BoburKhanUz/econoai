@@ -69,6 +69,31 @@ def test_confidential_conversation_never_offers_search():
     assert '"search"' not in route_messages(r)[0].content
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["Salom", "salom!", "Салом", "Assalomu alaykum", "Sen kimsan?", "siz kimsiz", "Salom, sen kimsan?"]
+    + ["Nima qila olasan?", "Nimalarni qila olasiz?", "Isming nima?", "O‘zingiz haqingizda gapirib bering"],
+)
+def test_greeting_and_who_are_you_are_answered_by_the_program(text):
+    answer = rule_route(inp(text)).answer
+    assert "Men EconoAI" in answer and "yordamchisiman." in answer and "yordamchisisiz" not in answer
+
+
+def test_only_a_greeting_is_greeted_back():
+    assert rule_route(inp("Hayrli kun!")).answer.startswith("Assalomu alaykum! Men EconoAI")
+    assert rule_route(inp("Sen kimsan?")).answer.startswith("Men EconoAI")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Salom, inflyatsiya haqida tushuntir", "Tadbirkor kim?", "Bank nima qila oladi?", "?!", "Kim u Keyns?"]
+    + ["Salomatlik xarajatlari qanday o‘zgargan?"],
+)
+def test_a_question_after_a_greeting_goes_on(text):
+    route = rule_route(inp(text))
+    assert route is None or not route.answer
+
+
 def test_only_chat_offered_means_no_model_call():
     p = FakeProvider("ollama", "local", text='{"tool": "chat"}')
     assert run(inp("Salom", local_only=True, sensitive=True), p).by == "rule" and p.calls == []

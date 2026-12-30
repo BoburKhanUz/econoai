@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.chat.market import MarketTurn, recognise
+from app.chat.prompts import ABOUT_ME
 from app.connectors.types import AuthorName
 from app.connectors.uzbek import to_latin
 from app.datasources.auto import TERMS_SCHEMA_PROMPT, parse_terms
@@ -56,6 +57,18 @@ _OWN_DOCUMENT = re.compile(
     r"\byuklagan\w*|\byuklangan\b",
     re.IGNORECASE,
 )
+
+# The whole message, not its beginning: «Salom, inflyatsiya haqida ayt» is a question.
+_HELLO = (
+    r"(?:as+alomu?\s+alaykum|va\s+alaykum\s+as+alom|salom(?:lar)?|[hx]ayrli\s+(?:kun|tong|kech)|hello|hi|privet)"
+    r"(?:\s+(?:econoai|hammaga|sizga|senga))?"
+)
+_WHO = (
+    r"(?:o'zing(?:iz)?\s+)?(?:sen|siz)?\s*(?:o'zi\s+)?(?:kim(?:san|siz)|nima\s+(?:san|siz)|"
+    r"nima(?:lar)?(?:ni)?\s+qila\s+ola(?:san|siz)|isming(?:iz)?\s+nima)"
+    r"|o'zing(?:iz)?(?:ni)?\s+(?:haqingda|haqingizda|tanishtir(?:ing)?)(?:\s+(?:ayt|gapir|ma'lumot)\w*(?:\s+ber\w*)?)?"
+)
+_GREETING = re.compile(rf"(?P<hello>{_HELLO})?\s*(?P<who>{_WHO})?")
 
 NOTHING_LISTED = "Oldingi qidiruvda hech qanday ish topilmadi, shuning uchun yillarini ham aytib bo‘lmaydi."
 YEARS_QUESTION = 8  # words
@@ -217,6 +230,8 @@ def hidden_note(titles: list[str]) -> str:
 def rule_route(r: RouteInput) -> Route | None:
     if r.attached_documents:
         return Route("documents", "attachment")
+    if r.forced in (None, "chat") and (hello := _greeting(r.question)):
+        return Route("chat", "rule", answer=hello)
     if r.answers_clarification and r.forced in (None, "data"):
         return Route("data", "rule", reuse_dataset=True)
     note = None
@@ -240,6 +255,14 @@ def rule_route(r: RouteInput) -> Route | None:
     if r.offered() == ["chat"]:
         return Route("chat", "rule")
     return None
+
+
+def _greeting(question: str) -> str | None:
+    text = " ".join(re.sub(r"[^\w\s']", " ", to_latin(question)).split())
+    found = _GREETING.fullmatch(text) if text else None
+    if found is None:
+        return None
+    return ABOUT_ME.format(hello="Assalomu alaykum! " if found["hello"] else "")
 
 
 def _years_of_found(question: str, data: dict[str, Any]) -> str | None:
