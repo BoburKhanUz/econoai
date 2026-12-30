@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.chat.service import ChatError, get_owned, list_messages
+from app.chat.service import ChatError, get_owned, list_messages, plain_title
 from app.db.models import AnalysisRun, ChatMessage
 from app.references.styles import Style
 from app.reports import labels as L
@@ -71,6 +71,7 @@ def conversation_report(
             raise ReportError(404, "Javob topilmadi.")
         messages = messages[max(at - 1, 0) : at + 1]
         title = messages[0].content if messages[0].role == "user" else title
+    title = plain_title(title)
     computed = set(
         db.scalars(
             select(AnalysisRun.id)
