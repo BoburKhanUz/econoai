@@ -32,5 +32,5 @@ Oraliq variantlar ham sinaldi: faqat «to‘liq javob bering» deyilganda model 
 «inflatsiya» deb, xaridni kechiktirish haqida noto‘g‘ri fikr yozdi. 3- va 4-bandlardagi cheklovlar shuning uchun.
 
 ## Oqibatlar
-- Javob uzunroq yoziladi, demak ko‘proq kutiladi (videokartasiz o‘lchovda 1,5–4 barobar; javob oqim bilan ko‘rinadi).
+- Javob uzunroq yoziladi, demak ko‘proq kutiladi (videokartasiz o‘lchovda 1,4–4,6 barobar; javob oqim bilan ko‘rinadi).
 - Manbasiz suhbatdagi fikrlar tekshirilmaydi: model xato qilishi mumkin. Muhim savolda ilmiy qidiruv ishonchliroq.
