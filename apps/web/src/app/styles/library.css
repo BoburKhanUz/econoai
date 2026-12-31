@@ -115,6 +115,20 @@
   display: flex;
   margin-top: -6px;
 }
+.read-articles ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.read-articles li {
+  display: grid;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
 @media (hover: hover) {
   .lib-actions {
     opacity: 0;

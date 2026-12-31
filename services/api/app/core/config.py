@@ -102,6 +102,9 @@ class Settings(BaseSettings):
     fulltext_max_works: int = Field(default=3, ge=0, le=6)
     fulltext_timeout_seconds: float = Field(default=12.0, gt=0)
     fulltext_max_mb: int = Field(default=25, ge=1)
+    search_memory: bool = Field(
+        default=True, description="keep the openly licensed texts read and search them later (ADR-043)"
+    )
     search_cache_ttl_hours: float = 72.0
     worldbank_cache_ttl_hours: float = 168
     search_user_agent: str = "EconoAI/0.1 (research prototype)"

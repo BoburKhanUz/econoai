@@ -30,6 +30,7 @@ from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 from sqlalchemy import or_, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.analysis import assistant
@@ -53,7 +54,7 @@ from app.chat.service import (
 from app.chat.sse import sse_event
 from app.connectors.base import HttpConnector
 from app.connectors.fulltext import FullText, FullTextReader, Passage, coverage, passages
-from app.connectors.service import MergedWork, run_search
+from app.connectors.service import MergedWork, SearchResult, run_search, title_key
 from app.connectors.types import AuthorName, SearchQuery, SourceName, Work
 from app.connectors.uzbek import to_latin
 from app.core.config import get_settings
@@ -68,9 +69,9 @@ from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
 from app.llm.relay import pings_while, relay
 from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
-from app.llm.runtime import LLMRuntime
+from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.llm.types import ChatChunk, LLMError, Message
-from app.search import authors
+from app.search import authors, memory
 from app.search import query_builder as qb
 
 log = logging.getLogger("econoai.chat")
@@ -90,6 +91,7 @@ LOCAL_SOURCES = {"openalex_uz", "ziyonet", "uz_journals"}
 SUMMARY_WORKS = 6  # works whose abstracts the model reads
 ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
 ABSTRACT_WITH_TEXT = 500  # next to passages of the full text
+RECALLED_WORKS = 3  # articles read before whose texts the model gets, next to the newly read ones (ADR-043)
 READ_CANDIDATES = 8  # first works among which open PDFs are looked for
 
 SEARCH_PROMPT = (
@@ -440,6 +442,31 @@ def search_query(question: str, concepts: qb.ConceptSet | None) -> SearchQuery:
     return SearchQuery(text=text[:300], year_from=year, limit=SEARCH_LIMIT, terms_uz=terms)
 
 
+async def find_for_topic(topic: str, connectors: dict[SourceName, HttpConnector]) -> SearchResult:
+    """The search of a chat turn without a conversation; only the relevant works, best first."""
+    settings = get_settings()
+    known = None
+    try:
+        messages = [Message("system", qb.SYSTEM), Message("user", qb.user_prompt(topic))]
+        answer = await complete(
+            get_llm_runtime(), messages, local_only=True, sensitive_detected=False, max_output_tokens=600
+        )
+        known = qb.parse_concepts(answer.text)
+    except (NoProviderAvailable, LLMError, ValueError) as e:
+        log.info("topic search: no concepts (%s); searching with the topic itself", e)
+    q = search_query(topic, known)
+    result = await run_search(
+        q,
+        connectors,
+        session_factory=get_sessionmaker(),
+        ttl_hours=settings.search_cache_ttl_hours,
+        overall_timeout=settings.search_timeout_seconds + 5,
+    )
+    names = concept_names(q, known)
+    result.works = rank_works(relevant_works(result.works, names) if known else result.works, names)
+    return result
+
+
 def concept_names(q: SearchQuery, concepts: qb.ConceptSet | None) -> list[list[str]]:
     """Names of each concept of the question, Uzbek and English."""
     if concepts is None:
@@ -488,6 +515,41 @@ def shown_works(ranked: list[MergedWork]) -> list[MergedWork]:
     return top + late
 
 
+def with_recalled(
+    found: list[MergedWork], recalled: list[memory.Recalled]
+) -> tuple[list[MergedWork], dict[str, dict[str, Any]]]:
+    """The works of the search and the articles read before, each once, with the texts of the latter by
+    source_id. Articles the databases did not give now take the last places, not those of local works."""
+    works, texts = list(found), {}
+    for r in recalled:
+        same = next(
+            (
+                m
+                for m in works
+                if (m.work.doi and m.work.doi == r.work.work.doi)
+                or title_key(m.work) == title_key(r.work.work)
+            ),
+            None,
+        )
+        if same is None:
+            if len(works) >= MAX_WORKS:
+                far = (m for m in reversed(works) if m.work.source_id not in texts)
+                works.remove(next((m for m in far if LOCAL_SOURCES.isdisjoint(m.sources)), works[-1]))
+            works.append(same := r.work)
+        texts[same.work.source_id] = r.fulltext
+    return works, texts
+
+
+def _read_later(works: list[MergedWork], read: dict[str, dict[str, Any]]) -> None:
+    """The open texts this answer did not wait for are read in the background, for the next questions."""
+    rest = [m.work for m in works if m.work.source_id not in read]
+    try:
+        with get_sessionmaker()() as db:
+            memory.read_later(db, rest)
+    except SQLAlchemyError:
+        log.warning("articles not queued for reading", exc_info=True)
+
+
 async def read_works(
     works: list[MergedWork], names: list[list[str]], reader: FullTextReader, most: int
 ) -> dict[str, dict[str, Any]]:
@@ -506,13 +568,7 @@ async def read_works(
             w, t, found = await done
             if t is None or not found:  # a text that never mentions the question is not worth its place
                 continue
-            out[w.source_id] = {
-                "url": t.url,
-                "license": t.license,
-                "retrieved_at": t.retrieved_at.isoformat(),
-                "n_pages": len(t.pages),
-                "passages": [{"page": p.page, "text": p.text} for p in found],
-            }
+            out[w.source_id] = memory.fulltext_row(t, found)
             if len(out) >= most:
                 break
     finally:
@@ -670,7 +726,10 @@ async def _search(
     names = concept_names(query, known)
     # Without concepts there are only the Uzbek words of the question, which say nothing about foreign works.
     found = shown_works(rank_works(relevant_works(result.works, names) if known else result.works, names))
-    works = number_works(found)
+    kept = reader.memory if reader is not None else None
+    recalled = await memory.recall(kept, names, RECALLED_WORKS, query.year_from)
+    found, texts = with_recalled(found, recalled)
+    works = number_works(found, texts)
     turn.data = {
         "kind": "search",
         "query": {"search_text": query.text, "years_from": query.year_from},
@@ -683,13 +742,15 @@ async def _search(
         ],
         "check": None,
     }
-    if reader is not None and any(reader.readable(m.work) for m in found[:READ_CANDIDATES]):
+    unread = [m for m in found if m.work.source_id not in texts]
+    if reader is not None and any(reader.readable(m.work) for m in unread[:READ_CANDIDATES]):
         yield sse_event("tool_data", {"data": turn.data})  # the works are shown while their texts are read
-        reading = asyncio.ensure_future(read_works(found, names, reader, settings.fulltext_max_works))
+        reading = asyncio.ensure_future(read_works(unread, names, reader, settings.fulltext_max_works))
         try:
             async for ping in pings_while(reading):
                 yield ping
-            works = number_works(found, reading.result())
+            texts |= reading.result()
+            works = number_works(found, texts)
         finally:
             reading.cancel()
     summarized = min(len(works), SUMMARY_WORKS)
@@ -697,7 +758,10 @@ async def _search(
         "works": works,
         "summarized": summarized,
         "read": sum("fulltext" in w for w in works),
+        "recalled": sum("remembered" in w.get("fulltext", {}) for w in works),
     }
+    if kept is not None:
+        await asyncio.to_thread(_read_later, found, texts)
     yield sse_event("tool_data", {"data": turn.data})
     missing = qb.databases_not_searched(turn.question)
     if missing:  # said by the program: the model must not claim that the works come from there

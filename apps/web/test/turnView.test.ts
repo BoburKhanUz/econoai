@@ -138,7 +138,9 @@ test("search: reading open full texts is a step of its own, and only when it hap
   assert.deepEqual(states(m), { route: "done", search: "done", read: "done", answer: "active", check: "waiting" });
   const text = (read: number) =>
     answerSteps(run(asked(), route("search"), { type: "tool_data", data: search({ read }) })).find((x) => x.id === "read")?.text;
-  assert.equal(text(2), s.readDone(2));
+  assert.equal(text(2), s.readDone(2, 0));
+  const kept = run(asked(), route("search"), { type: "tool_data", data: search({ read: 3, recalled: 2 }) });
+  assert.match(answerSteps(kept).find((x) => x.id === "read")?.text ?? "", /3 ta .* 2 tasi avval/);
   assert.equal(text(0), s.readNone);
   // answers saved before, and searches without works, say nothing about reading
   assert.equal(states(run(asked(), route("search"), { type: "tool_data", data: search() })).read, undefined);

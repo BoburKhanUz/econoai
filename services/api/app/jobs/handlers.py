@@ -1,7 +1,8 @@
 """Job handlers: job type -> function(payload) -> result dict.
 
 'ping' is diagnostic; 'parse_document' (stage 2) parses uploads with Docling in the worker;
-'deep_research' (S5-4) runs the deep research graph for one `research_runs` row (ADR-016).
+'deep_research' (S5-4) runs the deep research graph for one `research_runs` row (ADR-016);
+'read_articles' reads the open texts a search has found (ADR-043).
 
 ON_FAILED: job type -> function(payload) called when a job ends 'failed' (handler error with no
 attempts left, or a worker that died during the job). It marks the job's own record failed with an
@@ -36,6 +37,20 @@ def deep_research(payload: dict[str, Any]) -> dict[str, Any]:
     from app.research.deep.runs import run_job
 
     return run_job(payload)
+
+
+def read_articles(payload: dict[str, Any]) -> dict[str, Any]:
+    """Open texts found by a search, read for later questions (ADR-043)."""
+    import asyncio
+
+    from app.connectors.types import Work
+    from app.db.session import get_sessionmaker
+    from app.search.deps import new_reader
+    from app.search.memory import read_all
+
+    # A new reader for every job: its locks belong to one event loop.
+    works = [Work.model_validate(w) for w in payload["works"]]
+    return dict(asyncio.run(read_all(works, new_reader(), get_sessionmaker())))
 
 
 DOCUMENT_STOPPED = (
@@ -91,6 +106,7 @@ HANDLERS: dict[str, Handler] = {
     "ping": ping,
     "parse_document": parse_document,
     "deep_research": deep_research,
+    "read_articles": read_articles,
 }
 
 ON_FAILED: dict[str, Callable[[dict[str, Any]], None]] = {

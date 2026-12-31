@@ -18,7 +18,7 @@ from app.llm.router import NoProviderAvailable
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.llm.types import Message
 from app.search import query_builder as qb
-from app.search.deps import get_connectors, get_fulltext_reader
+from app.search.deps import article_memory, get_connectors, get_fulltext_reader
 
 router = APIRouter(prefix="/api/search", tags=["search"])
 ConnectorsDep = Annotated[dict[SourceName, HttpConnector], Depends(get_connectors)]
@@ -55,6 +55,13 @@ def list_sources(user: CurrentUser, connectors: ConnectorsDep) -> list[dict[str,
         }
         for name, c in connectors.items()
     ]
+
+
+@router.get("/memory")
+def remembered_articles(user: CurrentUser) -> dict[str, Any]:
+    """The articles the program has read and uses for every user's questions (ADR-043)."""
+    kept = article_memory()
+    return kept.listing() if kept else {"total": 0, "pages": 0, "items": []}
 
 
 @router.post("")

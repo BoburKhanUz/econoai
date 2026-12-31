@@ -41,7 +41,7 @@ class SearchResult(BaseModel):
     works: list[MergedWork]
 
 
-def _title_key(w: Work) -> str:
+def title_key(w: Work) -> str:
     return re.sub(r"\W+", " ", w.title.lower()).strip() + f"|{w.year or ''}"
 
 
@@ -59,7 +59,7 @@ def merge_pages(pages: list[SearchPage]) -> list[MergedWork]:
             if rank >= len(page.works):
                 continue
             w = page.works[rank]
-            keys = [k for k in (f"doi:{w.doi}" if w.doi else None, f"t:{_title_key(w)}") if k]
+            keys = [k for k in (f"doi:{w.doi}" if w.doi else None, f"t:{title_key(w)}") if k]
             hit = next((index[k] for k in keys if k in index), None)
             if hit:
                 if page.source not in hit.sources:

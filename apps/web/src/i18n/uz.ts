@@ -514,7 +514,8 @@ export const uz = {
       searchFailed: "Ilmiy bazalar javob bermadi",
       searchStopped: "Qidiruv to‘xtadi",
       read: "To‘liq matnlar o‘qilmoqda",
-      readDone: (n: number) => `${n} ta ishning ochiq to‘liq matni o‘qildi`,
+      readDone: (n: number, recalled: number) =>
+        `${n} ta ishning ochiq to‘liq matni o‘qildi` + (recalled ? `, shundan ${recalled} tasi avval o‘qib saqlangan` : ""),
       readBrief: (n: number) => `${n} tasi to‘liq o‘qildi`,
       readNone: "Ochiq to‘liq matn topilmadi, annotatsiyalar o‘qildi",
       readNoneBrief: "annotatsiyalar o‘qildi",
@@ -690,6 +691,8 @@ export const uz = {
     fulltextPage: (n: number) => `${n}-bet:`,
     fulltextPages: (n: number) => `${n} bet`,
     fulltextSource: "Asl PDF",
+    remembered: "avval o‘qilgan",
+    rememberedHint: "EconoAI bu maqolani oldin o‘qib, matnini saqlagan",
     noDoi: "DOI yo‘q",
     etAl: "va boshq.",
     builderSubmit: "AI so‘rovi",
@@ -1877,6 +1880,11 @@ export const uz = {
     },
   },
   reports: {
+    memory: (n: number, pages: number) => `EconoAI o‘qigan maqolalar: ${n} ta, ${pages} bet`,
+    memoryHint:
+      "Qidiruvda topilgan ochiq litsenziyali maqolalar matni saqlanadi va keyingi savollarda ham ishlatiladi. Ro‘yxat hamma uchun umumiy.",
+    memoryLast: (n: number) => `Oxirgi ${n} tasi ko‘rsatilgan.`,
+    memoryPages: (n: number) => `${n} bet`,
     title: "Kutubxona va hisobotlar",
     style: "Iqtibos uslubi",
     styles: { apa: "APA 7", gost: "GOST R 7.0.100-2018" } as Record<string, string>,

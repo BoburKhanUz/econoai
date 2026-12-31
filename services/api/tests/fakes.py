@@ -42,8 +42,9 @@ class FakeProvider:
 class FakeReader:
     """Stands for the full-text reader (app/connectors/fulltext.py): the same pages for every open PDF."""
 
-    def __init__(self, pages):
+    def __init__(self, pages, memory=None):
         self.pages = pages
+        self.memory = memory
 
     def readable(self, w):
         return bool(w.pdf_url)

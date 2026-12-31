@@ -16,7 +16,8 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from itertools import islice
+from typing import Any, Protocol
 from urllib.parse import urljoin, urlsplit
 from urllib.request import getproxies
 from urllib.robotparser import RobotFileParser
@@ -67,6 +68,18 @@ class Passage:
     text: str
 
 
+class Memory(Protocol):
+    """Texts kept for good (app/search/memory.py)."""
+
+    def load(self, key: str) -> FullText | None: ...
+
+    def save(self, key: str, w: Work, t: FullText) -> bool: ...
+
+
+def text_key(w: Work) -> str:
+    return cache_key(SOURCE, "pdf", {"id": w.doi or w.pdf_url})
+
+
 def _addresses(host: str) -> list[str]:
     return [str(i[4][0]) for i in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)]
 
@@ -90,10 +103,12 @@ class FullTextReader:
         transport: httpx.AsyncBaseTransport | None = None,
         resolve: Callable[[str], list[str]] = _addresses,
         extractor: Callable[[bytes], Awaitable[list[str]]] = extract,
+        memory: Memory | None = None,
     ):
         self.user_agent, self.max_bytes, self.timeout_seconds = user_agent, max_bytes, timeout_seconds
         self.ttl_hours, self.session_factory = ttl_hours, session_factory
         self._transport, self._resolve, self._extract = transport, resolve, extractor
+        self.memory = memory
         self._parsing = asyncio.Semaphore(2)  # PDF text takes processor time and memory
         self._robots: dict[str, tuple[float, RobotFileParser]] = {}
 
@@ -107,8 +122,11 @@ class FullTextReader:
         """The text of the open PDF, or None. Never raises for a bad address, site or file."""
         if not self.readable(w):
             return None
-        key = cache_key(SOURCE, "pdf", {"id": w.doi or w.pdf_url})
+        key = text_key(w)
+        if (known := await self._remembered(key)) is not None:
+            return known
         if (hit := await self._cached(key)) is not None:
+            await self._remember(key, w, hit)
             return hit
         try:
             async with asyncio.timeout(self.timeout_seconds):
@@ -124,6 +142,7 @@ class FullTextReader:
             log.info("full text not read (%s): %s", w.doi or w.pdf_url, str(e) or type(e).__name__)
             return await self._cached(key, stale=True)
         await self._store(key, text)
+        await self._remember(key, w, text)
         return text
 
     async def _read(self, w: Work) -> FullText:
@@ -143,7 +162,7 @@ class FullTextReader:
         if b"%PDF" not in data[:1024]:
             raise FullTextError("not a PDF")
         async with self._parsing:
-            pages = await self._extract(data)
+            pages = own_pages(await self._extract(data), w.title)
         text = "".join(pages)
         if len(text.strip()) < MIN_TEXT or sum(c.isalpha() for c in text) < len(text) * 0.5:
             raise FullTextError("no usable text layer")
@@ -227,6 +246,25 @@ class FullTextReader:
                 return bytes(data)
         raise FullTextError("too many redirects")
 
+    # --- memory: a failure of it is only a text to be downloaded again ---
+
+    async def _remembered(self, key: str) -> FullText | None:
+        if self.memory is None:
+            return None
+        try:
+            return await asyncio.to_thread(self.memory.load, key)
+        except Exception:  # noqa: BLE001
+            log.warning("article memory read failed", exc_info=True)
+            return None
+
+    async def _remember(self, key: str, w: Work, t: FullText) -> None:
+        if self.memory is None:
+            return
+        try:
+            await asyncio.to_thread(self.memory.save, key, w, t)
+        except Exception:  # noqa: BLE001 - the text itself was read
+            log.warning("article memory write failed", exc_info=True)
+
     # --- cache: the real text with its date, like every connector answer ---
 
     async def _cached(self, key: str, stale: bool = False) -> FullText | None:
@@ -275,6 +313,46 @@ def _windows(page: str) -> list[str]:
                 current = ""
             current = f"{current} {part}".strip()
     return [w for w in [*out, current] if len(w) >= 120]
+
+
+_KEYWORDS = re.compile(
+    r"kalit\s+so['‘’ʻʼ`]?z|tayanch\s+(?:so['‘’ʻʼ`]?z|ibora)|key\s?words|ключевые\s+слова|калит\s+сўз",
+    re.IGNORECASE,
+)
+ISSUE_ARTICLES = 3  # first pages of articles in one file that make it a whole issue
+
+
+def _first_pages(pages: list[str]) -> list[int]:
+    """Indexes of the pages on which an article begins: with its keywords, in however many languages."""
+    marked = [i for i, p in enumerate(pages) if _KEYWORDS.search(p)]
+    return [i for n, i in enumerate(marked) if n == 0 or i - marked[n - 1] > 1]
+
+
+def own_pages(pages: list[str], title: str) -> list[str]:
+    """The address of an article sometimes gives the whole issue of the journal: the words of its other
+    authors must not be cited as this work (real article, 2026-12-31). The pages of the others are emptied, so
+    page numbers stay right. Nothing is left when the article is not found in the issue."""
+    starts = _first_pages(pages)
+    if len(starts) < ISSUE_ARTICLES:
+        return pages
+
+    def letters(text: str) -> str:
+        return re.sub(r"[^a-z0-9]", "", to_latin(text))
+
+    name = letters(title)[:60]
+    named = [i for i, p in enumerate(pages) if name and name in letters(p)]
+    # The table of contents names it too; the article itself begins where its keywords are.
+    begin = next((i for i in named if i in starts), next((i for i in named if i + 1 in starts), None))
+    if begin is None:
+        return []
+    end = next((s for s in starts if s > begin + 1), len(pages))
+    return [p if begin <= i < end else "" for i, p in enumerate(pages)]
+
+
+def says_often(pages: list[str], names: list[str], times: int) -> bool:
+    """Whether at least `times` parts of the text speak about the concept."""
+    parts = (w for page in pages for w in _windows(page))
+    return len(list(islice((w for w in parts if coverage(to_latin(w), [names]) >= 1), times))) == times
 
 
 def coverage(text_latin: str, concepts: list[list[str]]) -> float:

@@ -16,6 +16,7 @@
          delete-user before ADR-024; without --apply nothing is deleted. Make a backup first. If the
          database references no file at all, --apply also needs --allow-empty-db.)
     python -m app.cli harvest-journals [--journal ged|iit] [--full]
+    python -m app.cli read-articles --topic "qishloq xo‘jaligida klasterlar" [--topic ...]
         (descriptions of articles of the open economic journals of Uzbekistan, for the search; the first run
          takes several minutes, the next ones ask only for what changed. See ADR-039.)
 
@@ -71,11 +72,15 @@ def main(argv: list[str] | None = None) -> int:
         default=24.0,
         help="shundan yangi fayllarga tegilmaydi (yuklanayotgan bo‘lishi mumkin); sukut 24",
     )
+    ra = sub.add_parser("read-articles", help="mavzu bo‘yicha ochiq maqolalarni o‘qib saqlash (ADR-043)")
+    ra.add_argument("--topic", action="append", required=True, help="mavzu; bir necha marta berish mumkin")
     hj = sub.add_parser("harvest-journals", help="ochiq iqtisodiyot jurnallari ro‘yxatini yig‘ish (ADR-039)")
     hj.add_argument("--journal", action="append", default=[], help="faqat shu jurnal (ged, iit)")
     hj.add_argument("--full", action="store_true", help="faqat yangilarini emas, hammasini qaytadan")
     args = parser.parse_args(argv)
 
+    if args.cmd == "read-articles":
+        return _read_articles(args.topic)
     if args.cmd == "harvest-journals":
         return _harvest_journals(args.journal, args.full)
 
@@ -270,6 +275,45 @@ def _cleanup_orphan_files(apply: bool, min_age_hours: float, allow_empty_db: boo
     for location, error in failed:
         print(f"o‘chirib bo‘lmadi  {location}  [{error}]", file=sys.stderr)
     print(f"O‘chirildi: {deleted} ta fayl; o‘chirib bo‘lmadi: {len(failed)}.")
+    return 1 if failed else 0
+
+
+def _read_articles(topics: list[str]) -> int:
+    """Fills the memory before the questions come: the same search as in the chat, then the open texts."""
+    import asyncio
+
+    from app.chat.tool_turn import find_for_topic
+    from app.search.deps import article_memory, get_connectors, new_reader
+    from app.search.memory import read_all, worth_reading
+
+    kept = article_memory()
+    if kept is None:
+        print("SEARCH_MEMORY o‘chirilgan (.env).", file=sys.stderr)
+        return 2
+
+    async def run() -> int:
+        reader, failed = new_reader(), 0
+        for topic in topics:
+            print(f"«{topic}»: qidirilmoqda...", flush=True)
+            result = await find_for_topic(topic, get_connectors())
+            if not any(s.status == "ok" for s in result.sources):
+                failed += 1
+                print("  Ilmiy bazalar javob bermadi.", file=sys.stderr)
+                continue
+            works = worth_reading([m.work for m in result.works])
+            print(f"  {len(result.works)} ta ish topildi, {len(works)} tasining matni ochiq.", flush=True)
+            done = dict.fromkeys(("read", "known", "missed", "not_kept"), 0)
+            for i in range(0, len(works), 6):
+                part = await read_all(works[i : i + 6], reader, get_sessionmaker())
+                done = {k: done[k] + part[k] for k in done}
+            print(
+                f"  Yangi o‘qildi: {done['read']}, avvaldan bor: {done['known']}, "
+                f"o‘qib bo‘lmadi: {done['missed'] + done['not_kept']}."
+            )
+        return failed
+
+    failed = asyncio.run(run())
+    print(f"Xotirada jami {kept.listing(limit=0)['total']} ta maqola bor.")
     return 1 if failed else 0
 
 
