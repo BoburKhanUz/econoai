@@ -198,3 +198,13 @@ def test_other_articles_of_a_whole_issue_are_not_read_as_this_work():
     assert own_pages(issue, "Another work") == [], "not in this issue"
     single = [issue[3], issue[4], "Tables", "Conclusion"]
     assert own_pages(single, "Whatever the title is") == single
+
+
+def test_a_passage_with_the_figure_goes_before_one_that_only_states_the_change():
+    filler = " The survey was repeated in every region with the same farms and the same questions."
+    said = "Results show that digital agriculture raised farm income in the regions studied." + filler * 2
+    figure = (
+        "Results show that digital agriculture raised farm income by 12.5 percent in two years." + filler * 2
+    )
+    concepts = [["digital agriculture"], ["farm income"]]
+    assert [p.page for p in passages([said, figure], concepts, limit=1)] == [2]

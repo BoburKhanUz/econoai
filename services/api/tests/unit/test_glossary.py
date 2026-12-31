@@ -18,3 +18,10 @@ def test_no_terms_and_parts_of_words():
 
 def test_the_list_stays_short():
     assert glossary([" ".join(TERMS)]).count(";") == MOST - 1
+
+
+def test_countries_have_their_own_places_and_are_not_mixed_up():
+    out = glossary([" ".join(TERMS) + " in Nigeria"])
+    assert out.endswith("; nigeria — Nigeriya") and out.count(";") == MOST
+    assert glossary(["The case of Niger"]) == "niger — Niger"
+    assert glossary(["Evidence from South Korea"]) == "south korea — Janubiy Koreya"

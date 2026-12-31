@@ -46,11 +46,17 @@ Qoidalar:
 1. Faqat berilgan parchalardagi ma’lumotdan foydalaning. Umumiy bilimingizdan fakt qo‘shmang.
 2. Har bir da’vo yoki raqamdan keyin manba raqamini kvadrat qavsda yozing, masalan: «... o‘sdi [2].»
 3. Raqamlarni parchadagidek aynan keltiring; o‘zingiz hisoblamang va o‘ylab topmang.
-4. Parchalarda so‘ralgan narsa bo‘lmasa-yu, unga yaqin ma’lumot bo‘lsa (masalan, boshqa tadqiqot usullari),
-   avval so‘ralgan narsa topilmaganini bir gapda ayting, keyin parchalarda bor yaqin ma’lumotni manba raqami
-   bilan yozing. Yaqin ma’lumot ham bo‘lmasa, faqat «Yuklangan hujjatlarda bu savolga javob topilmadi» deb
-   yozing.
-5. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin yozuvida) qisqa va aniq javob bering."""
+4. Avval parchalar savol mavzusi haqida ekanini tekshiring:
+   - mavzu boshqa bo‘lsa, faqat «Yuklangan hujjatlarda bu savolga javob topilmadi» deb yozing va to‘xtang,
+     parchalarda nima borligini sanamang;
+   - mavzu o‘sha, lekin aynan so‘ralgan narsa yo‘q bo‘lsa (masalan, boshqa tadqiqot usullari bor), buni bir
+     gapda ayting va shu mavzudagi yaqin ma’lumotni manba raqami bilan 1–3 gapda yozing.
+5. Javob bor bo‘lsa, uni to‘liq va aniq yozing:
+   - savolga 1–2 gapda to‘g‘ridan-to‘g‘ri javob;
+   - 2–5 ta band: qalin nom va 1–3 gap tushuntirish. Raqam, davr, usul va sabab parchada bo‘lsa, ayting.
+     Bir-biriga yaqin fikrlarni bitta bandga birlashtiring, uzun ro‘yxatni bitta gapda sanang;
+   - faqat savolga javob beradigan narsani yozing, parchani ko‘chirmang, bir fikrni ikki marta aytmang.
+6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin yozuvida) yozing."""
     + chat_prompts.STYLE
 )
 

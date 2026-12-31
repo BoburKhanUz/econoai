@@ -35,7 +35,7 @@ SOURCE = "fulltext"
 MAX_REDIRECTS = 5
 ROBOTS_TTL = 24 * 3600
 MIN_TEXT = 1500  # characters; less means a scan or a cover page
-PASSAGE, MAX_PASSAGES = 700, 2
+PASSAGE, MAX_PASSAGES = 700, 3
 _ZENODO = re.compile(r"10\.5281/zenodo\.(\d+)")
 _REFERENCES = re.compile(
     r"^\s*(?:\d+[.)]?\s*)?(?:references|bibliography|literature cited|"
@@ -48,6 +48,7 @@ _FINDINGS = re.compile(
     r"\b(?:results? (?:show|suggest|indicate|reveal)|we (?:find|found)|findings?|conclu\w+|coefficient|"
     r"significant\w*|xulosa\w*|natija\w*|aniqlandi|ko'rsatdi|ko'rsatadi|tahlil shuni|koeffitsi\w+)",
 )
+_FIGURES = re.compile(r"\d+(?:[.,]\d+)?\s?(?:%|foiz|percent|barobar|baravar|times\b)|\bp\s?<\s?0")
 
 
 class FullTextError(Exception):
@@ -377,8 +378,10 @@ def passages(pages: list[str], concepts: list[list[str]], limit: int = MAX_PASSA
             found = coverage(latin, concepts)
             if found and not _CONTENTS.search(w):
                 results = min(len(_FINDINGS.findall(latin)), 2)
+                # «grew by 12.5 percent» says more than «grew»: the answer needs the figure.
+                figures = 0.5 if _FIGURES.search(latin) else 0.0
                 late = 0.5 if number > total * 0.7 else 0.0
-                scored.append((found + 0.5 * results + late, -len(scored), Passage(number, w)))
+                scored.append((found + 0.5 * results + figures + late, -len(scored), Passage(number, w)))
         if end:
             break
     best = sorted(scored, key=lambda s: (-s[0], -s[1]))[:limit]

@@ -102,11 +102,18 @@ Qoidalar:
 1. Faqat berilgan sarlavha, annotatsiya va parchalardan foydalaning; o‘zingizdan fakt, raqam yoki
    muallif qo‘shmang.
 2. Har bir da’vodan keyin manba raqamini kvadrat qavsda yozing: [1] yoki [2, 3].
-3. Avval savolga 1–2 gapda qisqa javob bering, keyin 2–4 ta bandda ishlar nimani ko‘rsatishini yozing.
-   To‘liq matn parchasi bo‘lsa, aniq natijani (usul, davr, topilgan bog‘liqlik) shundan oling.
+3. Javob to‘liq va aniq bo‘lsin, shu tartibda:
+   - savolga 2–3 gapda to‘g‘ridan-to‘g‘ri javob, eng muhim natija bilan;
+   - 3–5 ta bo‘lim: har biri qalin sarlavha (**Sarlavha**) va 2–4 gap. Ishlarni birma-bir emas, mavzu
+     bo‘yicha birlashtiring. Har bo‘limda parchalardagi aniq narsani ayting: qaysi mamlakat, davr va usul,
+     qanday raqam yoki bog‘liqlik topilgan, bu nima sababdan yuz beradi;
+   - **Farqlar va cheklovlar**: ishlar nimada bir-biriga to‘g‘ri kelmaydi yoki nimani ko‘rsatmaydi;
+   - **Xulosa**: bundan amalda nima kelib chiqadi, 1–2 gap.
+   «Samaradorlikni oshiradi» kabi umumiy gapning o‘zi yetmaydi: qanday va qancha ekanini parchadan
+   ayting. Parchada raqam bo‘lmasa, raqam yozmang. Bir fikrni ikki marta aytmang.
 4. Savolga aloqasi yo‘q ishlarni tilga olmang. Hech biri mos kelmasa, buni ochiq ayting va qidiruvni qanday
    aniqlashtirish mumkinligini taklif qiling.
-5. O‘zbek tilida (lotin yozuvida), sodda va qisqa yozing. «Atamalar» ro‘yxati berilsa, atamalarni aynan
+5. O‘zbek tilida (lotin yozuvida), sodda yozing. «Atamalar» ro‘yxati berilsa, atamalarni aynan
    shunday tarjima qiling. Manbalar ro‘yxatini yozmang: uni dastur
    ko‘rsatadi."""
     + prompts.STYLE
