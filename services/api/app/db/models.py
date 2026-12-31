@@ -215,6 +215,27 @@ class JournalHarvest(Base):
     finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class ReadArticle(Base):
+    """Full text of an openly licensed article the program has read, searched for every question (ADR-043)."""
+
+    __tablename__ = "read_articles"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)  # connectors.fulltext.text_key
+    work: Mapped[dict[str, Any]] = mapped_column(JSONB)  # as the database described it, with its provenance
+    year: Mapped[int | None] = mapped_column(Integer)
+    pdf_url: Mapped[str] = mapped_column(Text)
+    license: Mapped[str] = mapped_column(Text)
+    pages: Mapped[list[str]] = mapped_column(JSONB)
+    n_pages: Mapped[int] = mapped_column(Integer)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    search: Mapped[Any] = mapped_column(TSVECTOR)
+
+    __table_args__ = (
+        Index("ix_read_articles_search", "search", postgresql_using="gin"),
+        Index("ix_read_articles_retrieved_at", "retrieved_at"),
+    )
+
+
 DOCUMENT_STATUSES = ("queued", "parsing", "ready", "failed")
 
 

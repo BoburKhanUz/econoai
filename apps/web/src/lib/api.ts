@@ -213,6 +213,8 @@ export interface WorkFullText {
   retrieved_at: string;
   n_pages: number;
   passages: { page: number; text: string }[];
+  /** the text was read for an earlier question and kept (ADR-043) */
+  remembered?: boolean;
 }
 
 export type ChatWork = FoundWork & { n: number; fulltext?: WorkFullText };
@@ -227,8 +229,27 @@ export interface SearchToolData {
   summarized: number;
   /** works whose full text was read; null while reading, absent in answers saved before ADR-032 */
   read?: number | null;
+  /** those of them read for an earlier question */
+  recalled?: number;
   sources: Pick<SourceSummary, "source" | "status" | "detail" | "stale">[];
   check: AnswerCheck | null;
+}
+
+/** Articles the program has read and keeps for every question (`GET /api/search/memory`). */
+export interface ReadArticles {
+  total: number;
+  pages: number;
+  items: {
+    title: string;
+    authors: string[];
+    year: number | null;
+    venue: string | null;
+    url: string;
+    license: string;
+    n_pages: number;
+    source: SourceName;
+    read_at: string;
+  }[];
 }
 
 /** A whole passage of a document (`GET /api/documents/{id}/chunks/{chunk_id}`). */
@@ -991,6 +1012,7 @@ export const api = {
   testHypothesis: (spec: HypothesisSpec, dataset_id: string, alpha: number, signal?: AbortSignal) =>
     request<HypothesisTestResult>("/api/research/hypotheses/test", { ...json("POST", { ...spec, dataset_id, alpha }), signal }),
 
+  readArticles: () => request<ReadArticles>("/api/search/memory"),
   library: (style: CitationStyle) => request<{ style: CitationStyle; items: SavedWork[] }>(`/api/library?style=${style}`),
   saveWork: (work: Work, style: CitationStyle = "apa") =>
     request<SavedWork>(`/api/library?style=${style}`, json("POST", { work })),

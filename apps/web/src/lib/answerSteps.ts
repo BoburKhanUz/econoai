@@ -158,12 +158,12 @@ function searchLookup(m: UIMessage, data: SearchToolData | null, found: boolean)
   return answered ? step("done", s.searchNone) : step("error", s.searchFailed);
 }
 
-function readStep(m: UIMessage, read: number | null): AiStep {
+function readStep(m: UIMessage, read: number | null, recalled: number): AiStep {
   if (read !== null)
     return {
       id: "read",
       state: "done",
-      text: read ? s.readDone(read) : s.readNone,
+      text: read ? s.readDone(read, recalled) : s.readNone,
       brief: read ? s.readBrief(read) : s.readNoneBrief,
     };
   return m.streaming
@@ -179,7 +179,7 @@ function searchSteps(m: UIMessage, data: SearchToolData | null): AiStep[] {
   return [
     routeStep(m),
     searchLookup(m, data, found),
-    ...(read === undefined ? [] : [readStep(m, read)]),
+    ...(read === undefined ? [] : [readStep(m, read, data?.recalled ?? 0)]),
     ...textSteps(m, ready, data?.check ?? null, {
       done: s.summaryDone(data?.summarized ?? 0),
       none: ready && !data?.summarized ? s.summaryNone : null,

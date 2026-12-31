@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from app.connectors import pdf_text
-from app.connectors.fulltext import FullTextReader, passages
+from app.connectors.fulltext import FullTextReader, own_pages, passages
 from app.connectors.types import Provenance, Work
 
 PDF = b"%PDF-1.4 test"
@@ -181,3 +181,20 @@ def test_passages_match_any_language_and_script_and_skip_contents_and_references
 def test_long_text_without_sentences_is_cut():
     found = passages(["investment " * 2000], [["investment"]])
     assert found and all(len(p.text) <= 700 for p in found)
+
+
+def test_other_articles_of_a_whole_issue_are_not_read_as_this_work():
+    issue = [
+        "Contents: Exchange rates ... 2; Digital farms ... 4; Tourism ... 6",
+        "Exchange rates. Keywords: currency.",
+        "The currency fell.",
+        "Digital farms. Annotatsiya. Kalit so‘zlar: fermer.",
+        "Ключевые слова: фермер. The farms grew.",
+        "The conclusion about farms.",
+        "Tourism. Keywords: travel.",
+        "Visitors came.",
+    ]
+    assert own_pages(issue, "DIGITAL FARMS") == ["", "", "", *issue[3:6], "", ""]
+    assert own_pages(issue, "Another work") == [], "not in this issue"
+    single = [issue[3], issue[4], "Tables", "Conclusion"]
+    assert own_pages(single, "Whatever the title is") == single

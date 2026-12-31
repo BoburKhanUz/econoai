@@ -86,6 +86,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
   Callaway–Sant’Anna yo‘q; ADR-023, `docs/user-guide/farqlar-farqi.md`)
   Foyda va rentabellik: `profitability` — `app/analysis/profitability.py` (xo‘jalik/korxona; ADR-025,
   `docs/user-guide/foyda-rentabellik.md`)
+- O‘qilgan maqolalar xotirasi (ADR-043): `docker compose exec api python -m app.cli read-articles --topic "..."` — mavzu
+  bo‘yicha ochiq litsenziyali maqolalarni oldindan o‘qib saqlaydi; o‘chirish `SEARCH_MEMORY=false`
 - Zaxira (P1): `python3 scripts/backup.py create|verify|restore --yes|drill --yes` (`docs/user-guide/backup.md`);
   `python3 scripts/backup_check.py` — to‘liq o‘chirish/tiklash sinovi (CI e2e da ham)
 - O‘zbekiston iqtisodiyot jurnallari (ADR-039): `docker compose exec api python -m app.cli harvest-journals` (`app/journals/`,

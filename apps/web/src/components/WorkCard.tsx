@@ -83,6 +83,11 @@ export function WorkCard({
             </Fragment>
           ))}
         </span>
+        {fulltext?.remembered && (
+          <span className="badge-source" title={t.rememberedHint} data-testid="remembered">
+            {t.remembered}
+          </span>
+        )}
         <span className="work-actions">
           {fulltext && (
             <button

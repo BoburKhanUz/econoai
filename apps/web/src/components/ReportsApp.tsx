@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { PageState, useRequireUser } from "@/components/AppShell";
 import { LibrarySection } from "@/components/reports/LibrarySection";
+import { ReadArticlesList } from "@/components/reports/ReadArticlesList";
 import { ReviewPanel } from "@/components/reports/ReviewPanel";
 import { SectionList } from "@/components/reports/SectionList";
 import { IconDocument } from "@/components/ui/icons";
@@ -157,6 +158,7 @@ function Workspace() {
               }}
             />
           )}
+          <ReadArticlesList />
         </div>
 
         <section ref={builderRef} className="report-builder" aria-labelledby="builder-title">

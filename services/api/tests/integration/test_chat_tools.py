@@ -208,6 +208,38 @@ def test_open_full_text_is_read_shown_and_used_by_the_check(env):
     assert stored(c, conv)[1]["tool_data"]["works"] == data["works"]
 
 
+def test_an_article_read_once_is_used_for_a_later_question_even_offline(env):
+    from app.db.session import get_sessionmaker
+    from app.search.memory import ArticleMemory, text_key
+    from tests.fakes import FakeReader
+    from tests.integration.test_article_memory import full, work
+
+    env.execute(text("TRUNCATE read_articles, jobs"))
+    env.commit()
+    memory = ArticleMemory(get_sessionmaker())
+    w = work(1, "Remittances and rural households")
+    page = "The results show that remittances raise household consumption by 12.5 percent in the panel. " * 3
+    memory.save(text_key(w), w, full(w, "Title page", page))
+    m = Model(route=SEARCH, answer="Iste’mol 12,5 foizga oshgan [1].")
+    c = client(m, transport=httpx.MockTransport(lambda req: httpx.Response(503)))
+    c.app.dependency_overrides[get_fulltext_reader] = lambda: FakeReader(["x"], memory)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Pul o‘tkazmalari haqida olimlar nima deydi?")
+    data = [d["data"] for k, d in ev if k == "tool_data"][-1]
+    assert data["recalled"] == 1 and data["read"] == 1 and data["sources"][0]["status"] != "ok"
+    assert data["works"][0]["work"]["title"] == w.title and data["works"][0]["fulltext"]["remembered"]
+    assert "To‘liq matndan (2-bet)" in m.writer_calls[-1][-1].content
+    assert dict(ev)["done"]["check"]["numbers"]["unverified"] == []
+
+    # The databases answer again and give the same article: it is shown once.
+    c = client(m)
+    c.app.dependency_overrides[get_fulltext_reader] = lambda: FakeReader(["x"], memory)
+    _, ev = turn(c, conversation(c), "Pul o‘tkazmalari haqida olimlar nima deydi?")
+    data = [d["data"] for k, d in ev if k == "tool_data"][-1]
+    assert [r["work"]["title"] for r in data["works"]].count(w.title) == 1 and data["recalled"] == 1
+    assert c.get("/api/search/memory").json()["total"] == 1
+
+
 def test_search_without_a_model_still_shows_the_works(env):
     c = client(None)
     conv = conversation(c)
