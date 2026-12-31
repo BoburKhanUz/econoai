@@ -1,0 +1,47 @@
+Before the backup:
+  PASS  login
+  PASS  dataset uploaded
+  PASS  OLS run computed
+  PASS  PDF uploaded
+  PASS  PDF parsed by Docling
+Drill (backup -> delete everything -> restore -> compare):
+1/4 api, worker va web to‘xtatiladi (manifest va zaxira bir holatda bo‘lishi uchun)
+2/4 zaxira
+→ /tmp/claude-0/s/043517020229/scratchpad/integ/backup/econoai-20261220-201519
+  db.dump    — PostgreSQL (pg_dump -Fc)
+  files.tar  — /data: uploads datasets
+  manifest   — 14 tables, 271 rows, 59 files, Alembic 0008
+3/4 barcha ma’lumot o‘chiriladi
+    o‘chirishdan keyin: 0 jadval, 0 fayl
+4/4 tiklash va solishtirish
+✓ econoai-20261220-201519: db.dump va files.tar butun (sha256 mos), yaratilgan 2026-12-20T20:15:20+00:00
+  stopping api, worker, web …
+  database restored (Alembic 0008)
+  files restored
+    ok    alembic_version             1 →      1
+    ok    analysis_runs               1 →      1
+    ok    connector_cache           146 →    146
+    ok    conversations               0 →      0
+    ok    datasets                    1 →      1
+    ok    document_chunks             4 →      4
+    ok    documents                   1 →      1
+    ok    jobs                       98 →     98
+    ok    messages                    0 →      0
+    ok    research_runs               0 →      0
+    ok    saved_works                 0 →      0
+    ok    user_sessions               1 →      1
+    ok    users                       1 →      1
+    ok    worker_heartbeats          17 →     17
+    files: 59/59 sha256 mos, hozir 59 ta
+  starting api, worker, web …
+DRILL PASSED
+  PASS  backup.py drill
+After the restore (new session, as after a real loss):
+  PASS  same user logs in with the same password
+  PASS  dataset and its preview (restored file)
+  PASS  stored run with the same result
+  PASS  parsed document
+  PASS  new computation on the restored dataset gives the same numbers
+temporary user removed; backup kept in /tmp/claude-0/s/043517020229/scratchpad/integ/backup
+BACKUP CHECK PASSED
+EXIT=0
