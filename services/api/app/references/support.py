@@ -6,6 +6,10 @@ cited claim is compared by meaning (the local embedding model, any language) wit
 the model read. A marker is moved only when the cited work is far from the claim and another one is clearly
 closer; a claim far from the work it cites is reported. The text of the claim is never changed.
 
+A paragraph often opens with a general sentence («raqamli texnologiyalar logistikani yaxshilaydi [6]») that
+many works are close to. When the same work surely supports the rest of the paragraph, it stays there unless
+the work is far from the sentence too.
+
 This is closeness of meaning, not proof: a wrong direction («oshiradi» for «kamaytiradi») or a dropped
 condition is not seen. The limits below come from 83 cited claims of 13 real answers, see the ADR."""
 
@@ -97,13 +101,21 @@ def check_support(
     vectors = _embed(embed, [c.text for c in found] + [s for _, s in parts], time.monotonic() + seconds)
     near = vectors[: len(found)] @ vectors[len(found) :].T
     owner = np.array([n for n, _ in parts])
+    scores = [{n: float(row[owner == n].max(initial=0.0)) for n in sources} for row in near]
+    held = {  # (paragraph, source): this source surely speaks here
+        (answer.count("\n", 0, c.start), n)
+        for c, score in zip(found, scores, strict=True)
+        for n in c.cited
+        if score[n] >= ENOUGH
+    }
     edits = []
-    for c, row in zip(found, near, strict=True):
-        score = {n: float(row[owner == n].max(initial=0.0)) for n in sources}
+    for c, score in zip(found, scores, strict=True):
         own = max(score[n] for n in c.cited)
         best = max(score, key=lambda n: score[n])
         shown = c.text if len(c.text) <= CLAIM_SHOWN else c.text[:CLAIM_SHOWN].rsplit(" ", 1)[0] + "…"
-        if own < ENOUGH and score[best] >= FOUND and score[best] - own >= MARGIN:
+        line = answer.count("\n", 0, c.start)
+        stays = own >= ENOUGH or (own >= WEAK and any((line, n) in held for n in c.cited))
+        if not stays and score[best] >= FOUND and score[best] - own >= MARGIN:
             report.moved.append({"claim": shown, "from": c.cited, "to": best})
             edits.append((c.start, c.end, f"[{best}]"))
         elif own < WEAK:

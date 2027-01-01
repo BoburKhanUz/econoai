@@ -47,6 +47,21 @@ def test_a_right_marker_stays_when_another_work_is_a_little_closer():
     assert text == answer and r.moved == [] and r.weak == []
 
 
+def test_an_opening_sentence_stays_with_the_work_of_its_paragraph():
+    opening, detail = "Raqamli texnologiyalar logistikaga ta’sir qiladi", "Marshrut 14 foizga qisqargan"
+    near = {opening: [0.55, 0.84], detail: [1.0, 0.0], "marshrutlar": [1.0, 0.0], "raqamli": [0.0, 1.0]}
+
+    def by_text(texts):
+        return [near[t] for t in texts]
+
+    sources = {3: ["raqamli"], 6: ["marshrutlar"]}
+    answer = f"{opening} [6]. {detail} [6]."
+    text, r = check_support(answer, sources, by_text, 5)
+    assert text == answer and r.moved == [] and r.weak == []
+    text, r = check_support(answer.replace(". ", ".\n"), sources, by_text, 5)
+    assert text == f"{opening} [3].\n{detail} [6]." and len(r.moved) == 1, "another paragraph"
+
+
 def test_each_marker_has_its_own_claim():
     text = (
         "Umumiy gap manbasiz. Nigeriyada tengsizlik kuchayadi [1], "

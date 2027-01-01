@@ -97,8 +97,8 @@ bloklashni olib tashlashi mumkin).
   ishga tushirilsa, endi hech narsa topilmagan to‘plamlardan belgi olib tashlanadi. Foydalanuvchi o‘zi qo‘ygan
   «maxfiy» belgisiga tegilmaydi (ADR-018, ADR-033, ADR-037).
 - `docker compose exec api python -m app.cli harvest-journals` — O‘zbekiston iqtisodiyot jurnallari maqolalari
-  ro‘yxatini yig‘adi (16 jurnal; ADR-039, ADR-046, ADR-047). Buyruq berilmaguncha qidiruvda bu jurnallar bo‘lmaydi. Birinchi marta bir necha
-  daqiqa oladi, internet kerak; keyin faqat yangilari so‘raladi — oyda bir marta takrorlash yetarli;
+  ro‘yxatini yig‘adi (16 jurnal; ADR-039, ADR-046, ADR-047). Buyruq berilmaguncha qidiruvda bu jurnallar bo‘lmaydi. Birinchi marta 40
+  daqiqagacha oladi, internet kerak; keyin faqat yangilari so‘raladi — oyda bir marta takrorlash yetarli;
 - `docker compose exec api python -m app.cli cleanup-orphan-files` — bazada hech bir hujjat yoki to‘plam
   ko‘rsatmaydigan fayllarni (masalan, eski versiyada o‘chirilgan foydalanuvchilardan qolganlar) ro‘yxatini
   chiqaradi; hech narsa o‘chirilmaydi. Zaxira olgandan keyin (`python3 scripts/backup.py create`) `--apply` bilan

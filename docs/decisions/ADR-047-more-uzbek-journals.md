@@ -18,26 +18,34 @@ birma-bir tekshirildi: OAI-PMH bormi, `robots.txt` nima deydi, litsenziya qanday
 | itt | Iqtisodiy taraqqiyot va tahlil | 2131 | CC BY 4.0, yozuvida | o‘qiladi |
 | nsh | Nashrlar (sci-p.uz) | 1489 | CC BY 4.0, yozuvida | o‘qiladi |
 | amb | Aktuar moliya va buxgalteriya hisobi (TDIU) | 1424 | CC BY 4.0, yozuvida | o‘qiladi |
-| ipt | Ilg‘or iqtisodiyot va pedagogik texnologiyalar | 1232 | ko‘rsatilmagan | yo‘q |
+| ipt | Ilg‘or iqtisodiyot va pedagogik texnologiyalar | 1232 | CC BY 4.0, ko‘p yozuvida | 972 tasi o‘qiladi |
 | esi | Econoscitech Integration | 1192 | CC BY 4.0, yozuvida | o‘qiladi |
 | aft | Agrobiznes, fan va texnologiyalar | 755 | ko‘rsatilmagan | yo‘q |
 | osb | O‘zbekiston sug‘urta bozori (TDIU) | 754 | CC BY 4.0, saytida | o‘qiladi |
 | ini | Innovatsion iqtisodiyot (Qarshi) | 702 | ko‘rsatilmagan | yo‘q |
 | yoi | Yangi O‘zbekiston iqtisodiyoti (O‘zMU) | 677 | CC BY-NC-SA 4.0, saytida | o‘qiladi |
 | rax | Raqamli iqtisodiyot va axborot texnologiyalari (TDIU) | 667 | CC BY 4.0, saytida | o‘qiladi |
-| itu | Iqtisodiyot va turizm | 470 | ko‘rsatilmagan | yo‘q |
+| itu | Iqtisodiyot va turizm | 470 | CC, ayrim yozuvida | 126 tasi o‘qiladi |
 | mes | Management and Economics Scientific Research Journal | 422 | ko‘rsatilmagan | yo‘q |
 
 2. **Litsenziya saytda yozilgan bo‘lsa.** To‘rt jurnalning yozuvida litsenziya yo‘q, ammo saytida barcha maqolalar uchun Creative
    Commons ko‘rsatilgan (har biridan 6 tadan maqola sahifasi yoki jurnal siyosati ko‘rildi). U `Journal.licence` ga yoziladi;
    yozuvning o‘zidagi litsenziya undan ustun. Saytda ikki xil litsenziya ko‘rsatilgan bo‘lsa (yoi), qattiqrog‘i olinadi.
-3. **Litsenziyasi yo‘q 5 jurnal**dan ADR-039 dagi kabi faqat tavsif va havola olinadi.
+3. **Litsenziyasi yo‘q yozuvdan** (`aft`, `ini`, `mes` — hammasi; `ipt`, `itu` — bir qismi) ADR-039 dagi kabi faqat tavsif
+   va havola olinadi.
 4. **Ulanmaydi, avval ruxsat so‘raladi:** `robots.txt` da sun’iy intellekt tizimlari qaytarilgan jurnallar — «Marketing»
    (2506), «Mehnat iqtisodiyoti va inson kapitali» (553), Bank-moliya akademiyasining «Finance and Banking» (601),
    «Journal of Economy, Tourism and Service» (1203). Bizning nomimiz ro‘yxatda yo‘q, lekin egasining niyati aniq.
 5. **Hozircha ulanmaydi:** ko‘p sohali jurnallar (iqtisodiyot ulushi kam: «Jamiyat va innovatsiyalar», «Innovations in
    Science and Technologies», «Innovation Science and Technology»); OAI-PMH bermaydigan saytlar («Bozor, pul va kredit»,
    «Iqtisodiyot: tahlillar va prognozlar», «Moliyaviy texnologiyalar», «Agroiqtisodiyot»).
+
+## Tekshiruv (haqiqiy saytlar, 2027-01-01)
+- 16 jurnalning hammasi yig‘ildi: **34 651 maqola**, 29 883 tasining PDF si o‘qish uchun ochiq. Yangi 13 tasi — 17 749 maqola.
+- 7 ta yangi jurnaldan 28 ta tasodifiy maqola (har biridan 4 ta) dasturning o‘z o‘quvchisi bilan to‘liq o‘qildi: 28/28.
+- Eng uzun yig‘ish — `miq`, 8 daqiqa. `aft` sayti sekin, bir marta ulanish uzildi; takrorlanganda 740 maqola saqlandi.
+- 249 sarlavha bir nechta jurnalda uchraydi. Sarlavha va yili bir xil ish natijada bitta bo‘lib chiqadi; yili farq
+  qilsa, ikki marta ko‘rinishi mumkin.
 
 ## Oqibat
 - Birinchi to‘liq yig‘ish uzoqroq davom etadi: jurnallar ketma-ket, so‘rovlar orasida kamida 2 soniya. Bitta sayt javob

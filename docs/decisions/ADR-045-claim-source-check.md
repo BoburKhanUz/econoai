@@ -16,6 +16,8 @@ haqidagisiga yozilgan edi; modeldagi taxminiy hisob esa oddiy natija kabi aytilg
    o‘zgarmaydi. Hech bir ishda topilmasa — foydalanuvchiga ogohlantirish chiqadi.
 3. Chegaralar 13 ta haqiqiy javobdagi 83 ta fikrda tanlandi: o‘z manbasiga yaqinlik 0,65 dan past va boshqa ish kamida 0,58
    hamda 0,05 ga yaqinroq bo‘lsa — ko‘chadi; 0,52 dan past bo‘lsa — ogohlantirish.
+   Istisno: o‘sha xatboshidagi boshqa fikr shu ishda aniq tasdiqlangan (0,65 va yuqori) bo‘lsa, umumiy kirish gapi 0,52 dan
+   past bo‘lmaguncha joyida qoladi.
 4. Model ko‘rsatmasi: taxmin, model hisobi va prognoz sharti bilan aytiladi; ish boshqa mualliflardan keltirgan fikr «boshqa
    tadqiqotlarga ko‘ra» deb yoziladi.
 5. To‘liq matndan olinadigan 3 parchaning bittasi **xulosa** bo‘limidan bo‘ladi.
@@ -25,8 +27,11 @@ haqidagisiga yozilgan edi; modeldagi taxminiy hisob esa oddiy natija kabi aytilg
 ## O‘lchov (gemma4:e4b, CPU)
 - Chegara tanlangan 83 fikrda: 2 havola ko‘chdi (ikkalasi to‘g‘ri), 1 ogohlantirish (to‘g‘ri), noto‘g‘ri belgi yo‘q.
 - Ataylab almashtirilgan havolalarning taxminan 80 % i topildi.
-- Yangi kod bilan 3 ta yangi javob, 43 fikr: 1 havola ko‘chdi — yangi manba ham shuni aytadi, lekin eskisi ham to‘g‘ri edi
-  (zararsiz, ammo keraksiz ko‘chish). Ogohlantirish chiqmadi.
+- Yangi kod bilan 5 ta yangi javob, 71 fikr: 2 havola ko‘chdi va **ikkalasi ham kerak emas edi**: biri zararsiz (yangi manba ham
+  shuni aytadi), biri xato (logistika haqidagi kirish gapi kredit haqidagi ishga o‘tgan). Ikkalasida ham xatboshining qolgan
+  gaplari o‘z manbasida 0,80–0,87 bilan tasdiqlangan; to‘g‘ri ko‘chganlarida esa 0,44–0,52. Yuqoridagi istisno shundan olindi.
+- Istisno bilan shu javoblar va avvalgi ikkitasi (101 fikr) qayta hisoblandi: 2 ta to‘g‘ri ko‘chish qoldi, 2 ta keraksizi yo‘q.
+  Qoida shu misollarning o‘zida tanlangan: yangi javoblarda yana tekshirish kerak.
 - Tekshiruv javobga CPU da taxminan 20 soniya qo‘shadi.
 
 ## Cheklovlar
