@@ -100,7 +100,7 @@ Hozirgi yo‘l: Word hisobotni yuklab olib, NotebookLM ga qo‘lda qo‘shish.
 | «Yashil iqtisodiyot va taraqqiyot», «Iqtisodiyot va innovatsion texnologiyalar» (TDIU) | Iqtisodiyot jurnallari maqolalari | Ulangan: OAI-PMH orqali yig‘iladi (ADR-039) |
 | Yana 13 ta iqtisodiyot jurnali | 18 mingga yaqin yozuv | Ulangan: OAI-PMH; ro‘yxat va litsenziyalar ADR-047 da |
 | «Marketing», «Mehnat iqtisodiyoti va inson kapitali», «Finance and Banking», «Journal of Economy, Tourism and Service» | 4 863 yozuv | robots.txt AI tizimlarini qaytaradi — ruxsat so‘raladi |
-| infocom.uz, «Raqamli iqtisodiyot» | 2727 maqola, 2022–2026 | Ulangan: sonlar sahifasidan yig‘iladi; litsenziyasi ko‘rsatilmagan, matni doimiy saqlanmaydi (ADR-046) |
+| infocom.uz, «Raqamli iqtisodiyot» | 3387 maqola, 2022–2026 | Ulangan: sonlar sahifasidan yig‘iladi, ikki yaxlit son maqolalarga ajratiladi (ADR-048); litsenziyasi ko‘rsatilmagan, matni doimiy saqlanmaydi (ADR-046) |
 | inlibrary.uz | Ilmiy elektron kutubxona, 133 158 yozuv | OAI-PMH ochiq |
 | in-academy.uz | Innovative Academy jurnallari, 70 641 yozuv | OAI-PMH ochiq |
 | tadqiqot.uz | Jurnallar, 14 715 yozuv | OAI-PMH ochiq |

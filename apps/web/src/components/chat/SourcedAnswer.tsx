@@ -21,6 +21,7 @@ import { claimAt, claimOf } from "@/lib/quote";
 import { focusTarget } from "@/lib/scroll";
 import type { UIMessage } from "@/lib/turnView";
 import { sourceProblems } from "@/lib/works";
+import { authorsOf } from "@/lib/sourceName";
 
 const f = uz.chat.found;
 const d = uz.documents;
@@ -184,8 +185,10 @@ function DocNotes({ data }: { data: DocumentsToolData }) {
 /** The page as the reader knows it; the document's name too when the answer rests on several of them. */
 function placeOf(s: AskSource, several: boolean): string {
   const page = s.page_label || String(s.n);
-  if (!several) return page;
-  const name = s.document_title.length > 22 ? `${s.document_title.slice(0, 20).trimEnd()}…` : s.document_title;
+  if (!several && !s.article) return page;
+  // in a collection of papers the reader needs to know whose words they are, not the name of the file
+  const whose = s.article?.authors[0] ?? s.document_title;
+  const name = whose.length > 22 ? `${whose.slice(0, 20).trimEnd()}…` : whose;
   return `${name}, ${page}`;
 }
 
@@ -243,8 +246,8 @@ export function DocumentsAnswer({ m, prefix, route = true }: { m: UIMessage; pre
                 // bullets and hyphens left from the page's layout are not worth a card's first letters
                 title: s.deleted
                   ? uz.chat.deletedDocument
-                  : s.heading || s.excerpt.replace(/^[^\p{L}\p{N}]+/u, "") || s.document_title,
-                sub: s.deleted ? "" : s.document_title,
+                  : s.article?.title || s.heading || s.excerpt.replace(/^[^\p{L}\p{N}]+/u, "") || s.document_title,
+                sub: s.deleted ? "" : s.article ? `${authorsOf(s.article)} // ${s.document_title}` : s.document_title,
               }))}
               cited={cited}
               label={uz.chat.excerpts}

@@ -236,6 +236,7 @@ function ReadyToAsk({ docs, disabled, onAsk }: { docs: DocumentInfo[]; disabled:
               <small>
                 {[
                   d.pages ? t.pages(d.pages) : formatSize(d.size_bytes),
+                  !!d.articles && t.articles(d.articles),
                   !!d.ocr_pages && t.ocrPages(d.ocr_pages, d.pages),
                   d.confidential && t.confidentialBadge,
                 ]
@@ -317,6 +318,7 @@ function DocRow({
       </label>
       <div className="doc-facts">
         {!!d.pages && <span>{t.pages(d.pages)}</span>}
+        {!!d.articles && <span title={t.articlesHint} data-testid="doc-articles">{t.articles(d.articles)}</span>}
         {!!d.ocr_pages && <span title={t.ocrCheck}>{t.ocrPages(d.ocr_pages, d.pages)}</span>}
         <span className={d.status === "failed" ? "doc-state doc-state-failed" : "doc-state"}>
           {(d.status === "queued" || d.status === "parsing") && <span className="doc-spin" aria-hidden="true" />}

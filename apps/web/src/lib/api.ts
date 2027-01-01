@@ -266,6 +266,7 @@ export interface ReadArticles {
 /** A whole passage of a document (`GET /api/documents/{id}/chunks/{chunk_id}`). */
 export interface Passage {
   document_title: string;
+  article?: { title: string; authors: string[] } | null;
   heading: string;
   page_label: string;
   kind: "text" | "table";
@@ -411,6 +412,8 @@ export interface DocumentInfo {
   chunks: number | null;
   /** Pages whose text was read by OCR (scanned, ADR-020); 0 = none, null = not parsed yet. */
   ocr_pages: number | null;
+  /** Articles told apart in a collection of papers (ADR-048); null = not a collection. */
+  articles?: number | null;
   confidential: boolean;
   confidential_reason: "user" | "sensitive_data" | null;
   embedding_model: string | null;

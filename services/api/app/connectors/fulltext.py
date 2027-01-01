@@ -26,16 +26,19 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app.connectors.cache import cache_key, get_payload, put_payload
-from app.connectors.pdf_text import PdfTextError, extract
+from app.connectors.pdf_text import PdfTextError, extract, extract_issue
 from app.connectors.types import Work
 from app.connectors.uzbek import has_root, roots, to_latin
+from app.journals.collection import Article, split
 
 log = logging.getLogger(__name__)
 SOURCE = "fulltext"
 MAX_REDIRECTS = 5
 ROBOTS_TTL = 24 * 3600
+ISSUE_SECONDS = 300.0  # a whole issue is read behind the answer, not while a person waits
 MIN_TEXT = 1500  # characters; less means a scan or a cover page
 PASSAGE, MAX_PASSAGES = 700, 3
+_ISSUE_PART = re.compile(r"(https://[^#]+)#page=(\d+)")
 _ZENODO = re.compile(r"10\.5281/zenodo\.(\d+)")
 _REFERENCES = re.compile(
     r"^\s*(?:\d+[.)]?\s*)?(?:references|bibliography|literature cited|"
@@ -96,6 +99,18 @@ def _public(address: str) -> bool:
         return False
 
 
+def issue_part(pdf_url: str | None) -> tuple[str, int] | None:
+    """(the file, the page) for an article inside a whole issue: «…/issue.pdf#page=26» (ADR-048)."""
+    m = _ISSUE_PART.fullmatch(pdf_url or "")
+    return (m[1], int(m[2])) if m else None
+
+
+def part_payload(file: str, article: Article, licence: str | None) -> dict[str, Any]:
+    """An article of a whole issue as it is kept in the cache: page numbers stay those of the file."""
+    pages = [""] * (article.first - 1) + article.text
+    return {"url": f"{file}#page={article.first}", "license": licence, "pages": pages}
+
+
 class FullTextReader:
     def __init__(
         self,
@@ -108,14 +123,16 @@ class FullTextReader:
         transport: httpx.AsyncBaseTransport | None = None,
         resolve: Callable[[str], list[str]] = _addresses,
         extractor: Callable[[bytes], Awaitable[list[str]]] = extract,
+        issue_extractor: Callable[[bytes], Awaitable[list[str]]] = extract_issue,
         memory: Memory | None = None,
     ):
         self.user_agent, self.max_bytes, self.timeout_seconds = user_agent, max_bytes, timeout_seconds
         self.ttl_hours, self.session_factory = ttl_hours, session_factory
         self._transport, self._resolve, self._extract = transport, resolve, extractor
-        self.memory = memory
+        self.memory, self._extract_issue = memory, issue_extractor
         self._parsing = asyncio.Semaphore(2)  # PDF text takes processor time and memory
         self._robots: dict[str, tuple[float, RobotFileParser]] = {}
+        self._issues: dict[str, asyncio.Task[dict[str, FullText]]] = {}  # whole issues being read now
 
     # --- what can be read ---
 
@@ -135,7 +152,8 @@ class FullTextReader:
             return hit
         try:
             async with asyncio.timeout(self.timeout_seconds):
-                text = await self._read(w)
+                part = issue_part(w.pdf_url)
+                text = await (self._from_issue(part[0], w) if part else self._read(w))
         except (
             FullTextError,
             PdfTextError,
@@ -172,6 +190,40 @@ class FullTextReader:
         if len(text.strip()) < MIN_TEXT or sum(c.isalpha() for c in text) < len(text) * 0.5:
             raise FullTextError("no usable text layer")
         return FullText(url, licence, pages, datetime.now(UTC))
+
+    async def _from_issue(self, file: str, w: Work) -> FullText:
+        """An article of a whole issue. The file is large: when it does not come in the time a person waits,
+        the reading goes on behind, every article of it is kept in the cache, and the next question about any
+        of them has the text at once. Several articles of one issue wait for the same reading."""
+        task = self._issues.get(file)
+        if task is None:
+            task = self._issues[file] = asyncio.create_task(self._read_issue(file, w.license))
+            task.add_done_callback(lambda t: (self._issues.pop(file, None), t.cancelled() or t.exception()))
+        text = (await asyncio.shield(task)).get(text_key(w))
+        if text is None:
+            raise FullTextError("the article is not in the issue")
+        return text
+
+    async def _read_issue(self, file: str, licence: str | None) -> dict[str, FullText]:
+        async with asyncio.timeout(ISSUE_SECONDS):
+            async with httpx.AsyncClient(
+                transport=self._transport,
+                headers={"User-Agent": self.user_agent},
+                timeout=httpx.Timeout(60.0, connect=5.0),
+                follow_redirects=False,
+            ) as client:
+                data = await self._download(client, file, robots=True)
+            if b"%PDF" not in data[:1024]:
+                raise FullTextError("not a PDF")
+            async with self._parsing:
+                articles = await asyncio.to_thread(split, await self._extract_issue(data))
+        at, out = datetime.now(UTC), {}
+        for a in articles:
+            p = part_payload(file, a, licence)
+            out[cache_key(SOURCE, "pdf", {"id": p["url"]})] = FullText(p["url"], licence, p["pages"], at)
+        for key, text in out.items():
+            await self._store(key, text)
+        return out
 
     async def _zenodo(self, client: httpx.AsyncClient, record: str) -> tuple[str, str | None]:
         body = json.loads(
@@ -376,13 +428,16 @@ def passages(pages: list[str], concepts: list[list[str]], limit: int = MAX_PASSA
     there the authors say what they found and on what condition (ADR-045). The table of contents and the
     references are not read."""
     scored: list[tuple[float, int, Passage]] = []
-    total = len(pages)
+    # An article inside a whole issue has the page numbers of the file: its beginning is its own first page.
+    before_it = next((i for i, p in enumerate(pages) if p.strip()), 0)
+    total = len(pages) - before_it
     concluded: int | None = None  # index in `scored` from which the parts are of the conclusion
     for number, page in enumerate(pages, 1):
-        end = _REFERENCES.search(page) if number > total / 2 else None
+        place = number - before_it
+        end = _REFERENCES.search(page) if place > total / 2 else None
         text = page[: end.start()] if end else page
         # The last such heading: «Conclusion» may also end a chapter.
-        heads = list(_CONCLUSION.finditer(text)) if number > total / 2 else []
+        heads = list(_CONCLUSION.finditer(text)) if place > total / 2 else []
         if heads:
             before = _windows(text[: heads[-1].start()])
             parts = [*before, *_windows(text[heads[-1].start() :])]
@@ -397,7 +452,7 @@ def passages(pages: list[str], concepts: list[list[str]], limit: int = MAX_PASSA
                 results = min(len(_FINDINGS.findall(latin)), 2)
                 # «grew by 12.5 percent» says more than «grew»: the answer needs the figure.
                 figures = 0.5 if _FIGURES.search(latin) else 0.0
-                late = 0.5 if number > total * 0.7 else 0.0
+                late = 0.5 if place > total * 0.7 else 0.0
                 scored.append((found + 0.5 * results + figures + late, -len(scored), Passage(number, w)))
         if end:
             break

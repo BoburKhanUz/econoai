@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { uz } from "@/i18n/uz";
 import type { AskSource } from "@/lib/askStream";
+import { sourceName } from "@/lib/sourceName";
 
 const t = uz.documents;
 /** On a phone longer excerpts are cut to a few lines until the reader asks for more (or comes from a [n] link). */
@@ -64,7 +65,7 @@ export function DocSources({
                 <span className="sr-only">]</span>
               </span>{" "}
               <span>
-                <strong>{s.document_title}</strong>
+                <strong>{sourceName(s)}</strong>
                 {s.heading && ` — ${t.section}: ${s.heading}`}
                 {s.page_label && `, ${s.page_label}`}
                 {s.kind === "table" && ` (${t.table})`}

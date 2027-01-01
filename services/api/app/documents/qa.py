@@ -72,6 +72,15 @@ def page_label(r: Retrieved | DocumentChunk) -> str:
     return f"{r.page_from}–{r.page_to}-betlar"
 
 
+def article_label(article: dict[str, Any] | None) -> str:
+    """«Karimov A., Aliyev B. Title» for a part of a collection."""
+    if not article:
+        return ""
+    names = article["authors"]
+    shown = ", ".join(names[:3]) + (" va b." if len(names) > 3 else "")
+    return f"{shown}. {article['title']}"
+
+
 def source_out(n: int, r: Retrieved) -> dict[str, Any]:
     excerpt = r.content if len(r.content) <= EXCERPT_CHARS else r.content[:EXCERPT_CHARS].rstrip() + "…"
     return {
@@ -79,6 +88,7 @@ def source_out(n: int, r: Retrieved) -> dict[str, Any]:
         "chunk_id": r.chunk_id,
         "document_id": str(r.document_id),
         "document_title": r.document_title,
+        "article": r.article,
         "heading": r.heading,
         "page_from": r.page_from,
         "page_to": r.page_to,
@@ -92,7 +102,14 @@ def build_messages(question: str, hits: list[Retrieved]) -> list[Message]:
     parts = []
     for n, r in enumerate(hits, 1):
         where = ", ".join(
-            x for x in (f"«{r.document_title}»", r.heading and f"bo‘lim: {r.heading}", page_label(r)) if x
+            x
+            for x in (
+                article_label(r.article) and f"maqola: {article_label(r.article)}",
+                f"«{r.document_title}»",
+                r.heading and f"bo‘lim: {r.heading}",
+                page_label(r),
+            )
+            if x
         )
         parts.append(f"[{n}] {where}\n{r.content}")
     user = "Parchalar:\n\n" + "\n\n".join(parts) + f"\n\nSavol: {question}"

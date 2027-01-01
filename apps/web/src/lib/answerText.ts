@@ -6,6 +6,7 @@ import { plainMath } from "@/lib/plainMath";
 import { uzbekLetters } from "@/lib/uzbekLetters";
 import { answerBlocks } from "@/lib/answerBlocks";
 import { checkOf, type UIMessage } from "@/lib/turnView";
+import { sourceName } from "@/lib/sourceName";
 
 /** Tables with tabs between the cells: they become tables again in a spreadsheet, columns in a letter. */
 const tabbed = (text: string) =>
@@ -41,7 +42,7 @@ function sourceLines(m: UIMessage): string[] {
     case "documents":
       return data.sources
         .filter((s) => cited.length === 0 || cited.includes(s.n))
-        .map((s) => `[${s.n}] ${[s.deleted ? uz.chat.deletedDocument : s.document_title, s.page_label].filter(Boolean).join(", ")}`);
+        .map((s) => `[${s.n}] ${[s.deleted ? uz.chat.deletedDocument : sourceName(s), s.page_label].filter(Boolean).join(", ")}`);
     case "data":
       return data.indicators.map((i) => [`${uz.chat.indicatorSources[i.source] ?? i.source}: ${i.name}`, i.url].filter(Boolean).join(". "));
     default:

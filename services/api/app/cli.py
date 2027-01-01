@@ -352,12 +352,20 @@ def _harvest_journals(keys: list[str], full: bool) -> int:
             try:
                 known = dois.get(prefix, set())
                 h = harvest(
-                    journal, get_sessionmaker(), client, registered=known, full=full, progress=progress
+                    journal,
+                    get_sessionmaker(),
+                    client,
+                    registered=known,
+                    full=full,
+                    progress=progress,
+                    text_hours=get_settings().search_cache_ttl_hours,
                 )
             except HarvestError as e:
                 failed += 1
                 print(f"  To‘xtadi: {e}. Yig‘ilgani saqlandi; buyruqni qayta bering.", file=sys.stderr)
                 continue
+            for note in h.notes:
+                print(f"  {note}")
             print(f"  Tayyor: {h.saved} ta maqola saqlandi, {h.removed} tasi olib tashlandi.")
     return 1 if failed else 0
 

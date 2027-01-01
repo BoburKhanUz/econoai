@@ -16,6 +16,7 @@ import httpx
 
 from app.connectors.text import clean_text
 from app.connectors.types import normalize_doi
+from app.journals.collection import Article
 
 log = logging.getLogger(__name__)
 OAI = "{http://www.openarchives.org/OAI/2.0/}"
@@ -155,6 +156,7 @@ class Record:
     license: str | None = None
     abstract: str | None = None
     body: str = ""  # every abstract and the keywords, for searching
+    part: Article | None = None  # an article taken out of a whole issue, with its words (ADR-048)
 
 
 @dataclass
@@ -162,7 +164,8 @@ class Page:
     records: list[Record]
     total: int | None
     token: str | None
-    responded_at: str
+    responded_at: str | None
+    note: str = ""  # something the administrator should see
 
 
 def author_name(raw: str) -> str:

@@ -3,12 +3,19 @@
 import { errorFrom, type AnswerCheck } from "@/lib/api";
 import { readSse } from "@/lib/chatStream";
 
+export interface SourceArticle {
+  title: string;
+  authors: string[];
+}
+
 export interface AskSource {
   n: number;
   /** the whole passage can be read with it; answers stored before 2026-12-29 have none */
   chunk_id?: number;
   document_id: string;
   document_title: string;
+  /** in a collection of papers: whose words these are (ADR-048) */
+  article?: SourceArticle | null;
   heading: string;
   page_from: number | null;
   page_to: number | null;

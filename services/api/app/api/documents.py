@@ -129,6 +129,7 @@ def get_chunk(document_id: uuid.UUID, chunk_id: int, user: CurrentUser, db: Sess
         return _err(e)
     return {
         "document_title": doc.title,
+        "article": chunk.article,
         "heading": chunk.heading,
         "page_label": page_label(chunk),
         "kind": chunk.kind,

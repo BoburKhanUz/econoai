@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Callable, Set
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
@@ -12,6 +12,9 @@ from sqlalchemy import Integer, cast, delete, func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.connectors.cache import cache_key, put_payload
+from app.connectors.fulltext import SOURCE as FULLTEXT
+from app.connectors.fulltext import issue_part, part_payload
 from app.connectors.types import Author, Provenance, SearchQuery, Work
 from app.connectors.uzbek import name_key, roots, to_latin
 from app.db.models import JournalArticle, JournalHarvest
@@ -52,6 +55,7 @@ class Harvested:
     saved: int = 0
     removed: int = 0
     total: int | None = None  # as the site says
+    notes: list[str] = field(default_factory=list)
 
 
 def harvest(
@@ -62,6 +66,7 @@ def harvest(
     registered: Set[str] = frozenset(),
     full: bool = False,
     progress: Callable[[Harvested], Any] = lambda h: None,
+    text_hours: float = 72.0,
     **kw: Any,
 ) -> Harvested:
     """Page by page, each saved at once. The next run asks only for what changed since this one, if this one
@@ -78,6 +83,10 @@ def harvest(
         with session_factory() as db:
             _save(db, journal, page, registered, done)
             db.commit()
+            for r in page.records:
+                _keep_text(db, r, text_hours)
+        if page.note:
+            done.notes.append(page.note)
         progress(done)
     with session_factory() as db:
         row = {"harvested_until": started or since or "", "finished_at": datetime.now(UTC)}
@@ -102,6 +111,16 @@ def _save(db: Session, journal: Journal, page: Page, registered: Set[str], done:
     fresh = {c: stmt.excluded[c] for c in next(iter(rows.values())) if c != "id"}
     db.execute(stmt.on_conflict_do_update(index_elements=["id"], set_=fresh))
     done.saved += len(rows)
+
+
+def _keep_text(db: Session, r: Record, hours: float) -> None:
+    """The words of an article from a whole issue: the file is here now, and it is too large to download
+    while a person waits. They go where every text read for a question goes, and are forgotten like them."""
+    part = issue_part(r.pdf_url)
+    if r.part is None or part is None:
+        return
+    payload = part_payload(part[0], r.part, r.license)
+    put_payload(db, cache_key(FULLTEXT, "pdf", {"id": r.pdf_url}), FULLTEXT, payload, hours, r.pdf_url)
 
 
 def _row(journal: Journal, r: Record, registered: Set[str]) -> dict[str, Any]:
@@ -146,6 +165,7 @@ def find(db: Session, q: SearchQuery) -> tuple[int, list[Work]] | None:
         firsts = " | ".join(sorted({name_key(n) for n in q.author_firsts}))
         fits = a.author_search.op("@@")(ts(surnames))
         score: Any = points(a.author_search.op("@@")(ts(firsts)), 1) if firsts else literal(0)
+        closeness: Any = literal(0)
     else:
         # The Uzbek names one by one; the English text as a whole, for articles written in English.
         queries = [t for t in map(term_query, [*q.terms_uz, q.text]) if t]
@@ -157,11 +177,12 @@ def find(db: Session, q: SearchQuery) -> tuple[int, list[Work]] | None:
             (points(a.search.op("@@")(ts(t)), 1) + points(a.search.op("@@")(ts(h)), 2))
             for t, h in zip(queries, titles, strict=True)
         )
+        # Many are equal by this score. Without it they stood by the name of their journal in the alphabet.
+        closeness = sum(func.ts_rank(a.search, ts(t), 1) for t in queries)
     where = [fits, *limits]
     total = db.scalar(select(func.count()).select_from(a).where(*where)) or 0
-    rows = db.scalars(
-        select(a).where(*where).order_by(score.desc(), a.year.desc().nulls_last(), a.id).limit(q.limit)
-    )
+    order = (score.desc(), a.year.desc().nulls_last(), closeness.desc(), a.id)
+    rows = db.scalars(select(a).where(*where).order_by(*order).limit(q.limit))
     return total, [_work(r) for r in rows]
 
 

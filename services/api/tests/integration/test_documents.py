@@ -700,3 +700,45 @@ def test_sharing_is_written_to_the_audit_log(library):
     log = [(e["action"], e["detail"]) for e in admin.get("/api/admin/audit").json()]
     assert log[:2] == [("document_unshared", {"title": "Kitob"}), ("document_shared", {"title": "Kitob"})]
     assert [a for a, _ in log].count("document_shared") == 1
+
+
+def test_a_collection_of_papers_is_cited_by_the_author_of_each_article(env, monkeypatch):
+    from app.documents.qa import build_messages, source_out
+    from app.reports.conversation import _excerpt
+    from tests.unit.test_collection import ISSUE, blocks_of
+
+    c = login("d1@uni.uz")
+    doc_id = upload(c, title="Konferensiya").json()["id"]
+    monkeypatch.setattr(service, "read_issue", lambda data: ISSUE)
+    done = service.process_document(env["db"], doc_id, parse=fake_parse(blocks_of(ISSUE), 6), embedder=None)
+    assert done["articles"] == 3
+    shown = c.get(f"/api/documents/{doc_id}").json()
+    assert shown["status"] == "ready" and shown["articles"] == 3
+    doc = env["db"].get(Document, uuid.UUID(doc_id))
+    # found by what the article says, and by its author
+    for question in ("Kooperatsiya daromadga qanday ta’sir qiladi?", "Karimov nima degan?"):
+        hits = service.retrieve(env["db"], [doc], question, 3, None)
+        assert hits and {h.article["authors"][0] for h in hits} == {"Karimov Anvar Salim o‘g‘li"}
+    s = source_out(1, hits[0])
+    assert s["document_title"] == "Konferensiya" and s["article"]["title"].startswith("DEHQON")
+    prompt = build_messages("?", hits)[1].content
+    assert "[1] maqola: Karimov Anvar Salim o‘g‘li. DEHQON" in prompt and "«Konferensiya»" in prompt
+    assert _excerpt(1, s).startswith("[1] Karimov Anvar Salim o‘g‘li. DEHQON")
+    passage = c.get(f"/api/documents/{doc_id}/chunks/{hits[0].chunk_id}").json()
+    assert passage["article"] == s["article"]
+
+
+def test_a_file_that_is_not_a_collection_or_can_not_be_checked_is_read_as_before(env, monkeypatch):
+    from app.connectors.pdf_text import PdfTextError
+
+    def broken(data):
+        raise PdfTextError("exit 1")
+
+    c = login("d1@uni.uz")
+    for read in (None, broken):
+        if read:
+            monkeypatch.setattr(service, "read_issue", read)
+        doc_id = upload(c).json()["id"]
+        done = service.process_document(env["db"], doc_id, parse=fake_parse(BLOCKS), embedder=None)
+        shown = c.get(f"/api/documents/{doc_id}").json()
+        assert "articles" not in done and shown["articles"] is None and shown["status"] == "ready"
