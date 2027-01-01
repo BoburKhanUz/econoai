@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import json
 import logging
 import re
 import uuid
@@ -14,12 +15,14 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, text
 from sqlalchemy.orm import Session
 
+from app.connectors.pdf_text import PdfTextError, read_issue
 from app.core.config import Settings, get_settings
 from app.db.models import AdminAuditEntry, ChatMessage, Document, DocumentChunk, User
-from app.documents.chunker import chunk_blocks, normalize_for_search
+from app.documents.chunker import chunk_blocks, chunk_collection, normalize_for_search
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder, chunk_embedding_text, to_pgvector
 from app.documents.overview import is_overview_question, overview_chunks
 from app.jobs import queue
+from app.journals.collection import Article, beginnings
 from app.llm.privacy import detect_sensitive_document
 from app.storage import get_storage
 
@@ -68,6 +71,7 @@ def document_out(d: Document) -> dict[str, Any]:
         "pages": d.pages,
         "chunks": d.chunks,
         "ocr_pages": d.ocr_pages,
+        "articles": d.articles,
         "confidential": d.confidential,
         "confidential_reason": d.confidential_reason,
         "embedding_model": d.embedding_model,
@@ -206,7 +210,7 @@ def _forget_in_chat(db: Session, doc: Document) -> None:
     for m in rows:
         data = dict(m.tool_data or {})
         data["sources"] = [
-            {**s, "excerpt": "", "deleted": True} if s["document_id"] == doc_id else s
+            {**s, "excerpt": "", "article": None, "deleted": True} if s["document_id"] == doc_id else s
             for s in data["sources"]
         ]
         data["documents"] = [d for d in data["documents"] if d["id"] != doc_id]
@@ -221,6 +225,17 @@ def delete_document(db: Session, doc: Document) -> None:
 
 
 # --- worker side ------------------------------------------------------------------------------------
+
+
+def articles_inside(doc: Document, path: Path) -> list[Article]:
+    """The articles of a collection of papers; nothing for a book, one article, a scan or a Word file."""
+    if doc.mime != PDF_MIME:
+        return []
+    try:
+        return beginnings(read_issue(path.read_bytes()))
+    except (PdfTextError, ValueError, OSError) as e:  # the document itself was read: only this is missing
+        log.warning("documents.process: %s not checked for articles: %s", doc.id, str(e)[:200])
+        return []
 
 
 def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedder=None) -> dict[str, Any]:
@@ -244,6 +259,7 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
         try:
             with get_storage(settings).local_path(doc.storage_path) as path:
                 parsed = parse(path, ocr=settings.docs_ocr_enabled)
+                articles = articles_inside(doc, Path(path))
         except OcrUnavailable as e:
             # A configuration problem of this installation (engine or language file missing): a retry of the
             # same job fails the same way, so the document is marked failed with the reason.
@@ -251,7 +267,11 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
                 422, f"Skanerlangan hujjat: matnni tanib bo‘lmadi — {e} (administrator: ADR-020)."
             ) from e
         ocr_pages = len(getattr(parsed, "ocr_pages", None) or [])
-        chunks = chunk_blocks(parsed.blocks, settings.docs_chunk_chars, settings.docs_chunk_overlap_chars)
+        size = (settings.docs_chunk_chars, settings.docs_chunk_overlap_chars)
+        if articles:
+            chunks = chunk_collection(parsed.blocks, articles, *size)
+        else:
+            chunks = chunk_blocks(parsed.blocks, *size)
         if not chunks:
             if ocr_pages:
                 reason = (
@@ -287,8 +307,9 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
             db.execute(
                 text(
                     "INSERT INTO document_chunks "
-                    "(document_id, ord, kind, heading, content, page_from, page_to, fts_text, embedding) "
-                    "VALUES (:d, :o, :k, :h, :c, :pf, :pt, :f, CAST(:e AS vector))"
+                    "(document_id, ord, kind, heading, content, page_from, page_to, fts_text, article, "
+                    "embedding) "
+                    "VALUES (:d, :o, :k, :h, :c, :pf, :pt, :f, CAST(:a AS jsonb), CAST(:e AS vector))"
                 ),
                 {
                     "d": doc.id,
@@ -298,11 +319,20 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
                     "c": c.content,
                     "pf": c.page_from,
                     "pt": c.page_to,
-                    "f": normalize_for_search(f"{c.heading} {c.content}"),
+                    # with the title and the authors: «what does Karimov write» finds the article
+                    "f": normalize_for_search(
+                        " ".join([*(c.article.authors if c.article else []), c.heading, c.content])
+                    ),
+                    "a": json.dumps(
+                        {"title": c.article.title, "authors": c.article.authors}, ensure_ascii=False
+                    )
+                    if c.article
+                    else None,
                     "e": to_pgvector(vectors[i]) if vectors else None,
                 },
             )
         doc.pages, doc.chunks, doc.ocr_pages = parsed.pages, len(chunks), ocr_pages
+        doc.articles = sum(1 for a in articles if a.authors) or None
         doc.embedding_model = embedder.model if vectors is not None else None
         doc.privacy_flags = [f.kind for f in findings]
         if findings and not doc.confidential:
@@ -315,6 +345,7 @@ def process_document(db: Session, document_id: uuid.UUID, *, parse=None, embedde
             "chunks": doc.chunks,
             "ocr_pages": ocr_pages,
             "embedded": vectors is not None,
+            **({"articles": doc.articles} if doc.articles else {}),
             **({"embedding_error": embedding_error} if embedding_error else {}),
         }
     except Exception as e:
@@ -348,6 +379,7 @@ class Retrieved:
     page_to: int | None
     kind: str
     score: float
+    article: dict[str, Any] | None = None  # title and authors, in a collection of papers
 
 
 # Words of the question itself («Kitobda ... haqida nima deyilgan?»): as search words they only find noise.
@@ -514,6 +546,7 @@ def retrieve(
             page_to=chunks[cid].page_to,
             kind=chunks[cid].kind,
             score=round(score, 5),
+            article=chunks[cid].article,
         )
         for cid, score in top
     ]

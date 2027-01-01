@@ -260,6 +260,7 @@ class Document(Base):
     chunks: Mapped[int | None] = mapped_column(Integer)
     # Pages whose text was read by OCR (scanned, no text layer; ADR-020). 0 = none; NULL = not parsed yet.
     ocr_pages: Mapped[int | None] = mapped_column(Integer)
+    articles: Mapped[int | None] = mapped_column(Integer)  # told apart in a collection (ADR-048)
     # Confidential documents are only ever answered by local models (set by the user or by detection).
     confidential: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     confidential_reason: Mapped[str | None] = mapped_column(String(32))  # user | sensitive_data
@@ -293,6 +294,7 @@ class DocumentChunk(Base):
     content: Mapped[str] = mapped_column(Text)
     page_from: Mapped[int | None] = mapped_column(Integer)
     page_to: Mapped[int | None] = mapped_column(Integer)
+    article: Mapped[dict[str, Any] | None] = mapped_column(JSONB)  # title, authors: part of a collection
     fts_text: Mapped[str] = mapped_column(Text)  # normalized (lower-case, apostrophes removed) for FTS
 
     __table_args__ = (Index("ix_document_chunks_doc_ord", "document_id", "ord"),)

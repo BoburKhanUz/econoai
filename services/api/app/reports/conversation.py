@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.chat.service import ChatError, get_owned, list_messages, plain_title
 from app.db.models import AnalysisRun, ChatMessage
+from app.documents.qa import article_label
 from app.references.styles import Style
 from app.reports import labels as L
 from app.reports.service import MAX_RUN_SECTIONS, ReportError
@@ -29,6 +30,8 @@ def _heading(question: str) -> str:
 
 def _excerpt(n: int, s: dict[str, Any]) -> str:
     name = L.ANSWER_DELETED_DOC if s.get("deleted") else f"«{s['document_title']}»"
+    if label := article_label(s.get("article")):
+        name = f"{label} // {name}"
     return ", ".join(x for x in (f"[{n}] {name}", s.get("page_label")) if x)
 
 

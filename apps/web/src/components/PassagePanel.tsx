@@ -9,6 +9,7 @@ import { api, ApiError, type Passage } from "@/lib/api";
 import type { AskSource } from "@/lib/askStream";
 import { setPassage, usePassage } from "@/lib/openPassage";
 import { markClaim } from "@/lib/quote";
+import { sourceName } from "@/lib/sourceName";
 
 const t = uz.documents.passage;
 
@@ -101,7 +102,7 @@ export function PassagePanel({ owner, sources }: { owner: string; sources: AskSo
       <header className="passage-head">
         <IconDocument size={18} />
         <h2 id="passage-title" ref={titleRef} tabIndex={-1}>
-          {[s.document_title, s.page_label].filter(Boolean).join(", ")}
+          {[s.deleted ? s.document_title : sourceName(s), s.page_label].filter(Boolean).join(", ")}
         </h2>
         <button type="button" className="icon-button" onClick={() => setPassage(null)} aria-label={t.close} title={t.close} data-testid="passage-close">
           <IconClose size={18} />

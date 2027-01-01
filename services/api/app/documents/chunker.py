@@ -2,7 +2,10 @@
 
 import re
 from dataclasses import dataclass, field
+from itertools import groupby
 from typing import Literal
+
+from app.journals.collection import Article, owners
 
 BlockKind = Literal["heading", "text", "table"]
 _APOSTROPHES = re.compile(r"[‘’ʻʼ`'´]")
@@ -24,6 +27,7 @@ class Chunk:
     page_from: int | None
     page_to: int | None
     pages: list[int] = field(default_factory=list)
+    article: Article | None = None  # of a collection of papers (ADR-048)
 
 
 def normalize_for_search(text: str) -> str:
@@ -105,6 +109,20 @@ def chunk_blocks(blocks: list[Block], max_chars: int = 1500, overlap: int = 200)
             pages.append(b.page)
     flush()
     return chunks
+
+
+def chunk_collection(
+    blocks: list[Block], articles: list[Article], max_chars: int = 1500, overlap: int = 200
+) -> list[Chunk]:
+    """Like `chunk_blocks`, but no part holds the words of two authors, and each knows its article."""
+    whose = owners(articles, [(b.text, b.page) for b in blocks])
+    out = []
+    for _, group in groupby(zip(blocks, whose, strict=True), key=lambda x: id(x[1])):
+        members = list(group)
+        for c in chunk_blocks([b for b, _ in members], max_chars, overlap):
+            c.article = members[0][1]
+            out.append(c)
+    return out
 
 
 def _make(kind, heading: str, content: str, pages: list[int]) -> Chunk:

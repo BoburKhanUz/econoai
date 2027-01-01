@@ -1,6 +1,7 @@
 """Open full texts (ADR-032): what may be downloaded, the text of a PDF, the choice of passages.
 No network."""
 
+import asyncio
 from datetime import UTC, datetime
 
 import httpx
@@ -220,3 +221,61 @@ def test_one_passage_is_from_the_conclusion():
     assert len(found) == 3 and "only assumed to fall" in found[-1].text and found[-1].page == 4
     # without such a heading the closest parts are kept as they are
     assert [p.page for p in passages([says, says, says, last], [["inflation"]])] == [1, 2, 3]
+
+
+ISSUE_FILE = "https://journal.example.org/issue.pdf"
+
+
+def issue_reader(pages=None, **kw):
+    from tests.unit.test_collection import ISSUE
+
+    async def extract_issue(data):
+        return pages or ISSUE
+
+    return reader({ISSUE_FILE: (200, PDF, {})}, issue_extractor=extract_issue, **kw)
+
+
+@pytest.mark.anyio
+async def test_an_article_is_read_out_of_a_whole_issue_once_for_all_who_wait():
+    seen: list[str] = []
+    r = issue_reader(seen=seen)
+    a, b, nobody = await asyncio.gather(
+        *(r.read(work(f"{ISSUE_FILE}#page={n}")) for n in (1, 3, 2)),
+    )
+    assert seen.count(ISSUE_FILE) == 1, "one download for three questions"
+    assert a.url == f"{ISSUE_FILE}#page=1" and "Kooperatsiya" in a.pages[0]
+    assert b.pages[:2] == ["", ""] and b.pages[2].startswith("ЦИФРОВЫЕ"), "page numbers of the file"
+    assert nobody is None, "no article begins on that page"
+    [p, *_] = passages(b.pages, [["мобильный банкинг"]])
+    assert p.page >= 3 and "банкинг" in p.text
+
+
+@pytest.mark.anyio
+async def test_a_slow_issue_is_not_waited_for_but_its_reading_goes_on():
+    released = asyncio.Event()
+    r = issue_reader(timeout_seconds=0.05)
+    read_now, stored = r._extract_issue, []
+
+    async def slow(data):
+        await released.wait()
+        return await read_now(data)
+
+    async def store(key, text):
+        stored.append(text.url)
+
+    r._extract_issue, r._store = slow, store
+    assert await r.read(work(f"{ISSUE_FILE}#page=1")) is None
+    released.set()
+    await asyncio.gather(*r._issues.values())
+    assert stored == [f"{ISSUE_FILE}#page={n}" for n in (1, 3, 5)], "ready for the next question"
+    await asyncio.sleep(0)
+    assert r._issues == {}
+
+
+def test_late_parts_of_an_article_are_counted_from_its_own_first_page():
+    own = [
+        "Adabiyotlar\nRaqamli bank xizmatlari haqida oldingi tadqiqotlar. " + "Bank xizmatlari qulay. " * 20
+    ]
+    own += ["Raqamli bank xizmatlari daromadni 12,5 foiz oshirdi. " * 6]
+    found = passages([""] * 900 + own, [["bank xizmatlari"]])
+    assert {p.page for p in found} == {901, 902}, "its first page is not the end of a 902-page work"

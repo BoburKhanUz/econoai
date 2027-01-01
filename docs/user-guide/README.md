@@ -147,7 +147,8 @@ berish mumkin:
   yuklashga ruxsat bermasa yoki PDF skaner bo‘lsa, faqat annotatsiya ishlatiladi. Mahalliy ishlar OpenAlex dagi
   o‘zbek ishlari, ZiyoNET va O‘zbekiston iqtisodiyot jurnallaridan olinadi.
 - **Hujjatlar** — yuklangan hujjatlaringizda nima yozilgani so‘ralsa yoki hujjat biriktirilsa. Javobda bet raqami
-  turadi («48-bet»); uni bosing — hujjatning o‘sha joyi yonida ochiladi.
+  turadi («48-bet»); uni bosing — hujjatning o‘sha joyi yonida ochiladi. Hujjat maqolalar to‘plami bo‘lsa (jurnal soni,
+  konferensiya), manbada gapning o‘z muallifi va maqola nomi yoziladi.
 - **Rasmiy ma’lumot** — «O‘zbekistonda inflyatsiya oxirgi 15 yilda qanday o‘zgargan?», «Investitsiya YaIMga qanday
   ta’sir qiladi?». Fayl kerak emas: dastur World Bank, SIAT yoki XVF (IMF) dan yillik ko‘rsatkichni oladi, hisoblaydi, AI
   sharhlaydi. Qaysi ko‘rsatkich olingani havolasi bilan ko‘rinadi — savolingizga mosligini tekshiring. Topilmasa,
@@ -234,6 +235,9 @@ berish mumkin:
 6. **Skanerlangan PDF** (matn qatlami yo‘q, faqat rasm) OCR bilan o‘qiladi: o‘zbek (lotin va kirill), rus va
    ingliz tillari. OCR faqat matni yo‘q sahifalarda ishlaydi; bunday hujjatda «N beti skanerdan o‘qildi» yozuvi chiqadi.
    Batafsil: [ocr.md](ocr.md).
+   - **Maqolalar to‘plami** (bitta PDF da jurnal soni yoki konferensiya) maqolalarga ajratiladi: qatorda «N ta maqola»
+     yozuvi chiqadi, javobda har bir maqolaning muallifi va nomi ko‘rsatiladi. Skaner va Word to‘plamlar ajratilmaydi;
+     ilgari yuklangan to‘plamni qayta yuklang (ADR-048).
 7. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
    va ma’no bo‘yicha (embedding, lokal `bge-m3` modeli). Ma’no bo‘yicha qidiruv savol boshqa so‘zlar bilan
    yozilganda ham, kirill yozuvida yoki ruscha bo‘lsa ham lotin yozuvli hujjatdan mos parchani topadi.

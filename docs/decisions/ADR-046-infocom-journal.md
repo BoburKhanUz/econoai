@@ -12,7 +12,7 @@ muassisi — «Raqamli iqtisodiyot tadqiqotlari markazi» davlat muassasasi. Say
 - Har bir jurnal sonining ochiq sahifasida maqolalar ro‘yxati tayyor ma’lumot ko‘rinishida turadi: sarlavha, mualliflar,
   annotatsiya, kalit so‘zlar, PDF manzili. 25 sonda 2727 ta maqola, 2702 tasida PDF. Kirish (login) so‘ralmaydi.
 - Ikki maxsus son (2024-yil dekabr va 2026-yil may) faqat butun jurnal PDF si bo‘lib turadi, maqolalari alohida emas:
-  ular ulanmadi (sayt bo‘yicha 439 va 277 maqola).
+  bu qarorda ular ulanmadi (sayt bo‘yicha 439 va 277 maqola); keyin ADR-048 bilan ulandi.
 - `api.infocom.uz/robots.txt` hech narsani taqiqlamaydi; `infocom.uz` da bunday fayl yo‘q. Qayta foydalanishni
   taqiqlovchi yoki **ruxsat beruvchi litsenziya matni ham topilmadi**.
 - Tasodifiy 16 ta maqola dasturning o‘z o‘quvchisi bilan o‘qildi: 16 tasi to‘liq (7–15 bet).
