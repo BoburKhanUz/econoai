@@ -97,7 +97,7 @@ bloklashni olib tashlashi mumkin).
   ishga tushirilsa, endi hech narsa topilmagan to‘plamlardan belgi olib tashlanadi. Foydalanuvchi o‘zi qo‘ygan
   «maxfiy» belgisiga tegilmaydi (ADR-018, ADR-033, ADR-037).
 - `docker compose exec api python -m app.cli harvest-journals` — O‘zbekiston iqtisodiyot jurnallari maqolalari
-  ro‘yxatini yig‘adi (ADR-039). Buyruq berilmaguncha qidiruvda bu jurnallar bo‘lmaydi. Birinchi marta bir necha
+  ro‘yxatini yig‘adi (16 jurnal; ADR-039, ADR-046, ADR-047). Buyruq berilmaguncha qidiruvda bu jurnallar bo‘lmaydi. Birinchi marta bir necha
   daqiqa oladi, internet kerak; keyin faqat yangilari so‘raladi — oyda bir marta takrorlash yetarli;
 - `docker compose exec api python -m app.cli cleanup-orphan-files` — bazada hech bir hujjat yoki to‘plam
   ko‘rsatmaydigan fayllarni (masalan, eski versiyada o‘chirilgan foydalanuvchilardan qolganlar) ro‘yxatini
@@ -191,7 +191,8 @@ berish mumkin:
 - So‘rovni ingliz tilida yozing, masalan: `money supply inflation`. Natijalar OpenAlex, Crossref,
   DOAJ, OpenAIRE, HAL, World Bank OKR, arXiv, Semantic Scholar (kalit bilan), ZiyoNET va
   «O‘zbekiston jurnallari»dan («Yashil iqtisodiyot va taraqqiyot», TDIU ning «Iqtisodiyot va innovatsion
-  texnologiyalar»i) olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
+  texnologiyalar»i, infocom.uz dagi «Raqamli iqtisodiyot», «Muhandislik va
+  iqtisodiyot» va yana 12 tasi) olinadi va birlashtiriladi. Har bir natijada manba, DOI va olingan vaqt bor.
 - **Yil** va **bazalar** maydonning o‘zida tanlanadi: davrni qisqartirish, faqat ba’zi bazalarda qidirish va har bazadan
   nechta natija olishni o‘zgartirish mumkin.
 - **AI so‘rovi:** savolni o‘zbek tilida yozib, shu tugmani bosing. AI asosiy tushunchalarni ajratadi, qidiruv

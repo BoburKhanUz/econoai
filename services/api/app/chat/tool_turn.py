@@ -119,7 +119,8 @@ Qoidalar:
 4. Savolga aloqasi yo‘q ishlarni tilga olmang. Hech biri mos kelmasa, buni ochiq ayting va qidiruvni qanday
    aniqlashtirish mumkinligini taklif qiling.
 5. O‘zbek tilida (lotin yozuvida), sodda yozing. «Atamalar» ro‘yxati berilsa, atamalarni aynan
-   shunday tarjima qiling. Manbalar ro‘yxatini yozmang: uni dastur
+   shunday tarjima qiling. «Empowerment» — «imkoniyatlarini kengaytirish», «healthcare» — «sog‘liqni
+   saqlash». Manbalar ro‘yxatini yozmang: uni dastur
    ko‘rsatadi."""
     + prompts.STYLE
 )
