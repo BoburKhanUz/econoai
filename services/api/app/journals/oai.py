@@ -33,11 +33,16 @@ _LANGUAGE = {"uzb": "uz", "uz": "uz", "rus": "ru", "ru": "ru", "eng": "en", "en"
 class Journal:
     key: str
     name: str
-    oai_url: str
+    oai_url: str  # the list of articles
     delay_seconds: float  # between requests; the site's Crawl-delay when it has one
     doi_prefix: str = ""  # the publisher's own; some of its DOIs were never registered
+    licence: str = ""  # stated on the journal's own site for every article, when the records do not carry it
+    site: str = "ojs"  # "infocom": its list is read from the site's pages (app/journals/infocom.py)
 
 
+CC_BY = "CC BY 4.0"
+# Checked one by one (ADR-039, 046, 047): the site's robots.txt, its licence and the subject. Journals whose
+# robots.txt turns AI systems away are not here; they are asked for permission first.
 JOURNALS = {
     j.key: j
     for j in (
@@ -54,6 +59,79 @@ JOURNALS = {
             "https://iqtisodiyot.tsue.uz/journal/index.php/iit/oai",
             10.0,
             "10.55439",
+        ),
+        Journal("rit", "Raqamli iqtisodiyot", "https://infocom.uz/magazine-releases", 2.0, site="infocom"),
+        Journal(
+            "miq",
+            "Muhandislik va iqtisodiyot",
+            "https://muhandislik-iqtisodiyot.uz/index.php/journal/oai",
+            2.0,
+            licence=CC_BY,
+        ),
+        Journal(
+            "itt",
+            "Iqtisodiy taraqqiyot va tahlil",
+            "https://sci-p.uz/index.php/eitt/oai",
+            2.0,
+            "10.60078",
+        ),
+        Journal("nsh", "Nashrlar", "https://sci-p.uz/index.php/editions/oai", 2.0, "10.60078"),
+        Journal(
+            "ipt",
+            "Ilg‘or iqtisodiyot va pedagogik texnologiyalar",
+            "https://sci-p.uz/index.php/aept/oai",
+            2.0,
+            "10.60078",
+        ),
+        Journal(
+            "amb",
+            "Aktuar moliya va buxgalteriya hisobi",
+            "https://finance.tsue.uz/index.php/afa/oai",
+            2.0,
+            "10.55439",
+        ),
+        Journal(
+            "osb",
+            "O‘zbekiston sug‘urta bozori",
+            "https://insurance.tsue.uz/index.php/journal/oai",
+            2.0,
+            "10.55439",
+            licence=CC_BY,
+        ),
+        Journal(
+            "rax",
+            "Raqamli iqtisodiyot va axborot texnologiyalari",
+            "https://dgeconomy.tsue.uz/index.php/dgeco/oai",
+            2.0,
+            licence=CC_BY,
+        ),
+        Journal(
+            "esi",
+            "Econoscitech Integration",
+            "https://econoscitech-integration-journal.uz/index.php/journal/oai",
+            2.0,
+        ),
+        Journal(  # the site names both CC BY and CC BY-NC-SA: the stricter one is kept
+            "yoi",
+            "Yangi O‘zbekiston iqtisodiyoti",
+            "http://journals.nuu.uz/index.php/economyuzb/oai",
+            2.0,
+            licence="CC BY-NC-SA 4.0",
+        ),
+        Journal("ini", "Innovatsion iqtisodiyot", "https://ojs.qmii.uz/index.php/ej/oai", 2.0),
+        Journal("itu", "Iqtisodiyot va turizm", "https://interjournal.uz/index.php/journals/oai", 2.0),
+        Journal(
+            "mes",
+            "Management and Economics Scientific Research Journal",
+            "https://journals.timeedu.uz/index.php/mesr/oai",
+            2.0,
+            "10.65152",
+        ),
+        Journal(
+            "aft",
+            "Agrobiznes, fan va texnologiyalar",
+            "https://agrobiznesjournal.uz/index.php/ast/oai",
+            2.0,
         ),
     )
 }
@@ -110,7 +188,7 @@ def _best(texts: list[tuple[str, str]], language: str, least: int) -> str | None
     return next((t for code, t in good if code == language), good[0][1] if good else None)
 
 
-def parse_record(e: ET.Element) -> Record | None:
+def parse_record(e: ET.Element, stated: str = "") -> Record | None:
     header = e.find(OAI + "header")
     oai_id = (header.findtext(OAI + "identifier") or "").strip() if header is not None else ""
     if header is None or not oai_id:
@@ -125,8 +203,9 @@ def parse_record(e: ET.Element) -> Record | None:
     ids = [t for _, t in _texts(e, "identifier")]
     url = next((t for t in ids if t.startswith("http") and "/article/view/" in t), None)
     licence = next((m for _, t in _texts(e, "rights") if (m := _CC.search(t))), None)
+    license_ = f"CC {licence.group(1).upper()} {licence.group(2)}" if licence else stated or None
     galley = next((t for _, t in _texts(e, "relation") if re.search(r"/article/view/\d+/\d+$", t)), None)
-    if galley and licence and any("pdf" in t for _, t in _texts(e, "format")):
+    if galley and license_ and any("pdf" in t for _, t in _texts(e, "format")):
         # OJS shows the file at /view/ and gives it at /download/
         pdf_url = galley.replace("/article/view/", "/article/download/")
     else:
@@ -142,13 +221,13 @@ def parse_record(e: ET.Element) -> Record | None:
         doi=next((d for t in ids if (d := normalize_doi(t))), None),
         url=url,
         pdf_url=pdf_url,
-        license=f"CC {licence.group(1).upper()} {licence.group(2)}" if licence else None,
+        license=license_,
         abstract=_best(abstracts, language, MIN_ABSTRACT),
         body=" ".join(dict.fromkeys([*(t for _, t in abstracts), *subjects])),
     )
 
 
-def parse_page(xml: str) -> Page:
+def parse_page(xml: str, stated: str = "") -> Page:
     if "<!DOCTYPE" in xml[:2000]:  # OAI-PMH has none: a web page, or entities to expand
         raise HarvestError("javob OAI-PMH emas")
     try:
@@ -164,7 +243,7 @@ def parse_page(xml: str) -> Page:
     token = root.find(f".//{OAI}resumptionToken")
     size = token.get("completeListSize") if token is not None else None
     return Page(
-        records=[r for e in root.iter(OAI + "record") if (r := parse_record(e))],
+        records=[r for e in root.iter(OAI + "record") if (r := parse_record(e, stated))],
         total=int(size) if size and size.isdigit() else None,
         token=(token.text or "").strip() or None if token is not None else None,
         responded_at=responded,
@@ -205,7 +284,7 @@ def _page(
         if r.status_code in (401, 403, 404):
             raise HarvestError(f"HTTP {r.status_code}")  # refused: not asked again
         if r.status_code == 200:
-            return parse_page(r.content.decode("utf-8", "replace"))
+            return parse_page(r.content.decode("utf-8", "replace"), journal.licence)
         reason = f"HTTP {r.status_code}"
     raise HarvestError(reason)
 

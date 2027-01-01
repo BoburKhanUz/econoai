@@ -15,7 +15,7 @@
         (files under uploads/ and datasets/ that no document or dataset row points to, e.g. left by
          delete-user before ADR-024; without --apply nothing is deleted. Make a backup first. If the
          database references no file at all, --apply also needs --allow-empty-db.)
-    python -m app.cli harvest-journals [--journal ged|iit] [--full]
+    python -m app.cli harvest-journals [--journal KEY] [--full]
     python -m app.cli read-articles --topic "qishloq xo‘jaligida klasterlar" [--topic ...]
         (descriptions of articles of the open economic journals of Uzbekistan, for the search; the first run
          takes several minutes, the next ones ask only for what changed. See ADR-039.)
@@ -75,7 +75,9 @@ def main(argv: list[str] | None = None) -> int:
     ra = sub.add_parser("read-articles", help="mavzu bo‘yicha ochiq maqolalarni o‘qib saqlash (ADR-043)")
     ra.add_argument("--topic", action="append", required=True, help="mavzu; bir necha marta berish mumkin")
     hj = sub.add_parser("harvest-journals", help="ochiq iqtisodiyot jurnallari ro‘yxatini yig‘ish (ADR-039)")
-    hj.add_argument("--journal", action="append", default=[], help="faqat shu jurnal (ged, iit)")
+    hj.add_argument(
+        "--journal", action="append", default=[], help="faqat shu jurnal (kaliti, masalan: ged, rit, miq)"
+    )
     hj.add_argument("--full", action="store_true", help="faqat yangilarini emas, hammasini qaytadan")
     args = parser.parse_args(argv)
 

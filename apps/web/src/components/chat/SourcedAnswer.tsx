@@ -129,7 +129,9 @@ export function SearchAnswer({ m, prefix, saved }: { m: UIMessage; prefix: strin
     <div className="tool-answer" data-testid="search-answer">
       <AiSteps steps={answerSteps(m)} running={!!m.streaming} />
       <Text m={m} nSources={data?.summarized ?? 0} prefix={prefix} check={check} labels={workLabels} onCite={list.show} />
-      {check && works.length > 0 && <AnswerWarnings uncited={check.uncited} check={askCheckOf(check)} texts={f} />}
+      {check && works.length > 0 && (
+        <AnswerWarnings uncited={check.uncited} check={askCheckOf(check)} weak={check.support?.weak.map((w) => w.claim)} texts={f} />
+      )}
       {data && works.length > 0 && (
         <section aria-label={f.works} className="answer-sources">
           {(list.open || unread) && data.read !== null && !data.author && (

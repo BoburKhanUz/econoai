@@ -7,11 +7,13 @@ import httpx
 import pytest
 from sqlalchemy import text
 
+from app.api.documents import get_embedder
 from app.chat.practice import EXAMPLE
 from app.connectors.openalex import OpenAlexConnector
 from app.core.config import Settings
 from app.db.models import Document
 from app.documents import service as documents
+from app.documents.embeddings import EmbeddingError
 from app.llm.router import ProviderHealthBook
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.search.deps import get_connectors, get_fulltext_reader
@@ -142,6 +144,44 @@ def test_search_answer_keeps_works_provenance_and_check(env):
     turn(c, conv, "Birinchisi haqida ayt")
     history = " ".join(x.content for x in m.writer_calls[-1])
     assert f"[1] {data['works'][0]['work']['title']}" in history
+
+
+class Embedder:
+    """Vectors by the topic a text speaks about."""
+
+    model, query_timeout = "fake", 5.0
+
+    def __init__(self, topics, broken=False):
+        self.topics, self.broken = topics, broken
+
+    def embed(self, texts, *, timeout=None):
+        if self.broken:
+            raise EmbeddingError("down")
+        return [[float(t in x.lower()) for t in self.topics] + [0.2] for x in texts]
+
+
+def test_a_finding_given_to_the_wrong_work_gets_its_own_marker(env):
+    m = Model(route=SEARCH, answer="Pul o‘tkazmalari iste’molni oshiradi [1].")
+    c = client(m)
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Pul o‘tkazmalari haqida olimlar nima deydi?")
+    works = dict(ev)["tool_data"]["data"]["works"]
+    assert dict(ev)["done"]["check"]["support"] is None  # no embedding model: not said to be compared
+
+    # A claim in the words of the second work, given to the first one.
+    title = works[1]["work"]["title"]
+    c.app.dependency_overrides[get_embedder] = lambda: Embedder([title.lower()])
+    m.answer = f"{title} [1]. Bu haqda hech bir ishda yozilmagan gap [1]."
+    _, ev = turn(c, conv, "Pul o‘tkazmalari haqida yana qanday tadqiqotlar bor?")
+    done = dict(ev)["done"]
+    assert done["text"].startswith(f"{title} [2].")
+    assert [(x["from"], x["to"]) for x in done["check"]["support"]["moved"]] == [([1], 2)]
+    answer = stored(c, conv)[3]
+    assert answer["content"] == done["text"] and answer["tool_data"]["check"] == done["check"]
+
+    c.app.dependency_overrides[get_embedder] = lambda: Embedder([], broken=True)
+    _, ev = turn(c, conv, "Pul o‘tkazmalari haqida so‘nggi tadqiqotlar nima deydi?")
+    assert dict(ev)["done"]["check"]["support"] is None and dict(ev)["done"]["text"] == m.answer
 
 
 def test_works_of_a_person_are_chosen_and_told_by_the_program(env):

@@ -2,7 +2,19 @@
 
 from datetime import UTC, datetime
 
-from app.chat.tool_turn import LOCAL_WORKS, MAX_WORKS, rank_works, relevant_works, shown_works
+from app.chat.tool_turn import (
+    LOCAL_FIRST,
+    LOCAL_WORKS,
+    MAX_WORKS,
+    SUMMARY_WORKS,
+    about_uzbekistan,
+    best_local,
+    number_works,
+    plain_markers,
+    rank_works,
+    relevant_works,
+    shown_works,
+)
 from app.connectors.service import MergedWork, merge_pages
 from app.connectors.types import Provenance, SearchPage, Work
 from app.search.query_builder import is_place
@@ -61,6 +73,41 @@ def test_local_works_keep_their_places():
     assert len(shown) == MAX_WORKS and shown[-LOCAL_WORKS:] == [f"Mahalliy {i}" for i in range(LOCAL_WORKS)]
     assert shown[: MAX_WORKS - LOCAL_WORKS] == [f"Foreign {i}" for i in range(MAX_WORKS - LOCAL_WORKS)]
     assert shown_works(local) == local and shown_works([]) == []
+
+
+def test_works_of_the_country_come_first_when_it_is_asked_about():
+    about = "Elektron tijorat bozori tahlil qilingan. " * 6
+    foreign = merged(*(work(f"E-commerce in country {i}", 100, abstract=about) for i in range(9)))
+    ours = merged(*(work(f"Elektron tijorat {i}", source="uz_journals", abstract=about) for i in range(6)))
+    card = merged(work("Elektron tijorat", source="ziyonet", abstract="Elektron tijorat."))
+    other = merged(work("Elektron hukumat", source="uz_journals", abstract="Elektron xizmatlar haqida. " * 9))
+    first = best_local(foreign + card + other + ours, [TRADE, COUNTRY])
+    assert titles(first) == titles(ours)[:LOCAL_FIRST]
+    assert best_local(foreign, [TRADE]) == []
+
+    read = {m.work.source_id: {"passages": []} for m in foreign[5:8]}  # read before, or read faster
+    keep = {m.work.source_id for m in first}
+    rows = number_works(first + foreign, read, keep)
+    given = [r["work"]["title"] for r in rows[:SUMMARY_WORKS]]
+    assert given == titles(first) + titles(foreign)[5:7], "our works keep their places"
+    assert len(rows) == len(first + foreign)
+
+
+def test_questions_about_uzbekistan():
+    for q in (
+        "O'zbekistonda inflyatsiya",
+        "Ўзбекистон банклари",
+        "Mamlakatimizda eksport",
+        "Jizzax viloyati",
+    ):
+        assert about_uzbekistan(q), q
+    for q in ("Inflyatsiya nima?", "Qozog‘istonda eksport", "Alisher Navoiy haqida"):
+        assert not about_uzbekistan(q), q
+
+
+def test_a_marker_with_a_page_becomes_a_plain_one():
+    assert plain_markers("Tizim zarur [3, 54-bet]. Yana [12, 5–7-bet].") == "Tizim zarur [3]. Yana [12]."
+    assert plain_markers("Ikki manba [3, 5], bet [54-bet].") == "Ikki manba [3, 5], bet [54-bet]."
 
 
 def test_places():

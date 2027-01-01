@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.connectors.types import Author, Provenance, SearchQuery, Work
 from app.connectors.uzbek import name_key, roots, to_latin
 from app.db.models import JournalArticle, JournalHarvest
+from app.journals import infocom
 from app.journals.oai import JOURNALS, Journal, Page, Record, pages
 
 NOT_HARVESTED = "Jurnallar hali yig‘ilmagan. Administrator buyrug‘i: python -m app.cli harvest-journals"
@@ -70,7 +71,8 @@ def harvest(
         state = db.get(JournalHarvest, journal.key)
         since = None if full or state is None else state.harvested_until
     done, started = Harvested(), None
-    for page in pages(journal, client, since, **kw):
+    listing = infocom.pages if journal.site == "infocom" else pages
+    for page in listing(journal, client, since, **kw):
         started = started or page.responded_at
         done.total = page.total if page.total is not None else done.total
         with session_factory() as db:
@@ -165,6 +167,7 @@ def find(db: Session, q: SearchQuery) -> tuple[int, list[Work]] | None:
 
 def _work(r: JournalArticle) -> Work:
     journal = JOURNALS.get(r.journal)
+    oai = journal is not None and journal.site == "ojs"
     record = {"verb": "GetRecord", "metadataPrefix": "oai_dc", "identifier": r.id.partition(":")[2]}
     return Work(
         source_id=f"uz_journals:{r.id}",
@@ -175,13 +178,13 @@ def _work(r: JournalArticle) -> Work:
         doi=r.doi,
         url=f"https://doi.org/{r.doi}" if r.doi else r.url,
         abstract=r.abstract,
-        open_access_url=r.url if r.license else None,
+        open_access_url=r.url if r.license or r.pdf_url else None,
         pdf_url=r.pdf_url,
         license=r.license,
         type="article",
         provenance=Provenance(
             source="uz_journals",
             retrieved_at=r.retrieved_at,
-            request_url=f"{journal.oai_url}?{urlencode(record)}" if journal else None,
+            request_url=f"{journal.oai_url}?{urlencode(record)}" if oai else r.url,
         ),
     )

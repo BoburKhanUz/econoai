@@ -24,7 +24,7 @@ import math
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any, Literal
@@ -63,7 +63,7 @@ from app.datasources.auto import AutoDataError, load_for_question
 from app.db.models import AnalysisRun, ChatMessage, Dataset, Document
 from app.db.session import get_sessionmaker
 from app.documents import qa
-from app.documents.embeddings import OllamaEmbedder
+from app.documents.embeddings import EmbeddingError, OllamaEmbedder
 from app.documents.service import DocumentError, own_first, readable_by
 from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
@@ -71,6 +71,7 @@ from app.llm.relay import pings_while, relay
 from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.llm.types import ChatChunk, LLMError, Message
+from app.references.support import Support, TooSlow, check_support
 from app.search import authors, memory
 from app.search import query_builder as qb
 
@@ -87,6 +88,9 @@ SOURCE_NAMES = {  # those with an author field
 }
 MAX_WORKS = 20  # works kept in the answer
 LOCAL_WORKS = 4  # places kept for relevant works of Uzbekistan
+LOCAL_FIRST = 4  # of them the first ones when the question is about Uzbekistan
+LOCAL_FITS = 0.75  # share of the concepts of the question such a work must speak about
+LOCAL_ABSTRACT = 200  # characters; the library cards of ZiyoNET say hardly more than the title
 LOCAL_SOURCES = {"openalex_uz", "ziyonet", "uz_journals"}
 SUMMARY_WORKS = 6  # works whose abstracts the model reads
 ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
@@ -101,7 +105,11 @@ ishlarning raqamlangan ro‘yxati beriladi: sarlavha, annotatsiya, ba’zilarida
 Qoidalar:
 1. Faqat berilgan sarlavha, annotatsiya va parchalardan foydalaning; o‘zingizdan fakt, raqam yoki
    muallif qo‘shmang.
-2. Har bir da’vodan keyin manba raqamini kvadrat qavsda yozing: [1] yoki [2, 3].
+2. Har bir da’vodan keyin manba raqamini kvadrat qavsda yozing: [1] yoki [2, 3]. Raqam aynan shu fikr
+   yozilgan ishniki bo‘lsin: bir mamlakat haqidagi natijani boshqa mamlakat haqidagi ishga bog‘lamang.
+   Natija model hisobi, faraz yoki prognoz bo‘lsa, buni va shartini ayting («o‘tkazmalar 50 foiz kamaysa,
+   … oshishi hisoblangan»), bo‘lib o‘tgan voqea qilib yozmang. Muallif boshqa tadqiqotchidan keltirgan
+   fikrni «boshqa tadqiqotlarga ko‘ra» deb yozing.
 3. Javob to‘liq va aniq bo‘lsin, shu tartibda:
    - savolga 2–3 gapda to‘g‘ridan-to‘g‘ri javob, eng muhim natija bilan;
    - 3–5 ta bo‘lim: har biri qalin sarlavha (**Sarlavha**) va 2–4 gap. Ishlarni birma-bir emas, mavzu
@@ -114,7 +122,8 @@ Qoidalar:
 4. Savolga aloqasi yo‘q ishlarni tilga olmang. Hech biri mos kelmasa, buni ochiq ayting va qidiruvni qanday
    aniqlashtirish mumkinligini taklif qiling.
 5. O‘zbek tilida (lotin yozuvida), sodda yozing. «Atamalar» ro‘yxati berilsa, atamalarni aynan
-   shunday tarjima qiling. Manbalar ro‘yxatini yozmang: uni dastur
+   shunday tarjima qiling. «Empowerment» — «imkoniyatlarini kengaytirish», «healthcare» — «sog‘liqni
+   saqlash». Manbalar ro‘yxatini yozmang: uni dastur
    ko‘rsatadi."""
     + prompts.STYLE
 )
@@ -509,12 +518,38 @@ def relevant_works(works: list[MergedWork], names: list[list[str]]) -> list[Merg
     return [m for m in works if fits(m)] or works
 
 
+def local(m: MergedWork) -> bool:
+    return not LOCAL_SOURCES.isdisjoint(m.sources)
+
+
+_OURS = re.compile(
+    r"\b(?:o['‘’ʻ`]?zbekiston|uzbekistan|(?:respublika|mamlakat|yurt)imiz|toshkent|samarqand|buxoro|andijon"
+    r"|farg['‘’ʻ`]?ona|namangan|xorazm|surxondaryo|qashqadaryo|jizzax|sirdaryo|navoiy\s+viloyat|qoraqalpog)",
+    re.IGNORECASE,
+)
+
+
+def about_uzbekistan(question: str) -> bool:
+    return bool(_OURS.search(to_latin(question)))
+
+
+def best_local(ranked: list[MergedWork], names: list[list[str]]) -> list[MergedWork]:
+    """For a question about Uzbekistan. Citations are not counted for the journals of the country: its works
+    came after those about Tanzania and Kosovo, and the model, which reads the first SUMMARY_WORKS, wrote that
+    nothing is known about Uzbekistan (2027-01-01). The best local works on the whole subject go first and
+    keep their places; the other places it reads stay for foreign ones."""
+    subjects = [n for n in names if not qb.is_place(n)] or names
+
+    def fits(m: MergedWork) -> bool:
+        abstract = m.work.abstract or ""
+        said = coverage(to_latin(f"{m.work.title} {abstract}"), subjects)
+        return local(m) and len(abstract) >= LOCAL_ABSTRACT and said >= LOCAL_FITS * len(subjects)
+
+    return [m for m in ranked if fits(m)][:LOCAL_FIRST]
+
+
 def shown_works(ranked: list[MergedWork]) -> list[MergedWork]:
     """The first MAX_WORKS; the best local ones take the last places when citations left them out."""
-
-    def local(m: MergedWork) -> bool:
-        return not LOCAL_SOURCES.isdisjoint(m.sources)
-
     top, rest = ranked[:MAX_WORKS], ranked[MAX_WORKS:]
     late = [m for m in rest if local(m)][: max(0, LOCAL_WORKS - sum(map(local, top)))]
     for _ in late:
@@ -586,9 +621,10 @@ async def read_works(
 
 
 def number_works(
-    works: list[MergedWork], read: dict[str, dict[str, Any]] | None = None
+    works: list[MergedWork], read: dict[str, dict[str, Any]] | None = None, keep: Collection[str] = ()
 ) -> list[dict[str, Any]]:
-    """Numbered works for the answer; those the model can read (passages or an abstract) come first."""
+    """Numbered works for the answer; those the model can read (passages or an abstract) come first. The works
+    of `keep` do not give their places to read ones."""
     read = read or {}
 
     def unread(m: MergedWork) -> bool:
@@ -599,7 +635,8 @@ def number_works(
     # last summarized work that was not read.
     top, rest = ordered[:SUMMARY_WORKS], ordered[SUMMARY_WORKS:]
     late = [m for m in rest if m.work.source_id in read]
-    spare = [m for m in top if m.work.source_id not in read][-len(late) :] if late else []
+    free = [m for m in top if m.work.source_id not in read and m.work.source_id not in keep]
+    spare = free[-len(late) :] if late else []
     late = late[: len(spare)]
     ordered = [m for m in top if m not in spare] + late + spare + [m for m in rest if m not in late]
     out = []
@@ -700,6 +737,7 @@ async def _search(
     concepts: qb.ConceptSet | None,
     reader: FullTextReader | None,
     author: AuthorName | None = None,
+    embedder: OllamaEmbedder | None = None,
 ) -> AsyncIterator[str]:
     settings = get_settings()
     if author is not None:
@@ -732,11 +770,17 @@ async def _search(
         task.cancel()
     names = concept_names(query, known)
     # Without concepts there are only the Uzbek words of the question, which say nothing about foreign works.
-    found = shown_works(rank_works(relevant_works(result.works, names) if known else result.works, names))
+    ranked = rank_works(relevant_works(result.works, names) if known else result.works, names)
+    ours: list[MergedWork] = []
+    if known and about_uzbekistan(concept_question(turn.question, turn.route_input.history)):
+        ours = best_local(ranked, names)
+        ranked = ours + [m for m in ranked if m not in ours]
+    keep = {m.work.source_id for m in ours}
+    found = shown_works(ranked)
     kept = reader.memory if reader is not None else None
     recalled = await memory.recall(kept, names, RECALLED_WORKS, query.year_from)
     found, texts = with_recalled(found, recalled)
-    works = number_works(found, texts)
+    works = number_works(found, texts, keep)
     turn.data = {
         "kind": "search",
         "query": {"search_text": query.text, "years_from": query.year_from},
@@ -750,6 +794,8 @@ async def _search(
         "check": None,
     }
     unread = [m for m in found if m.work.source_id not in texts]
+    if reader is not None:  # the texts of our works before those of faster foreign sites
+        unread = [m for m in unread if m.work.source_id in keep and reader.readable(m.work)] or unread
     if reader is not None and any(reader.readable(m.work) for m in unread[:READ_CANDIDATES]):
         yield sse_event("tool_data", {"data": turn.data})  # the works are shown while their texts are read
         reading = asyncio.ensure_future(read_works(unread, names, reader, settings.fulltext_max_works))
@@ -757,7 +803,7 @@ async def _search(
             async for ping in pings_while(reading):
                 yield ping
             texts |= reading.result()
-            works = number_works(found, texts)
+            works = number_works(found, texts, keep)
         finally:
             reading.cancel()
     summarized = min(len(works), SUMMARY_WORKS)
@@ -797,8 +843,51 @@ async def _search(
     ]
     async for event in _generate(turn, runtime, _plan(turn, runtime), messages):
         yield event
-    if turn.error_code is None:
-        turn.data["check"] = qa.answer_check("".join(turn.text), summarized, [turn.question, *lines])
+    if turn.error_code is not None:
+        return
+    turn.text[:] = [plain_markers("".join(turn.text))]
+    support = None
+    if embedder is not None:
+        checking = asyncio.ensure_future(
+            asyncio.to_thread(_supported, "".join(turn.text), works[:summarized], embedder)
+        )
+        async for ping in pings_while(checking):
+            yield ping
+        if (done := checking.result()) is not None:
+            text, support = done
+            turn.text[:] = [text]  # markers moved to the right work; the page takes the text from `done`
+    turn.data["check"] = qa.answer_check("".join(turn.text), summarized, [turn.question, *lines]) | {
+        "support": support.as_dict() if support else None
+    }
+
+
+_WITH_PAGE = re.compile(r"\[(\d{1,3}),\s*\d{1,4}(?:\s*[–-]\s*\d{1,4})?\s*-\s*bet\]")
+
+
+def plain_markers(answer: str) -> str:
+    """«[3, 54-bet]» → «[3]»: with a page the marker is not a link and its claim is not checked."""
+    return _WITH_PAGE.sub(r"[\1]", answer)
+
+
+def _supported(
+    answer: str, works: list[dict[str, Any]], embedder: OllamaEmbedder
+) -> tuple[str, Support] | None:
+    """The answer with its markers compared with the works by meaning; None when that could not be done: the
+    answer is not held back for it, and the page does not say it was checked."""
+    sources = {
+        w["n"]: [
+            w["work"]["title"],
+            w["work"].get("abstract") or "",
+            *(p["text"] for p in (w.get("fulltext") or {}).get("passages", [])),
+        ]
+        for w in works
+    }
+    limit = embedder.query_timeout
+    try:
+        return check_support(answer, sources, lambda t: embedder.embed(t, timeout=limit), limit)
+    except (EmbeddingError, TooSlow) as e:
+        log.warning("chat search: claims not compared with the works: %s", type(e).__name__)
+        return None
 
 
 # --- the user's documents -------------------------------------------------------------------------
@@ -1035,7 +1124,7 @@ async def stream(
         elif route.exercises is not None:
             steps = _practice(turn, runtime, route.exercises)
         elif route.tool == "search":
-            steps = _search(turn, runtime, connectors, route.concepts, reader, route.author)
+            steps = _search(turn, runtime, connectors, route.concepts, reader, route.author, embedder)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)
         elif route.tool == "data":

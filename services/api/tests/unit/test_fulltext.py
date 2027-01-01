@@ -208,3 +208,15 @@ def test_a_passage_with_the_figure_goes_before_one_that_only_states_the_change()
     )
     concepts = [["digital agriculture"], ["farm income"]]
     assert [p.page for p in passages([said, figure], concepts, limit=1)] == [2]
+
+
+def test_one_passage_is_from_the_conclusion():
+    says = "Inflation was discussed and the findings show a significant coefficient of 4.5 percent here. " * 7
+    last = (
+        "Inflation in the whole model is only assumed to fall, and the policy is read with that in mind. " * 3
+    )
+    pages = [says, says, says, f"Inflation again.\n5. CONCLUSION\n{last}\nREFERENCES\nInflation study. " * 1]
+    found = passages(pages, [["inflation"]])
+    assert len(found) == 3 and "only assumed to fall" in found[-1].text and found[-1].page == 4
+    # without such a heading the closest parts are kept as they are
+    assert [p.page for p in passages([says, says, says, last], [["inflation"]])] == [1, 2, 3]

@@ -5,7 +5,15 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app.journals.oai import HarvestError, Journal, author_name, pages, parse_page, registered_dois
+from app.journals.oai import (
+    JOURNALS,
+    HarvestError,
+    Journal,
+    author_name,
+    pages,
+    parse_page,
+    registered_dois,
+)
 from app.journals.service import index_text, names_text, term_query
 
 XML = (Path(__file__).resolve().parents[1] / "fixtures" / "connectors" / "journal_oai.xml").read_text()
@@ -25,6 +33,23 @@ def test_records():
     assert russian.license is None and russian.pdf_url is None, "no open licence: the text is not read"
     assert russian.url and russian.abstract is None
     assert gone.deleted and gone.oai_id == "oai:ojs:article/9"
+
+
+def test_a_licence_stated_on_the_site_of_the_journal():
+    ours, silent, _ = parse_page(XML, "CC BY-NC-SA 4.0").records
+    assert ours.license == "CC BY 4.0", "the record's own comes first"
+    assert silent.license == "CC BY-NC-SA 4.0"
+    assert silent.pdf_url == "https://journal.example/index.php/J/article/download/8/10"
+    journal = Journal("j", "Jurnal", "https://journal.example/oai", 0, licence="CC BY 4.0")
+    [page] = pages(journal, client([httpx.Response(200, text=XML.replace(">next-page<", "><"))], []))
+    assert [r.license for r in page.records] == ["CC BY 4.0", "CC BY 4.0", None]
+
+
+def test_the_list_of_journals():
+    for j in JOURNALS.values():
+        assert j.delay_seconds >= 2 and len(j.key) == 3 and j.name
+        assert j.site == "infocom" or j.oai_url.endswith("/oai")
+        assert not j.licence or j.licence.startswith("CC ")
 
 
 def test_broken_characters_and_answers_that_are_not_lists():
