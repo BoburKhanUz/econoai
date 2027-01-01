@@ -22,6 +22,9 @@ ikki maxsus son (ADR-046) shu sabab ulanmagan edi.
    (`document_chunks.article`, migratsiya `0018`): manba va hisobotda avval muallif va maqola nomi, keyin to‘plam nomi
    ko‘rinadi. Mualliflar bo‘yicha qidirish ham ishlaydi.
 5. PDF matni alohida jarayonda o‘qiladi. Butun son uchun chegara: 60 MB, 4000 bet, 90 soniya, 1 GB xotira.
+6. **Jurnallar qidiruvida tartib.** Bali va yili teng maqolalar jurnal kalitining alifbo tartibida turardi, shu sabab
+   ayrim jurnallar (`rit` ham) deyarli chiqmasdi. Endi ular savolga yaqinligi bo‘yicha turadi. 18 ta savolning birinchi
+   8 tadan natijasi olindi (144 ta): eng ko‘p chiqqan jurnal 43 o‘rniga 30 marta, `rit` 5 o‘rniga 10 marta chiqdi.
 
 ## O‘lchov (2027-01-01, haqiqiy fayllar)
 | | 2024-yil dekabr | 2026-yil may |

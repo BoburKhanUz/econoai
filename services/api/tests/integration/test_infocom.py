@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -148,3 +149,21 @@ def test_articles_of_an_issue_that_is_one_file_are_found_and_read_under_their_ow
 def test_a_file_that_can_not_be_read_does_not_stop_the_harvest(sessions):
     done = run(sessions, SITE | {FILE: httpx.Response(503)})
     assert done.saved == 4 and done.notes == ["16-son butun fayl: o‘qilmadi (HTTP 503)"]
+
+
+def test_equal_articles_stand_by_closeness_and_not_by_the_alphabet(sessions):
+    def add(db, key, text):
+        db.add(
+            JournalArticle(
+                id=key, journal=key[:3], title=key, authors=[], year=2025,
+                title_text="raqamli bozor", body_text=text, author_text="",
+                retrieved_at=datetime(2027, 1, 1, tzinfo=UTC),
+            )
+        )  # fmt: skip
+
+    with sessions.begin() as db:
+        add(db, "aft:1", "raqamli bozor " + "boshqa mavzu haqida uzun matn " * 20)
+        add(db, "rit:1", "raqamli bozor " * 3)
+    with sessions() as db:
+        _, works = find(db, SearchQuery(text="digital market", terms_uz=["raqamli bozor"]))
+    assert [w.title for w in works] == ["rit:1", "aft:1"]

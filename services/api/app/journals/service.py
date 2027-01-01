@@ -165,6 +165,7 @@ def find(db: Session, q: SearchQuery) -> tuple[int, list[Work]] | None:
         firsts = " | ".join(sorted({name_key(n) for n in q.author_firsts}))
         fits = a.author_search.op("@@")(ts(surnames))
         score: Any = points(a.author_search.op("@@")(ts(firsts)), 1) if firsts else literal(0)
+        closeness: Any = literal(0)
     else:
         # The Uzbek names one by one; the English text as a whole, for articles written in English.
         queries = [t for t in map(term_query, [*q.terms_uz, q.text]) if t]
@@ -176,11 +177,12 @@ def find(db: Session, q: SearchQuery) -> tuple[int, list[Work]] | None:
             (points(a.search.op("@@")(ts(t)), 1) + points(a.search.op("@@")(ts(h)), 2))
             for t, h in zip(queries, titles, strict=True)
         )
+        # Many are equal by this score. Without it they stood by the name of their journal in the alphabet.
+        closeness = sum(func.ts_rank(a.search, ts(t), 1) for t in queries)
     where = [fits, *limits]
     total = db.scalar(select(func.count()).select_from(a).where(*where)) or 0
-    rows = db.scalars(
-        select(a).where(*where).order_by(score.desc(), a.year.desc().nulls_last(), a.id).limit(q.limit)
-    )
+    order = (score.desc(), a.year.desc().nulls_last(), closeness.desc(), a.id)
+    rows = db.scalars(select(a).where(*where).order_by(*order).limit(q.limit))
     return total, [_work(r) for r in rows]
 
 
