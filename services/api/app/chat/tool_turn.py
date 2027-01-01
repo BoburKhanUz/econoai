@@ -24,7 +24,7 @@ import math
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any, Literal
@@ -88,6 +88,9 @@ SOURCE_NAMES = {  # those with an author field
 }
 MAX_WORKS = 20  # works kept in the answer
 LOCAL_WORKS = 4  # places kept for relevant works of Uzbekistan
+LOCAL_FIRST = 4  # of them the first ones when the question is about Uzbekistan
+LOCAL_FITS = 0.75  # share of the concepts of the question such a work must speak about
+LOCAL_ABSTRACT = 200  # characters; the library cards of ZiyoNET say hardly more than the title
 LOCAL_SOURCES = {"openalex_uz", "ziyonet", "uz_journals"}
 SUMMARY_WORKS = 6  # works whose abstracts the model reads
 ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
@@ -515,12 +518,38 @@ def relevant_works(works: list[MergedWork], names: list[list[str]]) -> list[Merg
     return [m for m in works if fits(m)] or works
 
 
+def local(m: MergedWork) -> bool:
+    return not LOCAL_SOURCES.isdisjoint(m.sources)
+
+
+_OURS = re.compile(
+    r"\b(?:o['‘’ʻ`]?zbekiston|uzbekistan|(?:respublika|mamlakat|yurt)imiz|toshkent|samarqand|buxoro|andijon"
+    r"|farg['‘’ʻ`]?ona|namangan|xorazm|surxondaryo|qashqadaryo|jizzax|sirdaryo|navoiy\s+viloyat|qoraqalpog)",
+    re.IGNORECASE,
+)
+
+
+def about_uzbekistan(question: str) -> bool:
+    return bool(_OURS.search(to_latin(question)))
+
+
+def best_local(ranked: list[MergedWork], names: list[list[str]]) -> list[MergedWork]:
+    """For a question about Uzbekistan. Citations are not counted for the journals of the country: its works
+    came after those about Tanzania and Kosovo, and the model, which reads the first SUMMARY_WORKS, wrote that
+    nothing is known about Uzbekistan (2027-01-01). The best local works on the whole subject go first and
+    keep their places; the other places it reads stay for foreign ones."""
+    subjects = [n for n in names if not qb.is_place(n)] or names
+
+    def fits(m: MergedWork) -> bool:
+        abstract = m.work.abstract or ""
+        said = coverage(to_latin(f"{m.work.title} {abstract}"), subjects)
+        return local(m) and len(abstract) >= LOCAL_ABSTRACT and said >= LOCAL_FITS * len(subjects)
+
+    return [m for m in ranked if fits(m)][:LOCAL_FIRST]
+
+
 def shown_works(ranked: list[MergedWork]) -> list[MergedWork]:
     """The first MAX_WORKS; the best local ones take the last places when citations left them out."""
-
-    def local(m: MergedWork) -> bool:
-        return not LOCAL_SOURCES.isdisjoint(m.sources)
-
     top, rest = ranked[:MAX_WORKS], ranked[MAX_WORKS:]
     late = [m for m in rest if local(m)][: max(0, LOCAL_WORKS - sum(map(local, top)))]
     for _ in late:
@@ -592,9 +621,10 @@ async def read_works(
 
 
 def number_works(
-    works: list[MergedWork], read: dict[str, dict[str, Any]] | None = None
+    works: list[MergedWork], read: dict[str, dict[str, Any]] | None = None, keep: Collection[str] = ()
 ) -> list[dict[str, Any]]:
-    """Numbered works for the answer; those the model can read (passages or an abstract) come first."""
+    """Numbered works for the answer; those the model can read (passages or an abstract) come first. The works
+    of `keep` do not give their places to read ones."""
     read = read or {}
 
     def unread(m: MergedWork) -> bool:
@@ -605,7 +635,8 @@ def number_works(
     # last summarized work that was not read.
     top, rest = ordered[:SUMMARY_WORKS], ordered[SUMMARY_WORKS:]
     late = [m for m in rest if m.work.source_id in read]
-    spare = [m for m in top if m.work.source_id not in read][-len(late) :] if late else []
+    free = [m for m in top if m.work.source_id not in read and m.work.source_id not in keep]
+    spare = free[-len(late) :] if late else []
     late = late[: len(spare)]
     ordered = [m for m in top if m not in spare] + late + spare + [m for m in rest if m not in late]
     out = []
@@ -739,11 +770,17 @@ async def _search(
         task.cancel()
     names = concept_names(query, known)
     # Without concepts there are only the Uzbek words of the question, which say nothing about foreign works.
-    found = shown_works(rank_works(relevant_works(result.works, names) if known else result.works, names))
+    ranked = rank_works(relevant_works(result.works, names) if known else result.works, names)
+    ours: list[MergedWork] = []
+    if known and about_uzbekistan(concept_question(turn.question, turn.route_input.history)):
+        ours = best_local(ranked, names)
+        ranked = ours + [m for m in ranked if m not in ours]
+    keep = {m.work.source_id for m in ours}
+    found = shown_works(ranked)
     kept = reader.memory if reader is not None else None
     recalled = await memory.recall(kept, names, RECALLED_WORKS, query.year_from)
     found, texts = with_recalled(found, recalled)
-    works = number_works(found, texts)
+    works = number_works(found, texts, keep)
     turn.data = {
         "kind": "search",
         "query": {"search_text": query.text, "years_from": query.year_from},
@@ -757,6 +794,8 @@ async def _search(
         "check": None,
     }
     unread = [m for m in found if m.work.source_id not in texts]
+    if reader is not None:  # the texts of our works before those of faster foreign sites
+        unread = [m for m in unread if m.work.source_id in keep and reader.readable(m.work)] or unread
     if reader is not None and any(reader.readable(m.work) for m in unread[:READ_CANDIDATES]):
         yield sse_event("tool_data", {"data": turn.data})  # the works are shown while their texts are read
         reading = asyncio.ensure_future(read_works(unread, names, reader, settings.fulltext_max_works))
@@ -764,7 +803,7 @@ async def _search(
             async for ping in pings_while(reading):
                 yield ping
             texts |= reading.result()
-            works = number_works(found, texts)
+            works = number_works(found, texts, keep)
         finally:
             reading.cancel()
     summarized = min(len(works), SUMMARY_WORKS)
@@ -806,6 +845,7 @@ async def _search(
         yield event
     if turn.error_code is not None:
         return
+    turn.text[:] = [plain_markers("".join(turn.text))]
     support = None
     if embedder is not None:
         checking = asyncio.ensure_future(
@@ -819,6 +859,14 @@ async def _search(
     turn.data["check"] = qa.answer_check("".join(turn.text), summarized, [turn.question, *lines]) | {
         "support": support.as_dict() if support else None
     }
+
+
+_WITH_PAGE = re.compile(r"\[(\d{1,3}),\s*\d{1,4}(?:\s*[–-]\s*\d{1,4})?\s*-\s*bet\]")
+
+
+def plain_markers(answer: str) -> str:
+    """«[3, 54-bet]» → «[3]»: with a page the marker is not a link and its claim is not checked."""
+    return _WITH_PAGE.sub(r"[\1]", answer)
 
 
 def _supported(

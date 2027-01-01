@@ -40,6 +40,14 @@ birma-bir tekshirildi: OAI-PMH bormi, `robots.txt` nima deydi, litsenziya qanday
    Science and Technologies», «Innovation Science and Technology»); OAI-PMH bermaydigan saytlar («Bozor, pul va kredit»,
    «Iqtisodiyot: tahlillar va prognozlar», «Moliyaviy texnologiyalar», «Agroiqtisodiyot»).
 
+6. **O‘zbekiston haqidagi savolda mahalliy ishlar oldinda** (`best_local`, `app/chat/tool_turn.py`). Chat javobida ishlar mavzuga
+   mosligi va iqtiboslar soni bo‘yicha saralanadi, mahalliy jurnallarda esa iqtibos soni yo‘q. Haqiqiy javobda (2027-01-01,
+   «O‘zbekiston tijorat banklarida muammoli kreditlarni kamaytirish yo‘llari…») model Tanzaniya, Kosovo, Vyetnam ishlarini o‘qib,
+   «O‘zbekiston haqida ma’lumot yo‘q» deb yozdi, bazada esa shu mavzuda kamida 10 ta mahalliy maqola bor edi. Endi savolda O‘zbekiston yoki
+   uning hududi aytilsa, savol tushunchalarining kamida 75 foizini qamragan va annotatsiyasi bor 4 tagacha mahalliy ish birinchi
+   turadi; model o‘qiydigan 6 o‘rinning kamida 2 tasi qolgan ishlarga qoladi. Avval o‘qilgan yoki tezroq yuklangan xorijiy
+   matnlar ularning o‘rnini olmaydi, mahalliylarning PDF lari birinchi o‘qiladi. Boshqa savollarda tartib o‘zgarmaydi.
+
 ## Tekshiruv (haqiqiy saytlar, 2027-01-01)
 - 16 jurnalning hammasi yig‘ildi: **34 651 maqola**, 29 883 tasining PDF si o‘qish uchun ochiq. Yangi 13 tasi — 17 749 maqola.
 - 7 ta yangi jurnaldan 28 ta tasodifiy maqola (har biridan 4 ta) dasturning o‘z o‘quvchisi bilan to‘liq o‘qildi: 28/28.
