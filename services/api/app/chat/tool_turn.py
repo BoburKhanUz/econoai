@@ -63,7 +63,7 @@ from app.datasources.auto import AutoDataError, load_for_question
 from app.db.models import AnalysisRun, ChatMessage, Dataset, Document
 from app.db.session import get_sessionmaker
 from app.documents import qa
-from app.documents.embeddings import OllamaEmbedder
+from app.documents.embeddings import EmbeddingError, OllamaEmbedder
 from app.documents.service import DocumentError, own_first, readable_by
 from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
@@ -71,6 +71,7 @@ from app.llm.relay import pings_while, relay
 from app.llm.router import NoProviderAvailable, RoutePlan, Started, plan_route
 from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.llm.types import ChatChunk, LLMError, Message
+from app.references.support import Support, TooSlow, check_support
 from app.search import authors, memory
 from app.search import query_builder as qb
 
@@ -101,7 +102,11 @@ ishlarning raqamlangan ro‘yxati beriladi: sarlavha, annotatsiya, ba’zilarida
 Qoidalar:
 1. Faqat berilgan sarlavha, annotatsiya va parchalardan foydalaning; o‘zingizdan fakt, raqam yoki
    muallif qo‘shmang.
-2. Har bir da’vodan keyin manba raqamini kvadrat qavsda yozing: [1] yoki [2, 3].
+2. Har bir da’vodan keyin manba raqamini kvadrat qavsda yozing: [1] yoki [2, 3]. Raqam aynan shu fikr
+   yozilgan ishniki bo‘lsin: bir mamlakat haqidagi natijani boshqa mamlakat haqidagi ishga bog‘lamang.
+   Natija model hisobi, faraz yoki prognoz bo‘lsa, buni va shartini ayting («o‘tkazmalar 50 foiz kamaysa,
+   … oshishi hisoblangan»), bo‘lib o‘tgan voqea qilib yozmang. Muallif boshqa tadqiqotchidan keltirgan
+   fikrni «boshqa tadqiqotlarga ko‘ra» deb yozing.
 3. Javob to‘liq va aniq bo‘lsin, shu tartibda:
    - savolga 2–3 gapda to‘g‘ridan-to‘g‘ri javob, eng muhim natija bilan;
    - 3–5 ta bo‘lim: har biri qalin sarlavha (**Sarlavha**) va 2–4 gap. Ishlarni birma-bir emas, mavzu
@@ -700,6 +705,7 @@ async def _search(
     concepts: qb.ConceptSet | None,
     reader: FullTextReader | None,
     author: AuthorName | None = None,
+    embedder: OllamaEmbedder | None = None,
 ) -> AsyncIterator[str]:
     settings = get_settings()
     if author is not None:
@@ -797,8 +803,42 @@ async def _search(
     ]
     async for event in _generate(turn, runtime, _plan(turn, runtime), messages):
         yield event
-    if turn.error_code is None:
-        turn.data["check"] = qa.answer_check("".join(turn.text), summarized, [turn.question, *lines])
+    if turn.error_code is not None:
+        return
+    support = None
+    if embedder is not None:
+        checking = asyncio.ensure_future(
+            asyncio.to_thread(_supported, "".join(turn.text), works[:summarized], embedder)
+        )
+        async for ping in pings_while(checking):
+            yield ping
+        if (done := checking.result()) is not None:
+            text, support = done
+            turn.text[:] = [text]  # markers moved to the right work; the page takes the text from `done`
+    turn.data["check"] = qa.answer_check("".join(turn.text), summarized, [turn.question, *lines]) | {
+        "support": support.as_dict() if support else None
+    }
+
+
+def _supported(
+    answer: str, works: list[dict[str, Any]], embedder: OllamaEmbedder
+) -> tuple[str, Support] | None:
+    """The answer with its markers compared with the works by meaning; None when that could not be done: the
+    answer is not held back for it, and the page does not say it was checked."""
+    sources = {
+        w["n"]: [
+            w["work"]["title"],
+            w["work"].get("abstract") or "",
+            *(p["text"] for p in (w.get("fulltext") or {}).get("passages", [])),
+        ]
+        for w in works
+    }
+    limit = embedder.query_timeout
+    try:
+        return check_support(answer, sources, lambda t: embedder.embed(t, timeout=limit), limit)
+    except (EmbeddingError, TooSlow) as e:
+        log.warning("chat search: claims not compared with the works: %s", type(e).__name__)
+        return None
 
 
 # --- the user's documents -------------------------------------------------------------------------
@@ -1035,7 +1075,7 @@ async def stream(
         elif route.exercises is not None:
             steps = _practice(turn, runtime, route.exercises)
         elif route.tool == "search":
-            steps = _search(turn, runtime, connectors, route.concepts, reader, route.author)
+            steps = _search(turn, runtime, connectors, route.concepts, reader, route.author, embedder)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)
         elif route.tool == "data":

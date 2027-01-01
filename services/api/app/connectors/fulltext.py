@@ -43,6 +43,10 @@ _REFERENCES = re.compile(
     r"список\s+(?:использованной\s+)?литературы|литература)\s*[:.]?\s*$",
     re.IGNORECASE | re.MULTILINE,
 )
+_CONCLUSION = re.compile(
+    r"^[\s\d.)IVX]*(?:conclusions?|concluding\s+remarks|xulosa(?:lar)?|хулоса(?:лар)?|заключение|выводы)\b",
+    re.IGNORECASE | re.MULTILINE,
+)
 _CONTENTS = re.compile(r"(?:…|\.{4,}|(?:\. ){4,}).*(?:…|\.{4,}|(?:\. ){4,})")  # dotted lines to page numbers
 _FINDINGS = re.compile(
     r"\b(?:results? (?:show|suggest|indicate|reveal)|we (?:find|found)|findings?|conclu\w+|coefficient|"
@@ -368,12 +372,25 @@ def coverage(text_latin: str, concepts: list[list[str]]) -> float:
 
 def passages(pages: list[str], concepts: list[list[str]], limit: int = MAX_PASSAGES) -> list[Passage]:
     """The parts of the text closest to the question: most of its concepts, then statements of results and the
-    end of the work, where conclusions are. The table of contents and the references are not read."""
+    end of the work, where conclusions are. One of them is from the conclusion itself when the work has one:
+    there the authors say what they found and on what condition (ADR-045). The table of contents and the
+    references are not read."""
     scored: list[tuple[float, int, Passage]] = []
     total = len(pages)
+    concluded: int | None = None  # index in `scored` from which the parts are of the conclusion
     for number, page in enumerate(pages, 1):
         end = _REFERENCES.search(page) if number > total / 2 else None
-        for w in _windows(page[: end.start()] if end else page):
+        text = page[: end.start()] if end else page
+        # The last such heading: «Conclusion» may also end a chapter.
+        heads = list(_CONCLUSION.finditer(text)) if number > total / 2 else []
+        if heads:
+            before = _windows(text[: heads[-1].start()])
+            parts = [*before, *_windows(text[heads[-1].start() :])]
+        else:
+            before, parts = [], _windows(text)
+        for i, w in enumerate(parts):
+            if heads and i == len(before):
+                concluded = len(scored)
             latin = to_latin(w)
             found = coverage(latin, concepts)
             if found and not _CONTENTS.search(w):
@@ -385,4 +402,7 @@ def passages(pages: list[str], concepts: list[list[str]], limit: int = MAX_PASSA
         if end:
             break
     best = sorted(scored, key=lambda s: (-s[0], -s[1]))[:limit]
+    conclusion = scored[concluded:] if concluded is not None else []
+    if conclusion and len(best) > 1 and not any(s in conclusion for s in best):
+        best[-1] = max(conclusion, key=lambda s: (s[0], s[1]))
     return [p for _, _, p in sorted(best, key=lambda s: -s[1])]

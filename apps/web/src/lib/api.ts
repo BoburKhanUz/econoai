@@ -203,6 +203,17 @@ export interface AnswerCheck {
   /** markers to sources that were not given (invented citations) */
   invalid_markers: string[];
   numbers: { checked: number; verified: string[]; unverified: string[] };
+  /** cited claims compared with their sources by meaning (search answers); null when it could not be done,
+   * absent in older chats */
+  support?: AnswerSupport | null;
+}
+
+export interface AnswerSupport {
+  checked: number;
+  /** markers moved to the source that says it; the text already has the new ones */
+  moved: { claim: string; from: number[]; to: number }[];
+  /** claims far from the source they cite */
+  weak: { claim: string; cited: number[] }[];
 }
 
 /** A found work with the number the answer's [n] markers use. */

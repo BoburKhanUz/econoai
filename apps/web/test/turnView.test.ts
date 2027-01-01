@@ -176,6 +176,17 @@ test("the check step counts the kinds of warnings", () => {
   assert.deepEqual([check.state, check.text], ["error", s.textCheckProblems(3)]);
 });
 
+test("the check step says what was compared, and how many links were moved", () => {
+  const numbers = { checked: 0, verified: [], unverified: [] };
+  const good: AnswerCheck = { cited: [1], uncited: false, invalid_markers: [], numbers, support: { checked: 2, moved: [{ claim: "x", from: [2], to: 1 }], weak: [] } };
+  const last = (c: AnswerCheck) => answerSteps(run(asked(), route("search"), { type: "tool_data", data: search({ read: 1 }) }, start, done("x [1]", c))).at(-1)!;
+  assert.deepEqual([last(good).state, last(good).text, last(good).notes], ["done", s.textCheckMeaning, [s.textCheckMoved(1)]]);
+  // not compared by meaning: the step does not say it was
+  assert.deepEqual([last({ ...good, support: null }).text, last({ ...good, support: null }).notes], [s.textCheckDone, []]);
+  const weak = { ...good, support: { checked: 1, moved: [], weak: [{ claim: "x", cited: [1] }] } };
+  assert.deepEqual([last(weak).state, last(weak).text], ["error", s.textCheckProblems(1)]);
+});
+
 test("documents: an honest «not found» is not a problem of the answer", () => {
   const check: AnswerCheck = { cited: [], uncited: false, not_found: true, invalid_markers: [], numbers: { checked: 0, verified: [], unverified: [] } };
   const m = run(asked(), route("documents"), { type: "tool_data", data: documents() }, start, done("Topilmadi.", check));

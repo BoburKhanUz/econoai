@@ -103,7 +103,12 @@ function routeStep(m: UIMessage): AiStep {
 
 /** Kinds of warnings the check gives (each is one line under the answer). */
 export function checkProblems(c: AnswerCheck): number {
-  return Number(c.uncited) + Number(c.invalid_markers.length > 0) + Number(c.numbers.unverified.length > 0);
+  return (
+    Number(c.uncited) +
+    Number(c.invalid_markers.length > 0) +
+    Number(c.numbers.unverified.length > 0) +
+    Number(!!c.support?.weak.length)
+  );
 }
 
 /** Text → check, for answers written from sources; `found`: the sources are there. */
@@ -127,13 +132,16 @@ function textSteps(m: UIMessage, found: boolean, check: AnswerCheck | null, text
           ? s.textCheckProblems(problems)
           : empty
             ? s.textCheckNone
-            : s.textCheckDone
+            : check.support?.checked
+              ? s.textCheckMeaning
+              : s.textCheckDone
         : m.streaming
           ? s.textCheck
           : failed
             ? s.textCheckSkipped
             : s.textCheckNone,
       brief: check ? (problems ? s.problemBrief : empty ? undefined : s.textCheckBrief) : undefined,
+      notes: check?.support?.moved.length ? [s.textCheckMoved(check.support.moved.length)] : [],
     },
   ];
 }
