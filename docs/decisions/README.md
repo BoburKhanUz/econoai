@@ -49,3 +49,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [042](ADR-042-uzbek-text-quality.md) | O‘zbekcha matn sifati: lokal model 0,2 temperatura va umumiy uslub qoidasi bilan yozadi; mundarija qidiruvga kirmaydi; halol «topilmadi» javobi ogohlantirilmaydi | Qabul qilingan |
 | [043](ADR-043-article-memory.md) | O‘qilgan maqolalar xotirasi: ochiq litsenziyali matnlar doimiy saqlanadi, fonda ko‘payadi va keyingi savollarda ichidan qidiriladi | Qabul qilingan |
 | [044](ADR-044-fuller-answers.md) | To‘liqroq va aniqroq javoblar: tuzilma, raqamli parchalar, hujjatda yo‘q narsani cho‘zmaslik | Qabul qilingan |
+| [046](ADR-046-infocom-journal.md) | infocom.uz dagi «Raqamli iqtisodiyot»: ro‘yxat sonlar sahifasidan yig‘iladi; litsenziya yo‘qligi uchun matni savol paytida o‘qiladi, doimiy saqlanmaydi | Qabul qilingan |

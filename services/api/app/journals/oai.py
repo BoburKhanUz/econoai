@@ -33,9 +33,10 @@ _LANGUAGE = {"uzb": "uz", "uz": "uz", "rus": "ru", "ru": "ru", "eng": "en", "en"
 class Journal:
     key: str
     name: str
-    oai_url: str
+    oai_url: str  # the list of articles
     delay_seconds: float  # between requests; the site's Crawl-delay when it has one
     doi_prefix: str = ""  # the publisher's own; some of its DOIs were never registered
+    site: str = "ojs"  # "infocom": its list is read from the site's pages (app/journals/infocom.py)
 
 
 JOURNALS = {
@@ -54,6 +55,13 @@ JOURNALS = {
             "https://iqtisodiyot.tsue.uz/journal/index.php/iit/oai",
             10.0,
             "10.55439",
+        ),
+        Journal(
+            "rit",
+            "Raqamli iqtisodiyot",
+            "https://infocom.uz/magazine-releases",
+            2.0,
+            site="infocom",
         ),
     )
 }
