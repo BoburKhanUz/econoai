@@ -964,6 +964,8 @@ def books_about(turn: ToolTurn, embedder: OllamaEmbedder | None) -> tuple[list[u
         docs.sort(key=lambda d: -near.get(d.id, 0))
         fits = [d for d in docs if near.get(d.id, 0) >= ABOUT]
         if books := [d.id for d in fits if d.id in turn.document_ids]:
+            # Under the answer only a confidential document on the same subject is named.
+            turn.route_input.hidden_titles = [d.title for d in fits if d.id in turn.hidden_ids]
             return books, None
         if fits:
             return [], routing.hidden_match_note([d.title for d in fits])

@@ -468,6 +468,22 @@ def test_a_confidential_book_on_the_subject_is_named_but_not_opened(env):
     _, ev = turn(c, conv, "Lizing nima?")
     assert dict(ev)["route"]["note"] is None
 
+    # Beside an open book it is named under the answer only when it is on the subject too.
+    m.answer = "Hausman testi qo‘llanadi [1]."
+    embedded(env, c, title="Ochiq")
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    assert [d["title"] for d in dict(ev)["tool_data"]["data"]["documents"]] == ["Ochiq"]
+    assert any("«Sir»" in n for n in dict(ev)["tool_data"]["data"]["notes"])
+    env.execute(
+        text(
+            "UPDATE document_chunks SET embedding = NULL FROM documents d "
+            "WHERE d.id = document_id AND d.title = 'Sir'"
+        )
+    )
+    env.commit()
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    assert dict(ev)["tool_data"]["data"]["notes"] == []
+
 
 def test_a_book_that_only_touches_the_subject_is_named_beside_a_general_answer(env, monkeypatch):
     """Real model, 2027-01-02: a question on exchange rates was answered from a book on digital currencies."""
