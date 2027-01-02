@@ -684,3 +684,74 @@ def test_only_the_last_question_with_its_files_is_answered_again(env):
     question = "Pul o‘tkazmalari iste’molga qanday ta’sir qiladi?"
     assert turn(c, conv, question, document_ids=[doc], replace=True)[0] == 200
     assert len(stored(c, conv)) == n
+
+
+def remembered(env, c, *works):
+    """Articles read before (ADR-043), about the methods FakeEmbedder knows."""
+    from app.db.session import get_sessionmaker
+    from app.search.memory import ArticleMemory, text_key
+    from tests.fakes import FakeReader
+    from tests.integration.test_article_memory import full
+
+    env.execute(text("TRUNCATE read_articles"))
+    env.commit()
+    memory = ArticleMemory(get_sessionmaker())
+    for w in works:
+        page = "Natijalar: Hausman testi panel ma’lumotlarda 12,5 foizga aniqroq tanlov beradi. " * 4
+        memory.save(text_key(w), w, full(w, "Title page", page))
+    c.app.dependency_overrides[get_fulltext_reader] = lambda: FakeReader(["x"], memory)
+    c.app.dependency_overrides[get_embedder] = FakeEmbedder
+
+
+def test_articles_read_before_answer_a_question_that_did_not_ask_for_them(env):
+    """ADR-050: no document is on the subject, but an article the program has read is."""
+    from tests.integration.test_article_memory import work
+
+    answer = "Aniqlik 12,5 foizga oshgan [1].\n\n**Umumiy bilimdan qo‘shimcha**\nIkki modelni solishtiradi."
+    m = Model(answer=answer)
+    c = client(m, transport=httpx.MockTransport(lambda req: pytest.fail("no database is asked")))
+    remembered(env, c, work(1, "Hausman testi haqida"))
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    assert dict(ev)["route"] == {"tool": "search", "by": "articles", "note": None}
+    shown, data = (d["data"] for k, d in ev if k == "tool_data")
+    assert shown["read"] is None and shown["works"][0]["work"]["title"] == "Hausman testi haqida"
+    assert data["memory"] and data["read"] == data["recalled"] == 1 and data["sources"] == []
+    assert data["works"][0]["fulltext"]["remembered"]
+    system, asked = (x.content for x in m.writer_calls[-1])
+    assert "Umumiy bilimdan qo‘shimcha" in system and "To‘liq matndan (2-bet)" in asked
+    done = dict(ev)["done"]
+    assert done["text"] == answer and done["check"]["cited"] == [1]
+    assert done["check"]["numbers"]["unverified"] == []
+    assert stored(c, conv)[1]["tool"] == "search" and stored(c, conv)[1]["tool_data"]["memory"]
+
+    # The user's own book goes first; another subject and the plain chat leave the articles alone.
+    _, ev = turn(c, conv, "Lizing nima?")
+    assert dict(ev)["route"] == {"tool": "chat", "by": "ai", "note": None}
+    _, ev = turn(c, conv, "Hausman testi nima?", tool="chat")
+    assert dict(ev)["route"]["by"] == "user" and "tool_data" not in dict(ev)
+    embedded(env, c, title="Darslik")
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    assert dict(ev)["route"]["by"] == "books"
+
+
+def test_articles_that_do_not_answer_give_way_to_general_knowledge(env):
+    from app.chat.tool_turn import ARTICLES_SILENT
+    from tests.integration.test_article_memory import work
+
+    class Silent(Model):
+        def respond(self, messages):
+            if "Ishlarning hech birida" in messages[0].content:
+                return ARTICLES_SILENT
+            return super().respond(messages)
+
+    c = client(Silent(answer="Oddiy javob"))
+    remembered(env, c, work(1, "Hausman testi haqida"))
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    routes = [d for k, d in ev if k == "route"]
+    assert [r["tool"] for r in routes] == ["search", "chat"]
+    assert routes[1] == {"tool": "chat", "by": "articles", "note": ARTICLES_SILENT}
+    assert "".join(d["text"] for k, d in ev if k == "delta") == "Oddiy javob"
+    kept = stored(c, conv)[1]
+    assert kept["tool"] is None and kept["content"] == "Oddiy javob" and kept["tool_data"] is None

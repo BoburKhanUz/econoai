@@ -232,6 +232,8 @@ export type ChatWork = FoundWork & { n: number; fulltext?: WorkFullText };
 
 export interface SearchToolData {
   kind: "search";
+  /** the works are articles read before: the databases were not asked (ADR-050) */
+  memory?: boolean;
   query: { search_text: string; years_from: number | null };
   /** works of this person: the program compared the lists of authors and wrote the answer (ADR-038) */
   author?: string;

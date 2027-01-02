@@ -159,6 +159,15 @@ test("search: reading open full texts is a step of its own, and only when it hap
   assert.equal(states(run(asked(), route("search"), { type: "tool_data", data: search({ works: [], read: 0 }) })).read, undefined);
 });
 
+test("articles read before answer without a word about asking the databases", () => {
+  let m = applyEvent(asked(), { type: "route", tool: "search", by: "articles", note: null });
+  m = run(m, { type: "tool_data", data: search({ memory: true, sources: [], read: 1, recalled: 1 }) });
+  const step = answerSteps(m).find((x) => x.id === "search");
+  assert.equal(step?.state, "done");
+  assert.match(step?.text ?? "", /Oldin o‘qib saqlangan \d+ ta maqola/);
+  assert.match(answerSteps(m)[0].text, /oldin o‘qilgan maqolalarda/);
+});
+
 test("a stored answer shows the same steps as the live one", () => {
   const live = settle(run(asked(), route("search"), { type: "tool_data", data: search() }, start, done("A [1].", clean), saved));
   const rest: UIMessage = { ...live };

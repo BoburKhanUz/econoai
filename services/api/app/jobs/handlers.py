@@ -10,10 +10,12 @@ Uzbek message, so the user does not wait for ever on "parsing" / "running". It o
 that are still in progress, so a handler's own, more precise error is never overwritten.
 """
 
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+log = logging.getLogger(__name__)
 Handler = Callable[[dict[str, Any]], dict[str, Any] | None]
 
 
@@ -44,13 +46,23 @@ def read_articles(payload: dict[str, Any]) -> dict[str, Any]:
     import asyncio
 
     from app.connectors.types import Work
+    from app.core.config import get_settings
     from app.db.session import get_sessionmaker
-    from app.search.deps import new_reader
+    from app.documents.embeddings import EmbeddingError
+    from app.documents.service import embedder_from_settings
+    from app.search.deps import article_memory, new_reader
     from app.search.memory import read_all
 
     # A new reader for every job: its locks belong to one event loop.
     works = [Work.model_validate(w) for w in payload["works"]]
-    return dict(asyncio.run(read_all(works, new_reader(), get_sessionmaker())))
+    done = dict(asyncio.run(read_all(works, new_reader(), get_sessionmaker())))
+    memory, embedder = article_memory(), embedder_from_settings(get_settings())
+    if memory is not None and embedder is not None:
+        try:
+            done["embedded"] = memory.embed_missing(embedder)
+        except EmbeddingError as e:  # the next job or question tries again
+            log.warning("read articles without vectors: %s", e)
+    return done
 
 
 DOCUMENT_STOPPED = (

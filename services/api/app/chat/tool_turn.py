@@ -96,6 +96,7 @@ SUMMARY_WORKS = 6  # works whose abstracts the model reads
 ABSTRACT_FOR_MODEL, ABSTRACT_STORED = 900, 1500
 ABSTRACT_WITH_TEXT = 500  # next to passages of the full text
 RECALLED_WORKS = 3  # articles read before whose texts the model gets, next to the newly read ones (ADR-043)
+KEPT_WORKS = 4  # articles read before that answer a question which did not ask for articles (ADR-050)
 READ_CANDIDATES = 8  # first works among which open PDFs are looked for
 
 SEARCH_PROMPT = (
@@ -128,6 +129,20 @@ Qoidalar:
     + prompts.STYLE
 )
 
+# The articles read before, for a question that did not ask for articles (ADR-050): the same answer, but what
+# the model knows itself may complete it under a heading of its own, as with the user's documents.
+_ONLY_WORKS = """o‘zingizdan fakt, raqam yoki
+   muallif qo‘shmang."""
+_WORKS_AND_MORE = f"""{_ONLY_WORKS}
+   Istisno: eng oxirida «**{qa.EXTRA_HEADING}**» sarlavhasi va 2–4 gap — ishlarda yo‘q, lekin mavzuni
+   tushunishga yordam beradigan izoh yoki sodda misol. Bu qismda manba raqami, statistika, sana va muallif
+   nomi bo‘lmasin."""
+_NO_FIT = """Hech biri mos kelmasa, buni ochiq ayting va qidiruvni qanday
+   aniqlashtirish mumkinligini taklif qiling."""
+_NO_FIT_MEMORY = """Ishlarning hech birida savolning o‘ziga
+   javob bo‘lmasa, faqat «Saqlangan maqolalarda bu savolga javob topilmadi» deb yozing va to‘xtang."""
+MEMORY_PROMPT = SEARCH_PROMPT.replace(_ONLY_WORKS, _WORKS_AND_MORE).replace(_NO_FIT, _NO_FIT_MEMORY)
+
 NO_WORKS = (
     "Ilmiy bazalarda bu so‘rov bo‘yicha ish topilmadi. "
     "Savolni qisqaroq yoki boshqa atamalar bilan yozib ko‘ring."
@@ -138,6 +153,7 @@ NOTE_FOR_MODEL = (
     "faqat mavzu bo‘yicha yozing.\n\n"
 )
 BOOKS_SILENT = "Hujjatlaringizda bu savolga javob topilmadi."
+ARTICLES_SILENT = "Saqlangan maqolalarda bu savolga javob topilmadi."
 # How close in meaning the nearest part of a document is to a question the document is about, and to one it
 # may only touch (ADR-049: measured on real questions).
 ABOUT = 0.61
@@ -835,14 +851,25 @@ async def _search(
         turn.text.append(NO_WORKS if ok else SOURCES_DOWN)
         yield sse_event("delta", {"text": turn.text[-1]})
         return
+    note = NOTE_FOR_MODEL.format(names=", ".join(missing)) if missing else ""
+    async for event in _explain(turn, runtime, embedder, SEARCH_PROMPT, note):
+        yield event
+
+
+async def _explain(
+    turn: ToolTurn, runtime: LLMRuntime, embedder: OllamaEmbedder | None, prompt: str, note: str = ""
+) -> AsyncIterator[str]:
+    """The answer from the works of `turn.data`, and its check."""
+    assert turn.data is not None
+    works, summarized = turn.data["works"], turn.data["summarized"]
     lines = [_work_line(w) for w in works[:summarized]]
     terms = glossary(lines)
     messages = [
-        Message("system", SEARCH_PROMPT),
+        Message("system", prompt),
         Message(
             "user",
             f"Savol: {turn.question}\n\n"
-            + (NOTE_FOR_MODEL.format(names=", ".join(missing)) if missing else "")
+            + note
             + "Topilgan ishlar:\n\n"
             + "\n\n".join(lines)
             + (f"\n\nAtamalar: {terms}." if terms else ""),
@@ -866,6 +893,49 @@ async def _search(
     turn.data["check"] = qa.answer_check("".join(turn.text), summarized, [turn.question, *lines]) | {
         "support": support.as_dict() if support else None
     }
+
+
+async def _from_memory(
+    turn: ToolTurn,
+    runtime: LLMRuntime,
+    embedder: OllamaEmbedder | None,
+    kept: memory.ArticleMemory,
+    keys: list[str],
+) -> AsyncIterator[str]:
+    """An answer from articles the program has read (ADR-050); nothing is asked from the databases."""
+
+    def show(opened: list[memory.Recalled], reading: bool) -> str:
+        texts = {r.work.work.source_id: r.fulltext for r in opened if r.fulltext["passages"]}
+        works = number_works([r.work for r in opened], texts)
+        turn.data = {
+            "kind": "search",
+            "memory": True,
+            "query": {"search_text": "", "years_from": None},
+            "works": works,
+            "summarized": len(works),
+            "read": None if reading else len(texts),
+            "recalled": len(texts),
+            "sources": [],
+            "check": None,
+        }
+        return sse_event("tool_data", {"data": turn.data})
+
+    async def read_them() -> list[memory.Recalled]:
+        known = await _concepts(turn, runtime)
+        names = concept_names(search_query(turn.question, known), known)
+        words = concept_names(search_query(turn.question, None), None)
+        return await asyncio.to_thread(kept.open, keys, names, words)
+
+    yield show(await asyncio.to_thread(kept.open, keys), reading=True)
+    opening = asyncio.ensure_future(read_them())
+    try:
+        async for ping in pings_while(opening):
+            yield ping
+        yield show(opening.result(), reading=False)
+    finally:
+        opening.cancel()
+    async for event in _explain(turn, runtime, embedder, MEMORY_PROMPT):
+        yield event
 
 
 _WITH_PAGE = re.compile(r"\[(\d{1,3}),\s*\d{1,4}(?:\s*[–-]\s*\d{1,4})?\s*-\s*bet\]")
@@ -973,13 +1043,15 @@ def books_about(turn: ToolTurn, embedder: OllamaEmbedder | None) -> tuple[list[u
         return [], routing.maybe_in_note(touch) if touch else None
 
 
-async def _books(turn: ToolTurn, runtime: LLMRuntime, embedder: OllamaEmbedder | None) -> AsyncIterator[str]:
-    """An answer from the documents to a question that did not ask for them. Its words are held back until it
-    is clear that it is an answer: when the documents only touch the subject, general knowledge answers and
-    says so."""
+async def _if_answered(
+    turn: ToolTurn, runtime: LLMRuntime, answer: AsyncIterator[str], by: str, silent: str
+) -> AsyncIterator[str]:
+    """An answer from the documents or the kept articles to a question that did not ask for them. Its words
+    are held back until it is clear that it is an answer: when they only touch the subject, general knowledge
+    answers and says so."""
     held: list[str] = []
     answers = False
-    async for event in _documents(turn, runtime, embedder, knowledge=True):
+    async for event in answer:
         if answers or not event.startswith("event: delta"):
             yield event
             continue
@@ -997,7 +1069,7 @@ async def _books(turn: ToolTurn, runtime: LLMRuntime, embedder: OllamaEmbedder |
         return
     turn.tool, turn.data = "chat", None
     turn.text.clear()
-    yield sse_event("route", {"tool": "chat", "by": "books", "note": BOOKS_SILENT})
+    yield sse_event("route", {"tool": "chat", "by": by, "note": silent})
     async for event in _generate(turn, runtime, _plan(turn, runtime), turn.messages):
         yield event
 
@@ -1178,6 +1250,7 @@ async def stream(
         async for ping in pings_while(routing_task):
             yield ping
         route = routing_task.result()
+        articles: list[str] = []
         if route.tool == "chat" and route.by in ("ai", "fallback"):
             looking = asyncio.ensure_future(asyncio.to_thread(books_about, turn, embedder))
             async for ping in pings_while(looking):
@@ -1186,8 +1259,16 @@ async def stream(
             if books:
                 turn.document_ids = books
                 route = routing.Route("documents", "books")
-            elif note:
+            else:
                 route.note = note
+                kept = reader.memory if reader is not None else None
+                remembering = asyncio.ensure_future(
+                    asyncio.to_thread(memory.about, kept, turn.question, embedder, ABOUT, KEPT_WORKS)
+                )
+                async for ping in pings_while(remembering):
+                    yield ping
+                if articles := remembering.result():
+                    route = routing.Route("search", "articles", note=note)
         turn.tool = route.tool
         yield sse_event("route", {"tool": route.tool, "by": route.by, "note": route.note})
         if route.answer:
@@ -1196,10 +1277,14 @@ async def stream(
             steps = _market(turn, route.market)
         elif route.exercises is not None:
             steps = _practice(turn, runtime, route.exercises)
+        elif articles:
+            found = _from_memory(turn, runtime, embedder, reader.memory, articles)
+            steps = _if_answered(turn, runtime, found, "articles", ARTICLES_SILENT)
         elif route.tool == "search":
             steps = _search(turn, runtime, connectors, route.concepts, reader, route.author, embedder)
         elif route.by == "books":
-            steps = _books(turn, runtime, embedder)
+            found = _documents(turn, runtime, embedder, knowledge=True)
+            steps = _if_answered(turn, runtime, found, "books", BOOKS_SILENT)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)
         elif route.tool == "data":

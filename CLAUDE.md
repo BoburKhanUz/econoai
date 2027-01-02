@@ -97,6 +97,8 @@ Butun stek (Docker): `cp .env.example .env` (POSTGRES_PASSWORD ni to‘ldiring),
 - Hujjat embedding (ADR-022): `.env.example` da `EMBEDDING_MODEL=bge-m3` (`ollama pull bge-m3`), `EMBEDDING_NUM_GPU=0`; uzilishda FTS; eski hujjatlar — `python -m app.cli reembed-documents`; baho `scripts/eval_rag.py`, real model testlari `uv run pytest -q -m ollama`
 - Oddiy chat avval hujjatlarga qaraydi (ADR-049): `tool_turn.books_about` savolni hujjat vektorlari bilan solishtiradi (`ABOUT=0.61`),
   mos kelsa javob hujjatdan; umumiy bilim alohida sarlavhada, manbasiz javob UI da belgilanadi
+- Keyin o‘qilgan maqolalarga (ADR-050): `ArticleMemory.about` sarlavha+annotatsiya vektori bilan (`read_articles.embedding`, 0019);
+  vektorsizlarini `reembed-documents` to‘ldiradi; javob — `tool_turn._from_memory`
 - SIAT (stat.uz, ADR-019): `app/datasources/siat.py` + `siat_service.py` (katalog, import, kesh + stale-if-error),
   `/api/datasets/siat*`; web — `DataSources.tsx` SIAT bloki. Faqat portalning JSON API si (HTML scraping yo‘q),
   CC BY 4.0 provenance; `siat_<id>` ma’nosi promptlarga `app/datasets/column_labels.py` orqali (web: `lib/columnLabels.ts`)

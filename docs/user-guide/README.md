@@ -246,7 +246,9 @@ berish mumkin:
    - Mavzu kitobda faqat uchrashi mumkin bo‘lsa, umumiy javob tepasida kitob nomi aytiladi. Savolga «kitobda» deb qo‘shsangiz
      («Kitobda valyuta kursi haqida nima deyilgan?»), javob albatta kitobdan olinadi.
    - Maxfiy hujjat o‘zi ochilmaydi: savol mavzusi unda bo‘lsa, AI hujjatni biriktirishni taklif qiladi.
-   - Kitobga qaralmasin desangiz, «Javob usuli» dan **Suhbat** ni tanlang.
+   - Kitoblarda mavzu topilmasa, AI oldin o‘qib saqlangan ochiq maqolalarga qaraydi (ADR-050) va mos kelsa, ulardan havola
+     bilan javob beradi. Bu maqolalar hamma uchun umumiy. Mavzuni oldindan o‘qitish: `read-articles --topic "..."`.
+   - Kitob va maqolalarga qaralmasin desangiz, «Javob usuli» dan **Suhbat** ni tanlang.
 8. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
    va ma’no bo‘yicha (embedding, lokal `bge-m3` modeli). Ma’no bo‘yicha qidiruv savol boshqa so‘zlar bilan
    yozilganda ham, kirill yozuvida yoki ruscha bo‘lsa ham lotin yozuvli hujjatdan mos parchani topadi.
