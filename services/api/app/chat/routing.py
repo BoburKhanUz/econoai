@@ -113,7 +113,7 @@ EXAMPLES = {
 @dataclass
 class Route:
     tool: str
-    by: str  # attachment | user | rule | ai | fallback | books (the program looked into the documents)
+    by: str  # attachment | user | rule | ai | fallback | books | articles (the program looked itself)
     note: str | None = None
     concepts: qb.ConceptSet | None = None
     terms: dict[str, Any] | None = None  # data: indicators, country, years as the model named them

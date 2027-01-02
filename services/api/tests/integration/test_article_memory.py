@@ -11,7 +11,7 @@ from sqlalchemy import text
 from app.connectors.fulltext import FullText, FullTextReader, text_key
 from app.connectors.types import Author, Provenance, Work
 from app.db.session import get_sessionmaker
-from app.search.memory import ArticleMemory, open_licence, read_all, read_later, worth_reading
+from app.search.memory import ArticleMemory, about, open_licence, read_all, read_later, worth_reading
 
 DIGITAL, FARM = ["raqamli iqtisodiyot", "digital economy"], ["qishloq xo‘jaligi", "agriculture"]
 PLACE = ["O‘zbekiston", "Uzbekistan"]
@@ -185,3 +185,50 @@ def test_only_texts_that_may_be_kept_are_read_later(session):
     read_later(session, works)
     payload = session.execute(text("SELECT payload FROM jobs WHERE type = 'read_articles'")).scalar_one()
     assert [w["source_id"] for w in payload["works"]] == ["w1", "w9"]
+
+
+class Meaning:
+    """Test vectors: how often a text names one of three subjects."""
+
+    def __init__(self, model="m1"):
+        self.model, self.texts = model, []
+
+    def embed(self, texts):
+        self.texts += texts
+        return [[t.lower().count(w) + 0.01 for w in ("credit", "farm", "school")] for t in texts]
+
+    def embed_query(self, question):
+        return self.embed([question])[0]
+
+
+def test_an_article_is_found_by_what_it_is_about():
+    """ADR-050: for questions that do not ask for articles."""
+    keep(work(1, "Farm output", "How a farm grows."), FILLER, BOTH)
+    keep(work(2, "FARM OUTPUT"), BOTH)  # the same article in another repository
+    m = keep(work(3, "Bank credit"), FILLER)
+    e = Meaning()
+    [key] = m.about("What does a farm need?", e, 0.61, 4)
+    assert key in (text_key(work(1)), text_key(work(2)))
+    assert m.about("What does a school need?", e, 0.61, 4) == []
+    before = len(e.texts)
+    m.about("credit", e, 0.61, 4)
+    assert len(e.texts) == before + 1, "the articles keep their vectors"
+    assert m.embed_missing(Meaning("m2")) == 3, "another model computes its own"
+    assert m.about("credit", Meaning("m2"), 0.61, 4) == [text_key(work(3))]
+
+    [r] = m.open([key, "gone"], [DIGITAL])
+    assert r.fulltext["remembered"] and "digital economy" in r.fulltext["passages"][0]["text"]
+    assert m.open([key])[0].fulltext["passages"] == []
+    assert m.open([key], [["school"]], [DIGITAL[1:]])[0].fulltext["passages"], "the words of the question"
+
+
+def test_the_memory_never_fails_a_question():
+    from app.documents.embeddings import EmbeddingError
+
+    class Down(Meaning):
+        def embed(self, texts):
+            raise EmbeddingError("down")
+
+    m = keep(work(), BOTH)
+    assert about(m, "credit", Down(), 0.61, 4) == []
+    assert about(m, "credit", None, 0.61, 4) == about(None, "credit", Meaning(), 0.61, 4) == []

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, literal, literal_column, or_, select
+from sqlalchemy import func, literal, literal_column, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -24,6 +24,7 @@ from app.connectors.service import MergedWork
 from app.connectors.types import Work
 from app.connectors.uzbek import to_latin
 from app.db.models import ReadArticle
+from app.documents.embeddings import EmbeddingError, OllamaEmbedder, to_pgvector
 from app.jobs import queue
 from app.journals.service import index_text, term_query
 from app.search import query_builder as qb
@@ -36,6 +37,8 @@ ABOUT = {1: 1.0, 2: 1.5}
 SAID = 3  # parts of the text that speak about the first subject, when the title and the abstract do not
 INDEXED = 300_000  # characters: a tsvector is limited to 1 MB
 READ_LATER = 8  # works of one search read in the background
+ABSTRACT_MEANT = 1500  # characters of the abstract that say what an article is about
+FILL_NOW = 4  # articles without a vector that a question waits for: about half a second each
 MISS_HOURS = 7 * 24.0  # a file that could not be read is not asked for again in the background
 _OPEN = re.compile(
     r"(?<![a-z])cc[\s_-]*(?:by|0|zero)(?![a-z])|creative\s?commons|public[\s_-]?domain", re.IGNORECASE
@@ -137,16 +140,85 @@ class ArticleMemory:
             ):
                 continue
             w.provenance.cached = True  # retrieved_at stays the date the database gave it
-            text = FullText(r.pdf_url, r.license, r.pages, r.retrieved_at)
+            kept_text = FullText(r.pdf_url, r.license, r.pages, r.retrieved_at)
             work = MergedWork(work=w, sources=[w.provenance.source], most_cited_by=w.cited_by)
             titled = coverage(to_latin(w.title), subjects)
-            fitting.append((about, titled, best, Recalled(work, fulltext_row(text, found, remembered=True))))
+            fitting.append(
+                (about, titled, best, Recalled(work, fulltext_row(kept_text, found, remembered=True)))
+            )
         fitting.sort(key=lambda f: (-f[0], -f[1], -f[2]))
         # The same article is often published in two repositories, each with its own DOI.
         once: dict[str, Recalled] = {}
         for *_, kept in fitting:
             once.setdefault(index_text(kept.work.work.title), kept)
         return list(once.values())[:limit]
+
+    # --- by meaning (ADR-050) ---
+
+    def embed_missing(self, embedder: OllamaEmbedder, limit: int | None = None) -> int:
+        """Computes what the articles are about, for those that do not have it from this model."""
+        a = ReadArticle
+        stmt = (
+            select(a.id, a.work["title"].astext, a.work["abstract"].astext)
+            .where(or_(a.embedding_model.is_(None), a.embedding_model != embedder.model))
+            .order_by(a.retrieved_at.desc(), a.id)
+            .limit(limit)
+        )
+        with self._sessions() as db:
+            rows = db.execute(stmt).all()
+        done = 0
+        for i in range(0, len(rows), 16):  # kept part by part: on a CPU hundreds of articles take minutes
+            part = rows[i : i + 16]
+            vectors = embedder.embed([f"{t}\n{(abstract or '')[:ABSTRACT_MEANT]}" for _, t, abstract in part])
+            with self._sessions() as db:
+                for (key, *_), vec in zip(part, vectors, strict=True):
+                    db.execute(
+                        text(
+                            "UPDATE read_articles SET embedding = CAST(:v AS vector), embedding_model = :m "
+                            "WHERE id = :id"
+                        ),
+                        {"v": to_pgvector(vec), "m": embedder.model, "id": key},
+                    )
+                db.commit()
+            done += len(part)
+        return done
+
+    def about(self, question: str, embedder: OllamaEmbedder, least: float, limit: int) -> list[str]:
+        """Articles whose title and abstract are at least `least` close in meaning (cosine), nearest first."""
+        self.embed_missing(embedder, FILL_NOW)
+        with self._sessions() as db:
+            if not db.scalar(select(func.count()).where(ReadArticle.embedding_model == embedder.model)):
+                return []
+            rows = db.execute(
+                text(
+                    "SELECT id, work->>'title', 1 - (embedding <=> CAST(:v AS vector)) AS near "
+                    "FROM read_articles WHERE embedding_model = :m ORDER BY near DESC, id LIMIT :n"
+                ),
+                {"v": to_pgvector(embedder.embed_query(question)), "m": embedder.model, "n": 3 * limit},
+            ).all()
+        once: dict[str, str] = {}  # the same article is often published in two repositories
+        for key, title, near in rows:
+            if near >= least:
+                once.setdefault(index_text(title), key)
+        return list(once.values())[:limit]
+
+    def open(self, keys: list[str], *wanted: list[list[str]]) -> list[Recalled]:
+        """These articles, each with the passages that speak of the first of `wanted` its text speaks of;
+        without any, the abstract has to do."""
+        out = []
+        with self._sessions() as db:
+            for key in keys:
+                if (r := db.get(ReadArticle, key)) is None:
+                    continue
+                w = Work.model_validate(r.work)
+                w.provenance.cached = True
+                kept = FullText(r.pdf_url, r.license, r.pages, r.retrieved_at)
+                found = next((p for names in wanted if (p := passages(r.pages, names))), [])
+                row = fulltext_row(kept, found, remembered=True)
+                out.append(
+                    Recalled(MergedWork(work=w, sources=[w.provenance.source], most_cited_by=w.cited_by), row)
+                )
+        return out
 
     def listing(self, limit: int = 50) -> dict[str, Any]:
         """What was read, newest first, for the library page."""
@@ -185,6 +257,18 @@ async def recall(
         return await asyncio.to_thread(memory.recall, names, limit, year_from)
     except (SQLAlchemyError, ValueError):
         log.warning("article memory not searched", exc_info=True)
+        return []
+
+
+def about(
+    memory: ArticleMemory | None, question: str, embedder: OllamaEmbedder | None, least: float, limit: int
+) -> list[str]:
+    if memory is None or embedder is None:
+        return []
+    try:
+        return memory.about(question, embedder, least, limit)
+    except (SQLAlchemyError, EmbeddingError) as e:
+        log.warning("article memory not looked into: %s", e)
         return []
 
 

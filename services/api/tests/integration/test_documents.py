@@ -27,11 +27,12 @@ class FakeEmbedder:
     """Deterministic 4-d vectors from keyword counts (test-only)."""
 
     model = "fake-embed"
+    query_timeout = 60.0
 
     def __init__(self):
         self.calls = 0
 
-    def embed(self, texts):
+    def embed(self, texts, timeout=None):
         self.calls += 1
         out = []
         for t in texts:

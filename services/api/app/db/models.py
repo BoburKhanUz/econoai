@@ -216,7 +216,8 @@ class JournalHarvest(Base):
 
 
 class ReadArticle(Base):
-    """Full text of an openly licensed article the program has read, searched for every question (ADR-043)."""
+    """Full text of an openly licensed article the program has read, searched for every question (ADR-043).
+    `embedding` (pgvector, of the title and the abstract, ADR-050) is handled in raw SQL."""
 
     __tablename__ = "read_articles"
 
@@ -229,6 +230,7 @@ class ReadArticle(Base):
     n_pages: Mapped[int] = mapped_column(Integer)
     retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     search: Mapped[Any] = mapped_column(TSVECTOR)
+    embedding_model: Mapped[str | None] = mapped_column(String(200))
 
     __table_args__ = (
         Index("ix_read_articles_search", "search", postgresql_using="gin"),

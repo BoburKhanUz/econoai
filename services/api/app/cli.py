@@ -315,8 +315,28 @@ def _read_articles(topics: list[str]) -> int:
         return failed
 
     failed = asyncio.run(run())
+    _embed_articles()
     print(f"Xotirada jami {kept.listing(limit=0)['total']} ta maqola bor.")
     return 1 if failed else 0
+
+
+def _embed_articles() -> bool:
+    """What the kept articles are about (ADR-050): then a plain question finds them too."""
+    from app.core.config import get_settings
+    from app.documents.embeddings import EmbeddingError
+    from app.documents.service import embedder_from_settings
+    from app.search.deps import article_memory
+
+    kept, embedder = article_memory(), embedder_from_settings(get_settings())
+    if kept is None or embedder is None:
+        return True
+    try:
+        done = kept.embed_missing(embedder)
+    except EmbeddingError as e:
+        print(f"Saqlangan maqolalarga embedding qo‘shilmadi: {e}", file=sys.stderr)
+        return False
+    print(f"Saqlangan maqolalar: {done} tasiga embedding qo‘shildi.")
+    return True
 
 
 def _harvest_journals(keys: list[str], full: bool) -> int:
@@ -399,7 +419,9 @@ def _reembed_documents(document_ids: list[str], force: bool, dry_run: bool) -> i
             f"({report.chunks} bo‘lak); o‘zgargani uchun o‘tkazildi: {len(report.skipped_changed)}"
             + ("; XATO bilan to‘xtadi" if report.error else "")
         )
-    return 1 if report.error else 0
+    if report.error:
+        return 1
+    return 0 if dry_run or ids or _embed_articles() else 1
 
 
 if __name__ == "__main__":

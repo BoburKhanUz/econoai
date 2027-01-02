@@ -162,6 +162,7 @@ function searchLookup(m: UIMessage, data: SearchToolData | null, found: boolean)
   if (!found || !data) return m.streaming ? step("active", s.search) : step("error", s.searchStopped);
   const answered = data.sources.filter((x) => x.status === "ok").length;
   const n = data.works.length;
+  if (data.memory) return step("done", s.memoryDone(n));
   if (n) return step("done", answered ? s.searchDone(n, answered) : s.searchBrief(n), s.searchBrief(n));
   return answered ? step("done", s.searchNone) : step("error", s.searchFailed);
 }
