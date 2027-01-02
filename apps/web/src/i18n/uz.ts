@@ -461,6 +461,7 @@ export const uz = {
     docFailedNote: (title: string, reason: string) => `«${title}» o‘qilmadi: ${reason}`,
     docRemoveHint: "Davom etish uchun uni olib tashlang.",
     docUnknownError: "sababi noma’lum.",
+    unsourced: "Manbasiz javob: AI ning umumiy bilimidan yozildi. Muhim joylarini tekshiring.",
     toolMode: "Javob usuli",
     toolModes: {
       auto: "Avto",
@@ -504,6 +505,7 @@ export const uz = {
         ai: (name: string) => `Savol tushunildi: ${name}`,
         rule: (name: string) => `Savol tushunildi: ${name}`,
         fallback: (name: string) => `Odatdagi usul: ${name}`,
+        books: (name: string) => `Savol mavzusi hujjatlaringizda bor: ${name}`,
       },
       routeDone: (name: string) => `Savol tushunildi: ${name}`,
       search: "Ilmiy bazalardan qidirilmoqda",

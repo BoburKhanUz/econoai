@@ -45,6 +45,26 @@ def test_clear_search_requests_need_no_model(q):
 @pytest.mark.parametrize(
     "q",
     [
+        "Kitobda valyuta kursi haqida nima deyilgan?",
+        "Hujjatlarimda Hausman testi bormi?",
+        "Shu darslikdan misol keltir",
+        "Kitobim nima haqida?",
+    ],
+)
+def test_a_question_naming_the_users_book_needs_no_model(q):
+    r = rule_route(inp(q, document_titles=["Darslik"]))
+    assert r and (r.tool, r.by) == ("documents", "rule")
+    assert rule_route(inp(q)) is None or rule_route(inp(q)).tool != "documents"  # nothing to read
+
+
+@pytest.mark.parametrize("q", ["Ilmiy maqolaning tuzilishi qanday?", "Soliq hujjatlarining turlari qanday?"])
+def test_documents_as_a_subject_are_not_the_users_book(q):
+    assert rule_route(inp(q, document_titles=["Darslik"])) is None
+
+
+@pytest.mark.parametrize(
+    "q",
+    [
         "Maqola tuzilishi qanday bo‘ladi?",
         "Tadqiqot mavzusini qanday toraytiraman?",
         "O‘rtacha qiymatni qanday topaman?",

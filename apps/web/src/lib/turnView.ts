@@ -77,6 +77,8 @@ export function applyEvent(m: UIMessage, e: TurnEvent): UIMessage {
         ...m,
         route: { tool: e.tool, by: e.by, note: e.note },
         tool: e.tool === "chat" ? null : e.tool,
+        // Comes again when the documents that were looked into hold no answer: what they gave is not shown.
+        tool_data: null,
         ...(e.tool === "data" ? { analysis: m.analysis ?? startedAnalysis } : {}),
       };
     case "tool_data": {

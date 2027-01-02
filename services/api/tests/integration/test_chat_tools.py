@@ -19,7 +19,7 @@ from app.llm.runtime import LLMRuntime, get_llm_runtime
 from app.search.deps import get_connectors, get_fulltext_reader
 from tests.fakes import FakeProvider
 from tests.integration.test_chat import parse_sse
-from tests.integration.test_documents import BLOCKS, fake_parse, login, upload
+from tests.integration.test_documents import BLOCKS, FakeEmbedder, fake_parse, login, upload
 from tests.integration.test_search_api import fixture_transport
 
 pytestmark = pytest.mark.integration
@@ -401,6 +401,98 @@ def test_a_question_about_a_confidential_document_says_how_to_read_it(env):
     assert data["kind"] == "documents" and [d["title"] for d in data["documents"]] == ["Ochiq"]
     assert any("«Sir»" in n for n in data["notes"])
     assert secret not in [d["id"] for d in data["documents"]]
+
+
+def embedded(env, c, **params):
+    d = upload(c, **params).json()
+    documents.process_document(env, d["id"], parse=fake_parse(BLOCKS), embedder=FakeEmbedder())
+    env.expire_all()
+    return d["id"]
+
+
+def test_a_book_on_the_subject_is_read_before_the_ai_answers_from_memory(env):
+    """ADR-049: the router chose plain chat, but an uploaded book is about what was asked."""
+    answer = "Hausman testi qo‘llanadi [1].\n\n**Umumiy bilimdan qo‘shimcha**\nU ikki modelni solishtiradi."
+    m = Model(answer=answer)
+    c = client(m)
+    c.app.dependency_overrides[get_embedder] = FakeEmbedder
+    book = embedded(env, c, title="Darslik")
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    assert dict(ev)["route"] == {"tool": "documents", "by": "books", "note": None}
+    data = dict(ev)["tool_data"]["data"]
+    assert data["documents"] == [{"id": book, "title": "Darslik"}] and data["sources"]
+    assert dict(ev)["done"]["text"] == answer and dict(ev)["done"]["check"]["cited"] == [1]
+    assert "".join(d["text"] for k, d in ev if k == "delta") == answer
+    assert "Umumiy bilimdan qo‘shimcha" in m.writer_calls[-1][0].content
+    assert stored(c, conv)[1]["tool"] == "documents"
+
+    # Another subject, or the plain chat chosen by the user: the book is left alone.
+    m.answer = "Oddiy javob"
+    _, ev = turn(c, conv, "Lizing nima?")
+    assert dict(ev)["route"] == {"tool": "chat", "by": "ai", "note": None}
+    _, ev = turn(c, conv, "Hausman testi nima?", tool="chat")
+    assert dict(ev)["route"]["by"] == "user" and "tool_data" not in dict(ev)
+
+
+def test_a_book_without_the_answer_gives_way_to_general_knowledge(env):
+    class Silent(Model):
+        def respond(self, messages):
+            if "Parchalar:" in messages[-1].content:
+                return "Yuklangan hujjatlarda bu savolga javob topilmadi."
+            return super().respond(messages)
+
+    c = client(Silent(answer="Umumiy javob."))
+    c.app.dependency_overrides[get_embedder] = FakeEmbedder
+    embedded(env, c, title="Darslik")
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Hausman testini kim o‘ylab topgan?")
+    routes = [d for k, d in ev if k == "route"]
+    assert [(r["tool"], r["by"]) for r in routes] == [("documents", "books"), ("chat", "books")]
+    assert "topilmadi" in routes[1]["note"]
+    assert "".join(d["text"] for k, d in ev if k == "delta") == "Umumiy javob."  # the refusal is not shown
+    answer = stored(c, conv)[1]
+    assert answer["content"] == "Umumiy javob." and answer["tool"] is None and answer["tool_data"] is None
+
+
+def test_a_confidential_book_on_the_subject_is_named_but_not_opened(env):
+    m = Model(answer="Oddiy javob")
+    c = client(m)
+    c.app.dependency_overrides[get_embedder] = FakeEmbedder
+    embedded(env, c, title="Sir", confidential="true")
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    route = dict(ev)["route"]
+    assert route["tool"] == "chat" and "«Sir»" in route["note"] and "biriktiring" in route["note"]
+    assert all("Qat’iy effektlar" not in x.content for call in m.provider.calls for x in call)
+    _, ev = turn(c, conv, "Lizing nima?")
+    assert dict(ev)["route"]["note"] is None
+
+
+def test_a_book_that_only_touches_the_subject_is_named_beside_a_general_answer(env, monkeypatch):
+    """Real model, 2027-01-02: a question on exchange rates was answered from a book on digital currencies."""
+    monkeypatch.setattr("app.chat.tool_turn.ABOUT", 1.1)
+    c = client(Model(answer="Oddiy javob"))
+    c.app.dependency_overrides[get_embedder] = FakeEmbedder
+    embedded(env, c, title="Darslik")
+    conv = conversation(c)
+    _, ev = turn(c, conv, "Hausman testi nima?")
+    route = dict(ev)["route"]
+    assert route["tool"] == "chat" and "«Darslik»" in route["note"] and "«kitobda»" in route["note"]
+    _, ev = turn(c, conv, "Kitobda Hausman testi haqida nima deyilgan?")
+    assert dict(ev)["route"] == {"tool": "documents", "by": "rule", "note": None}
+
+
+def test_the_chat_answers_when_the_books_can_not_be_compared(env):
+    class Down(FakeEmbedder):
+        def embed(self, texts):
+            raise EmbeddingError("down")
+
+    c = client(Model(answer="Oddiy javob"))
+    c.app.dependency_overrides[get_embedder] = Down
+    embedded(env, c, title="Darslik")
+    _, ev = turn(c, conversation(c), "Hausman testi nima?")
+    assert dict(ev)["route"]["tool"] == "chat" and dict(ev)["done"]["text"] == "Oddiy javob"
 
 
 def test_refusals(env):

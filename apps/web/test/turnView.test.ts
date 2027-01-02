@@ -116,6 +116,18 @@ test("chat answer: chosen by the server, streamed, then takes the stored id", ()
   assert.deepEqual([m.content, m.streaming, m.id, m.route?.note], ["Salom.", false, 7, "Maxfiy suhbat"]);
 });
 
+test("books that hold no answer leave no trace when general knowledge answers", () => {
+  let m = applyEvent(asked(), { type: "route", tool: "documents", by: "books", note: null });
+  assert.match(answerSteps(m)[0].text, /hujjatlaringizda bor/);
+  m = applyEvent(m, {
+    type: "tool_data",
+    data: { kind: "documents", documents: [{ id: "d", title: "Darslik" }], sources: [], retrieval: "hybrid", notes: [], check: null, no_sources: false },
+  });
+  assert.equal(toolOf(m), "documents");
+  m = applyEvent(m, { type: "route", tool: "chat", by: "books", note: "Hujjatlaringizda bu savolga javob topilmadi." });
+  assert.deepEqual([toolOf(m), m.tool, m.tool_data, answerSteps(m)], ["chat", null, null, []]);
+});
+
 test("search: each event moves the steps on; the check of `done` is kept with the works", () => {
   let m = run(asked(), route("search"));
   assert.deepEqual(states(m), { route: "done", search: "active", answer: "waiting", check: "waiting" });

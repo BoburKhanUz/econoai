@@ -59,6 +59,12 @@ _OWN_DOCUMENT = re.compile(
     re.IGNORECASE,
 )
 
+# «Kitobda blokcheyn haqida nima deyilgan?» is certain. «Maqolaning tuzilishi» and «soliq hujjatlari» are not.
+_IN_MY_BOOK = re.compile(
+    r"\b(?:kitob|hujjat|fayl|pdf|qo[‘’'`]?llanma|darslik)(?:lar)?(?:(?:im|imiz)?(?:da|dagi|dan)|im|imiz)\b",
+    re.IGNORECASE,
+)
+
 # The whole message, not its beginning: «Salom, inflyatsiya haqida ayt» is a question.
 _HELLO = (
     r"(?:as+alomu?\s+alaykum|va\s+alaykum\s+as+alom|salom(?:lar)?|[hx]ayrli\s+(?:kun|tong|kech)|hello|hi|privet)"
@@ -107,7 +113,7 @@ EXAMPLES = {
 @dataclass
 class Route:
     tool: str
-    by: str  # attachment | user | rule | ai | fallback
+    by: str  # attachment | user | rule | ai | fallback | books (the program looked into the documents)
     note: str | None = None
     concepts: qb.ConceptSet | None = None
     terms: dict[str, Any] | None = None  # data: indicators, country, years as the model named them
@@ -222,6 +228,21 @@ def parse_route(raw: str, offered: list[str]) -> Route:
     return Route(tool, "ai", concepts=concepts, terms=terms)
 
 
+def maybe_in_note(titles: list[str]) -> str:
+    names = ", ".join(f"«{t[:80]}»" for t in titles[:3])
+    return (
+        f"Bu mavzu {names} da ham uchrashi mumkin. Undan javob kerak bo‘lsa, savolga «kitobda» deb qo‘shing."
+    )
+
+
+def hidden_match_note(titles: list[str]) -> str:
+    names = ", ".join(f"«{t[:80]}»" for t in titles[:3])
+    return (
+        f"Bu mavzu maxfiy deb belgilangan hujjatingizda bor: {names}. Maxfiy hujjatni AI o‘zi ochmaydi: "
+        "undan javob olish uchun hujjatni savolga biriktiring."
+    )
+
+
 def hidden_note(titles: list[str]) -> str:
     names = ", ".join(f"«{t[:80]}»" for t in titles[:3]) + (" va boshqalar" if len(titles) > 3 else "")
     return (
@@ -257,6 +278,8 @@ def rule_route(r: RouteInput) -> Route | None:
         return Route("chat", "rule", answer=hidden_note(r.hidden_titles))
     if _asks_to_compute(r):
         return Route("data", "rule")
+    if r.document_titles and _IN_MY_BOOK.search(r.question):
+        return Route("documents", "rule")
     if r.offered() == ["chat"]:
         return Route("chat", "rule")
     return None

@@ -238,7 +238,16 @@ berish mumkin:
    - **Maqolalar to‘plami** (bitta PDF da jurnal soni yoki konferensiya) maqolalarga ajratiladi: qatorda «N ta maqola»
      yozuvi chiqadi, javobda har bir maqolaning muallifi va nomi ko‘rsatiladi. Skaner va Word to‘plamlar ajratilmaydi;
      ilgari yuklangan to‘plamni qayta yuklang (ADR-048).
-7. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
+7. **Chatda kitob tanlash shart emas** (ADR-049). Oddiy savol ham avval siz yuklagan hujjatlar va umumiy kutubxona bilan
+   solishtiriladi. Mavzusi ularda bo‘lsa, javob kitobdan, bet raqami bilan yoziladi.
+   - AI o‘z bilimidan qo‘shgan gaplar alohida **Umumiy bilimdan qo‘shimcha** sarlavhasi ostida turadi: ularda manba yo‘q.
+   - Kitobda javob bo‘lmasa, AI umumiy bilimidan javob beradi va buni yozib qo‘yadi. Manbasiz javob tagida «Manbasiz
+     javob …» yozuvi chiqadi.
+   - Mavzu kitobda faqat uchrashi mumkin bo‘lsa, umumiy javob tepasida kitob nomi aytiladi. Savolga «kitobda» deb qo‘shsangiz
+     («Kitobda valyuta kursi haqida nima deyilgan?»), javob albatta kitobdan olinadi.
+   - Maxfiy hujjat o‘zi ochilmaydi: savol mavzusi unda bo‘lsa, AI hujjatni biriktirishni taklif qiladi.
+   - Kitobga qaralmasin desangiz, «Javob usuli» dan **Suhbat** ni tanlang.
+8. **Qidiruv qanday ishlaydi.** Savolga mos parchalar ikki usulda qidiriladi: so‘z bo‘yicha (matnli qidiruv)
    va ma’no bo‘yicha (embedding, lokal `bge-m3` modeli). Ma’no bo‘yicha qidiruv savol boshqa so‘zlar bilan
    yozilganda ham, kirill yozuvida yoki ruscha bo‘lsa ham lotin yozuvli hujjatdan mos parchani topadi.
    50 savolli sinovda kerakli parcha javobga beriladigan 6 ta parcha ichida 50 tadan 47 savolda bor edi, faqat

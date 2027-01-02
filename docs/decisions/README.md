@@ -53,3 +53,4 @@ Holatlar: `Taklif` · `Qabul qilingan` · `Almashtirilgan (ADR-xxx bilan)`.
 | [046](ADR-046-infocom-journal.md) | infocom.uz dagi «Raqamli iqtisodiyot»: ro‘yxat sonlar sahifasidan yig‘iladi; litsenziya yo‘qligi uchun matni savol paytida o‘qiladi, doimiy saqlanmaydi | Qabul qilingan |
 | [047](ADR-047-more-uzbek-journals.md) | Yana 13 ta O‘zbekiston iqtisodiyot jurnali: tanlash tartibi, saytda yozilgan litsenziya; AI ni qaytargan saytlar ulanmaydi, ruxsat so‘raladi | Qabul qilingan |
 | [048](ADR-048-collections.md) | Yaxlit to‘plam (jurnal soni, konferensiya) maqolalarga ajratiladi: har bir parcha o‘z muallifi bilan ko‘rsatiladi; muallif noaniq bo‘lsa, taxmin qilinmaydi | Qabul qilingan |
+| [049](ADR-049-books-first.md) | Oddiy chat avval yuklangan kitob va hujjatlarga qaraydi: mos kelsa, bet raqami bilan javob; umumiy bilim alohida sarlavhada, manbasiz javob belgilanadi | Qabul qilingan |
