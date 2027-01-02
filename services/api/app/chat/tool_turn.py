@@ -64,7 +64,7 @@ from app.db.models import AnalysisRun, ChatMessage, Dataset, Document
 from app.db.session import get_sessionmaker
 from app.documents import qa
 from app.documents.embeddings import EmbeddingError, OllamaEmbedder
-from app.documents.service import DocumentError, own_first, readable_by
+from app.documents.service import DocumentError, about, own_first, readable_by
 from app.llm.complete import complete
 from app.llm.privacy import detect_sensitive
 from app.llm.relay import pings_while, relay
@@ -137,6 +137,11 @@ NOTE_FOR_MODEL = (
     "Eslatma: ishlar {names} dan emas, ochiq bazalardan topilgan. Bu foydalanuvchiga aytildi, takrorlamang: "
     "faqat mavzu bo‘yicha yozing.\n\n"
 )
+BOOKS_SILENT = "Hujjatlaringizda bu savolga javob topilmadi."
+# How close in meaning the nearest part of a document is to a question the document is about, and to one it
+# may only touch (ADR-049: measured on real questions).
+ABOUT = 0.61
+TOUCHES = 0.555
 SOURCES_DOWN = "Ilmiy bazalar hozir javob bermadi. Birozdan keyin qayta urinib ko‘ring."
 
 
@@ -151,6 +156,7 @@ class ToolTurn:
     messages: list[Message]  # plain chat: system prompt and the history with this question
     findings: list[str]
     document_ids: list[uuid.UUID]  # documents the answer may read
+    hidden_ids: list[uuid.UUID] = field(default_factory=list)  # confidential ones it may not open by itself
     previous_dataset_id: uuid.UUID | None = None  # the table of the last analysis in this conversation
     prior: list[assistant.PriorTurn] = field(default_factory=list)  # for follow-ups about that table
     replace: bool = False  # the question was asked before: the new answer takes the place of the old one
@@ -267,6 +273,7 @@ def prepare(
         messages=[Message("system", prompts.SYSTEM_PROMPT), *history, Message("user", content)],
         findings=[f.label_uz for f in findings],
         document_ids=[d.id for d in readable],
+        hidden_ids=[d.id for d in hidden],
         previous_dataset_id=previous.id if previous else None,
         prior=prior,
         replace=replace,
@@ -894,7 +901,7 @@ def _supported(
 
 
 async def _documents(
-    turn: ToolTurn, runtime: LLMRuntime, embedder: OllamaEmbedder | None
+    turn: ToolTurn, runtime: LLMRuntime, embedder: OllamaEmbedder | None, knowledge: bool = False
 ) -> AsyncIterator[str]:
     def retrieve() -> tuple[qa.Ask, list[dict[str, str]]]:
         with get_sessionmaker()() as db:
@@ -906,6 +913,7 @@ async def _documents(
                 turn.document_ids,
                 get_settings().docs_retrieval_k,
                 embedder,
+                knowledge,
             )
             rows = db.execute(select(Document.id, Document.title).where(Document.id.in_(turn.document_ids)))
             return ask, [{"id": str(i), "title": t} for i, t in rows]
@@ -937,6 +945,61 @@ async def _documents(
         yield event
     if turn.error_code is None:
         turn.data["check"] = qa.answer_check("".join(turn.text), len(ask.sources), ask.contexts)
+
+
+def books_about(turn: ToolTurn, embedder: OllamaEmbedder | None) -> tuple[list[uuid.UUID], str | None]:
+    """Documents that speak of what was asked. When there is none, a note on the ones that may touch it and on
+    confidential ones, which are never opened without being attached (ADR-049).
+    The question is compared by the local embedding model, so nothing leaves this computer."""
+    wanted = [*turn.document_ids, *turn.hidden_ids]
+    if embedder is None or not wanted:
+        return [], None
+    with get_sessionmaker()() as db:
+        docs = list(db.scalars(select(Document).where(Document.id.in_(wanted), Document.status == "ready")))
+        try:
+            near = about(db, docs, turn.question, embedder)
+        except EmbeddingError as e:
+            log.warning("chat: the documents were not looked into: %s", e)
+            return [], None
+        docs.sort(key=lambda d: -near.get(d.id, 0))
+        fits = [d for d in docs if near.get(d.id, 0) >= ABOUT]
+        if books := [d.id for d in fits if d.id in turn.document_ids]:
+            # Under the answer only a confidential document on the same subject is named.
+            turn.route_input.hidden_titles = [d.title for d in fits if d.id in turn.hidden_ids]
+            return books, None
+        if fits:
+            return [], routing.hidden_match_note([d.title for d in fits])
+        touch = [d.title for d in docs if near.get(d.id, 0) >= TOUCHES and d.id in turn.document_ids]
+        return [], routing.maybe_in_note(touch) if touch else None
+
+
+async def _books(turn: ToolTurn, runtime: LLMRuntime, embedder: OllamaEmbedder | None) -> AsyncIterator[str]:
+    """An answer from the documents to a question that did not ask for them. Its words are held back until it
+    is clear that it is an answer: when the documents only touch the subject, general knowledge answers and
+    says so."""
+    held: list[str] = []
+    answers = False
+    async for event in _documents(turn, runtime, embedder, knowledge=True):
+        if answers or not event.startswith("event: delta"):
+            yield event
+            continue
+        held.append(event)
+        text = "".join(turn.text)
+        if len(text) > qa.NOT_FOUND_CHARS or qa.MARKER.search(text):
+            answers = True
+            for e in held:
+                yield e
+    if answers:
+        return
+    if turn.error_code is not None or not qa.is_not_found("".join(turn.text)):
+        for e in held:
+            yield e
+        return
+    turn.tool, turn.data = "chat", None
+    turn.text.clear()
+    yield sse_event("route", {"tool": "chat", "by": "books", "note": BOOKS_SILENT})
+    async for event in _generate(turn, runtime, _plan(turn, runtime), turn.messages):
+        yield event
 
 
 # --- official data --------------------------------------------------------------------------------
@@ -1115,6 +1178,16 @@ async def stream(
         async for ping in pings_while(routing_task):
             yield ping
         route = routing_task.result()
+        if route.tool == "chat" and route.by in ("ai", "fallback"):
+            looking = asyncio.ensure_future(asyncio.to_thread(books_about, turn, embedder))
+            async for ping in pings_while(looking):
+                yield ping
+            books, note = looking.result()
+            if books:
+                turn.document_ids = books
+                route = routing.Route("documents", "books")
+            elif note:
+                route.note = note
         turn.tool = route.tool
         yield sse_event("route", {"tool": route.tool, "by": route.by, "note": route.note})
         if route.answer:
@@ -1125,6 +1198,8 @@ async def stream(
             steps = _practice(turn, runtime, route.exercises)
         elif route.tool == "search":
             steps = _search(turn, runtime, connectors, route.concepts, reader, route.author, embedder)
+        elif route.by == "books":
+            steps = _books(turn, runtime, embedder)
         elif route.tool == "documents":
             steps = _documents(turn, runtime, embedder)
         elif route.tool == "data":

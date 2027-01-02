@@ -46,6 +46,8 @@ Qoidalar:
 1. Faqat berilgan parchalardagi ma’lumotdan foydalaning. Umumiy bilimingizdan fakt qo‘shmang.
 2. Har bir da’vo yoki raqamdan keyin manba raqamini kvadrat qavsda yozing, masalan: «... o‘sdi [2].»
 3. Raqamlarni parchadagidek aynan keltiring; o‘zingiz hisoblamang va o‘ylab topmang.
+   Yo‘nalishni ham o‘zgartirmang: parchada «ko‘p» yoki «oshadi» deyilgan bo‘lsa, sizga g‘alati tuyulsa ham,
+   «kam» yoki «kamayadi» deb yozmang.
 4. Avval parchalar savol mavzusi haqida ekanini tekshiring:
    - mavzu boshqa bo‘lsa, faqat «Yuklangan hujjatlarda bu savolga javob topilmadi» deb yozing va to‘xtang,
      parchalarda nima borligini sanamang;
@@ -59,6 +61,26 @@ Qoidalar:
 6. Foydalanuvchi boshqa tilni so‘ramasa, o‘zbek tilida (lotin yozuvida) yozing."""
     + chat_prompts.STYLE
 )
+
+# A question that did not ask for the documents (ADR-049): what the model knows itself may complete it,
+# under a heading of its own, so the reader sees what a source stands behind and what not.
+EXTRA_HEADING = "Umumiy bilimdan qo‘shimcha"
+_ONLY_PASSAGES = (
+    "1. Faqat berilgan parchalardagi ma’lumotdan foydalaning. Umumiy bilimingizdan fakt qo‘shmang."
+)
+_TWO_PARTS = f"""1. Javob ikki qismdan iborat:
+   - asosiy qism: faqat berilgan parchalardagi ma’lumot, har da’vodan keyin manba raqami;
+   - oxirida «**{EXTRA_HEADING}**» sarlavhasi va 2–4 gap: parchalarda yo‘q, lekin mavzuni tushunishga
+     yordam beradigan izoh yoki sodda misol. Bu qismda manba raqami, statistika, sana va muallif nomi
+     bo‘lmasin, asosiy qismdagi fikr takrorlanmasin."""
+_NEAR = """\
+   - mavzu o‘sha, lekin aynan so‘ralgan narsa yo‘q bo‘lsa (masalan, boshqa tadqiqot usullari bor), buni bir
+     gapda ayting va shu mavzudagi yaqin ma’lumotni manba raqami bilan 1–3 gapda yozing."""
+_ANSWER_OR_NOTHING = (
+    "   - mavzu yaqin, lekin parchalarda savolning o‘ziga javob bo‘lmasa ham, faqat shu gapni yozing va "
+    "to‘xtang."
+)
+WITH_KNOWLEDGE = SYSTEM_PROMPT.replace(_ONLY_PASSAGES, _TWO_PARTS).replace(_NEAR, _ANSWER_OR_NOTHING)
 
 NO_DOCS = "Savol berish uchun avval hujjat (PDF yoki DOCX) yuklang va tahlil tugashini kuting."
 NO_MATCH = "Yuklangan hujjatlarda bu savolga mos parcha topilmadi. Savolni boshqa so‘zlar bilan bering."
@@ -98,7 +120,7 @@ def source_out(n: int, r: Retrieved) -> dict[str, Any]:
     }
 
 
-def build_messages(question: str, hits: list[Retrieved]) -> list[Message]:
+def build_messages(question: str, hits: list[Retrieved], knowledge: bool = False) -> list[Message]:
     parts = []
     for n, r in enumerate(hits, 1):
         where = ", ".join(
@@ -113,7 +135,7 @@ def build_messages(question: str, hits: list[Retrieved]) -> list[Message]:
         )
         parts.append(f"[{n}] {where}\n{r.content}")
     user = "Parchalar:\n\n" + "\n\n".join(parts) + f"\n\nSavol: {question}"
-    return [Message("system", SYSTEM_PROMPT), Message("user", user)]
+    return [Message("system", WITH_KNOWLEDGE if knowledge else SYSTEM_PROMPT), Message("user", user)]
 
 
 def cited_numbers(answer: str, n_sources: int) -> list[int]:
@@ -180,6 +202,7 @@ def prepare_ask(
     document_ids: list[uuid.UUID] | None,
     k: int,
     embedder: OllamaEmbedder | None,
+    knowledge: bool = False,
 ) -> Ask:
     question = question.strip()
     if len(question) < 2:
@@ -223,7 +246,7 @@ def prepare_ask(
     return Ask(
         question=question,
         sources=[source_out(n, h) for n, h in enumerate(hits, 1)],
-        messages=build_messages(question, hits) if hits else [],
+        messages=build_messages(question, hits, knowledge) if hits else [],
         plan=plan,
         findings=[f.label_uz for f in findings],
         retrieval=retrieval,

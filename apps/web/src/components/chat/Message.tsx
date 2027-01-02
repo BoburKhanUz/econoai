@@ -170,6 +170,12 @@ function Answer({ m, saved, onOption }: Pick<Props, "m" | "saved" | "onOption">)
               {m.streaming && m.content && <Caret />}
             </div>
           )}
+          {/* A model wrote it and no document, article or statistics stands behind it. */}
+          {toolOf(m) === "chat" && m.provider && m.content && !m.streaming && (
+            <p className="muted small" data-testid="unsourced">
+              {t.unsourced}
+            </p>
+          )}
           <Problem m={m} />
         </>
       );

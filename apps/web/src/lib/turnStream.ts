@@ -5,7 +5,7 @@ import type { AnswerCheck, ChatTool, Conversation, ToolData } from "@/lib/api";
 import { postSse, type ChatAnalysisEvent } from "@/lib/analysisStream";
 
 /** Who chose the way of answering. */
-export type RouteBy = "attachment" | "user" | "ai" | "rule" | "fallback";
+export type RouteBy = "attachment" | "user" | "ai" | "rule" | "fallback" | "books";
 
 /** `turn` → `route` → (`tool_data`) → the answer (`start`, `delta`…, `done`, or the analysis events) → `saved`. */
 export type TurnEvent =

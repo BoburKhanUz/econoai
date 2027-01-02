@@ -496,6 +496,24 @@ def _search(
     return sorted(ranked.items(), key=lambda kv: kv[1], reverse=True)
 
 
+def about(
+    db: Session, documents: list[Document], question: str, embedder: OllamaEmbedder | None
+) -> dict[uuid.UUID, float]:
+    """How close in meaning the nearest part of each document is to the question (cosine, 1 = the same).
+    Empty when closeness can not be told: no embedding model, or no document with its vectors."""
+    ids = [d.id for d in documents if embedder is not None and d.embedding_model == embedder.model]
+    if not ids or embedder is None:
+        return {}
+    rows = db.execute(
+        text(
+            "SELECT document_id, 1 - min(embedding <=> CAST(:v AS vector)) FROM document_chunks "
+            "WHERE document_id = ANY(:ids) AND embedding IS NOT NULL GROUP BY document_id"
+        ),
+        {"v": to_pgvector(embedder.embed_query(question)), "ids": ids},
+    )
+    return {doc_id: float(near) for doc_id, near in rows}
+
+
 def retrieve(
     db: Session,
     documents: list[Document],
